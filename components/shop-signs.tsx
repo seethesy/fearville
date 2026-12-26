@@ -6,7 +6,7 @@
 // keys move, Enter or Space chooses, and the chosen sign is lit.
 import { useRef, type KeyboardEvent } from 'react';
 import { useReducedMotion } from '@/hooks/use-motion';
-import { SCRIPTS, catalogScript, plusScript } from '@/lib/game/types';
+import { SCRIPTS, plusScript } from '@/lib/game/types';
 import { nextIndex } from './bubble-picker-model';
 
 export type ShopSign = {
@@ -24,10 +24,6 @@ const SIGNS: ShopSign[] = [
  * Standard or its Plus version on. */
 export const scriptSigns = (enabled: (script: string) => boolean) =>
   SIGNS.filter(({ id }) => enabled(id) || enabled(plusScript(id)));
-
-/** The sign of a script, Plus versions included. */
-export const signOf = (script?: string) =>
-  SIGNS.find(({ id }) => id === catalogScript(script))!;
 
 export function ShopSigns({
   signs,

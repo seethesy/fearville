@@ -78,9 +78,6 @@
     padding: 14px 16px;
     margin-bottom: 16px;
   }
-  .hub .reference-role-grid {
-    grid-template-columns: 1fr;
-  }
   .profile-identity {
     gap: 18px;
   }

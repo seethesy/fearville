@@ -28,14 +28,12 @@ test('Rules: each script lists its roles and curses, Plus roles badged', async (
 
     // Plus-only roles carry the Plus badge; Standard roles don't.
     const badge = (role: string) => page.locator(`#role-${role} .plus-badge`);
-    await page.getByRole('button', { name: 'Villagers · Good' }).click();
     await expect(badge('mayor')).toHaveText('Plus');
     await expect(badge('doctor')).toHaveCount(0);
     await expectNoSidewaysScroll(page);
 
     // Divine Celestials shows its own roles and none of Horrors'.
     await page.getByRole('radio', { name: 'Divine Celestials' }).click();
-    await page.getByRole('button', { name: 'Villagers · Good' }).click();
     await expect(badge('prophet')).toBeVisible();
     await expect(page.locator('#role-mayor')).toHaveCount(0);
     await expectNoSidewaysScroll(page);

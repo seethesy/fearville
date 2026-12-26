@@ -61,7 +61,9 @@ test('Rules: a shop sign chooses the script, and a reload keeps it', async ({
     await page.goto('/rules');
     await sign(page, HORRORS).click();
     await expect(sign(page, HORRORS)).toBeChecked();
-    await expect(page.getByRole('radio')).toHaveText([HORRORS, CELESTIALS]);
+    await expect(
+      page.getByRole('radiogroup', { name: 'Script' }).getByRole('radio'),
+    ).toHaveText([HORRORS, CELESTIALS]);
     const mayor = page.locator('#role-mayor');
     const prophet = page.locator('#role-prophet');
     const order = page.getByRole('region', { name: 'Night order' });
@@ -136,18 +138,27 @@ test('Rules: a link to one entry opens what it points into', async ({
 }) => {
   await skipTutorials(page);
   await page.setViewportSize(PHONE);
-  for (const [hash, script] of [
-    ['role-mayor', HORRORS],
-    ['curse-drunk', HORRORS],
-    ['role-prophet', CELESTIALS],
-    ['dc-curse-drunk', CELESTIALS],
+  for (const [hash, script, name] of [
+    ['role-mayor', HORRORS, 'Mayor Plus'],
+    ['curse-drunk', HORRORS, 'Drunk'],
+    ['role-prophet', CELESTIALS, 'Prophet Plus'],
+    ['dc-curse-drunk', CELESTIALS, 'Drunk'],
     ['glossary-fear', CELESTIALS],
     ['using-seat', CELESTIALS],
   ]) {
     await page.goto('about:blank');
     await page.goto(`/rules#${hash}`);
-    await expect(page.locator(`#${hash}`)).toBeInViewport();
-    await expect(sign(page, script)).toBeChecked();
+    const target = page.locator(`#${hash}`);
+    await expect(target).toBeInViewport();
+    // A role or curse opens in its popup, which closes onto its tile.
+    if (name) {
+      const popup = page.getByRole('dialog', { name, exact: true });
+      await expect(popup).toBeVisible();
+      await popup.getByRole('button', { name: 'Close' }).click();
+      await expect(popup).toHaveCount(0);
+      await expect(target).toBeFocused();
+    }
+    await expect(sign(page, script!)).toBeChecked();
   }
   // On the page already open, a part someone closed opens again.
   const fear = button(page, 'Fear');

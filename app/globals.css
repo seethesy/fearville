@@ -1952,35 +1952,8 @@ h3,
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.reference-role-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 24px;
-  margin: 20px 0;
-}
-.reference-role-grid article {
-  overflow-wrap: anywhere;
-}
-/* One role, one well: its icon and name, then what it does. */
-.reference-role-grid article {
-  padding: 15px 17px;
-  border-radius: var(--shape-field);
-  background: var(--well);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-}
-.reference-role-grid article > :last-child {
-  margin-bottom: 0;
-}
-.reference-role-grid h4 {
-  margin-bottom: 8px;
-}
-.reference-role-grid h4 {
-  color: var(--bright);
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-/* A role dealt only in a script's Plus version: a purple badge after its
-   name and a matching outline on its card. */
+/* A role dealt only in a script's Plus version: a purple badge with its
+   name. */
 .plus-badge {
   display: inline-block;
   margin-left: 8px;
@@ -1995,9 +1968,6 @@ h3,
   line-height: 1.5;
   vertical-align: 0.1em;
 }
-.reference-role-grid article.is-plus {
-  box-shadow: inset 0 0 0 1.5px var(--curse-line);
-}
 .reference-intro {
   margin: 20px 0 0;
   color: var(--muted-foreground);
@@ -2010,11 +1980,6 @@ h3,
   margin-top: 6px;
   font-style: italic;
   color: var(--muted-foreground);
-}
-@media (max-width: 600px) {
-  .reference-role-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .conversation-layout {
@@ -4833,18 +4798,13 @@ button.glossary-trigger:focus-visible {
   flex-wrap: wrap;
   gap: 0.75rem;
 }
-.role-tips ul,
-.role-tips-group ul {
+.role-tips ul {
   padding-left: 1.35rem;
   margin: 0.9rem 0 0;
 }
-.role-tips li,
-.role-tips-group li {
+.role-tips li {
   margin-block: 0.45rem;
   line-height: 1.5;
-}
-.role-tips-group {
-  margin-block: 1.5rem;
 }
 
 /* Storyteller rating as the first block of each recap. */

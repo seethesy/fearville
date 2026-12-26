@@ -1,7 +1,8 @@
 'use client';
 // Moving around the rules reference: cards that open in full, the parts inside
-// them, a search, a section index (a panel beside the content on wide screens,
-// a "Sections" sheet on phones), and floating buttons to the top and bottom.
+// them, the filter over the roles and the popup of one, a search, a section
+// index (a panel beside the content on wide screens, a "Sections" sheet on
+// phones), and floating buttons to the top and bottom.
 // What is open and the search last for the visit only.
 import {
   createContext,
@@ -47,6 +48,16 @@ type ReferenceNav = {
   shows: (id: string) => boolean;
   jump: (id: string, focus?: boolean) => void;
   selectScript: (script: ReferenceScript) => void;
+  /** The side of the roles on show, `all` for every one. */
+  side: string;
+  setSide: (side: string) => void;
+  /** The roles and curses on show, in order, by anchor id. */
+  entries: string[];
+  /** The role or curse in the popup; it stays while the popup closes. */
+  entry?: string;
+  entryOpen: boolean;
+  openEntry: (anchor: string) => void;
+  closeEntry: () => void;
   toTop: () => void;
   toBottom: () => void;
 };
@@ -151,6 +162,28 @@ function useOpenParts(sections: ReferenceSection[], searching: boolean) {
   };
 }
 
+/** The filter by side over the roles. A search starts on every side, and once
+ * it is cleared the side chosen before it is back. */
+function useSide(sections: ReferenceSection[], searching: boolean) {
+  const [chosen, setChosen] = useState('all');
+  const [inSearch, setInSearch] = useState('all');
+  const picked = searching ? inSearch : chosen;
+  const side = sections.some((s) => s.side === picked) ? picked : 'all';
+  return {
+    side,
+    setSide: searching ? setInSearch : setChosen,
+    newSearch: () => setInSearch('all'),
+    shows: (section: ReferenceSection) =>
+      !section.side || side === 'all' || section.side === side,
+    /** Show a section that the filter leaves out. */
+    reach: (section: ReferenceSection, inSearchToo: boolean) => {
+      if (!section.side) return;
+      const show = (now: string) => (now === section.side ? now : 'all');
+      (inSearchToo ? setInSearch : setChosen)(show);
+    },
+  };
+}
+
 export function ReferenceNavProvider({
   script,
   scripts,
@@ -179,6 +212,16 @@ export function ReferenceNavProvider({
   const sections = sectionsOf(script);
   const search = searchReference(sections, query);
   const parts = useOpenParts(sections, !!search);
+  const sides = useSide(sections, !!search);
+  // The popup of one role or curse.
+  const [entry, setEntry] = useState<string>();
+  const [entryOpen, setEntryOpen] = useState(false);
+  const openEntry = (anchor: string) => {
+    setEntry(anchor);
+    setEntryOpen(true);
+  };
+  const sectionShown = (section: ReferenceSection) =>
+    sides.shows(section) && (!search || search.sections.has(section.id));
 
   const otherScripts: OtherScript[] = search
     ? scripts
@@ -194,10 +237,12 @@ export function ReferenceNavProvider({
   const setQuery = (next: string) => {
     setQueryState(next);
     parts.newSearch();
+    // More letters in the same search keep the side chosen in it.
+    if (!search) sides.newSearch();
   };
 
   // Bring an anchor onto the page: show its script, clear a search that
-  // hides it and open its card, then scroll to it once it shows.
+  // hides it, open its card or its popup, and scroll to it once it shows.
   const jump = (id: string, focus = false) => {
     let shown = sections;
     if (!sectionOf(shown, id)) {
@@ -212,6 +257,8 @@ export function ReferenceNavProvider({
     const stays = !!found && isShown(shown, found, id);
     if (found && !stays) setQuery('');
     parts.reach(section, id, stays);
+    sides.reach(section, stays);
+    if (section.side && id !== section.id) openEntry(id);
     // Go there now, and once more when the opened card has its full height.
     const target = { id, section: section.id, focus };
     reveal(target);
@@ -240,9 +287,7 @@ export function ReferenceNavProvider({
   }, []);
 
   const active = useActiveSection(
-    sections
-      .filter((s) => !search || search.sections.has(s.id))
-      .map((s) => s.id),
+    sections.filter(sectionShown).map((s) => s.id),
   );
 
   const value: ReferenceNav = {
@@ -254,13 +299,23 @@ export function ReferenceNavProvider({
     setQuery,
     isOpen: parts.isOpen,
     toggle: parts.toggle,
-    sectionShown: (id) => !search || search.sections.has(id),
+    sectionShown: (id) => sections.some((s) => s.id === id && sectionShown(s)),
     shows: (id) => isShown(sections, search, id),
     jump,
     selectScript: (id) => {
       onScript(id);
       root.current?.scrollIntoView({ block: 'start' });
     },
+    side: sides.side,
+    setSide: sides.setSide,
+    entries: sections
+      .filter((s) => s.side && sectionShown(s))
+      .flatMap((s) => s.items.map((item) => item.id))
+      .filter((id) => isShown(sections, search, id)),
+    entry,
+    entryOpen,
+    openEntry,
+    closeEntry: () => setEntryOpen(false),
     toTop: () => root.current?.scrollIntoView({ block: 'start' }),
     toBottom: () => end.current?.scrollIntoView({ block: 'end' }),
   };

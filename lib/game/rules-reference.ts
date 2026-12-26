@@ -16,7 +16,6 @@ import {
   HOF_ROLES,
   SCRIPTS,
   catalogScript,
-  isHorrorsScript,
   playerRange,
   role,
   scriptRoles,
@@ -227,17 +226,57 @@ const stepName = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
 // Retired roles stay in the night order only for tables saved mid-game.
 const retired = (id: string) => HOF_RETIRED_ROLES.some((r) => r.id === id);
 
+/** The steps of each night, by id, without the ones nobody needs to know. */
+const nightSteps = (script: ReferenceScript) =>
+  script === 'holyMoonStars'
+    ? { first: HMS_FIRST, other: HMS_OTHER }
+    : {
+        first: HOF_FIRST.filter((id) => id !== 'deaths' && !retired(id)),
+        other: HOF_OTHER.filter((id) => !retired(id)),
+      };
 /** First-night and other-night steps, as the reference lists them. */
 export function nightOrder(script: ReferenceScript) {
-  if (script === 'holyMoonStars')
-    return { first: HMS_FIRST.map(stepName), other: HMS_OTHER.map(stepName) };
-  return {
-    first: HOF_FIRST.filter((id) => id !== 'deaths' && !retired(id)).map(
-      stepName,
-    ),
-    other: HOF_OTHER.filter((id) => !retired(id)).map(stepName),
-  };
+  const { first, other } = nightSteps(script);
+  return { first: first.map(stepName), other: other.map(stepName) };
 }
+
+// Whose steps the ones not named after a role are: roles, teams or a curse.
+const STEP_OWNERS: Record<string, string[]> = {
+  fractured: ['fractured'],
+  minioninfo: ['minion'],
+  demoninfo: ['demon'],
+  plague: ['miasma'],
+  nightmare: ['nightmare'],
+  nightmarediscovery: ['nightmare'],
+  fear: ['banshee', 'monster'],
+};
+export type NightPlace = {
+  night: 'First night' | 'Other nights';
+  /** The step's number, and how many that night has. */
+  step: number;
+  of: number;
+  /** What happens then, where it is not simply the role's turn. */
+  text?: string;
+};
+/** Where a role or a curse stands in the script's night order. */
+export function nightPlaces(script: ReferenceScript, id: string): NightPlace[] {
+  const { first, other } = nightSteps(script);
+  const team = role(id)?.team;
+  const places = (night: NightPlace['night'], steps: readonly string[]) =>
+    steps.flatMap((step, i) => {
+      const owners = STEP_OWNERS[step] ?? [step];
+      if (!owners.includes(id) && !(team && owners.includes(team))) return [];
+      const text = STEP_NAMES[step];
+      return [{ night, step: i + 1, of: steps.length, ...(text && { text }) }];
+    });
+  return [...places('First night', first), ...places('Other nights', other)];
+}
+
+/** The script's rules that name a role or a curse. */
+export const rulingsOn = (script: ReferenceScript, name: string) =>
+  SCRIPT_RULES[script].filter((rule) =>
+    new RegExp(`\\b${name}s?\\b`).test(`${rule.title} ${rule.body}`),
+  );
 
 /** Role counts per table size. Cursed Villagers count among the Villagers. */
 export function roleCounts(script: ReferenceScript) {
@@ -290,7 +329,6 @@ export const SECTION_IDS = {
   glossary: 'glossary',
   usingFearville: 'using-fearville',
   nightRite: 'night-rite',
-  roleTips: 'role-tips',
 } as const;
 export const scriptSectionIds = (script: ReferenceScript) => {
   const p = script === 'horrors' ? 'hof' : 'dc';
@@ -308,7 +346,11 @@ export type ReferenceSection = {
   id: string;
   title: string;
   items: ReferenceItem[];
+  /** A team's roles, or the curses: tiles that open a popup, under a filter by
+   * this side. The other sections are cards. */
+  side?: ReferenceSide;
 };
+export type ReferenceSide = RoleDef['team'] | 'curse';
 /** Live text for a registry key, with the bundled text as fallback. */
 export type TextLookup = (key: string, fallback: string) => string;
 const bundled: TextLookup = (_key, fallback) => fallback;
@@ -376,6 +418,7 @@ export function scriptSections(
     ...referenceTeams(script).map((team) => ({
       id: teamAnchor(script, team.id),
       title: `${team.name} · ${team.alignment}`,
+      side: team.id,
       items: roles
         .filter((r) => r.team === team.id)
         .map((r) => ({
@@ -386,6 +429,7 @@ export function scriptSections(
     {
       id: ids.curses,
       title: 'Curses',
+      side: 'curse',
       items: CURSES.map((c) => ({
         id: curseAnchor(script, c.id),
         text: `${c.name} ${c.description}`,
@@ -411,24 +455,6 @@ export function scriptSections(
       ],
     },
     { id: ids.counts, title: 'Role counts', items: [] },
-    ...(isHorrorsScript(script)
-      ? [
-          {
-            id: SECTION_IDS.roleTips,
-            title: 'Role tips',
-            items: [
-              ...HOF_ROLES.map((r) => ({
-                id: `tips-${r.id}`,
-                text: text(`role.${r.id}.name`, r.name),
-              })),
-              ...CURSES.filter((c) => !c.hidden).map((c) => ({
-                id: `tips-${c.id}`,
-                text: c.name,
-              })),
-            ],
-          },
-        ]
-      : []),
   ];
 }
 
@@ -445,6 +471,29 @@ export const referenceSections = (
   ...sharedSections(view.riteGuides, text),
   ...scriptSections(view.script, text),
 ];
+
+/** The tiles' filter: every side of a script, by its own name, with how many
+ * roles or curses it has. The first is all of them. */
+export function referenceSides(script: ReferenceScript) {
+  const sides = scriptSections(script).flatMap(({ side, items }) =>
+    side ? [{ id: side, name: sideName(side), count: items.length }] : [],
+  );
+  const count = sides.reduce((n, side) => n + side.count, 0);
+  return [{ id: 'all' as const, name: 'All', count }, ...sides];
+}
+const sideName = (side: ReferenceSide) =>
+  side === 'curse' ? 'Curses' : TEAMS.find(({ id }) => id === side)!.name;
+
+/** The role or curse of a tile's anchor id. */
+export function entryOf(anchor: string) {
+  const [, kind, id] = /^(?:dc-)?(role|curse)-(.+)$/.exec(anchor) ?? [];
+  if (kind === 'curse') {
+    const curse = CURSES.find((c) => c.id === id);
+    return curse && { curse };
+  }
+  const known = kind && role(id);
+  return known ? { role: known } : undefined;
+}
 
 /** The section that holds an anchor id, or undefined. */
 export function sectionOf(sections: ReferenceSection[], id: string) {

@@ -1,11 +1,9 @@
 'use client';
 import { useRef, useState } from 'react';
 import { UiText, useTextEditor } from '@/components/ui-text';
-import { RoleAbility, RoleName } from '@/components/role-text';
 import { GlossaryText } from '@/components/glossary-text';
-import { CurseIcon, RoleIcon } from './role-icon';
-import { RoleStrength } from './strength-pips';
 import { useRemoteSwitches } from './remote-switches';
+import { PlusBadge, RulesRoles } from './rules-roles';
 import { ShopSigns, scriptSigns } from './shop-signs';
 import { useLiveText } from './text-context';
 import { RiteGuide } from './tutorials/rite-diagram';
@@ -16,42 +14,25 @@ import {
   RulesFloatingButtons,
   RulesIndexPanel,
   RulesPart,
-  useReferenceNav,
 } from './rules-navigation';
-import {
-  CURSES,
-  HOF_ROLES,
-  catalogScript,
-  maxPlayers,
-  type RoleDef,
-  type RoleScript,
-} from '@/lib/game/types';
+import { catalogScript, maxPlayers, type RoleScript } from '@/lib/game/types';
 import { publicEnabled } from '@/lib/flags/catalog';
 import { GLOSSARY } from '@/lib/game/glossary';
-import { roleTips } from '@/lib/game/role-tips';
 import {
   HOW_TO_PLAY,
   SCRIPT_RULES,
   SECTION_IDS,
-  curseAnchor,
   guidesOf,
   nightOrder,
   referenceRoles,
-  referenceTeams,
   riteGuideAnchor,
   roleCounts,
   scriptSectionIds,
-  teamAnchor,
   usingFearville,
   versionSummary,
   type ReferenceScript,
   type RuleArticle,
 } from '@/lib/game/rules-reference';
-
-/** Marks a role dealt only in a script's Plus version. */
-export function PlusBadge() {
-  return <span className="plus-badge">Plus</span>;
-}
 
 /** Rules, one part each. */
 function RuleParts({ rules }: { rules: RuleArticle[] }) {
@@ -60,55 +41,6 @@ function RuleParts({ rules }: { rules: RuleArticle[] }) {
       <p>{rule.glossary ? <GlossaryText text={rule.body} /> : rule.body}</p>
     </RulesPart>
   ));
-}
-
-function RoleCard({
-  r,
-  script,
-  strength,
-}: {
-  r: RoleDef;
-  script: string;
-  strength: boolean;
-}) {
-  const nav = useReferenceNav();
-  return (
-    <article
-      id={`role-${r.id}`}
-      className={r.plus ? 'is-plus' : undefined}
-      hidden={!nav.shows(`role-${r.id}`)}
-    >
-      <h4>
-        <RoleIcon role={r.id} tone="team" />{' '}
-        <RoleName id={r.id} fallback={r.name} />
-        {r.plus && <PlusBadge />}
-      </h4>
-      {strength && <RoleStrength id={r.id} script={script as RoleScript} />}
-      <p>
-        <RoleAbility id={r.id} fallback={r.description} />
-      </p>
-    </article>
-  );
-}
-
-function TeamCards({
-  script,
-  team,
-  strength = false,
-}: {
-  script: string;
-  team: string;
-  strength?: boolean;
-}) {
-  return (
-    <div className="reference-role-grid">
-      {referenceRoles(script)
-        .filter((r) => r.team === team)
-        .map((r) => (
-          <RoleCard key={r.id} r={r} script={script} strength={strength} />
-        ))}
-    </div>
-  );
 }
 
 // The one line that says which player counts Standard and Plus cover.
@@ -125,13 +57,6 @@ function VersionSummary({ script }: { script: ReferenceScript }) {
     </p>
   );
 }
-
-const CURSE_INTRO: Record<ReferenceScript, string> = {
-  horrors:
-    'There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse. In Plus, the Hexer can place a curse on an uncursed Villager during play and the Exorcist can lift one.',
-  holyMoonStars:
-    'The Storyteller places curses on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse.',
-};
 
 function RoleCounts({ script }: { script: ReferenceScript }) {
   const { columns, rows } = roleCounts(script);
@@ -184,77 +109,8 @@ function RoleCounts({ script }: { script: ReferenceScript }) {
   );
 }
 
-// Role tips, by team, for Horrors of Fearville.
-function RoleTips() {
-  const nav = useReferenceNav();
-  const curses = CURSES.filter((c) => !c.hidden);
-  return (
-    <>
-      <p className="muted">
-        Ideas for playing each character. Your private Game tab shows only the
-        tips for the character you believe you are.
-      </p>
-      {referenceTeams('horrors').map((team) => (
-        <div
-          key={team.id}
-          className="role-tips-group"
-          hidden={
-            !HOF_ROLES.some(
-              (r) => r.team === team.id && nav.shows(`tips-${r.id}`),
-            )
-          }
-        >
-          <h3>{team.name}</h3>
-          <div className="reference-role-grid">
-            {HOF_ROLES.filter((r) => r.team === team.id).map((r) => (
-              <article
-                key={r.id}
-                id={`tips-${r.id}`}
-                className={r.plus ? 'is-plus' : undefined}
-                hidden={!nav.shows(`tips-${r.id}`)}
-              >
-                <h4>
-                  {r.name}
-                  {r.plus && <PlusBadge />}
-                </h4>
-                <ul>
-                  {roleTips('horrors', r.id).map((tip) => (
-                    <li key={tip}>{tip}</li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-        </div>
-      ))}
-      <div
-        className="role-tips-group"
-        hidden={!curses.some((c) => nav.shows(`tips-${c.id}`))}
-      >
-        <h3>Curses</h3>
-        <div className="reference-role-grid">
-          {curses.map((c) => (
-            <article
-              key={c.id}
-              id={`tips-${c.id}`}
-              hidden={!nav.shows(`tips-${c.id}`)}
-            >
-              <h4>{c.name}</h4>
-              <ul>
-                {roleTips('horrors', c.id).map((tip) => (
-                  <li key={tip}>{tip}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      </div>
-    </>
-  );
-}
-
-// One script's part of the reference: its roles by team, curses, rules, night
-// order, role counts and, for Horrors of Fearville, role tips.
+// One script's part of the reference: its roles and curses, rules, night order
+// and role counts.
 function ScriptReference({
   script,
   strength,
@@ -262,43 +118,12 @@ function ScriptReference({
   script: ReferenceScript;
   strength: boolean;
 }) {
-  const nav = useReferenceNav();
   const ids = scriptSectionIds(script);
   const order = nightOrder(script);
   return (
     <>
       <VersionSummary script={script} />
-      {referenceTeams(script).map((team) => (
-        <RulesCard
-          key={team.id}
-          id={teamAnchor(script, team.id)}
-          title={`${team.name} · ${team.alignment}`}
-        >
-          <p className="muted">{team.description}</p>
-          <TeamCards script={script} team={team.id} strength={strength} />
-        </RulesCard>
-      ))}
-      <RulesCard id={ids.curses} title="Curses">
-        <p className="muted">
-          <GlossaryText text={CURSE_INTRO[script]} />
-        </p>
-        <div className="reference-role-grid">
-          {CURSES.map((c) => (
-            <article
-              key={c.id}
-              id={curseAnchor(script, c.id)}
-              hidden={!nav.shows(curseAnchor(script, c.id))}
-            >
-              <h4>
-                <CurseIcon curse={c.id} tone="team" /> {c.name} ·{' '}
-                {c.hidden ? 'hidden' : 'shown'}
-              </h4>
-              {strength && <RoleStrength id={c.id} script={script} curse />}
-              <p>{c.description}</p>
-            </article>
-          ))}
-        </div>
-      </RulesCard>
+      <RulesRoles script={script} strength={strength} />
       <RulesCard id={ids.rules} title="Script rules">
         <RuleParts rules={SCRIPT_RULES[script]} />
       </RulesCard>
@@ -319,11 +144,6 @@ function ScriptReference({
       <RulesCard id={ids.counts} title="Role counts">
         <RoleCounts script={script} />
       </RulesCard>
-      {script === 'horrors' && (
-        <RulesCard id={SECTION_IDS.roleTips} title="Role tips">
-          <RoleTips />
-        </RulesCard>
-      )}
     </>
   );
 }
