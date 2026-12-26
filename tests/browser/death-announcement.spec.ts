@@ -16,7 +16,6 @@ import {
   DESKTOP,
   PHONE,
   closeNightPopups,
-  closesAfterDone,
   controlTime,
   motionOn,
   nightTaskPlayer,

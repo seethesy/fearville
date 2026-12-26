@@ -44,7 +44,6 @@ export function PhaseBanner({
   submit,
   controlPending,
   socket,
-  refresh,
   tab,
   setActiveTab,
   compact,
@@ -56,7 +55,6 @@ export function PhaseBanner({
   | 'submit'
   | 'controlPending'
   | 'socket'
-  | 'refresh'
   | 'tab'
   | 'setActiveTab'
   | 'compact'
@@ -140,7 +138,10 @@ export function TableClock({
 }
 
 /** The Storyteller's lobby: the code to join by, to read across a room. */
-function LobbyBand({ game, title }: Pick<TableContext, 'game'> & { title: string }) {
+function LobbyBand({
+  game,
+  title,
+}: Pick<TableContext, 'game'> & { title: string }) {
   const { copied, copy } = useCopyCode(game.code);
   return (
     <div className="phase-band is-lobby" data-page="">

@@ -177,7 +177,9 @@ function Vigils({
   const [held, setHeld] = useState<Member | null>(null);
   const [puzzleOf, setPuzzleOf] = useState('');
   const names = vigilNames(teams);
-  const loose = seated.filter((p) => !teams.some((t) => t.members.includes(p.id)));
+  const loose = seated.filter(
+    (p) => !teams.some((t) => t.members.includes(p.id)),
+  );
   const nameOf = (id: string) => seated.find((p) => p.id === id)?.name ?? '';
   const room = (t: Plan) => vigilRoom(t, seated.length, teams.length);
   const move = (member: Member, to: string, swap = '') => {
@@ -199,7 +201,7 @@ function Vigils({
     if (room(team)) return { to: team.id, swap: '' };
     return kind === 'member' ? { to: team.id, swap: id } : null;
   };
-  const drag = useDragPlace<Member>({
+  const { area, ...drag } = useDragPlace<Member>({
     disabled,
     accepts: (member, place) => !!landing(member, place),
     onDrop: (member, place) => {
@@ -265,7 +267,7 @@ function Vigils({
   );
   const changing = teams.find((t) => t.id === puzzleOf);
   return (
-    <div className="rite-vigils" ref={drag.area}>
+    <div className="rite-vigils" ref={area}>
       <div className="rite-vigils-head">
         <button
           type="button"
@@ -387,4 +389,3 @@ function Vigils({
     </div>
   );
 }
-

@@ -83,14 +83,13 @@ export function useDragPlace<T>(options: DragOptions<T>) {
   useEffect(() => {
     latest.current = options;
   });
-  const area = useRef<HTMLDivElement>(null);
+  const [element, area] = useState<HTMLElement | null>(null);
   const held = useRef(false);
   const drop = useRef<(() => void) | null>(null);
 
   // Safari on a phone only lets a listener that was there before the touch
   // stop the page from scrolling.
   useEffect(() => {
-    const element = area.current;
     const still = (event: TouchEvent) => {
       if (held.current && event.cancelable) event.preventDefault();
     };
@@ -99,7 +98,7 @@ export function useDragPlace<T>(options: DragOptions<T>) {
       element?.removeEventListener('touchmove', still);
       drop.current?.();
     };
-  }, []);
+  }, [element]);
 
   function start(event: PointerEvent<HTMLElement>, item: T, grip: boolean) {
     if (options.disabled || event.button !== 0 || !event.isPrimary) return;
@@ -117,8 +116,7 @@ export function useDragPlace<T>(options: DragOptions<T>) {
 
     const aim = () => {
       const at = placeAt(x, y);
-      const next =
-        at && (latest.current.accepts?.(item, at) ?? true) ? at : '';
+      const next = at && (latest.current.accepts?.(item, at) ?? true) ? at : '';
       if (next !== place) setOver(next);
       place = next;
     };
@@ -213,7 +211,7 @@ export function useDragPlace<T>(options: DragOptions<T>) {
     dragging,
     /** The place under it that accepts it, or ''. */
     over,
-    /** On the element around every source: stops the page under a finger. */
+    /** The `ref` of the element around every source: stops the page under a finger. */
     area,
     /** The props of something that can be picked up. */
     source: (item: T, { grip = false }: { grip?: boolean } = {}) => ({

@@ -103,9 +103,7 @@ export function RolePicker({
                   script={game.script}
                   selected={roles.includes(r.id)}
                   disabled={!online}
-                  onSelect={() =>
-                    save({ roles: toggled(roles, r.id), curses })
-                  }
+                  onSelect={() => save({ roles: toggled(roles, r.id), curses })}
                 />
               ))}
           </fieldset>

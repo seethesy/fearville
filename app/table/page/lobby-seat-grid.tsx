@@ -182,7 +182,7 @@ export function LobbySeatGrid({
     else void assignSeatRole(item.from, '');
   }
 
-  const drag = useDragPlace<Held>({
+  const { area, ...drag } = useDragPlace<Held>({
     disabled: offline,
     edges,
     accepts: (item, spot) => {
@@ -193,11 +193,7 @@ export function LobbySeatGrid({
     },
     onDrop: (item, spot) => {
       if (isSeat(item)) landOnSeat(order, item.id, spot);
-      else
-        place(
-          item,
-          spot === TRAY ? '' : spot.slice(seatPlace('').length),
-        );
+      else place(item, spot === TRAY ? '' : spot.slice(seatPlace('').length));
     },
   });
   // A dragged chip dims the players it cannot go on, as a held one does.
@@ -292,7 +288,7 @@ export function LobbySeatGrid({
     '';
 
   return (
-    <div className="seat-placement" ref={drag.area}>
+    <div className="seat-placement" ref={area}>
       <section className="panel seat-placement-seats" aria-label="Seats">
         {(roleError || error) && (
           <p className="error" role="alert">

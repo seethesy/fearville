@@ -61,7 +61,7 @@ export function HostLobby({
   const table = useRef<HTMLElement>(null);
   useRingAtFire(table);
   const order = useSeatOrder({ game, refresh });
-  const drag = useDragPlace<SeatItem>({
+  const { area, ...drag } = useDragPlace<SeatItem>({
     onDrop: (item, place) => landOnSeat(order, item.id, place),
     accepts: (item, place) => mayLand(game, item.id, place),
     disabled: !order.able || order.busy,
@@ -75,7 +75,7 @@ export function HostLobby({
       !STEP_ACTIONS.includes(c.action) && !DUMMY_ACTIONS.includes(c.action),
   );
   return (
-    <div className="host-lobby" ref={drag.area}>
+    <div className="host-lobby" ref={area}>
       <section
         ref={table}
         className="lobby-table lobby-fire"
@@ -141,12 +141,7 @@ function PathToNight({
   children,
 }: Pick<
   TableContext,
-  | 'game'
-  | 'flash'
-  | 'submit'
-  | 'controlPending'
-  | 'socket'
-  | 'openSetupStep'
+  'game' | 'flash' | 'submit' | 'controlPending' | 'socket' | 'openSetupStep'
 > & {
   start: TableContext['core'][number] | undefined;
   children: React.ReactNode;

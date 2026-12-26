@@ -147,7 +147,11 @@ export function SetupDecisionCards({
           return (
             <PlayerTile
               key={o.value}
-              player={{ id: o.value, name: p?.name ?? o.label, avatar: p?.avatar }}
+              player={{
+                id: o.value,
+                name: p?.name ?? o.label,
+                avatar: p?.avatar,
+              }}
               chosen={chosen}
               unavailable={
                 !chosen && blockedOf(o)
@@ -155,7 +159,9 @@ export function SetupDecisionCards({
                   : undefined
               }
               note={
-                <small>{splitName(role(p?.role ?? '')?.name ?? 'No role')}</small>
+                <small>
+                  {splitName(role(p?.role ?? '')?.name ?? 'No role')}
+                </small>
               }
               onChoose={() => {
                 if (!chosen && !busy) void send(d, { [d.key]: o.value });

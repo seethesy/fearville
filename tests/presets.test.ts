@@ -328,7 +328,12 @@ void test('setRoleSet edits the set; seats outside it are cleared; a script chan
   assert.equal(g.roleSet!.roles.length, 10);
   for (const p of g.players)
     if (!p.role)
-      execute(g, host, { action: 'assignRole', player: p.id, role: 'watchman' }, 5);
+      execute(
+        g,
+        host,
+        { action: 'assignRole', player: p.id, role: 'watchman' },
+        5,
+      );
   assert.ok(marked(), 'one character too many');
   set(edited);
   assert.ok(!marked());

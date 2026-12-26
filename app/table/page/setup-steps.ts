@@ -120,9 +120,7 @@ export function roleSetLine(
   const more = gaps
     .filter((g) => g.gap > 0)
     .map((g) => some(g.gap, extra + g.name));
-  const less = gaps
-    .filter((g) => g.gap < 0)
-    .map((g) => some(-g.gap, g.name));
+  const less = gaps.filter((g) => g.gap < 0).map((g) => some(-g.gap, g.name));
   return [
     more.length ? `Choose ${both(more)}.` : '',
     less.length ? `Take out ${both(less)}.` : '',
@@ -169,7 +167,9 @@ export function stepLine(game: GameView, step: SetupStep): string {
   }
   if (step === 'rite' && game.rite?.host) {
     const placed = new Set(game.rite.plans.flatMap((p) => p.members));
-    const n = game.players.filter((p) => !p.departed && !placed.has(p.id)).length;
+    const n = game.players.filter(
+      (p) => !p.departed && !placed.has(p.id),
+    ).length;
     if (n) return `${some(n, 'player')} not in a vigil.`;
   }
   return summary(texts);

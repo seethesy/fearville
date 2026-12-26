@@ -199,7 +199,6 @@ export function TableScreen({
                   submit,
                   controlPending,
                   socket,
-                  refresh,
                   tab,
                   setActiveTab,
                   compact,

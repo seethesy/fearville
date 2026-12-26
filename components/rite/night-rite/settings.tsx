@@ -90,7 +90,12 @@ export function RiteSettings({
   );
   const number = (
     title: string,
-    key: 'opensNight' | 'ritualFirstNight' | 'forgedPerEvil' | 'lockSeconds' | 'windowSeconds',
+    key:
+      | 'opensNight'
+      | 'ritualFirstNight'
+      | 'forgedPerEvil'
+      | 'lockSeconds'
+      | 'windowSeconds',
     min: number,
     max: number,
   ) => (

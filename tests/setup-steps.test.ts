@@ -254,12 +254,7 @@ void test('a role taken back leaves its seat open and marks Seats', () => {
   // Nothing to take back changes nothing.
   assert.match(
     String(
-      execute(
-        g,
-        host,
-        { action: 'assignRole', player: seat.id, role: '' },
-        5,
-      ),
+      execute(g, host, { action: 'assignRole', player: seat.id, role: '' }, 5),
     ),
     /no character/,
   );
@@ -306,12 +301,7 @@ void test('a curse stays with its player while their new role is a Villager', ()
   );
   // The second role is out of play: put on the seat itself, it is to choose
   // again and the curse stays.
-  execute(
-    g,
-    host,
-    { action: 'assignRole', player: holder.id, role: spare },
-    5,
-  );
+  execute(g, host, { action: 'assignRole', player: holder.id, role: spare }, 5);
   assert.deepEqual([holder.curse, holder.fractured], ['fractured', undefined]);
   // The Horror carries no curse: it comes off and the answer says so.
   const said = execute(

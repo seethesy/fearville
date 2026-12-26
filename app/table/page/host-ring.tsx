@@ -9,11 +9,7 @@ import {
   type RingSeat,
   type RingSeatProps,
 } from '@/components/table-marks/seat-ring';
-import {
-  isSeat,
-  seatPlace,
-  type SeatDrag,
-} from '@/components/table-players';
+import { isSeat, seatPlace, type SeatDrag } from '@/components/table-players';
 import { Sheet } from '@/components/ui/sheet';
 import type { SeatOrder } from '@/hooks/use-seat-order';
 import { seatedText } from '@/lib/game/seat-order';
@@ -112,7 +108,9 @@ export function HostRing({
         }}
       >
         <p className="lobby-say" aria-live="polite">
-          {picked ? `Tap a new seat for ${picked.name}` : seatedText(game.players)}
+          {picked
+            ? `Tap a new seat for ${picked.name}`
+            : seatedText(game.players)}
         </p>
         {picked && (
           <button
