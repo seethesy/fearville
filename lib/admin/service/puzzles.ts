@@ -5,6 +5,7 @@ import {
   DEFAULT_GENERATION,
   TUNING_FIELDS,
 } from '../../rite/generation-settings';
+import { CASES } from '../../rite/edition';
 import { offeredLevels } from '../../rite/bank';
 import { readGeneration } from '../../rite/generation-store';
 import { createPuzzle, puzzleRequest } from '../../rite/puzzle';
@@ -21,7 +22,7 @@ export async function puzzleTuningOverview() {
 export async function tunePuzzles(admin: Admin, body: Record<string, unknown>) {
   const settings = generationSettings(body.settings);
   if (body.action === 'preview') {
-    const input = puzzleRequest(body);
+    const input = puzzleRequest({ ...body, edition: CASES });
     return { puzzle: createPuzzle(input, { revision: 0, settings }) };
   }
   if (body.action !== 'save') throw new UserError('Choose preview or save.');

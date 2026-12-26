@@ -8,7 +8,7 @@ import type { WhatsNewEntry } from './types.ts';
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: '2026-12-26',
-    id: '2026-12-26-d',
+    id: '2026-12-26-e',
     points: [
       'In the lobby everyone sits around the fire. Tap a stump to sit there, and see who runs the table by their name and picture.',
       'Your role is dealt to you as a card, face down. Tap it when nobody is looking. It stays small at the top of every page, and its Rules button opens your own role.',
@@ -20,6 +20,17 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       'Change your picture during a game too, and read the recaps of earlier games at the table while you play.',
       'When the game ends you see your own result first. You can change your MVP vote until the next game starts.',
       'Vibration can be switched off in Settings.',
+    ],
+  },
+  {
+    date: '2026-12-26',
+    id: '2026-12-26-d',
+    points: [
+      'The Sphinx’s Riddles are now Crack the Case: there has been a killing in Fearville, and you know where. Work out who was standing there.',
+      'The street is one picture now. Drag suspects and activities to their places, or tap one and then a place.',
+      'Every case has a notes grid. Tap a square to rule it out, again to confirm it, and move or zoom the grid with your fingers.',
+      'Tap a clue to cross it out, and pull the top edge of the clues to see more of them.',
+      'Cases come in six sizes and strengths, from three suspects at level 1 to five at the top, with ten activities instead of five. Crack the Case has a campaign of its own, too.',
     ],
   },
   {

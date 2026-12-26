@@ -122,7 +122,7 @@ test('a puzzle game that is off is not offered, and a saved setup that names it 
   ).toHaveCount(3);
   for (const name of [
     'Escape Fearville',
-    'The Sphinx’s Riddles',
+    'Crack the Case',
     'Alchemist’s Laboratory',
   ])
     await expect(rite.getByRole('checkbox', { name })).toBeChecked();

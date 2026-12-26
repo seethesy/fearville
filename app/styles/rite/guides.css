@@ -189,104 +189,21 @@
   fill: var(--gold);
 }
 
-/* Sphinx: the painted places, street and clue cards. */
-.rite-scene-street,
-.rite-scene-terms,
-.rite-scene .rite-clues {
+/* Crack the Case: its own street and clues, and the words clues use. */
+.rite-scene-case,
+.rite-scene-terms {
   width: 100%;
   max-width: 400px;
 }
-.rite-scene-places {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-}
-.rite-scene-place {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  min-width: 0;
-}
-.rite-scene-place .rite-place-art,
 .rite-scene-term-place .rite-place-art {
   width: 100%;
   height: auto;
   aspect-ratio: 160 / 105;
 }
-.rite-scene-place strong {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: min(13px, 3.6cqw);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rite-scene-spots {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-.rite-scene-person {
-  width: 20px;
-  height: 20px;
-  border: 2px dashed var(--gold-line);
-  border-radius: 50%;
-}
-.rite-scene-activity {
-  width: 14px;
-  height: 14px;
-  border: 1.5px dashed var(--edge);
-  border-radius: 50%;
-}
-.rite-scene-road {
-  position: relative;
-  margin-top: 6px;
-}
-.rite-scene-road .rite-art {
-  width: 100%;
-  height: auto;
-}
-.rite-scene-road span,
 .rite-scene-compass {
   color: var(--gold);
   font-size: 0.8125rem;
   font-weight: 700;
-}
-.rite-scene-road span {
-  position: absolute;
-  top: 50%;
-  padding: 1px 6px;
-  border-radius: var(--shape-chip);
-  background: color-mix(in srgb, var(--night) 88%, transparent);
-  transform: translateY(-50%);
-}
-.rite-scene-road span:first-of-type {
-  left: 6px;
-}
-.rite-scene-road span:last-of-type {
-  right: 6px;
-}
-.rite-scene .rite-clues {
-  margin: 0;
-  padding: 8px 12px;
-  max-height: none;
-  overflow: visible;
-}
-.rite-scene-title {
-  display: block;
-  margin-bottom: 2px;
-  color: var(--gold);
-  font-family: var(--font-heading);
-  font-size: 1.125rem;
-}
-.rite-scene .rite-clue {
-  gap: 8px;
-  padding: 6px 0;
-  font-size: 0.875rem;
-}
-.rite-scene .rite-clue > b {
-  width: 22px;
-  height: 22px;
-  font-size: 0.875rem;
 }
 .rite-scene-terms {
   display: grid;

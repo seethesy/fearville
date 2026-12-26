@@ -59,7 +59,11 @@ export default defineConfig({
       origins: [
         {
           origin: new URL(baseURL).origin,
-          localStorage: [{ name: 'fearville-motion', value: 'off' }],
+          localStorage: [
+            { name: 'fearville-motion', value: 'off' },
+            // Crack the Case tells its story before the first case.
+            { name: 'fearville-case-story', value: 'seen' },
+          ],
         },
       ],
     },

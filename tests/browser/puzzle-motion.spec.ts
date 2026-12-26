@@ -17,6 +17,8 @@ import type { Block } from '../../lib/rite/types.ts';
 import {
   blockedEscapeBlock,
   box,
+  casePiece,
+  caseSlot,
   DESKTOP,
   escapeBlock,
   escapeKey,
@@ -200,30 +202,19 @@ for (const [name, viewport] of [
       expect(Math.round(end.top)).toBe(Math.round(start.top));
     });
 
-    test('a Sphinx token flies to its slot, a ring pulses and the count updates', async ({
-      page,
-    }) => {
+    test('a suspect flies to its slot and a ring pulses', async ({ page }) => {
       await recordAnimations(page);
-      await openPuzzle(page, 'grid');
-      await page
-        .getByRole('group', { name: 'Characters' })
-        .getByRole('button', { name: /^Doctor/ })
-        .click();
-      await clearPlayed(page);
-      await page
-        .getByRole('button', { name: 'Put Doctor at the Garden' })
-        .click();
-      const slot = page.getByRole('button', {
-        name: 'Clear Doctor from the Garden',
-      });
+      await openPuzzle(page, 'grid', 'browser-1', 6);
+      const place = async (what: string, at: number) => {
+        await clearPlayed(page);
+        await casePiece(page, 'Doctor').click();
+        await caseSlot(page, { kind: 'suspect', place: at }, what).click();
+      };
+      await place('empty', 1);
+      const slot = caseSlot(page, { kind: 'suspect', place: 1 }, 'Doctor');
       await expect(slot).toBeVisible();
       expect(await glidesOf(page, 'character-1')).toHaveLength(1);
-      await expect(metric(page, 'Placed')).toHaveText('1/10');
-      // The placed count shows its new value as the token lands.
-      await expect(
-        metric(page, 'Placed').locator('.metric-tick[data-landing]'),
-      ).toHaveCount(1);
-      // The ring pulses as the token lands, then goes.
+      // The ring pulses as the piece lands, then goes.
       await expect
         .poll(async () =>
           (await played(page)).some((entry) =>
@@ -233,15 +224,11 @@ for (const [name, viewport] of [
         .toBe(true);
       await passTime(page, MOTION.glideRing);
       await expect(slot.locator('.glide-ring')).toHaveCount(0);
-      // Moving it on flies it from the Garden.
-      await page
-        .getByRole('group', { name: 'Characters' })
-        .getByRole('button', { name: /^Doctor/ })
-        .click();
-      await page
-        .getByRole('button', { name: 'Put Doctor at the Market' })
-        .click();
-      expect(await glidesOf(page, 'character-1')).toHaveLength(2);
+      // A tap flies it back to its row.
+      await clearPlayed(page);
+      await slot.click();
+      await expect(casePiece(page, 'Doctor')).toBeVisible();
+      expect(await glidesOf(page, 'character-1')).toHaveLength(1);
     });
 
     test('a pour plays once from the source to the target, then the shelves rest', async ({
@@ -314,16 +301,6 @@ test.describe('reduce motion', () => {
     const { block, step } = freeEscapeBlock(await readEscape(page));
     await escapeBlock(page, block.id).press(escapeKey(block, step));
     await expect(metric(page, 'Moves')).toHaveText('1');
-    await page.goto('/puzzles?pattern=grid&level=2&seed=browser-1');
-    await page
-      .getByRole('group', { name: 'Characters' })
-      .getByRole('button', { name: /^Doctor/ })
-      .click();
-    await page
-      .getByRole('button', { name: 'Put Doctor at the Garden' })
-      .click();
-    await expect(metric(page, 'Placed')).toHaveText('1/10');
-    expect(await played(page)).toEqual([]);
     expect(
       await page
         .locator('.puzzle-metrics .metric-tick')
@@ -331,6 +308,14 @@ test.describe('reduce motion', () => {
           els.map((el) => getComputedStyle(el).animationName),
         ),
     ).toEqual(['none']);
+    expect(await played(page)).toEqual([]);
+    await openPuzzle(page, 'grid', 'browser-1', 6);
+    await casePiece(page, 'Doctor').click();
+    await caseSlot(page, { kind: 'suspect', place: 1 }, 'empty').click();
+    await expect(
+      caseSlot(page, { kind: 'suspect', place: 1 }, 'Doctor'),
+    ).toBeVisible();
+    expect(await played(page)).toEqual([]);
   });
 });
 

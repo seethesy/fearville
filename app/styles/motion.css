@@ -11,6 +11,8 @@
   --motion-page-slide: 300ms;
   --motion-flare: 500ms;
   --motion-plank: 300ms;
+  --motion-clue-line: 190ms;
+  --motion-clue-wipe: 320ms;
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-in-out: cubic-bezier(0.5, 0, 0.2, 1);
   --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -25,6 +27,8 @@
     --motion-page-slide: 0ms;
     --motion-flare: 0ms;
     --motion-plank: 0ms;
+    --motion-clue-line: 0ms;
+    --motion-clue-wipe: 0ms;
   }
 }
 .reduce-motion,
@@ -37,6 +41,8 @@
   --motion-page-slide: 0ms;
   --motion-flare: 0ms;
   --motion-plank: 0ms;
+  --motion-clue-line: 0ms;
+  --motion-clue-wipe: 0ms;
 }
 
 /* Taps. A button presses in under a finger and springs back; a waiting
@@ -1345,7 +1351,7 @@ html[data-first-open='reopen'] body {
    glides: an Escape block goes on from where the finger let go and stops
    hard in MOTION.slide, with a swoosh behind it and dust where it lands
    (components/rite/slide-motion.ts); a
-   Sphinx token lifts as it is picked up, flies to its slot and a ring
+   piece of a case lifts as it is picked up, flies to its slot and a ring
    pulses out from the slot; a changed altar setting lifts its painting and
    its chosen fill glides to the new choice. A pour is drawn on the
    laboratory's own canvas. The glides are
@@ -1355,9 +1361,7 @@ html[data-first-open='reopen'] body {
 [data-gliding] {
   z-index: 5;
 }
-[data-glide-ring],
-.sphinx-slot[data-gliding],
-.town-spots [data-gliding] {
+[data-glide-ring] {
   position: relative;
 }
 .glide-ring {
@@ -1367,9 +1371,6 @@ html[data-first-open='reopen'] body {
   border-radius: inherit;
   opacity: 0;
   pointer-events: none;
-}
-.town-spots .glide-ring {
-  border-radius: 50%;
 }
 /* The swoosh behind an Escape block: tapered streaks, bright at the end
    nearest the block and hidden under it. */
@@ -1437,22 +1438,16 @@ html[data-first-open='reopen'] body {
   box-shadow: inset 0 0 0 1.5px var(--gold);
   pointer-events: none;
 }
-/* A picked token lifts until it is placed. */
-.sphinx-token,
-.sphinx-puzzle .rite-tray button {
+/* A picked piece of a case lifts until it is placed. */
+.case-piece > span {
   transition: transform var(--motion-quick) var(--ease-out);
 }
-.sphinx-token[aria-pressed='true'],
-.sphinx-puzzle .rite-tray button[aria-pressed='true'] {
+.case-piece[aria-pressed='true'] > span {
   transform: translateY(-3px) scale(1.04);
 }
 .metric-tick {
   display: inline-block;
   animation: metric-tick 360ms var(--ease-out);
-}
-.metric-tick[data-landing] {
-  animation-delay: 240ms;
-  animation-fill-mode: backwards;
 }
 @keyframes metric-tick {
   0% {
@@ -1468,8 +1463,7 @@ html[data-first-open='reopen'] body {
   .metric-tick {
     animation: none;
   }
-  .sphinx-token[aria-pressed='true'],
-  .sphinx-puzzle .rite-tray button[aria-pressed='true'] {
+  .case-piece[aria-pressed='true'] > span {
     transform: none;
   }
 }
@@ -1477,10 +1471,8 @@ html[data-first-open='reopen'] body {
   animation: none;
 }
 :where(.reduce-motion, [data-reduced-motion='true'])
-  :is(
-    .sphinx-token[aria-pressed='true'],
-    .sphinx-puzzle .rite-tray button[aria-pressed='true']
-  ) {
+  .case-piece[aria-pressed='true']
+  > span {
   transform: none;
 }
 

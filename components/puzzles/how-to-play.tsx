@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { CircleHelp } from 'lucide-react';
+import { CASE_STORY } from '@/components/rite/case/story';
 import type { Pattern } from '@/lib/rite/types';
 import {
   Dialog,
@@ -16,7 +17,7 @@ const PUZZLE_RULES: Record<Pattern, string> = {
   board:
     'Clear a path for the red carriage to the gate, and it leaves by itself. Swipe a block along its line to move it. One swipe is one move, however far the block goes.',
   lab: 'Gather every liquid into a vial of its own. Select a source, then a destination. Pour onto the same substance or into an empty vial, as far as there is room. How much a vial holds varies by puzzle, and each liquid fills exactly one. A vial full of one liquid locks: nothing more pours out of it.',
-  grid: 'Use every character and activity exactly once. Tap a character or activity, then tap a place to put it there; tap a placed token to clear it. Places run west to east. Every clue is truthful; together they identify one solution. Mark a clue when you have used it.',
+  grid: 'Each place had one suspect and one activity that night. Drag them onto the street, or tap one and then tap a place. Tap a square in Notes to rule it out, and again when you are certain. Drag or pinch the notes to look around. Tap a clue to cross it out, and pull the top edge of the clues to resize them. When every place is full, check your answer.',
   ritual:
     'Match each omen’s symbols with an entry in the grimoire to discover its control and starting setting. Symbol order does not matter. Then apply any inscription rules in order and set the altar.',
 };
@@ -27,6 +28,7 @@ export function HowToPlayText({ pattern }: { pattern: Pattern }) {
   return (
     <section className="puzzle-how" aria-labelledby={id}>
       <h2 id={id}>How to play</h2>
+      {pattern === 'grid' && <p className="hint">{CASE_STORY}</p>}
       <p className="hint">{PUZZLE_RULES[pattern]}</p>
     </section>
   );
@@ -54,6 +56,7 @@ export function HowToPlayButton({ pattern }: { pattern: Pattern }) {
           <DialogHeader>
             <DialogTitle>How to play</DialogTitle>
           </DialogHeader>
+          {pattern === 'grid' && <p>{CASE_STORY}</p>}
           <DialogDescription>{PUZZLE_RULES[pattern]}</DialogDescription>
         </DialogContent>
       </Dialog>

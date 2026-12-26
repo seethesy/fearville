@@ -5,6 +5,7 @@ import {
   type Pattern,
   type Squad,
   type Block,
+  type CaseScope,
   type BoardSize,
   type Vial,
   type Triple,
@@ -13,6 +14,7 @@ import {
   type RitualRule,
 } from './types.ts';
 import { boardSize, settledBoard } from './board.ts';
+import { KILLING } from './grid/vocabulary.ts';
 import { riteSetupIssues } from './engine/setup.ts';
 export type RitePuzzleView = {
   type: 'board' | 'lab' | 'grid' | 'ritual';
@@ -40,8 +42,12 @@ export type RitePuzzleView = {
     text?: string;
     forged?: boolean;
   }[];
+  /** Crack the Case: who, where and what the case is about. */
+  scope?: CaseScope;
   placements?: Triple[];
   submission?: Triple[];
+  /** The answer of a solved case: who the killer was, and where. */
+  culprit?: { character: number; location: number };
   book?: Page[];
   altar?: Altar;
   omens?: number[][];
@@ -186,8 +192,17 @@ export function riteView(g: Game, a: Actor, now: number) {
               ...(c.forged ? { forged: true } : {}),
             },
       );
+    if (state.scope) puzzle.scope = structuredClone(state.scope);
     puzzle.placements = structuredClone(state.placements[a.id] ?? []);
     puzzle.submission = structuredClone(state.submissions[a.id] ?? []);
+    const crime =
+      phase === 'done' &&
+      state.solution.find(({ activity }) => activity === KILLING);
+    if (crime)
+      puzzle.culprit = {
+        character: crime.character,
+        location: crime.location,
+      };
   } else {
     const own = state.rituals[a.id],
       omens = Object.values(state.rituals).find((x) => x.omensHolder === a.id)!,

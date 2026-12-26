@@ -4,6 +4,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { RITE_ART } from '../lib/rite/art-assets.ts';
 import { grimoireLayout, grimoireLabels } from '../lib/rite/art-layout.ts';
 import { CONTROL_COUNTS, controlLabel } from '../lib/rite/ritual.ts';
+import { KILLING, PASTIMES } from '../lib/rite/grid/vocabulary.ts';
 import { LAB_COLORS } from '../lib/rite/lab.ts';
 import { BOARD_SIZES, type ControlName } from '../lib/rite/types.ts';
 
@@ -12,6 +13,13 @@ void test('every legal puzzle identity has painted art, including every ritual s
   for (let i = 0; i < 5; i++)
     for (const kind of ['character', 'activity', 'location'])
       assert.ok(keys.has(`sphinx/${kind}-${i}`));
+  for (const activity of [...PASTIMES.keys(), KILLING])
+    assert.ok(keys.has(`sphinx/activity-${activity}`));
+  // A street for every run of three, four or five places, for both widths.
+  for (const size of [3, 4, 5])
+    for (let first = 0; first + size <= 5; first++)
+      for (const width of ['street', 'street-wide'])
+        assert.ok(`case/${width}-${first}-${size}` in RITE_ART.surfaces);
   for (const [control, count] of Object.entries(CONTROL_COUNTS))
     for (let value = 0; value < count; value++)
       assert.ok(keys.has(`divination/${control}-${value}`));

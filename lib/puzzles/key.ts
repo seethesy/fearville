@@ -13,7 +13,11 @@ export function boardKey(puzzle: StandalonePuzzle) {
       ? sameLaboratory(puzzle.lab.vials)
       : JSON.stringify(
           puzzle.grid
-            ? [puzzle.grid.clues.map((clue) => clue.text).sort()]
+            ? [
+                puzzle.grid.clues.map((clue) => clue.text).sort(),
+                // Two cases can share their words and differ in who is in them.
+                ...(puzzle.grid.scope ? [puzzle.grid.scope] : []),
+              ]
             : [puzzle.ritual?.omens, puzzle.ritual?.book, puzzle.ritual?.rules],
         );
   return hash(`${puzzle.pattern}:${text}`);

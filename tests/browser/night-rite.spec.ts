@@ -1,7 +1,7 @@
 // One legal move in a Night Rite puzzle changes the board, an Escape vigil
 // answers swipes and keys as the Puzzle Room does, and the vigil boards keep
-// the Puzzle Room's phone layout: the Sphinx's Street and Clues tabs and the
-// Ritual's altar thumbnails.
+// the Puzzle Room's phone layout: the street, notes and clues of a case and
+// the Ritual's altar thumbnails.
 import { expect, test, type Page } from '@playwright/test';
 import {
   boxOf,
@@ -9,6 +9,7 @@ import {
   controlTime,
   expectAccessible,
   expectNoSidewaysScroll,
+  expectWithinWidth,
   motionOn,
   openFixture,
   passTime,
@@ -91,17 +92,23 @@ test('a legal Escape Fearville slide changes the board @webkit', async ({
   await expect(pass).toBeHidden();
 });
 
-/** The moves this page sends, the sounds it asks for and the nudges it plays. */
-async function watchMoves(page: Page) {
+/** The Night Rite actions called `action` that this page sends. */
+function watchSent(page: Page, action: string) {
   // An action goes over the table's socket, or over HTTP without one.
   const sent: string[] = [];
   const keep = (body: unknown) => {
-    if (String(body).includes('riteBoardMove')) sent.push(String(body));
+    if (String(body).includes(action)) sent.push(String(body));
   };
   page.on('request', (request) => keep(request.postData()));
   page.on('websocket', (socket) =>
     socket.on('framesent', ({ payload }) => keep(payload)),
   );
+  return sent;
+}
+
+/** The moves this page sends, the sounds it asks for and the nudges it plays. */
+async function watchMoves(page: Page) {
+  const sent = watchSent(page, 'riteBoardMove');
   await motionOn(page);
   await page.addInitScript(() => {
     const log = { sounds: [] as string[], nudged: [] as string[] };
@@ -255,7 +262,7 @@ test.describe('an Escape vigil with a keyboard', () => {
 test.describe('vigil boards on a phone', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });
 
-  test('the Sphinx has Street and Clues tabs, and only evil seats hold forged clues @webkit', async ({
+  test('a case shows its street, notes and own clues, and only evil seats hold forged ones @webkit', async ({
     page,
   }) => {
     const seats = await openVigil(page, 'rite-grid');
@@ -265,24 +272,17 @@ test.describe('vigil boards on a phone', () => {
     for (const seat of seats) {
       await viewAs(page, seat);
       await page.getByRole('button', { name: 'Open puzzle' }).click();
-      const tabs = rite.getByRole('group', { name: 'Sphinx sections' });
-      const submit = rite.getByRole('button', { name: 'Submit for tonight' });
-      await expect(tabs).toBeVisible();
+      const street = rite.getByRole('group', {
+        name: 'The street, from west to east',
+      });
+      await expect(street).toBeVisible();
+      await expectWithinWidth(street);
       await expect(
-        rite.getByRole('region', { name: /^Street and token trays/ }),
+        rite.getByRole('button', { name: 'Submit for tonight' }),
       ).toBeVisible();
-      await expect(
-        rite.getByRole('region', { name: 'Clues', exact: true }),
-      ).toBeHidden();
-      await expect(submit).toBeVisible();
-      await tabs.getByRole('button', { name: 'Clues' }).click();
+      await expect(rite.getByRole('region', { name: 'Notes' })).toBeVisible();
       const clues = rite.getByRole('region', { name: 'Clues', exact: true });
       await expect(clues).toBeVisible();
-      await expect(
-        rite.getByRole('region', { name: /^Street and token trays/ }),
-      ).toBeHidden();
-      // Submit for tonight follows either tab.
-      expect((await boxOf(submit)).y).toBeGreaterThan((await boxOf(clues)).y);
       const extra = clues.getByRole('heading', {
         name: 'Extra clues · Evil only',
       });
@@ -293,6 +293,59 @@ test.describe('vigil boards on a phone', () => {
     // do not (lib/rite/view.ts; tests/rite.test.ts checks who).
     expect(forged.length, 'a seat with forged clues').toBeGreaterThan(0);
     expect(plain.length, 'a seat without forged clues').toBeGreaterThan(0);
+  });
+
+  test('a player drags a suspect, and the notes stay on their device', async ({
+    page,
+  }) => {
+    const sent = watchSent(page, 'rite');
+    const seats = await openVigil(page, 'rite-grid');
+    await viewAs(page, seats[0]);
+    await page.getByRole('button', { name: 'Open puzzle' }).click();
+    const rite = page.getByRole('region', { name: 'Night Rite' });
+    // A square and a clue first: nothing is sent for either.
+    const id = await rite
+      .locator('.case-square:not([data-shows])')
+      .first()
+      .getAttribute('data-square');
+    const square = rite.locator(`[data-square="${id}"]`);
+    await square.click();
+    await expect(square).toHaveAttribute('data-shows', 'x');
+    await rite.locator('button.case-clue').first().click();
+    await expect(
+      rite.locator('button.case-clue[aria-pressed="true"]'),
+    ).toHaveCount(1);
+    expect(sent).toEqual([]);
+
+    const piece = rite
+      .getByRole('group', { name: 'Suspects' })
+      .getByRole('button')
+      .first();
+    const name = await piece.getAttribute('aria-label');
+    const from = await boxInView(piece);
+    const to = await box(rite.locator('[data-place="2"]'));
+    const finger = await pointer(page, true);
+    await finger.down(
+      (from.left + from.right) / 2,
+      (from.top + from.bottom) / 2,
+    );
+    await finger.move((to.left + to.right) / 2, to.bottom - 60);
+    await finger.move((to.left + to.right) / 2, to.bottom - 50);
+    await finger.up();
+    await expect(
+      rite.getByRole('button', { name: `House, suspect, ${name}` }),
+    ).toBeVisible();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toContain('"riteNotes"');
+    expect(sent[0]).not.toMatch(/squares|marked/);
+    // They are still here after a reload.
+    await page.reload();
+    await viewAs(page, seats[0]);
+    await page.getByRole('button', { name: 'Open puzzle' }).click();
+    await expect(square).toHaveAttribute('data-shows', 'x');
+    await expect(
+      rite.locator('button.case-clue[aria-pressed="true"]'),
+    ).toHaveCount(1);
   });
 
   test('each Ritual altar control shows its painting as a thumbnail beside its picker', async ({
@@ -323,22 +376,21 @@ test.describe('vigil boards on a phone', () => {
 test.describe('vigil boards on a wide screen', () => {
   test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 
-  test('the Sphinx shows its clues under the street with no tabs', async ({
+  test('a case shows its street and every open clue at once', async ({
     page,
   }) => {
     const seats = await openVigil(page, 'rite-grid');
     await viewAs(page, seats[0]);
     await page.getByRole('button', { name: 'Open puzzle' }).click();
     const rite = page.getByRole('region', { name: 'Night Rite' });
-    await expect(
-      rite.getByRole('group', { name: 'Sphinx sections' }),
-    ).toBeHidden();
-    const street = await boxOf(
-      rite.getByRole('region', { name: /^Street and token trays/ }),
-    );
+    const street = await boxOf(rite.locator('.case-street'));
     const clues = await boxOf(
       rite.getByRole('region', { name: 'Clues', exact: true }),
     );
-    expect(clues.y).toBeGreaterThan(street.y + street.height);
+    expect(street.width).toBeGreaterThan(400);
+    // Beside the street or under it, never over it.
+    expect(
+      clues.y >= street.y + street.height || clues.x >= street.x + street.width,
+    ).toBe(true);
   });
 });

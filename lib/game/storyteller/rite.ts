@@ -20,7 +20,7 @@ import { uuid, type Game } from '../types.ts';
  * The Night Rite the server runs: timed windows (a view-only lock, then the
  * puzzle window, with five-second turns) so every night ends by the clock,
  * the two turn-based puzzles, and the usual opening night, threshold and
- * private completion notices. Sphinx and Divination are not on the list.
+ * private completion notices. Crack the Case and Divination are not on the list.
  */
 export const AUTOMATIC_RITE: RiteConfig = {
   ...DEFAULT_CONFIG,

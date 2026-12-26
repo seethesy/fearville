@@ -1,6 +1,6 @@
 export const PATTERNS = {
   board: 'Escape Fearville',
-  grid: 'The Sphinx’s Riddles',
+  grid: 'Crack the Case',
   ritual: 'Ritual of Divination',
   lab: 'Alchemist’s Laboratory',
 } as const;
@@ -8,7 +8,7 @@ export type Pattern = keyof typeof PATTERNS;
 /** Each puzzle's short name, for tables, chips and other tight places. */
 export const PATTERN_SHORT: Record<Pattern, string> = {
   board: 'Escape',
-  grid: 'Riddles',
+  grid: 'Case',
   ritual: 'Ritual',
   lab: 'Alchemy',
 };
@@ -68,6 +68,19 @@ export type Vial = {
   /** How many units it holds: 4 when absent. The same for a whole board. */
   units?: number;
 };
+/**
+ * What a case is about: as many suspects as places and activities. Absent on
+ * a case saved without one, which has all five suspects and places, the first
+ * five activities and no killing.
+ */
+export type CaseScope = {
+  suspects: number[];
+  /** Side by side along the street, west to east. */
+  places: number[];
+  activities: number[];
+  /** Where the killing happened, shown from the start. */
+  scene?: number;
+};
 export type Triple = { character: number; location: number; activity: number };
 export type Fact = {
   a: 'character' | 'location' | 'activity';
@@ -76,7 +89,7 @@ export type Fact = {
   ys: number[];
   not?: boolean;
 };
-// Entities of The Sphinx's Riddles. Locations stand in LOCATIONS order along
+// Entities of Crack the Case. Locations stand in LOCATIONS order along
 // one street, west (0) to east (4), which relational clues refer to.
 export type Ent = { cat: 'character' | 'location' | 'activity'; id: number };
 export type Logic =
@@ -95,7 +108,7 @@ export type Logic =
   | { t: 'at'; a: Ent; ps: number[] };
 export type Clue = {
   id: string;
-  // Legacy clue cards (games dealt before the varied riddles) carry facts.
+  // Legacy clue cards (games dealt before the varied clues) carry facts.
   facts?: Fact[];
   logic?: Logic;
   pattern?: string;
@@ -177,6 +190,7 @@ export type LabState = {
 };
 export type GridState = {
   type: 'grid';
+  scope?: CaseScope;
   solution: Triple[];
   clues: Clue[];
   placements: Record<string, Triple[]>;

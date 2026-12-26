@@ -490,7 +490,7 @@ void test('Help never lists Night Rite guides the player was not given', () => {
 });
 
 void test('tutorial content never names a character or a team', () => {
-  // Night Rite pattern names (e.g. The Sphinx’s Riddles) are puzzle titles the
+  // Night Rite pattern names (e.g. Crack the Case) are puzzle titles the
   // table already shows, not character references.
   // Guide picture alt text is tutorial content too.
   let text = JSON.stringify([TUTORIALS, DIAGRAM_ALT]).toLowerCase();

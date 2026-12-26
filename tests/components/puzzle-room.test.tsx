@@ -266,7 +266,7 @@ test('the big picture holds its place before it loads, and shows whole', async (
   expect(getComputedStyle(art).objectFit).toBe('contain');
   for (const game of ['grid', 'lab'] as const) {
     await button(
-      game === 'grid' ? 'The Sphinx’s Riddles' : 'Alchemist’s Laboratory',
+      game === 'grid' ? 'Crack the Case' : 'Alchemist’s Laboratory',
     ).click();
     expect(place()).toBe(before);
     // The size it names is the file's own.
@@ -281,13 +281,13 @@ test('a level the game lacks is locked, by tap and by keyboard', async () => {
   const onPlay = vi.fn();
   await render(<Tab level={8} onPlay={onPlay} />);
   await expect.element(button('Play')).toBeEnabled();
-  await button('The Sphinx’s Riddles').click();
+  await button('Crack the Case').click();
   const locked = button('Levels 1 to 6 for now');
   await expect.element(locked).toBeDisabled();
   await expect.element(button('Play')).not.toBeInTheDocument();
   await expect
     .element(page.getByRole('status'))
-    .toHaveTextContent('The Sphinx’s Riddles has levels 1 to 6 for now.');
+    .toHaveTextContent('Crack the Case has levels 1 to 6 for now.');
   await locked.click({ force: true });
   (slider.element() as HTMLElement).focus();
   await userEvent.keyboard('{Tab}{Enter}{Enter}');
