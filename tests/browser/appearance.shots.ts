@@ -14,6 +14,7 @@ import {
   openFixture,
   openSetupStep,
   openTab,
+  ownSeat,
   patchViews,
   viewAs,
 } from './support';
@@ -128,9 +129,7 @@ test('Play', async ({ page }) => {
 test('Lobby', async ({ page }) => {
   await openFixture(page, 'lobby');
   await viewAs(page, 'Player 3');
-  await expect(
-    page.getByRole('heading', { name: 'Seat 3 · you' }),
-  ).toBeVisible();
+  await expect(ownSeat(page, 3)).toBeVisible();
   await shot(page, 'lobby');
 });
 

@@ -312,6 +312,7 @@ function lived(g: Game) {
     });
   }
   g.nightIntroductions = { [a.id]: { id: 'introduction', text: 'text' } };
+  g.startTold = { [a.id]: [{ task: 'demoninfo', text: 'text' }] };
   Object.assign(b, { alive: false, publicAlive: false });
   Object.assign(d, { curse: 'fractured', fractured: a.role });
   if (!g.hms) return g;

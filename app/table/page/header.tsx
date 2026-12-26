@@ -22,6 +22,7 @@ import { TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HelpMenu } from '@/components/tutorials/help-menu';
 import type { ShellIcon } from '@/components/nav-shell';
 import { type TableContext } from './display.tsx';
+import { OwnCardButton } from './own-card.tsx';
 import { phoneBar, tableTabs, type TabIcon, type TableTab } from './tabs.ts';
 import { distributionText, setupKind } from './phase.ts';
 
@@ -244,14 +245,20 @@ export function TableStatus({
   );
 }
 
-/** Home above Settings and Help, in one button style. */
+/** The player's own card, then Home above Settings and Help. */
 export function TableButtons({
   game,
   setSettingsOpen,
   ownGuide,
-}: Pick<TableContext, 'game' | 'setSettingsOpen' | 'ownGuide'>) {
+  revealed,
+  setRevealed,
+}: Pick<
+  TableContext,
+  'game' | 'setSettingsOpen' | 'ownGuide' | 'revealed' | 'setRevealed'
+>) {
   return (
     <>
+      <OwnCardButton {...{ game, revealed, setRevealed }} />
       <AppLink className="shell-button table-home" href="/">
         <Home size={20} aria-hidden="true" />
         <span className="shell-label">Home</span>

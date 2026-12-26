@@ -10,11 +10,14 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
   PHONE,
+  choiceTiles,
   closeNightPopups,
   expectNoSidewaysScroll,
   nightTaskPlayer,
   openFixture,
+  openTiles,
   patchViews,
+  playerTile,
   skipTutorials,
   viewAs,
 } from './support';
@@ -43,17 +46,9 @@ async function openMonster(page: Page) {
 
 /** Choose a player other than the Monster and confirm; returns their name. */
 async function confirmChoice(page: Page, monster: string) {
-  const choose = tonight(page).getByRole('radiogroup', {
-    name: 'Choose a player',
-  });
-  const open = choose.getByRole('radio', { disabled: false });
-  await expect(open.first()).toBeVisible();
-  const name = (
-    await open.evaluateAll((els) =>
-      els.map((el) => el.getAttribute('aria-label')!),
-    )
-  ).find((n) => n !== monster)!;
-  await choose.getByRole('radio', { name, exact: true }).click();
+  const choose = choiceTiles(page, 'Choose a player');
+  const name = (await openTiles(choose)).find((n) => n !== monster)!;
+  await playerTile(choose, name).click();
   await tonight(page)
     .getByRole('button', { name: `Confirm ${name}` })
     .click();
@@ -127,9 +122,7 @@ for (const [label, viewport] of [
       await expect(tonight(page).locator('output')).toHaveText(
         'Sent to the Storyteller',
       );
-      await expect(
-        tonight(page).getByRole('radiogroup', { name: 'Choose a player' }),
-      ).toHaveCount(0);
+      await expect(choiceTiles(page, 'Choose a player')).toHaveCount(0);
       // No team colour anywhere on the card.
       await expect(
         tonight(page).locator('[data-tone="good"], [data-tone="evil"]'),
@@ -152,10 +145,8 @@ for (const [label, viewport] of [
         .getByRole('button', { name: 'Change choice' })
         .click();
       await expect(
-        tonight(page)
-          .getByRole('radiogroup', { name: 'Choose a player' })
-          .getByRole('radio', { name, exact: true }),
-      ).toHaveAttribute('aria-checked', 'true');
+        playerTile(choiceTiles(page, 'Choose a player'), name),
+      ).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('under Reduce motion the sent card shows at once with the mark drawn still', async ({

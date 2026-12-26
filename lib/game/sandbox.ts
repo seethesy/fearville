@@ -1,8 +1,13 @@
 import { assignAvatars } from './avatars.ts';
 import { newGame, newPlayer } from './types.ts';
 
-export function newSandboxGame(code: string, hostName: string, seats = 6) {
-  const game = newGame(code, hostName);
+export function newSandboxGame(
+  code: string,
+  hostName: string,
+  seats = 6,
+  avatar?: string,
+) {
+  const game = newGame(code, hostName, avatar);
   game.sandbox = true;
   game.players = Array.from({ length: seats }, (_, i) => ({
     ...newPlayer(`Player ${i + 1}`, i + 1),

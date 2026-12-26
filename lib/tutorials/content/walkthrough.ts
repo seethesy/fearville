@@ -76,13 +76,10 @@ export const WALKTHROUGH: Tutorial[] = [
     steps: [
       {
         title: 'Your character is private',
-        body: 'Tap Reveal my character when no one else can see your screen. It hides again as soon as you leave the app.',
+        body: 'Your card starts face down. Tap it when no one else can see your screen. After that the small card at the top opens it on every page, and it hides again as soon as you leave the app.',
         target: 'character-reveal',
         illustration: 'character',
-        ios: {
-          body: 'Scroll to Your private character and tap Reveal my character when no one else can see your screen. It hides again as soon as you leave the app.',
-          tab: 'game',
-        },
+        ios: { tab: 'game' },
       },
       {
         title: 'Game',

@@ -3,17 +3,18 @@
 // Monster's kill is the first task, then the Succubus, Judge and Tracker.
 // Seats are shuffled on every reset, so each test reads who holds a role
 // from the Storyteller's night order.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
+  PHONE,
   expectAccessible,
   nightTaskPlayer,
   onPhone,
   openFixture,
-  PHONE,
+  openTab,
+  playerTile,
   skipTutorials,
   viewAs,
-  openTab,
 } from './support';
 
 /** Tonight's order on the Storyteller's Game tab: a timeline of tasks. */
@@ -40,15 +41,6 @@ const orderNames = (page: Page) =>
           )[0],
       ),
     );
-
-/**
- * A player in the private night prompt: a toggle button named
- * "<seat>. <name>", or a radio named by the player.
- */
-const promptPlayer = (prompt: Locator, name: string) =>
-  prompt
-    .getByRole('button', { name: new RegExp(`^\\d+\\. ${name}$`) })
-    .or(prompt.getByRole('radio', { name, exact: true }));
 
 /** Open the current task; its dialog is named Resolve <task>. */
 async function openTask(page: Page, name: string) {
@@ -218,13 +210,13 @@ for (const [width, viewport] of [
       const prompt = page.getByRole('region', { name: 'Tonight' });
       await expect(prompt).toContainText('Choose a player to kill tonight.');
       await expect(
-        prompt.getByRole('button', { name: 'Confirm' }),
+        prompt.getByRole('button', { name: 'Choose a player' }),
       ).toBeDisabled();
-      await promptPlayer(prompt, target).click();
+      await playerTile(prompt.getByRole('group'), target).click();
       await expect(prompt.getByRole('status')).toHaveText(
-        'Ready. Confirm your choice below.',
+        'Ready. Confirm your choice.',
       );
-      await prompt.getByRole('button', { name: 'Confirm' }).click();
+      await prompt.getByRole('button', { name: `Confirm ${target}` }).click();
       await expect(prompt.getByRole('status')).toHaveText(
         'Sent to the Storyteller',
       );

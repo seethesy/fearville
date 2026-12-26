@@ -40,16 +40,16 @@ export function tonightState(
 }
 
 /**
- * The night choice's countdown: whole seconds left, the share of the bar
- * still showing (the choice's full length is the table's night choice timer,
- * or longer when time was added), and whether it is urgent (20 seconds or
- * less, as the app's other urgent timers).
+ * The night choice's countdown: whole seconds left, the share of the fuse
+ * still unburnt, whether it is urgent (20 seconds or less, as the app's other
+ * urgent timers) and the choice's full length in ms, which is the table's
+ * night choice timer, or longer when time was added.
  */
 export function choiceClock(deadline: number, now: number, length: number) {
   const left = Math.max(0, deadline - now);
   const seconds = Math.ceil(left / 1000);
   const total = Math.max(length, seconds, 1) * 1000;
-  return { seconds, share: left / total, urgent: seconds <= 20 };
+  return { seconds, share: left / total, urgent: seconds <= 20, total };
 }
 
 /**

@@ -25,6 +25,7 @@ void test('a lobby names its Storyteller, script and seated count and nothing el
   assert.deepEqual(preview, {
     code: '123456',
     hostName: 'Mara',
+    hostAvatar: 'scarf:sea',
     script: 'horrors',
     scriptName: 'Horrors of Fearville',
     players: 7,

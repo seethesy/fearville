@@ -2,9 +2,12 @@
 import AppLink from '@/components/app-link';
 import { LobbyExit } from '@/components/hub/lobby-exit';
 import { NightChoiceNotice } from '@/components/night-choice-notice';
-import { NightIntroduction } from '@/components/night-introduction';
-import { SphinxGlimpse } from '@/components/sphinx-glimpse';
-import { GameEndPopup, SessionRecaps } from '@/components/session-recap';
+import {
+  GameEndPopup,
+  PlayerEnding,
+  SessionRecaps,
+  useEnding,
+} from '@/components/session-recap';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { TableEffects } from '@/components/table-effects';
 import { Scene } from '@/components/scene';
@@ -43,6 +46,7 @@ import { StorytellerControls } from './controls.tsx';
 import { TableActionDialog } from './dialog.tsx';
 import { PhaseBanner, TableClock } from './banner.tsx';
 import { PointOfView } from './point-of-view.tsx';
+import { FirstNightNews } from './own-card.tsx';
 import { TableMoments } from './moments.tsx';
 import { TableSounds } from './sounds.tsx';
 import { useTonight } from './night.tsx';
@@ -108,6 +112,7 @@ export function TableScreen({
   checkConfirmation,
 }: TableContext) {
   const tonight = useTonight(game, now + offset);
+  const ending = useEnding(game);
   useTabChange(tab, openPanels);
   // The Storyteller's setup steps, before the game.
   const setup = game.host && game.phase === 'lobby' && tab === 'seats';
@@ -145,7 +150,14 @@ export function TableScreen({
               sideClassName="table-header"
               backdrop={
                 <Scene
-                  place={tablePlace(game, setup)}
+                  place={tablePlace(
+                    // The ending keeps the winner's scene in a lobby that
+                    // somebody else has opened again.
+                    ending.open && ending.recap
+                      ? { phase: 'ended', winner: ending.recap.winner }
+                      : game,
+                    setup,
+                  )}
                   strip={tab !== 'flow' && !setup}
                 />
               }
@@ -163,7 +175,15 @@ export function TableScreen({
               }
               status={<TableStatus {...{ game, online }} />}
               actions={
-                <TableButtons {...{ game, setSettingsOpen, ownGuide }} />
+                <TableButtons
+                  {...{
+                    game,
+                    setSettingsOpen,
+                    ownGuide,
+                    revealed,
+                    setRevealed,
+                  }}
+                />
               }
             >
               <PointOfView
@@ -190,11 +210,27 @@ export function TableScreen({
                 session={socket.session}
                 connected={socket.connected}
               />
-              <GameEndPopup
-                game={game}
-                refresh={refresh}
-                onReturn={() => setActiveTab('flow')}
-              />
+              {ending.recap && game.host && (
+                <GameEndPopup
+                  game={game}
+                  ending={{ ...ending, recap: ending.recap }}
+                  refresh={refresh}
+                  onReturn={() => setActiveTab('flow')}
+                />
+              )}
+              {ending.recap && ending.open && !game.host && (
+                <PlayerEnding
+                  key={ending.recap.id + game.me}
+                  game={game}
+                  ending={{ ...ending, recap: ending.recap }}
+                  refresh={refresh}
+                  onReturn={() => setActiveTab('flow')}
+                  onClose={() => {
+                    ending.close();
+                    setActiveTab('recap');
+                  }}
+                />
+              )}
               {notice && (
                 <div className="notice" aria-live="polite">
                   <span>{notice}</span>
@@ -220,19 +256,7 @@ export function TableScreen({
                   }}
                 />
               )}
-              {game.glimpse && (
-                <SphinxGlimpse
-                  key={game.glimpse.id}
-                  glimpse={game.glimpse}
-                  now={now + offset}
-                />
-              )}
-              {game.nightIntroduction && (
-                <NightIntroduction
-                  key={game.nightIntroduction.id}
-                  information={game.nightIntroduction}
-                />
-              )}
+              <FirstNightNews game={game} now={now + offset} />
               {/* The night choice sits in the Game tab's Tonight card; from
                   any other tab, this notice leads there. */}
               {tonight.waiting && tab !== 'flow' && (
@@ -250,7 +274,10 @@ export function TableScreen({
                   </button>
                 </output>
               )}
-              <TableMoments key={game.code + game.me} game={game} />
+              <TableMoments
+                key={game.code + game.me}
+                {...{ game, revealed, setRevealed }}
+              />
               <TableSounds
                 key={'sounds:' + game.code + game.me}
                 game={game}
@@ -278,7 +305,7 @@ export function TableScreen({
                 aria-label="Session Recap"
                 data-tutorial="recap-panel"
               >
-                <SessionRecaps game={game} />
+                <SessionRecaps game={game} onReopen={ending.reopen} />
               </TabsContent>
               <TableFlow
                 {...{
@@ -290,8 +317,6 @@ export function TableScreen({
                   first,
                   name,
                   button,
-                  setRevealed,
-                  revealed,
                   flash,
                   predictions,
                   openSetupStep,

@@ -10,7 +10,7 @@ export type SeatedTable = TableFacts & {
   observer?: boolean;
   name: string;
   hostName: string;
-  hostAvatar: string | null;
+  hostAvatar: string;
   phase: string;
   day: number;
   night: number;

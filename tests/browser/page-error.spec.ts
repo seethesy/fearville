@@ -8,9 +8,11 @@ import {
   breakShell,
   breakTable,
   createLobby,
+  emptySeat,
   expectNoSidewaysScroll,
   expectWithinWidth,
   joinAsGuest,
+  ownSeat,
   skipTutorials,
 } from './support';
 
@@ -18,8 +20,7 @@ const title = (page: Page) =>
   page.getByRole('heading', { level: 1, name: 'Something went wrong.' });
 const reload = (page: Page) => page.getByRole('button', { name: 'Reload' });
 const back = (page: Page) => page.getByRole('link', { name: 'Back to Play' });
-const seat = (page: Page) =>
-  page.getByRole('heading', { name: 'Seat 2 · you' });
+const seat = (page: Page) => ownSeat(page, 2);
 
 /** The error page fits the screen and says nothing of the error. */
 async function expectErrorPage(page: Page) {
@@ -46,7 +47,7 @@ test('a table that crashes shows the error page, and Reload brings the player ba
     const guest = await context.newPage();
     await skipTutorials(guest);
     await joinAsGuest(guest, code, 'Crash Guest');
-    await guest.getByRole('button', { name: 'Claim seat 2' }).click();
+    await emptySeat(guest, 2).click();
     await expect(seat(guest)).toBeVisible();
 
     const mend = await breakTable(guest);

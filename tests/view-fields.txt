@@ -54,6 +54,8 @@ character.roles[].id: string
 character.roles[].name: string
 character.tips: array
 character.tips[]: string
+character.told: array
+character.told[]: string
 code: string
 controls: array
 controls[]: object
@@ -108,6 +110,7 @@ glimpse.id: string
 glimpse.night: number
 hints: array
 host: boolean
+hostAvatar: string
 hostName: string
 issues: array
 leader: object
@@ -297,6 +300,8 @@ recaps[].decisions[].text: string
 recaps[].detailsDeferred: boolean
 recaps[].detailsRevision: string
 recaps[].ended: number
+recaps[].hostAvatar: string
+recaps[].hostName: string
 recaps[].id: string
 recaps[].messages: array
 recaps[].messages[]: object
@@ -371,7 +376,10 @@ recaps[].storyNotes[].wrong: object
 recaps[].storyNotes[].wrong.night: number
 recaps[].storyNotes[].wrong.recipient: string
 recaps[].storyteller: string
+recaps[].voting: boolean
 recaps[].winner: string
+recaps[].winners: array
+recaps[].winners[]: string
 remaining: number
 rite: null | object
 rite.enabled: boolean
@@ -603,6 +611,7 @@ glimpse: null
 hints: array
 hints[]: string
 host: boolean
+hostAvatar: string
 hostName: string
 issues: array
 issues[]: string
@@ -745,6 +754,8 @@ recaps[].decisions[].text: string
 recaps[].detailsDeferred: boolean
 recaps[].detailsRevision: string
 recaps[].ended: number
+recaps[].hostAvatar: string
+recaps[].hostName: string
 recaps[].id: string
 recaps[].messages: array
 recaps[].messages[]: object
@@ -798,7 +809,10 @@ recaps[].script: string
 recaps[].square: string
 recaps[].started: number
 recaps[].storyteller: string
+recaps[].voting: boolean
 recaps[].winner: string
+recaps[].winners: array
+recaps[].winners[]: string
 remaining: number
 rite: null | object
 rite.config: object

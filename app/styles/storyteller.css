@@ -484,19 +484,8 @@
   margin: 18px 0 4px;
 }
 
-/* Messages: the list of conversations, then one thread. Side by side on a
-   PC; on a phone the list, or one thread with Back. */
-.storyteller-messages {
-  display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-@media (max-width: 800px) {
-  .storyteller-messages {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
+/* The Storyteller's list of conversations (app/styles/messages.css has the
+   page and an open conversation). */
 .thread-list {
   padding: 6px 20px;
 }
@@ -534,8 +523,7 @@
 .thread-row[aria-current='true'] .thread-name strong {
   color: var(--gold);
 }
-.thread-row .portrait-stage,
-.thread-head .portrait-stage {
+.thread-row .portrait-stage {
   flex: none;
   width: 38px;
   height: 38px;
@@ -595,53 +583,12 @@
 .thread-row .message-badge {
   flex: none;
 }
-.thread-pane {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-}
-.conversation .thread-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-}
-.thread-title {
-  flex: 1;
-  min-width: 0;
-}
-.conversation .thread-title h2 {
-  margin: 0;
-  font-size: 1.2rem;
-}
-.thread-title p {
-  margin: 0;
-  font-size: 0.875rem;
-}
-.thread-back,
-.thread-pin {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: var(--shape-field);
-  background: none;
-  color: var(--foreground);
-}
 .thread-pin[aria-pressed='true'] svg {
   fill: currentColor;
-  color: var(--accent-text);
 }
 @media (max-width: 800px) {
   .thread-list {
     padding: 2px 16px;
-  }
-  .conversation .thread-head {
-    padding: 8px 12px 8px 4px;
   }
 }
 

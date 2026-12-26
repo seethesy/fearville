@@ -20,6 +20,8 @@ export type RingSeat = {
   mark?: ReactNode;
   /** Said after the name, for what the mark shows ("voted Yes"). */
   note?: string;
+  /** A tap on this seat is on its way. */
+  pending?: boolean;
 };
 
 /** More for a seat's button: handlers, states and `data-` names. */
@@ -55,6 +57,7 @@ export function SeatRing({
   seats,
   onSeat,
   seatProps,
+  disabled = false,
   children,
 }: {
   label: string;
@@ -62,6 +65,8 @@ export function SeatRing({
   seats: RingSeat[];
   onSeat?: (seat: RingSeat) => void;
   seatProps?: (seat: RingSeat) => RingSeatProps;
+  /** Taps wait, for example while the connection is lost. */
+  disabled?: boolean;
   /** The middle of the ring. */
   children?: ReactNode;
 }) {
@@ -74,6 +79,7 @@ export function SeatRing({
         {
           '--seat-width': `${ring.seat.width}px`,
           '--seat-height': `${ring.seat.height}px`,
+          '--seat-picture': `${ring.picture}px`,
           height: ring.height,
         } as CSSProperties
       }
@@ -118,9 +124,14 @@ export function SeatRing({
               {onSeat ? (
                 <button
                   type="button"
-                  className="ring-seat"
+                  className={
+                    seat.pending ? 'ring-seat action-pending' : 'ring-seat'
+                  }
                   aria-label={seatName(seat)}
-                  onClick={() => onSeat(seat)}
+                  aria-busy={seat.pending || undefined}
+                  // Not `disabled`, which would drop the keyboard's place.
+                  aria-disabled={disabled || undefined}
+                  onClick={() => !disabled && onSeat(seat)}
                   {...seatProps?.(seat)}
                 >
                   {inside}

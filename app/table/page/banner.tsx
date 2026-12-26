@@ -198,7 +198,7 @@ function useCopyCode(code: string) {
 }
 
 /** The table code; a tap copies it. */
-function CodeChip({ code }: { code: string }) {
+export function CodeChip({ code }: { code: string }) {
   const { copied, copy } = useCopyCode(code);
   return (
     <button

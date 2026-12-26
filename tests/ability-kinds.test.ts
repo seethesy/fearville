@@ -112,7 +112,7 @@ void test('the marks and the sent card animate only transform and opacity, in no
   const drawn = read('../app/globals.css');
   const marks = drawn.slice(
     drawn.indexOf('/* The eight ability marks'),
-    drawn.indexOf('.tonight-card .bubble-field'),
+    drawn.indexOf("/* The puzzle of a player's vigil"),
   );
   assert.doesNotMatch(
     marks + section,

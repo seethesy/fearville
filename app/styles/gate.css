@@ -107,9 +107,8 @@
   background: var(--frame-quiet);
   box-shadow: var(--frame-quiet-line);
 }
-.resume-banner :is(.portrait-stage, .player-avatar) {
-  width: 46px;
-  height: 46px;
+.resume-banner .storyteller-picture {
+  --size: 46px;
 }
 .resume-banner > div,
 .other-table > div {
@@ -121,9 +120,8 @@
     gap: 10px;
     padding: 10px 12px;
   }
-  .resume-banner :is(.portrait-stage, .player-avatar) {
-    width: 38px;
-    height: 38px;
+  .resume-banner .storyteller-picture {
+    --size: 38px;
   }
 }
 .resume-banner strong,
@@ -299,9 +297,8 @@
   align-items: center;
   gap: 14px;
 }
-.seat-table :is(.portrait-stage, .player-avatar) {
-  width: 66px;
-  height: 66px;
+.seat-table .storyteller-picture {
+  --size: 66px;
 }
 .seat-table p {
   display: grid;

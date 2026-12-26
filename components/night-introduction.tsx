@@ -12,11 +12,15 @@ import {
 
 export function NightIntroduction({
   information,
+  onRead,
+  finalFocus,
 }: {
   information: { id: string; text: string };
+  /** The player has read it: their character card keeps it from then on. */
+  onRead: () => void;
+  finalFocus: () => HTMLElement | null;
 }) {
   const [open, setOpen] = useState(true);
-  const [read, setRead] = useState(false);
   // Private night information: hold tutorial popups while it is open.
   useTutorialBlocker('night-introduction', open);
   useEffect(() => {
@@ -32,15 +36,14 @@ export function NightIntroduction({
     <section className="panel night-choice-panel">
       <h2>Your first-night task</h2>
       <p>
-        {read
-          ? 'Information reviewed. You can read it again here or in Messages.'
-          : 'The Storyteller sent your team introduction. Read it privately.'}
+        The Storyteller sent your team introduction. Read it privately. It is
+        also on your character card and in Messages.
       </p>
       <button className="primary" onClick={() => setOpen(true)}>
-        {read ? 'Review team introduction' : 'Read team introduction'}
+        Read team introduction
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="action-dialog">
+        <DialogContent className="action-dialog" finalFocus={finalFocus}>
           <DialogHeader>
             <DialogTitle>Your team introduction</DialogTitle>
             <DialogDescription>
@@ -54,8 +57,8 @@ export function NightIntroduction({
           <button
             className="primary"
             onClick={() => {
-              setRead(true);
               setOpen(false);
+              onRead();
             }}
           >
             I understand

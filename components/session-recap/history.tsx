@@ -20,9 +20,12 @@ import { storyLines } from '@/lib/game/story-notes';
 export function SessionRecaps({
   game,
   expanded = false,
+  onReopen,
 }: {
   game: Pick<GameView, 'recaps' | 'me' | 'host'> & { code?: string };
   expanded?: boolean;
+  /** Opens the last game's ending again, while its votes are open. */
+  onReopen?: () => void;
 }) {
   const [selected, setSelected] = useState<{
     recap: string;
@@ -106,6 +109,11 @@ export function SessionRecaps({
               <span>{gameDuration(r)}</span>
             </div>
             <p className="muted">{SCRIPTS[r.script]}</p>
+            {onReopen && r.voting && (
+              <button type="button" className="secondary" onClick={onReopen}>
+                Open the ending and MVP vote
+              </button>
+            )}
             <StoryNotes recap={r} />
             <SeatChartZoom
               width={Math.max(520, r.players.length * 57)}

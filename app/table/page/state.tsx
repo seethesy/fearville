@@ -250,6 +250,8 @@ export function useTableState() {
   }, []);
   function open(control: Control) {
     if (control.action === 'chat') {
+      // A player's only control of this kind writes to the Storyteller.
+      if (!game?.host) setChatPlayer('host');
       setActiveTab('messages');
       return;
     }

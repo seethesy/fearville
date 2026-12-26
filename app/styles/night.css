@@ -1,0 +1,431 @@
+/* A player's night (app/table/page/night.tsx): the gold frame with the
+   question and its fuse, the players to choose from, the button that stays in
+   view, then the Night Rite or the Puzzle Room. Two columns on a PC. */
+.night-screen {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.night-side > .panel {
+  margin: 0;
+}
+.night-side,
+.tonight-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+.tonight-card:focus {
+  outline: none;
+}
+.tonight-card:focus-visible > :first-child {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (min-width: 801px) {
+  .night-screen {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 20px;
+  }
+}
+
+/* The question. */
+.choice-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 15px 17px 16px;
+}
+.choice-words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.choice-head h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+.choice-words p {
+  margin: 3px 0 0;
+  color: var(--text);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.choice-role {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--gold);
+}
+.choice-role > .role-icon {
+  width: 38px;
+  height: 38px;
+}
+.choice-timer {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  color: var(--bright);
+  font-size: 1.375rem;
+  line-height: 1.1;
+}
+.choice-timer svg {
+  width: 17px;
+  height: 17px;
+  color: var(--gold);
+}
+.choice-timer.timer-urgent,
+.choice-timer.timer-urgent svg {
+  color: var(--evil);
+}
+.choice-body,
+.choice-head > .fuse {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.choice-change {
+  margin-inline: auto;
+}
+.choice-ended {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.choice-ended svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: var(--mute);
+}
+
+/* The fuse (components/night-choice/fuse.tsx): the rope is uncovered from
+   the right, and the spark rides its end. */
+.fuse {
+  position: relative;
+  height: 9px;
+  margin: 10px 4px 4px;
+}
+.fuse span {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.fuse-tube {
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--night);
+  box-shadow: 0 0 0 1.5px var(--edge);
+}
+.fuse-burnt {
+  overflow: hidden;
+}
+.fuse-rope {
+  background: repeating-linear-gradient(
+    115deg,
+    var(--rope-light) 0 5px,
+    var(--rope-dark) 5px 9px
+  );
+}
+.fuse[data-urgent] .fuse-rope {
+  background: repeating-linear-gradient(
+    115deg,
+    var(--rope-hot-light) 0 5px,
+    var(--rope-hot-dark) 5px 9px
+  );
+}
+.fuse-spark {
+  pointer-events: none;
+}
+.fuse-spark::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -11px;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: var(--spark);
+}
+
+/* The parts of a choice under the frame. */
+.tile-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+}
+.tile-note > span:not(.sr-only) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-note svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+.player-tile[aria-pressed='true'] .tile-note {
+  color: inherit;
+}
+.tonight-card .field,
+.tonight-card .bubble-field {
+  margin: 0;
+}
+.night-extra {
+  display: grid;
+  gap: 10px;
+}
+.night-extra h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.night-flag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0;
+  padding: 10px 14px;
+}
+.night-guesses {
+  display: grid;
+  gap: 10px;
+}
+.panel.night-guess {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+.guess-part {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+}
+.guess-part > :is(span:not(.guess-picture), strong) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.guess-part > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.guess-part > .role-icon {
+  width: 30px;
+  height: 30px;
+}
+.guess-picture,
+.guess-picture .portrait-stage {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+.night-guess > .text-action {
+  justify-self: start;
+  min-height: 44px;
+}
+
+/* The button that names the choice, in view wherever the page is scrolled. */
+.night-choice-actions {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+.night-choice-actions > :is(.error, .night-passed) {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: 0 0 0 1.5px var(--edge);
+}
+.night-choice-actions .primary {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.night-choice-actions .primary > .action-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  .night-choice-actions {
+    bottom: var(--shell-bar-top);
+  }
+}
+
+/* Nothing left to choose. */
+.panel.quiet-night {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 22px 20px;
+  text-align: center;
+}
+.quiet-night > svg {
+  width: 34px;
+  height: 34px;
+  color: var(--gold);
+}
+.quiet-night :is(h2, p) {
+  margin: 0;
+}
+.quiet-night p {
+  color: var(--soft);
+}
+.quiet-night > .fuse {
+  justify-self: stretch;
+}
+.quiet-night-face,
+.quiet-night-face .portrait-stage {
+  width: 72px;
+  height: 72px;
+}
+
+/* The Night Rite row and the Puzzle Room row. */
+.panel.vigil-row,
+.night-side > .puzzle-room-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+.vigil-row > .night-rite-mark {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.vigil-text {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.vigil-text h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.15;
+}
+.vigil-text p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.vigil-status[data-turn] {
+  color: var(--gold);
+  font-weight: 700;
+}
+.vigil-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.vigil-member,
+.vigil-member .portrait-stage {
+  width: 28px;
+  height: 28px;
+}
+.puzzle-room-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--gold);
+}
+.night-side > .puzzle-room-row svg {
+  width: 22px;
+  height: 22px;
+}
+.night-side > .puzzle-room-row strong {
+  flex: 1;
+}
+@media (hover: hover) {
+  .night-side > .puzzle-room-row:hover {
+    filter: brightness(1.08);
+  }
+}
+
+/* Choosing a role (components/role-sheet.tsx): four tiles in a row. */
+.role-tiles.is-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.role-tiles.is-four .role-tile {
+  min-height: 92px;
+  padding: 9px 2px;
+  font-size: 0.8125rem;
+}
+.role-tile[aria-pressed='true'] {
+  --tile: var(--notch-lit);
+  color: var(--gold);
+}
+.role-search {
+  position: relative;
+  display: block;
+}
+.role-search > svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  color: var(--mute);
+}
+.role-search input {
+  width: 100%;
+  padding-left: 42px;
+}
+.role-sides {
+  display: flex;
+  gap: 6px;
+  margin: 0 -17px;
+  padding: 2px 17px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.role-sides .chip {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 14px;
+  cursor: pointer;
+}
+.role-sides .chip[aria-pressed='true'] {
+  background: var(--frame-chosen);
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
+  color: var(--gold);
+}
+@media (max-width: 350px) {
+  .role-tiles.is-four {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

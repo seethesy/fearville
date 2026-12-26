@@ -1,4 +1,5 @@
 import { UserError } from '../../http/response.ts';
+import { profileDefaults } from '@/lib/accounts/profile';
 import { read } from '@/lib/game/store';
 import { log } from '@/lib/game/engine';
 import {
@@ -102,6 +103,7 @@ export async function lobbyPlan(name: string, args: Args): Promise<Plan> {
         .bind(code + ':host', a.id, code),
     );
     game.hostName = a.name;
+    game.hostAvatar = (await profileDefaults(a.id)).avatar;
     game.history = [];
     log(
       game,

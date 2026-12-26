@@ -1,12 +1,14 @@
 'use client';
 // The Storyteller's Lobby tab: the seats round the fire, the way to the
 // first night (four setup steps and the start), and everyone at the table.
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { GlossaryText } from '@/components/glossary-text';
 import { ActionLabel } from '@/components/action-label';
 import { InviteFriends } from '@/components/social/invite-friends';
 import { RemovePlayer } from '@/components/remove-player';
+import { AvatarPicker } from '@/components/avatar-picker';
+import { StorytellerFace } from '@/components/storyteller-face';
 import { TableMembership } from '@/components/table-membership';
 import { TablePlayers, type SeatItem } from '@/components/table-players';
 import { Sheet } from '@/components/ui/sheet';
@@ -18,6 +20,7 @@ import { type TableContext } from './display.tsx';
 import { HostRing, landOnSeat, mayLand } from './host-ring.tsx';
 import { SetupLanterns } from './setup-lanterns.tsx';
 import { stepLines } from './setup-steps.ts';
+import { useRingAtFire } from './use-ring-at-fire.ts';
 
 // Sandbox seat controls: secondary actions with the players.
 const DUMMY_ACTIONS = ['addDummy', 'removeDummy'];
@@ -55,6 +58,8 @@ export function HostLobby({
   | 'openSetupStep'
 >) {
   const titleId = useId();
+  const table = useRef<HTMLElement>(null);
+  useRingAtFire(table);
   const order = useSeatOrder({ game, refresh });
   const drag = useDragPlace<SeatItem>({
     onDrop: (item, place) => landOnSeat(order, item.id, place),
@@ -72,7 +77,8 @@ export function HostLobby({
   return (
     <div className="host-lobby" ref={drag.area}>
       <section
-        className="lobby-fire"
+        ref={table}
+        className="lobby-table lobby-fire"
         aria-label="The table"
         data-tutorial="host-players"
       >
@@ -185,29 +191,31 @@ function PathToNight({
   );
 }
 
-/** The Storyteller's own name, as the players see it, and how to change it. */
+/** The Storyteller as the players see them, with their name and picture to change. */
 function HostSeat({ game, refresh }: Pick<TableContext, 'game' | 'refresh'>) {
   const [open, setOpen] = useState(false);
   return (
     <section className="panel host-seat" aria-label="Storyteller">
-      <span className="player-row-name">
-        <small>Storyteller</small>
-        {game.hostName}
-      </span>
+      <StorytellerFace name={game.hostName} avatar={game.hostAvatar} />
       <button
         type="button"
         className="icon-button"
-        aria-label="Change your name"
+        aria-label="Change your name or picture"
         onClick={() => setOpen(true)}
       >
         <Pencil aria-hidden="true" />
       </button>
-      <Sheet open={open} onOpenChange={setOpen} title="Storyteller">
+      <Sheet open={open} onOpenChange={setOpen} title="Your name and picture">
         <TableMembership
           key={game.code + game.hostName}
           game={game}
           refresh={refresh}
           cosmetic
+        />
+        <AvatarPicker
+          game={game}
+          refresh={refresh}
+          onSaved={() => setOpen(false)}
         />
       </Sheet>
     </section>

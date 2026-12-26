@@ -1,0 +1,257 @@
+'use client';
+import { useEffect, useRef, type ReactNode, type Ref } from 'react';
+import { ArrowLeft, SendHorizontal } from 'lucide-react';
+import { GlossaryText } from '@/components/glossary-text';
+import type { GameView } from '@/lib/game/view';
+import { ShortTime } from './letter';
+import { useThreadRoom } from './use-thread-room';
+
+type Message = GameView['messages'][number];
+
+/** The most a message may hold, and when the writer is told about it. */
+export const MESSAGE_LIMIT = 4000;
+const LIMIT_NEAR = 3600;
+
+/**
+ * One open conversation, for a player and for the Storyteller: who it is
+ * with, its messages as scraps of paper with the newest in view, and the
+ * writing field at the bottom of the screen, above the navigation bar or an
+ * open keyboard. `children` is the field, or a line saying why there is none.
+ */
+export function Conversation({
+  ref,
+  label,
+  title,
+  note,
+  picture,
+  onBack,
+  actions,
+  messages,
+  me,
+  writer,
+  heading,
+  empty,
+  ending,
+  older,
+  active,
+  pinToNewest,
+  onReport,
+  children,
+}: {
+  ref: React.RefObject<HTMLElement | null>;
+  /** The region's name. */
+  label: string;
+  title: string;
+  note?: string;
+  picture: ReactNode;
+  /** A phone shows one thing at a time; a computer has the list beside it. */
+  onBack?: () => void;
+  actions?: ReactNode;
+  messages: Message[];
+  me: string;
+  /** Who wrote a message, for a screen reader. */
+  writer: (m: Message) => string;
+  /** What a message is, printed on it, when it is more than chat. */
+  heading: (m: Message) => string | undefined;
+  /** Says who can write here while nothing has been written. */
+  empty: string;
+  /** Under the last message. */
+  ending?: string;
+  older: {
+    before?: string | null;
+    busy: boolean;
+    error: string;
+    load: () => Promise<void>;
+  };
+  active: boolean;
+  /** Raised when the reader's own message should bring the end into view. */
+  pinToNewest: number;
+  onReport: (m: Message) => void;
+  children: ReactNode;
+}) {
+  const feed = useRef<HTMLDivElement>(null);
+  const nearBottom = useRef(true);
+  const last = messages.at(-1)?.id;
+  const toEnd = () => {
+    if (nearBottom.current && feed.current)
+      feed.current.scrollTop = feed.current.scrollHeight;
+  };
+  useThreadRoom(ref, active, toEnd);
+  useEffect(() => {
+    nearBottom.current = true;
+    toEnd();
+  }, [label, active, pinToNewest]);
+  useEffect(toEnd, [last]);
+  return (
+    <section className="correspondence" aria-label={label} ref={ref}>
+      <header className="correspondence-head">
+        {onBack && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Back to messages"
+            onClick={onBack}
+          >
+            <ArrowLeft aria-hidden="true" />
+          </button>
+        )}
+        {picture}
+        <div className="correspondence-title">
+          <h2>{title}</h2>
+          {note && <p>{note}</p>}
+        </div>
+        {actions}
+      </header>
+      <div
+        className="correspondence-feed"
+        ref={feed}
+        role="log"
+        aria-label="Conversation messages"
+        aria-live={active ? 'polite' : 'off'}
+        onScroll={() => {
+          const el = feed.current;
+          if (el)
+            nearBottom.current =
+              el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        }}
+      >
+        {older.before && (
+          <button
+            className="secondary"
+            disabled={older.busy}
+            onClick={() => void older.load()}
+          >
+            {older.busy ? 'Loading…' : 'Load older messages'}
+          </button>
+        )}
+        {older.error && (
+          <p className="error" role="alert">
+            {older.error}
+          </p>
+        )}
+        {!messages.length && <p className="correspondence-note">{empty}</p>}
+        {messages.map((m) => {
+          const mine = m.from === me;
+          const kind = heading(m);
+          return (
+            <article
+              key={m.id}
+              className={mine ? 'note-scrap mine' : 'note-scrap'}
+            >
+              <span className="sr-only">{mine ? 'You' : writer(m)}</span>
+              {kind && <strong>{kind}</strong>}
+              <p>
+                {m.kind === 'info' ? <GlossaryText text={m.text} /> : m.text}
+              </p>
+              <div className="note-foot">
+                {m.kind === 'chat' && !mine && (
+                  <button
+                    type="button"
+                    className="note-report"
+                    onClick={() => onReport(m)}
+                  >
+                    Report
+                  </button>
+                )}
+                <ShortTime at={m.at} />
+              </div>
+            </article>
+          );
+        })}
+        {ending && messages.length > 0 && (
+          <p className="correspondence-note">{ending}</p>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** The writing field: Enter or the button sends, Shift+Enter adds a line. */
+export function Composer({
+  field,
+  label,
+  sendLabel = 'Send',
+  value,
+  onChange,
+  onSend,
+  sending,
+  online,
+  error,
+}: {
+  field?: Ref<HTMLTextAreaElement>;
+  /** The field's name for a screen reader. */
+  label: string;
+  sendLabel?: string;
+  value: string;
+  onChange: (text: string) => void;
+  onSend: () => void;
+  sending: boolean;
+  online: boolean;
+  /** Why the last try failed; the text stays in the field. */
+  error: string;
+}) {
+  const ready = online && !sending && !!value.trim();
+  return (
+    <form
+      className="composer"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready) onSend();
+      }}
+    >
+      {error && (
+        <div className="composer-failed">
+          <p className="error" role="alert">
+            {error}
+          </p>
+          <button type="submit" className="quiet-link" disabled={!ready}>
+            Try again
+          </button>
+        </div>
+      )}
+      {!online && (
+        <p className="correspondence-note">Reconnecting. Your draft is kept.</p>
+      )}
+      {value.length >= LIMIT_NEAR && (
+        <output className="correspondence-note">
+          {value.length.toLocaleString()} of {MESSAGE_LIMIT.toLocaleString()}{' '}
+          characters
+        </output>
+      )}
+      <div className="composer-field">
+        <textarea
+          ref={field}
+          aria-label={label}
+          rows={1}
+          maxLength={MESSAGE_LIMIT}
+          value={value}
+          readOnly={sending}
+          placeholder="Write a message"
+          enterKeyHint="send"
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key === 'Enter' &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing
+            ) {
+              e.preventDefault();
+              if (ready) onSend();
+            }
+          }}
+        />
+        <button
+          type="submit"
+          className="icon-button"
+          aria-label={sending ? 'Sending' : sendLabel}
+          disabled={!ready}
+          // The field keeps focus, so a phone's keyboard stays open.
+          onPointerDown={(e) => e.preventDefault()}
+        >
+          <SendHorizontal aria-hidden="true" />
+        </button>
+      </div>
+    </form>
+  );
+}

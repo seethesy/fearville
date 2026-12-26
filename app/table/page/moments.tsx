@@ -1,4 +1,6 @@
 'use client';
+import { OwnCard } from './own-card.tsx';
+import { type TableContext } from './display.tsx';
 import { useEffect, useState } from 'react';
 import type { GameView } from '@/lib/game/view';
 import { TableDawn } from '@/components/table-dawn';
@@ -109,7 +111,11 @@ export function usePhaseSign(game: GameView, title: string) {
  * device that loads into a phase, a reconnect and a rewind show the end
  * state.
  */
-export function TableMoments({ game }: { game: GameView }) {
+export function TableMoments({
+  game,
+  revealed,
+  setRevealed,
+}: Pick<TableContext, 'game' | 'revealed' | 'setRevealed'>) {
   const rewound = useRewound(game);
   const reduced = useReducedMotion();
   const speaker = isTableSpeaker(game);
@@ -155,6 +161,7 @@ export function TableMoments({ game }: { game: GameView }) {
         />
       )}
       <TableDawn game={game} held={busy} />
+      <OwnCard {...{ game, revealed, setRevealed }} held={busy} />
     </>
   );
 }

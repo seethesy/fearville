@@ -101,16 +101,6 @@ void test('avatars update only the authenticated seat and survive the next lobby
   assert.equal(g.history.length, 0);
   returnToLobby(g, 2);
   assert.equal(g.players[0].avatar, 'wizard:gold');
-  assert.throws(
-    () =>
-      execute(
-        g,
-        { id: 'host', host: true },
-        { action: 'setAvatar', avatar: 'witch:rose' },
-        3,
-      ),
-    /own player seat/,
-  );
   g.players[0].departed = true;
   assert.throws(
     () => execute(g, actor, { action: 'setAvatar', avatar: 'witch:rose' }, 4),
