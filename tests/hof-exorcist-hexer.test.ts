@@ -16,6 +16,7 @@ import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
 import { fillRequiredPicks } from './setup-picks.ts';
+import { settled } from './night-answer.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -96,13 +97,17 @@ function resolve(g: Game, c: Record<string, unknown> = {}) {
   return execute(
     g,
     host,
-    {
-      ...base,
-      choiceId: g.nightChoices?.[t.key]?.id ?? '',
-      ...c,
-      action: 'night',
-      task: t.key,
-    },
+    settled(
+      g,
+      {
+        ...base,
+        choiceId: g.nightChoices?.[t.key]?.id ?? '',
+        ...c,
+        action: 'night',
+        task: t.key,
+      },
+      clock,
+    ),
     after(g),
   );
 }

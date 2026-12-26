@@ -8,7 +8,14 @@
 //      Nightmare execution, the Vengeful curse.
 // Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
 // death handling only for tables saved mid-game.
-import { role, uuid, type Game, type Player, type Command } from '../types.ts';
+import {
+  curseDef,
+  role,
+  uuid,
+  type Game,
+  type Player,
+  type Command,
+} from '../types.ts';
 import {
   resolveFractured,
   curseVisit,
@@ -33,6 +40,7 @@ import {
   registersEvil,
 } from '../rules/shared.ts';
 import { enqueueDeath, visit } from '../rules/night.ts';
+import { requireSettled, settledAnswer } from '../rules/answers.ts';
 import { suggestions } from './suggestions.ts';
 // Whether the Medium can give a dead Villager this role's ability tonight:
 // an active night ability whose limited uses are not spent.
@@ -45,6 +53,7 @@ function grantableTonight(g: Game, target: Player, r: string) {
     !(r === 'astrologist' && g.night > 5)
   );
 }
+const DIFFERS = 'This differs from the calculated information.';
 // Night 1 picks the watched player; later nights learn the names of
 // tonight's (non-hidden) visitors to them.
 function resolveStargazer(
@@ -68,12 +77,15 @@ function resolveStargazer(
     return context.info;
   }
   const suggested = suggestions(g, t);
-  const given = clean(c.info, 2000) || suggested;
-  enforce(
-    !fine || given === suggested,
-    'This differs from the calculated information.',
-    c,
-  );
+  const given = settledAnswer(g, p, fine, c, {
+    truth: suggested,
+    differs: DIFFERS,
+  });
+  context.came?.({
+    to: [watched],
+    answer: given === 'nobody' ? 'No visitors' : `Visited by ${given}`,
+    untrue: given !== suggested,
+  });
   send(
     given === 'nobody'
       ? `Nobody visited ${nameOf(g, watched)} tonight.`
@@ -90,17 +102,25 @@ function resolveAstrologist(
   context: ResolveAbilityContext,
 ): string {
   const { s, p, fine, send } = context;
-  const shown = clean(c.reveal1);
+  // "none" says outright that the stars show nothing.
+  const picked = clean(c.reveal1);
+  requireSettled(g, p, fine, picked);
+  const shown = picked === 'none' ? '' : picked;
   const options = astrologistOptions(g, p);
   requireThat(
     !shown || role(shown),
     'Choose a role to show, or leave it blank.',
   );
+  const holds = shown ? options.includes(shown) : !options.length;
   enforce(
-    !fine || (shown ? options.includes(shown) : !options.length),
+    !fine || holds,
     'Show a Villager role in play that is not theirs and was not shown before.',
     c,
   );
+  context.came?.({
+    answer: shown ? roleName(shown) : 'Nothing',
+    untrue: !holds,
+  });
   if (shown) (s.astrologist[p.id] ??= []).push(shown);
   send(
     shown
@@ -171,20 +191,42 @@ function resolveIllOmen(
       curse: v.curse,
       second: v.second,
     });
+  context.came?.({ answer: curseDef(v.curse)?.name ?? v.curse });
   send(`You curse ${told[0].name}.`, told[0].name);
   return v.summary + (v.takes ? ' It takes hold at dawn.' : '');
 }
-// Night 1, the Angel learns their ward's role, not their name.
-function resolveGuardianAngel(g: Game, context: ResolveAbilityContext): string {
-  const { p, send } = context;
+// Night 1, the Angel learns their ward's role, not their name. An Angel whose
+// ability fails may be told another Villager role.
+function resolveGuardianAngel(
+  g: Game,
+  c: Command,
+  context: ResolveAbilityContext,
+): string {
+  const { p, fine, send } = context;
   const ward = g.players.find((q) => q.id === p.charge);
-  const text = ward
-    ? `Your ward is the ${roleName(ward.role)}. The first time they die while you are alive, they return at the next dawn.`
-    : 'You have no ward.';
-  send(text, ward ? roleName(ward.role) : 'None');
-  return ward
-    ? `Guardian Angel learns their ward is the ${roleName(ward.role)} (${ward.name}).`
-    : text;
+  if (!ward) {
+    context.came?.({ answer: 'No ward' });
+    send('You have no ward.', 'None');
+    return 'You have no ward.';
+  }
+  const picked = clean(c.reveal);
+  requireSettled(g, p, fine, picked);
+  const shown = picked || ward.role;
+  requireThat(
+    team(shown) === 'townsfolk',
+    'Choose a Villager role for the ward.',
+  );
+  enforce(
+    !fine || shown === ward.role,
+    `The ward is the ${roleName(ward.role)}.`,
+    c,
+  );
+  context.came?.({ answer: roleName(shown), untrue: shown !== ward.role });
+  send(
+    `Your ward is the ${roleName(shown)}. The first time they die while you are alive, they return at the next dawn.`,
+    roleName(shown),
+  );
+  return `Guardian Angel learns their ward is the ${roleName(shown)} (${ward.name}).`;
 }
 // Every night death of that player tonight is stopped.
 function resolveEclipse(g: Game, context: ResolveAbilityContext): string {
@@ -203,7 +245,7 @@ function resolveReading(
   c: Command,
   context: ResolveAbilityContext,
 ): string {
-  const { r, s, fine, send, H, told, isST, pass, once } = context;
+  const { r, s, p, fine, send, H, told, isST, pass, once } = context;
   if (pass) {
     send('You save your ability for another night.', 'Passed');
     return `${role(r)?.name} passed.`;
@@ -227,12 +269,18 @@ function resolveReading(
     target: target.id,
     target2: '',
   });
-  const given = clean(c.info, 200) || suggested;
-  enforce(
-    !works || given === suggested,
-    'This differs from the calculated information.',
-    c,
-  );
+  const given = settledAnswer(g, p, fine, c, {
+    truth: suggested,
+    differs: DIFFERS,
+    open: !works,
+  });
+  context.came?.({
+    answer:
+      r === 'halo'
+        ? `${given} Evil neighbor${given === '1' ? '' : 's'}`
+        : given.replace(/^not/, 'Not'),
+    untrue: given !== suggested,
+  });
   const name = told[0].name;
   if (r === 'comet') {
     (s.comet ??= []).push({ player: target.id, evil: given === 'Evil' });
@@ -268,17 +316,20 @@ function resolveProphet(
     c,
   );
   if (!invoked) {
+    context.came?.({ answer: 'Not invoked' });
     send('You keep your prophecy to yourself.', 'Not invoked');
     return 'The Prophet did not invoke the prophecy.';
   }
   once();
   const suggested = suggestions(g, t);
-  const given = clean(c.info, 2000) || suggested;
-  enforce(
-    !fine || given === suggested,
-    'This differs from the calculated information.',
-    c,
-  );
+  const given = settledAnswer(g, p, fine, c, {
+    truth: suggested,
+    differs: DIFFERS,
+  });
+  context.came?.({
+    answer: given === 'none' ? 'No characters' : given,
+    untrue: given !== suggested,
+  });
   let cost = ' Impaired: no cost is scheduled.';
   if (fine && !isST) {
     const near = clean(c.neighbor);
@@ -321,6 +372,7 @@ function resolveAsterism(
     c,
   );
   const names = picks.map((id) => nameOf(g, id));
+  context.came?.({ to: picks, untrue: evil !== 1 });
   send(
     `Exactly one of ${names[0]}, ${names[1]} and ${names[2]} is Evil.`,
     names.join(', '),
@@ -343,6 +395,7 @@ function resolveNova(
     chose ? 'The Nova used their light.' : 'The Nova passed.',
     c,
   );
+  context.came?.({ answer: invoked ? 'Used' : 'Not used' });
   if (!invoked) {
     send('You save your light for another night.', 'Passed');
     return 'Nova passed.';
@@ -360,18 +413,16 @@ function resolveNightReport(
   c: Command,
   context: ResolveAbilityContext,
 ): string {
-  const { r, hits, fine, send } = context;
+  const { r, p, hits, fine, send } = context;
   const suggested = suggestions(g, t, {
     id: '',
     target: hits[0] ?? '',
     target2: '',
   });
-  const given = clean(c.info, 2000) || suggested;
-  enforce(
-    !fine || !clean(c.info, 2000) || given === suggested,
-    'This differs from the calculated information.',
-    c,
-  );
+  const given = settledAnswer(g, p, fine, c, {
+    truth: suggested,
+    differs: DIFFERS,
+  });
   const text =
     r === 'astronaut'
       ? given === 'none'
@@ -385,6 +436,15 @@ function resolveNightReport(
           .replace(/\. Neighbors who visited someone: /, '\n')
           .replace(/\.$/, '')
       : given;
+  context.came?.({
+    answer:
+      r === 'astronaut'
+        ? given === 'none'
+          ? 'No Evil player'
+          : `${given} seat${given === '1' ? '' : 's'} away`
+        : minimal.replace('\n', ' · neighbors out: '),
+    untrue: given !== suggested,
+  });
   send(text, minimal);
   return text;
 }
@@ -525,6 +585,7 @@ function resolveWerewolf(g: Game, context: ResolveAbilityContext): string {
   const { fine, send, H, told, count } = context;
   if (!count) {
     const step = g.night % 3;
+    context.came?.({ answer: `Prepares (${step}/2)` });
     send(`You prepare for the full moon (${step}/2).`);
     return `Werewolf prepares (${step}/2).`;
   }
@@ -548,6 +609,9 @@ function resolveDreameater(
         g.players.some((q) => q.id === pl) &&
         Boolean(role(ro))),
     'Each guess needs a player and a character.',
+  );
+  context.came?.(
+    pl && ro ? { to: [pl], answer: roleName(ro) } : { answer: 'No guess' },
   );
   if (!pl || !ro) {
     send('You make no guess tonight.');
@@ -609,6 +673,7 @@ function resolveNightmare(
   // The Nightmare acts from Night 2, when the Stargazer only learns.
   const picks = actsAs(target);
   if (!TARGETING.includes(picks) || picks === 'stargazer') {
+    context.came?.({ answer: 'Doesn’t pick players' });
     send(
       `${target.name} has no night ability that picks players. Pick again next night.`,
       'No',
@@ -617,6 +682,7 @@ function resolveNightmare(
   }
   n.bound = target.id;
   n.night = g.night;
+  context.came?.({ answer: `Haunts the ${roleName(actsAs(target))}` });
   send(
     `${target.name} is the ${roleName(actsAs(target))}. Once, on a later night, you may send their visit to a player you choose.`,
     roleName(actsAs(target)),
@@ -645,6 +711,7 @@ export function resolveAbility(
   const { p, send } = context;
   switch (context.r) {
     case 'fractured':
+      context.came?.({ answer: roleName(clean(c.role)) });
       return resolveFractured(g, p, c, now, (text) => send(text));
     case 'stargazer':
       return resolveStargazer(g, t, c, context);
@@ -657,7 +724,7 @@ export function resolveAbility(
     case 'illomen':
       return resolveIllOmen(g, c, context);
     case 'guardianangel':
-      return resolveGuardianAngel(g, context);
+      return resolveGuardianAngel(g, c, context);
     case 'eclipse':
       return resolveEclipse(g, context);
     case 'quasar':

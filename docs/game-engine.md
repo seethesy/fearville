@@ -56,6 +56,25 @@ Observed in code:
   also clears `uses` and `copy` when roles are dealt.
 - **Night gating.** `night`, `nightSkip` and `dawn` wait for
   `nightChoicesReady()`.
+- **Night answers.** Every information task takes its answer from
+  `settledAnswer()` (`lib/game/rules/answers.ts`). A working ability is told
+  the truth, so an empty `info` means the truth and another answer needs the
+  override. A player whose ability fails is told only what the command says:
+  an empty answer is refused, with the override too, and `nobody` or `none`
+  says an empty list outright. A table the server runs (`g.director`) keeps
+  the empty answer as its choice to tell the truth. The Storyteller's
+  `nightConfirmation.answer` (`rules/night-answer.ts`, with one builder a
+  script) carries the true answer for every pick and what may be said
+  instead; `lib/game/night-answers.ts` turns it into the command's words and
+  suggests a false yes or no, or a false number, never a name.
+- **Night results.** `g.nightResults` keeps what each finished task came to
+  (who, what was told, whether it was untrue, passed or skipped) until the
+  next night. Only the Storyteller's view reads it, and an undo restores it
+  with the rest of the game.
+- **Previews.** A command with `preview: true` runs on a copy and changes
+  nothing. For the Storyteller's `night` command the reply also carries the
+  private messages it would send and whether the answer is untrue
+  (`lib/game/view/command-preview.ts`).
 - **Scripts.** `SCRIPTS` in `lib/game/types/setup.ts` has `horrors`
   (Horrors of Fearville Standard), `horrorsPlus` (its Plus version),
   `holyMoonStars` (Divine Celestials) and `celestialsPlus` (its Plus version);

@@ -11,6 +11,7 @@ import { closeNightChoices } from './wait-for.ts';
 // then full games to a game end: Standard 5 and 10, Plus 8, 14 and 20.
 // Requires the development server (see README).
 import assert from 'node:assert/strict';
+import { settledIn } from './night-answer.ts';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 // `ip` gives a table's create and joins their own entry rate-limit bucket.
 type Table = {
@@ -147,7 +148,10 @@ async function confirmNext(t: Table, extra = {}) {
       const ids = [...new Set(trio.map((o) => o.value))];
       [command.star1, command.star2, command.star3] = ids;
     }
-    let r = await t.try({ ...defaults(c.fields), ...command });
+    // A player whose ability fails has to be told something.
+    const answered = (values: Command) =>
+      c.action === 'night' ? settledIn(t.state, values) : values;
+    let r = await t.try(answered({ ...defaults(c.fields), ...command }));
     if (r.status === 200) return true;
     if (/timer|Wait/i.test(r.data.error ?? '')) {
       await wait(1000);
@@ -155,11 +159,13 @@ async function confirmNext(t: Table, extra = {}) {
     }
     const empty = c.fields.find((f) => !f.value && f.options?.length);
     for (const o of (empty?.options ?? []).filter((x) => x.value)) {
-      r = await t.try({
-        ...defaults(c.fields, true),
-        ...command,
-        [empty!.key]: o.value,
-      });
+      r = await t.try(
+        answered({
+          ...defaults(c.fields, true),
+          ...command,
+          [empty!.key]: o.value,
+        }),
+      );
       if (r.status === 200) return true;
     }
     assert.fail(`${c.action}: ${JSON.stringify(r.data)}`);

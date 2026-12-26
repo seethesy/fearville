@@ -534,6 +534,8 @@ export type Game = {
   }[];
   script?: RoleScript;
   nightChoices?: Record<string, NightChoice>;
+  /** What tonight's finished tasks came to, by task key. Storyteller only. */
+  nightResults?: Record<string, NightResult>;
   hms?: HmsState;
   dawnAnnouncement?: {
     id: string;
@@ -575,6 +577,17 @@ export type Actor = {
 /** Member id of an admin observer credential. Never a seat. */
 export const OBSERVER_ID = 'admin-observer';
 export type Command = { action: string; [key: string]: unknown };
+/** What a night task came to, as the Storyteller's path of the night says it. */
+export type NightResult = {
+  /** The players it was about, as its player chose them. */
+  to?: string[];
+  /** What was told or chosen, in a few words. */
+  answer?: string;
+  /** The player was told something that is not true. */
+  untrue?: boolean;
+  passed?: boolean;
+  skipped?: boolean;
+};
 export type Option = {
   value: string;
   label: string;
@@ -611,6 +624,8 @@ export type Control = {
   description: string;
   fields: Field[];
   danger?: boolean;
+  /** The rulings the description runs together, for a page that lists them. */
+  notes?: string[];
   /** The dialog's submit button, when it should not repeat the title. */
   submitLabel?: string;
   /** Why the control cannot be used yet. It shows disabled, with this beside it. */

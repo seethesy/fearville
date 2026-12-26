@@ -9,6 +9,7 @@ import { hostFixtureFetch } from './host-fixture.ts';
 import assert from 'node:assert/strict';
 import { claimSeats } from './claim-seats.ts';
 import { closeNightChoices } from './wait-for.ts';
+import { settledIn } from './night-answer.ts';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 async function call<P extends string, B extends Body | undefined = undefined>(
   path: P,
@@ -280,11 +281,13 @@ void test('A nine-player Horrors of Fearville Plus table', async (context) => {
       for (const k of ['target', 'target2'])
         if (k in fields && !fields[k])
           fields[k] = k === 'target' ? ids[0] : ids[2];
-      await action({
-        ...fields,
-        action: 'night',
-        choiceId: state.nightConfirmation?.choice?.id ?? '',
-      });
+      await action(
+        settledIn(state, {
+          ...fields,
+          action: 'night',
+          choiceId: state.nightConfirmation?.choice?.id ?? '',
+        }),
+      );
     }
   }
   let r: Reply<'/api/game', Command>;

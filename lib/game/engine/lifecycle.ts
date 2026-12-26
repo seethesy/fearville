@@ -38,6 +38,7 @@ const chargeReminder = (r: string, target: Player) =>
 export function beginNight(g: Game, at: number) {
   g.night++;
   g.nightChoices = {};
+  g.nightResults = {};
   g.nightChoiceDeadlines = {};
   g.nightIntroductions = {};
   g.nightChoiceRound = uuid();

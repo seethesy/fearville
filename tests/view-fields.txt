@@ -564,6 +564,8 @@ controls[].fields[].options[].value: string
 controls[].fields[].required: boolean
 controls[].fields[].type: string
 controls[].fields[].value: boolean | number | string
+controls[].notes: array
+controls[].notes[]: string
 controls[].title: string
 cursedCount: number
 customRoleDistribution: boolean
@@ -623,6 +625,34 @@ nightChoice: null
 nightChoiceDeadline: null | number
 nightConfirmation: null | object
 nightConfirmation.ability: string
+nightConfirmation.answer: null | object
+nightConfirmation.answer.counts: null | object
+nightConfirmation.answer.counts.label: string
+nightConfirmation.answer.counts.options: array
+nightConfirmation.answer.counts.options[]: object
+nightConfirmation.answer.counts.options[].label: string
+nightConfirmation.answer.counts.options[].value: string
+nightConfirmation.answer.fails: boolean
+nightConfirmation.answer.fearedAt: array
+nightConfirmation.answer.fields: array
+nightConfirmation.answer.fields[]: string
+nightConfirmation.answer.kind: string
+nightConfirmation.answer.label: string
+nightConfirmation.answer.nothing: string
+nightConfirmation.answer.nothingLabel: string
+nightConfirmation.answer.options: array
+nightConfirmation.answer.options[]: object
+nightConfirmation.answer.options[].label: string
+nightConfirmation.answer.options[].value: string
+nightConfirmation.answer.truth: string
+nightConfirmation.answer.truths: object
+nightConfirmation.answer.truths{}: object
+nightConfirmation.answer.truths{}.count: string
+nightConfirmation.answer.truths{}.values: array
+nightConfirmation.answer.truths{}.values[]: string
+nightConfirmation.answer.when: null | object
+nightConfirmation.answer.when.field: string
+nightConfirmation.answer.when.value: string
 nightConfirmation.choice: null | object
 nightConfirmation.choice.flag: boolean
 nightConfirmation.choice.guesses: array
@@ -637,6 +667,7 @@ nightConfirmation.choice.target2: string
 nightConfirmation.choice.target3: string
 nightConfirmation.choice.text: string
 nightConfirmation.impaired: boolean
+nightConfirmation.mayPass: boolean
 nightConfirmation.playerId: string
 nightConfirmation.playerName: string
 nightConfirmation.statuses: array

@@ -8,7 +8,7 @@
 //      Nightmare execution, the Vengeful curse.
 // Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
 // death handling only for tables saved mid-game.
-import { type Game, type NightChoice } from '../types.ts';
+import { type Game, type NightChoice, type Player } from '../types.ts';
 import { nameOf } from '../engine/shared.ts';
 import {
   hms,
@@ -25,8 +25,24 @@ import {
   readsVillager,
   registersEvil,
 } from '../rules/shared.ts';
+/** Who visited the Insomniac tonight, and how many neighbors went out. */
+export function insomniacReport(g: Game, p: Player) {
+  const { visits } = hms(g);
+  return {
+    visitors: [
+      ...new Set(
+        visits
+          .filter((v) => v.to === p.id && v.from !== p.id && !v.hidden)
+          .map((v) => v.from),
+      ),
+    ],
+    // The adjacent seats, each counted once; hidden visits don't count.
+    neighbors: seatNeighbors(g, p).filter((n) =>
+      visits.some((v) => v.from === n.id && v.to !== n.id && !v.hidden),
+    ).length,
+  };
+}
 export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
-  const s = hms(g);
   const p = actorOf(g, t.player);
   const target = g.players.find((q) => q.id === choice?.target);
   switch (t.role) {
@@ -64,23 +80,11 @@ export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
       return names === null ? 'none' : names.join(', ') || 'nobody';
     }
     case 'insomniac': {
-      const visitors = s.visits.filter(
-        (v) => v.to === p.id && v.from !== p.id && !v.hidden,
+      const { visitors, neighbors } = insomniacReport(g, p);
+      const names = visitors.map((id) =>
+        id === ST ? 'an unseen visitor' : nameOf(g, id),
       );
-      const names = [
-        ...new Set(
-          visitors.map((v) =>
-            v.from === ST ? 'an unseen visitor' : nameOf(g, v.from),
-          ),
-        ),
-      ];
-      // The adjacent seats, each counted once; hidden visits
-      // don't count.
-      const near = seatNeighbors(g, p);
-      const out = near.filter((n) =>
-        s.visits.some((v) => v.from === n.id && v.to !== n.id && !v.hidden),
-      ).length;
-      return `Visited by: ${names.join(', ') || 'nobody'}. Neighbors who visited someone: ${out}.`;
+      return `Visited by: ${names.join(', ') || 'nobody'}. Neighbors who visited someone: ${neighbors}.`;
     }
   }
   return '';

@@ -69,6 +69,7 @@ const RECORDS = new Set([
   'roles',
   'snapshots',
   'submissions',
+  'truths',
   'votes',
 ]);
 // How a riddle was put together. It nests differently in every puzzle.

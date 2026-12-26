@@ -368,7 +368,7 @@ export function hostPhaseControls(
     if (g.phase === 'night' && !pendingDeath(g)) {
       const t = tasks(g).find((t) => !t.done);
       if (t) {
-        const { fields, description } = hmsNightFields(g, t, ps);
+        const { fields, notes, description } = hmsNightFields(g, t, ps);
         add(
           'night',
           'Resolve ' + t.name,
@@ -380,6 +380,7 @@ export function hostPhaseControls(
             ...overrideFields,
           ],
         );
+        result[result.length - 1].notes = notes;
         add(
           'nightDefer',
           'Do this task later',

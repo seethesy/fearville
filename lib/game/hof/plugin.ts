@@ -27,6 +27,7 @@ import { succubusVote, pardonedToday, pardonPending } from './votes.ts';
 import { hofControls } from '../hof-view/controls.ts';
 import { hofDeathFields } from '../hof-view/death.ts';
 import { hofNightFields } from '../hof-view/night.ts';
+import { hofNightAnswer } from '../hof-view/answers.ts';
 
 export const horrors: ScriptRules = {
   setupChecks: hofSetupChecks,
@@ -74,6 +75,7 @@ export const horrors: ScriptRules = {
   glimpse: sphinxGlimpse,
   controls: hofControls,
   nightFields: hofNightFields,
+  nightAnswer: hofNightAnswer,
   deathFields: hofDeathFields,
   editSeat(g, p, c) {
     p.feared = !!c.feared;

@@ -1,5 +1,11 @@
 // Storyteller and player controls for Divine Celestials.
-import { type Game, type Field, type Option } from '../types.ts';
+import {
+  role,
+  type Game,
+  type Player,
+  type Field,
+  type Option,
+} from '../types.ts';
 import { nameOf, healthy } from '../engine/shared.ts';
 import {
   hms,
@@ -12,12 +18,59 @@ import {
   actsAs,
   seatNeighbors,
   registersEvil,
+  ok,
   type Task,
 } from '../rules/shared.ts';
 import { suggestions, astrologistSuggestion } from '../hms/suggestions.ts';
 
 import { fracturedFields, curseVisitFields } from '../rules/fields.ts';
 import { select, none, roleList, text } from './fields.ts';
+// One Villager role a night. The true answer stands ready for a player whose
+// ability works; a player who may be told something false gets no role
+// filled in.
+function astrologistFields(
+  g: Game,
+  t: Task,
+  p: Player | null,
+  fields: Field[],
+  notes: string[],
+) {
+  const sug = astrologistSuggestion(g, t);
+  fields.push(
+    select(
+      'reveal1',
+      'Villager role to show',
+      none.concat({ value: 'none', label: 'Show nothing' }, roleList()),
+      p && ok(p) ? sug || 'none' : '',
+    ),
+  );
+  notes.push(
+    sug
+      ? `Night ${g.night} of 5: show a Villager role in play, not their own and not shown before.`
+      : `Night ${g.night} of 5: no Villager role is left to show, so show nothing.`,
+  );
+}
+// An Angel whose ability fails may be told another Villager role.
+function guardianAngelFields(
+  g: Game,
+  p: Player | null,
+  fields: Field[],
+  notes: string[],
+) {
+  const ward = g.players.find((q) => q.id === p?.charge);
+  if (!ward || !p) return;
+  if (!ok(p))
+    fields.push(
+      select(
+        'reveal',
+        'Role to name as the ward’s',
+        none.concat(roleList((id) => team(id) === 'townsfolk')),
+        '',
+        true,
+      ),
+    );
+  notes.push(`The ward is ${ward.name}, the ${role(ward.role)?.name}.`);
+}
 export function celestialFields(
   g: Game,
   t: Task,
@@ -32,23 +85,9 @@ export function celestialFields(
     p = t.player ? actorOf(g, t.player) : null,
     count = chosen.length;
   switch (r) {
-    case 'astrologist': {
-      const sug = astrologistSuggestion(g, t);
-      fields.push(
-        select(
-          'reveal1',
-          'Villager role to show',
-          none.concat(roleList()),
-          sug,
-        ),
-      );
-      notes.push(
-        sug
-          ? `Night ${g.night} of 5: show a Villager role in play, not their own and not shown before.`
-          : `Night ${g.night} of 5: no Villager role is left to show, so show nothing.`,
-      );
+    case 'astrologist':
+      astrologistFields(g, t, p, fields, notes);
       break;
-    }
     case 'stargazer':
       if (count) break;
     // falls through: later nights learn who visited the watched player
@@ -70,6 +109,9 @@ export function celestialFields(
       if (sug) notes.push('Calculated: ' + sug);
       break;
     }
+    case 'guardianangel':
+      guardianAngelFields(g, p, fields, notes);
+      break;
     case 'asterism': {
       // The Storyteller picks the three players.
       const others = ps.filter((o) => o.value !== p?.id);

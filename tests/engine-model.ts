@@ -41,6 +41,7 @@ import {
 } from '../lib/game/types.ts';
 import { riteSetupIssues } from '../lib/rite/engine.ts';
 import { fixedIds } from './fixed-ids.ts';
+import { settledIn } from './night-answer.ts';
 import {
   allowed,
   diff,
@@ -523,9 +524,13 @@ class Table {
         poisonAcknowledged: true,
       }),
     };
-    if (this.send(actor, { ...suggested(fields), ...extra })) return true;
+    // A player whose ability fails has to be told something.
+    const answered = (values: Record<string, unknown>) =>
+      action === 'night' ? settledIn(this.look(actor), values) : values;
+    if (this.send(actor, answered({ ...suggested(fields), ...extra })))
+      return true;
     const empty = fields.find((f) => !f.value && f.options?.length);
-    const filled = { ...suggested(fields, this.random), ...extra };
+    const filled = answered({ ...suggested(fields, this.random), ...extra });
     return empty
       ? empty
           .options!.filter((o) => o.value && !o.disabled)

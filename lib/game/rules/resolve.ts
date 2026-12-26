@@ -1,5 +1,5 @@
 import { rulesFor } from '../engine/script.ts';
-import { type Game, type Command } from '../types.ts';
+import { type Game, type Command, type NightResult } from '../types.ts';
 import { deliverIntroduction } from '../introductions.ts';
 import {
   requireThat,
@@ -24,10 +24,16 @@ import {
   usageHolder,
   fearUntilDawn,
   targetLifeVerdict,
+  mayPass,
   nightmareRedirect,
 } from './shared.ts';
 import { checkPick } from '../eligibility.ts';
 import { requireNoPendingDeath, enqueueDeath, visit } from './night.ts';
+// Keeps what a finished task came to, for the Storyteller's path of the night.
+function came(g: Game, t: Task, result: NightResult) {
+  if (!result.untrue) delete result.untrue;
+  (g.nightResults ??= {})[t.key] = result;
+}
 // Resolve the current night task. Returns the Storyteller summary.
 export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   const s = hms(g);
@@ -36,6 +42,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   if (r === 'minioninfo' || r === 'demoninfo') {
     const text = deliverIntroduction(g, r, now);
     g.done.push(t.key);
+    came(g, t, { answer: 'Introduced' });
     return text;
   }
   if (r === 'plague') {
@@ -50,6 +57,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     for (const n of near) fearUntilDawn(g, n);
     delete s.infected;
     g.done.push(t.key);
+    came(g, t, { to: [victim.id] });
     // The plague is a protectable death attempt, resolved with the
     // night's other deaths so the Eclipse can still save the victim.
     if (victim.alive) enqueueDeath(g, victim.id, 'plague');
@@ -60,6 +68,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   if (r === 'deaths') {
     s.deathQueue.forEach((d) => (d.ready = true));
     g.done.push(t.key);
+    came(g, t, { to: s.deathQueue.map((d) => d.player) });
     const summary = s.deathQueue.length
       ? `Resolve ${s.deathQueue.length} queued death${s.deathQueue.length === 1 ? '' : 's'}.`
       : 'No queued deaths tonight.';
@@ -82,22 +91,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   // The Nightmare's redirect is optional, like once-per-game picks.
   const redirecting = r === 'nightmare' && !!s.nightmare?.bound;
   const pass =
-    c.pass === true ||
-    (count > 0 &&
-      chosen.every((x) => !x) &&
-      (redirecting ||
-        [
-          'gravedigger',
-          'priest',
-          'necromancer',
-          'medium',
-          'exorcist',
-          'hexer',
-          'quasar',
-          'comet',
-          'illomen',
-          'mortician',
-        ].includes(r)));
+    c.pass === true || (count > 0 && chosen.every((x) => !x) && mayPass(g, r));
   const hits = chosen.slice();
   let redirectNote = '';
   let doubleNote = '';
@@ -184,6 +178,11 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     if (isST) s.stUsed = true;
     else holder.used = true;
   };
+  const result: NightResult = pass
+    ? { passed: true }
+    : told.length
+      ? { to: told.map((q) => q.id) }
+      : {};
   summary = rulesFor(g).resolve(g, t, c, now, {
     r,
     hits,
@@ -204,8 +203,10 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     once,
     holder,
     count,
+    came: (more) => Object.assign(result, more),
   });
   g.done.push(t.key);
+  came(g, t, result);
   const text =
     summary +
     redirectNote +

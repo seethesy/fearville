@@ -19,6 +19,7 @@ import { execute, tasks } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { pendingDeath, registersEvil } from '../lib/game/hms.ts';
 import { randomizeRoles, storytellerPicks } from './setup-picks.ts';
+import { settled } from './night-answer.ts';
 
 const host = { id: 'host', host: true };
 const retired = HMS_RETIRED_ROLES.map((r) => r.id);
@@ -154,7 +155,9 @@ function night(g: Game, pick: () => number) {
       const unique = [...new Set(trio.map((q) => q.id))];
       [stars.star1, stars.star2, stars.star3] = unique;
     }
+    const answer = settled(g, defaults(control.fields), clock);
     confirm(g, control.fields, {
+      ...(answer.info ? { info: answer.info } : {}),
       ...stars,
       action: 'night',
       choiceId: state.nightConfirmation?.choice?.id ?? '',

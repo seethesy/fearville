@@ -15,11 +15,12 @@ import {
   CURSES,
   curseDef,
   type Game,
+  type Player,
   type Field,
   type Option,
   type Team,
 } from '../types.ts';
-import { nameOf } from '../engine/shared.ts';
+import { healthy, nameOf } from '../engine/shared.ts';
 import { hms, seatNeighbors, team, type Task } from '../rules/shared.ts';
 import {
   seenVisitors,
@@ -44,6 +45,69 @@ import {
 import { pastorFor } from '../hof/death.ts';
 
 import { select, check, none, text, roles } from './fields.ts';
+// Two players and the character one of them has. The true answer stands ready
+// for a player whose ability `works`; one who may be told something false
+// gets no name filled in.
+function pairClueFields(
+  g: Game,
+  t: Task,
+  p: Player | undefined,
+  ps: Option[],
+  works: boolean,
+  fields: Field[],
+  notes: string[],
+) {
+  const want: Team = t.role === 'sheriff' ? 'minion' : 'townsfolk';
+  const holder = works
+    ? g.players.find((q) => team(q.role) === want && q.id !== p?.id)
+    : undefined;
+  const other = works
+    ? g.players.find((q) => q.id !== holder?.id && q.id !== p?.id)
+    : undefined;
+  fields.push(
+    select('target', 'First player', none.concat(ps), holder?.id ?? '', true),
+    select('target2', 'Second player', none.concat(ps), other?.id ?? '', true),
+    select(
+      'reveal',
+      want === 'minion' ? 'Haunt to reveal' : 'Villager to reveal',
+      none.concat(roles((x) => x === want)),
+      holder?.role ?? '',
+      true,
+    ),
+  );
+  notes.push('One of the two players must have the character.');
+}
+// The Storyteller picks two roles held by Good players and one Horror mask;
+// the player sees them in alphabetical order.
+function mayorFields(
+  g: Game,
+  p: Player | undefined,
+  works: boolean,
+  fields: Field[],
+  notes: string[],
+) {
+  const held = p ? mayorGoodRoles(g, p) : [];
+  const villagers = none.concat(roles((x) => x === 'townsfolk'));
+  const [first = '', second = '', mask = ''] = works
+    ? [held[0], held[1], g.bluffs[0]]
+    : [];
+  fields.push(
+    select('good1', 'Good player’s role', villagers, first, true),
+    select('good2', 'Another Good player’s role', villagers, second, true),
+    select('mask', 'Horror mask', villagers, mask, true),
+  );
+  const holders = g.players
+    .filter((q) => q.id !== p?.id && !q.departed)
+    .flatMap((q) =>
+      [q.role, q.curse === 'fractured' ? q.fractured : '']
+        .filter((id) => id && held.includes(id))
+        .map((id) => `${role(id!)?.name} (${q.name})`),
+    );
+  notes.push(
+    `Held by Good players: ${holders.join(', ') || 'none'}. Horror masks: ${g.bluffs.map((id) => role(id)?.name).join(', ') || 'none chosen'}.`,
+    'The Mayor sees the three roles in alphabetical order, so the order never shows which one is the mask.',
+  );
+}
 // Night task fields for Horrors of Fearville abilities. Target selects for
 // abilities that choose players are added by hmsNightFields.
 export function hofNightFields(
@@ -63,6 +127,9 @@ export function hofNightFields(
   const chosen = (key: string) =>
     (p && bodyDoubleFor(g, p, t.role, value(key))) ||
     (g.players.find((q) => q.id === value(key)) ?? null);
+  // A true answer stands ready for a player whose ability works. A player who
+  // may be told something false gets no name filled in.
+  const works = !!p && healthy(p);
   if (p?.feared) notes.push(`${p.name} is feared tonight.`);
   curseNotes(p, notes);
   if (p && isWoken(g, p))
@@ -313,70 +380,12 @@ export function hofNightFields(
       break;
     }
     case 'sheriff':
-    case 'hoflibrarian': {
-      const want: Team = t.role === 'sheriff' ? 'minion' : 'townsfolk';
-      const holders = g.players.filter(
-        (q) => team(q.role) === want && q.id !== p?.id,
-      );
-      const holder = holders[0];
-      const other = g.players.find(
-        (q) => q.id !== holder?.id && q.id !== p?.id,
-      );
-      fields.push(
-        select(
-          'target',
-          'First player',
-          none.concat(ps),
-          holder?.id ?? '',
-          true,
-        ),
-        select(
-          'target2',
-          'Second player',
-          none.concat(ps),
-          other?.id ?? '',
-          true,
-        ),
-        select(
-          'reveal',
-          want === 'minion' ? 'Haunt to reveal' : 'Villager to reveal',
-          none.concat(roles((x) => x === want)),
-          holder?.role ?? '',
-          true,
-        ),
-      );
-      notes.push('One of the two players must have the character.');
+    case 'hoflibrarian':
+      pairClueFields(g, t, p, ps, works, fields, notes);
       break;
-    }
-    case 'mayor': {
-      // The Storyteller picks two roles held by Good players and one Horror
-      // mask; the player sees them in alphabetical order.
-      const held = p ? mayorGoodRoles(g, p) : [];
-      const villagers = none.concat(roles((x) => x === 'townsfolk'));
-      fields.push(
-        select('good1', 'Good player’s role', villagers, held[0] ?? '', true),
-        select(
-          'good2',
-          'Another Good player’s role',
-          villagers,
-          held[1] ?? '',
-          true,
-        ),
-        select('mask', 'Horror mask', villagers, g.bluffs[0] ?? '', true),
-      );
-      const holders = g.players
-        .filter((q) => q.id !== p?.id && !q.departed)
-        .flatMap((q) =>
-          [q.role, q.curse === 'fractured' ? q.fractured : '']
-            .filter((id) => id && held.includes(id))
-            .map((id) => `${role(id!)?.name} (${q.name})`),
-        );
-      notes.push(
-        `Held by Good players: ${holders.join(', ') || 'none'}. Horror masks: ${g.bluffs.map((id) => role(id)?.name).join(', ') || 'none chosen'}.`,
-        'The Mayor sees the three roles in alphabetical order, so the order never shows which one is the mask.',
-      );
+    case 'mayor':
+      mayorFields(g, p, works, fields, notes);
       break;
-    }
     case 'exorcist': {
       // The calculated answer is the target's curse, or none.
       const target = chosen('target');
@@ -427,7 +436,7 @@ export function hofNightFields(
           'reveal',
           'Role to reveal',
           none.concat(roles()),
-          near[0]?.role ?? '',
+          works ? (near[0]?.role ?? '') : '',
           true,
         ),
       );

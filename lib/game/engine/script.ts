@@ -4,6 +4,7 @@ import type {
   Command,
   HmsState,
   NightChoice,
+  NightResult,
   SetupCheck,
   DeathItem,
   Nomination,
@@ -14,6 +15,7 @@ import type {
 } from '../types.ts';
 import type { Task } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
+import type { AnswerParts } from '../rules/night-answer.ts';
 export type ResolveAbilityContext = {
   r: string;
   shown: Player[];
@@ -32,6 +34,8 @@ export type ResolveAbilityContext = {
   once: () => void;
   holder: Player; // whose limited uses this ability spends
   count: number;
+  // What the task came to, for the Storyteller's path of the night.
+  came?: (result: NightResult) => void;
 };
 
 export interface ScriptRules {
@@ -110,6 +114,8 @@ export interface ScriptRules {
     notes: string[],
     chosen: (string | undefined)[],
   ): void;
+  // What an information role is told, for the Storyteller's page.
+  nightAnswer?(g: Game, t: Task, p: Player): AnswerParts | null;
   curseNotes?(p: Player, notes: string[]): void;
   deathFields(
     g: Game,
