@@ -1,7 +1,9 @@
 import type { GameView } from '@/lib/game/view';
 import type { SoundEvent } from '../../../lib/sound/events.ts';
+import { doomedPlayer } from './doomed.ts';
 import {
   bannerKey,
+  SECOND_STROKE,
   titleMoment,
   type DeathMoment,
   type TitleMoment,
@@ -45,7 +47,7 @@ const DECLARATION = /\bdeclares?\b/i;
 /**
  * The table sounds a newly seen view asks for on the speaker: a phase change
  * (or a nomination entering its defense), each new public vote (one sound
- * per change at most), a vote's published result, a public declaration, a
+ * per change at most), the Doomed plank, a vote's published result, a public declaration, a
  * vigil's solved puzzle and the Rite's completion. Nightfall, dawn and
  * deaths play with their moments instead (`titleSound`, `deathSounds`).
  */
@@ -72,6 +74,10 @@ export function tableChangeSounds(
       Object.keys(before.active.votes).length
   )
     sounds.push({ event: 'vote.cast.public' });
+  // The plank slams onto a picture that did not carry it before.
+  const doomed = doomedPlayer(after);
+  if (doomed && doomed !== doomedPlayer(before))
+    sounds.push({ event: 'plank.slam' });
   const result = after.ballots.at(-1);
   if (result && !before.ballots.some((b) => b.id === result.id))
     sounds.push({
@@ -203,28 +209,39 @@ export function titleSound(moment: TitleMoment): SoundEvent {
 /**
  * The cues of a death announcement, with when each starts (ms from the
  * announcement's start): the first death's cue at once (its heartbeats lead
- * up to the slam on the first stroke), and a lighter slam on the stroke of
- * each further death. An execution has its own cue in place of the first
- * death's.
+ * up to the slam on the first stroke), a lighter slam on the stroke of each
+ * further death, and the sound of each red stroke. A declared kill's shot
+ * lands with the first stroke.
  */
 export function deathSounds(
   moment: DeathMoment,
   strokeAt: (index: number) => number,
 ): (SoundCall & { at: number })[] {
-  return moment.players.map((player, i) =>
-    i === 0
-      ? {
-          event:
-            moment.kind === 'execution' ? 'execution.confirm' : 'death.public',
-          occurrence: moment.key,
-          at: 0,
-        }
-      : {
-          event: 'death.public.second',
-          occurrence: `${moment.key}:${player.id}`,
-          at: strokeAt(i),
-        },
-  );
+  const { key, players } = moment;
+  const cues = players.flatMap((player, i): (SoundCall & { at: number })[] => {
+    const stroke = strokeAt(i);
+    return [
+      i === 0
+        ? { event: 'death.public', occurrence: key, at: 0 }
+        : {
+            event: 'death.public.second',
+            occurrence: `${key}:${player.id}`,
+            at: stroke,
+          },
+      ...[stroke, stroke + SECOND_STROKE].map((at, n) => ({
+        event: 'death.stroke' as const,
+        occurrence: `${key}:${player.id}:${n}`,
+        at,
+      })),
+    ];
+  });
+  if (moment.kind === 'declaration')
+    cues.push({
+      event: 'vigilante.shot',
+      occurrence: `${key}:shot`,
+      at: strokeAt(0),
+    });
+  return cues;
 }
 
 /**

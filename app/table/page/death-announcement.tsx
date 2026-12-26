@@ -38,8 +38,9 @@ const byLine = (by: NonNullable<DeathMoment['by']>) =>
 
 /**
  * A public death: each dead player's portrait and name move from their
- * seat (or rise in) to the centre, and two strokes cross the portrait out,
- * one death after another in the announcement's order. It names only what
+ * seat (or rise in) to the centre, two heartbeats pass, and two strokes
+ * cross the portrait out, one death after another in the announcement's
+ * order. On a declared kill a sight closes on the portrait first. It names only what
  * the announcement makes public. A tap or a key ends it; under Reduce
  * motion the portraits show crossed out at once, without movement.
  */
@@ -108,6 +109,7 @@ export function DeathAnnouncement({
       }
     >
       <span className="moment-death-scrim" />
+      <span className="moment-death-pulse" />
       <output className="sr-only">
         {dawn
           ? `Dawn · Night ${moment.number}. ${list} died during the night.`
@@ -147,6 +149,7 @@ export function DeathAnnouncement({
                 <span className="moment-death-dead">
                   <PlayerAvatar avatar={player.avatar} id={player.id} dead />
                 </span>
+                {by && i === 0 && <span className="moment-death-sight" />}
                 <span className="moment-death-stroke is-first">
                   <i />
                 </span>

@@ -575,10 +575,26 @@ html[data-first-open='reopen'] body {
 .moment-death > .moment-death-scrim {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--night) 95%, transparent);
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    color-mix(in srgb, var(--slate) 91%, transparent),
+    color-mix(in srgb, var(--night) 97%, transparent) 70%
+  );
   animation:
     moment-fade-in 280ms linear both,
     moment-fade-out 400ms linear calc(var(--moment-exit) + 140ms) forwards;
+}
+/* The two heartbeats: the edges flush red and the portraits swell. */
+.moment-death > .moment-death-pulse {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 75% 62% at 50% 45%,
+    transparent 40%,
+    color-mix(in srgb, var(--red-end) 80%, transparent)
+  );
+  opacity: 0;
+  animation: moment-death-flush 1285ms linear both;
 }
 .moment-death-line {
   color: var(--gold);
@@ -594,6 +610,10 @@ html[data-first-open='reopen'] body {
   justify-content: center;
   gap: 24px 30px;
   max-width: 100%;
+  animation: moment-death-shake 260ms linear 1800ms;
+}
+.moment-death-player + .moment-death-player {
+  animation: moment-death-shake 180ms linear var(--stroke);
 }
 .moment-death-player {
   display: flex;
@@ -616,7 +636,30 @@ html[data-first-open='reopen'] body {
   display: block;
   animation:
     moment-death-fly-in 640ms var(--ease-in-out) var(--enter) both,
+    moment-death-beat 1285ms ease-out,
     moment-death-fly-out 520ms var(--ease-in-out) var(--moment-exit) forwards;
+}
+.moment-death-fly > .moment-death-sight {
+  inset: -14%;
+  z-index: 3;
+  border: 3px solid var(--gold-top);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 0 0 0 2px var(--ink);
+  opacity: 0;
+  animation: moment-death-sight 760ms ease-out calc(var(--stroke) - 610ms);
+}
+.moment-death-sight::before,
+.moment-death-sight::after {
+  content: '';
+  position: absolute;
+  inset: -10% calc(50% - 1.5px);
+  background: var(--gold-top);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.moment-death-sight::after {
+  inset: calc(50% - 1.5px) -10%;
 }
 .moment-death-fly > span {
   position: absolute;
@@ -645,22 +688,18 @@ html[data-first-open='reopen'] body {
   animation: moment-fade-out 220ms linear var(--moment-exit) forwards;
 }
 .moment-death-stroke.is-first {
-  transform: rotate(45deg);
+  transform: rotate(46deg);
 }
 .moment-death-stroke.is-second {
-  transform: rotate(-45deg);
+  transform: rotate(-46deg);
 }
 .moment-death-stroke > i {
   position: absolute;
-  left: -12%;
-  right: -12%;
-  top: calc(50% - 6px);
-  height: 12px;
-  border-radius: 12px;
-  background: linear-gradient(var(--red-top), var(--red));
-  box-shadow:
-    0 0 0 2px var(--ink),
-    0 3px 12px #000c;
+  inset: 38% -22% 38% -20%;
+  background: url('/marks/stroke-first.svg') 0 0 / 100% 100%;
+}
+.moment-death-stroke.is-second > i {
+  background-image: url('/marks/stroke-second.svg');
 }
 .moment-death-stroke.is-first > i {
   transform-origin: left center;
@@ -725,6 +764,81 @@ html[data-first-open='reopen'] body {
   to {
     opacity: 0;
     transform: var(--from);
+  }
+}
+/* Two beats of two thumps each, at 0 and 0.83 s. */
+@keyframes moment-death-beat {
+  0%,
+  18%,
+  36%,
+  64%,
+  82%,
+  100% {
+    scale: 1;
+  }
+  6% {
+    scale: 1.05;
+  }
+  24% {
+    scale: 1.03;
+  }
+  70% {
+    scale: 1.06;
+  }
+  88% {
+    scale: 1.03;
+  }
+}
+@keyframes moment-death-flush {
+  0%,
+  41%,
+  64%,
+  100% {
+    opacity: 0;
+  }
+  7% {
+    opacity: 0.5;
+  }
+  18% {
+    opacity: 0.05;
+  }
+  25% {
+    opacity: 0.28;
+  }
+  71% {
+    opacity: 0.58;
+  }
+  82% {
+    opacity: 0.05;
+  }
+  89% {
+    opacity: 0.32;
+  }
+}
+@keyframes moment-death-sight {
+  0% {
+    opacity: 0;
+    transform: scale(2.2) rotate(-40deg);
+  }
+  50%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes moment-death-shake {
+  25% {
+    translate: -5px 4px;
+  }
+  50% {
+    translate: 4px -3px;
+  }
+  75% {
+    translate: -2px 2px;
   }
 }
 @keyframes moment-death-out {

@@ -136,6 +136,9 @@ export function deathLength(count: number) {
   return MOTION.death + Math.max(0, count - 1) * MOTION.deathExtra;
 }
 
+/** The second stroke of a death follows its first after this many ms. */
+export const SECOND_STROKE = 180;
+
 /** When the `index`th death's first stroke lands, in ms from the start. */
 export function strokeAt(index: number) {
   return MOTION.deathStroke + index * MOTION.deathExtra;

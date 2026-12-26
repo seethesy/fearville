@@ -150,6 +150,10 @@ export function useVoteResult(game: GameView): VoteResultHold | null {
   };
 }
 
+/** The closed vote whose verdict has not landed on this device yet. */
+export const readingOut = (hold: VoteResultHold | null) =>
+  hold && !hold.landed ? hold.ballot : undefined;
+
 const ANSWER: Record<string, [string, typeof Check]> = {
   yes: ['Yes', Check],
   no: ['No', X],

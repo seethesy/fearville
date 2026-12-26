@@ -36,7 +36,7 @@ export const MOTION = {
   death: 4800,
   deathStroke: 1800,
   /** Added for each further death in the same announcement. */
-  deathExtra: 500,
+  deathExtra: 520,
   /** First open of a session, and every later open. */
   ember: 2300,
   reopenFade: 200,
