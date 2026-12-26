@@ -23,9 +23,6 @@
   border: 0;
   background: none;
   translate: -50% 0;
-  transition:
-    top var(--motion-popup) var(--ease-out),
-    left var(--motion-popup) var(--ease-out);
 }
 .camper :is(.portrait-stage, .player-avatar) {
   width: 100%;

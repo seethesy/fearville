@@ -7,6 +7,18 @@ import type { WhatsNewEntry } from './types.ts';
 // was built. See docs/features.md#whats-new.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-26',
+    points: [
+      'Play opens at the town gate. Type a table’s code on six stones, see whose table it is before you sit down, and watch the gate open as you enter. The Storyteller now picks the script while hosting.',
+      'Your profile is you, in a boat on the lake, with your level around the moon, a name plate and a badge for your rank. Your name, username, character and photo are all changed in one place.',
+      'On Social your friends sit around a campfire. Tap one to see how they play and when they were last here, or to invite them to your table.',
+      'History lists every game with your role and how it ended, and shows stars on the ones you can still rate.',
+      'The Rules page has shop signs for the scripts and a tile for every role and curse. Tap one for its night order, rulings and tips.',
+      'Settings save themselves as you change them.',
+      'Other players see your display name and username, never the name of your Google or Apple account.',
+    ],
+  },
+  {
     date: '2026-12-25',
     points: [
       'Fearville has a new look: a moonlit town in blue and gold, with new frames, buttons and lettering on every screen, puzzles included.',
