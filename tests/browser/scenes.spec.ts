@@ -229,8 +229,6 @@ for (const winner of ['good', 'evil'] as const)
     let verdict = page.locator('.ending-page');
     await expect(verdict).toBeVisible();
     await expect(scene(page)).toHaveAttribute('data-place', winner);
-    // The page steps aside, so the scene is all there is behind the popup.
-    await expect(tableOver(page)).toHaveCSS('opacity', '0');
     expect(await sceneWeight(page)).toBeLessThan(200_000);
     expect(art).not.toEqual([]);
     for (const size of [SMALL_PHONE, PHONE, DESKTOP]) {
@@ -250,6 +248,8 @@ for (const winner of ['good', 'evil'] as const)
     await page.reload();
     verdict = page.getByRole('dialog', { name: title });
     await expect(verdict).toContainText('3 of 3 votes remaining.');
+    // The page steps aside, so the scene is all there is behind the popup.
+    await expect(tableOver(page)).toHaveCSS('opacity', '0');
     await expect(scene(page)).toHaveAttribute('data-place', winner);
   });
 
