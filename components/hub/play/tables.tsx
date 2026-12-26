@@ -107,7 +107,7 @@ export function OtherTables({
             </small>
             <small>
               {seat.code}
-              {seat.host && ' · You are the Storyteller'}
+              {!!seat.host && ' · You are the Storyteller'}
             </small>
           </div>
           <button

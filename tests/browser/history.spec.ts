@@ -152,3 +152,32 @@ test('a saved lobby says whose it is and opens it', async ({ page }) => {
   await lobby.getByRole('button', { name: `Rejoin ${code}` }).click();
   await page.waitForURL(/\/table$/);
 });
+
+test('a saved lobby of another Storyteller shows the code alone', async ({
+  page,
+}) => {
+  await page.route('**/api/accounts', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch();
+    const seat = {
+      id: 'seat-1',
+      code: '482913',
+      player: 'p1',
+      host: 0,
+      phase: 'night',
+      hostName: 'Hollow Host',
+      script: 'horrors',
+      players: 9,
+    };
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), seats: [seat] },
+    });
+  });
+  await openHistory(page);
+  const lobby = page
+    .getByRole('region', { name: 'Saved lobbies' })
+    .locator('.other-table');
+  await expect(lobby).toContainText('Hollow Host’s table');
+  await expect(lobby.getByText('482913', { exact: true })).toBeVisible();
+});
