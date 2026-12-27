@@ -59,10 +59,15 @@ export function anonymiseSeat(
     const object = node as Record<string, Json>;
     const out: Record<string, Json> = {};
     for (const [key, child] of Object.entries(object)) {
-      if (key === 'notebooks' && child && typeof child === 'object') {
-        const books = { ...(child as Record<string, Json>) };
-        delete books[playerId];
-        out[key] = walk(books);
+      // Kept by seat: a player's notes, and how far their conversation was read.
+      if (
+        ['notebooks', 'messageReads'].includes(key) &&
+        child &&
+        typeof child === 'object'
+      ) {
+        const bySeat = { ...(child as Record<string, Json>) };
+        delete bySeat[playerId];
+        out[key] = walk(bySeat);
       } else if (key === 'messages' && Array.isArray(child)) {
         out[key] = child
           .filter(

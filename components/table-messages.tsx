@@ -14,9 +14,11 @@ import { useDeeperPage } from '@/hooks/use-page-motion';
 import { Composer, Conversation } from './messages/conversation';
 import { Letter, Letters } from './messages/letter';
 import { MessageSeveral } from './messages/message-several';
+import { useMarkRead } from './messages/use-mark-read';
 import { useSendMessage } from './messages/use-send-message';
 import {
   conversationRows,
+  lastSeen,
   openMessages,
   playerConversation,
   playerRows,
@@ -46,6 +48,22 @@ function SeatDuo({ player }: { player: GameView['players'][number] }) {
     </span>
   );
 }
+
+/** The portrait of someone at the table: a player, or the Storyteller. */
+function Face({ game, id }: { game: GameView; id: string }) {
+  const seat = game.players.find((p) => p.id === id);
+  return seat ? (
+    <PlayerAvatar avatar={seat.avatar} id={seat.id} dead={!seat.alive} />
+  ) : (
+    <PlayerAvatar avatar={game.hostAvatar} id="host" />
+  );
+}
+
+/** The writers' portraits. Announcements go from one to all and have none. */
+const facesOf = (game: GameView, conversation: string) =>
+  conversation === 'all'
+    ? undefined
+    : (m: Message) => <Face game={game} id={m.from} />;
 
 export function TableMessages({
   game,
@@ -120,7 +138,6 @@ export function TableMessages({
   );
   const sender = (id: string) =>
     game.players.find((p) => p.id === id)?.name ?? storyteller;
-  const last = messages.at(-1)?.id;
   // The Storyteller's conversations, unread first, then the most recent.
   const rows = game.host ? conversationRows(game.players, combined, prefs) : [];
   const mailRows = game.host
@@ -166,26 +183,13 @@ export function TableMessages({
     restoreList.current = false;
     window.scrollTo(0, listScroll.current);
   }, [compact, active, open]);
-  useEffect(() => {
-    if (!active || !to) return;
-    const mark = () => {
-      if (document.hidden) return;
-      const unread = messages
-        .filter((m) => m.from !== game.me && !prefs.read.includes(m.id))
-        .map((m) => m.id);
-      if (unread.length)
-        update((old) => ({
-          ...old,
-          read: [...new Set([...old.read, ...unread])],
-        }));
-    };
-    const frame = requestAnimationFrame(mark);
-    document.addEventListener('visibilitychange', mark);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener('visibilitychange', mark);
-    };
-  }, [active, to, last, messages, game.me, prefs.read, update]);
+  useMarkRead({
+    game,
+    open: active ? to : '',
+    messages,
+    prefs,
+    update,
+  });
   const reportEl = (
     <>
       {reporting && (
@@ -386,7 +390,11 @@ export function TableMessages({
             )
           }
           messages={messages}
+          players={game.players}
           me={game.me}
+          face={facesOf(game, to)}
+          seen={lastSeen(game, to, messages)}
+          seenBy={<Face game={game} id={to} />}
           writer={(m) => sender(m.from)}
           heading={heading}
           empty={

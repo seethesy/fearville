@@ -23,6 +23,7 @@ import './styles/storyteller.css';
 import './styles/seats.css';
 import './styles/ending.css';
 import './styles/messages.css';
+import './styles/message-card.css';
 import './styles/lobby.css';
 import './styles/role-card.css';
 import './styles/night.css';

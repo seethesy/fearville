@@ -52,6 +52,7 @@ export function removeMember(
       .filter((q) => q.id !== p.id)
       .sort((a, b) => a.seat - b.seat);
     if (g.redHerring === p.id) g.redHerring = '';
+    delete g.messageReads?.[p.id];
   } else {
     p.departed = true;
     riteMemberLeft(g, p.id, now);

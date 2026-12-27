@@ -63,6 +63,7 @@ const HOST: Actor = { id: 'host', host: true };
 // Objects keyed by a player, a role or a puzzle's own ids: `votes{}`.
 const RECORDS = new Set([
   'ballots',
+  'messageReads',
   'mvpCounts',
   'placements',
   'players',
@@ -312,6 +313,9 @@ function lived(g: Game) {
     })),
   };
   g.notebooks = Object.fromEntries(g.players.map((p) => [p.id, NOTEBOOK]));
+  g.messageReads = Object.fromEntries(
+    g.players.map((p) => [p.id, { host: NOW, player: NOW }]),
+  );
   g.mvpVotes = { host: [a.id], [a.id]: [b.id] };
   g.storyNotes = STORY_NOTES;
   g.decisions = [

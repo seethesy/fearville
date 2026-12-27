@@ -4,6 +4,7 @@ import { ArrowLeft, SendHorizontal } from 'lucide-react';
 import { GlossaryText } from '@/components/glossary-text';
 import type { GameView } from '@/lib/game/view';
 import { ShortTime } from './letter';
+import { MessageCardBody } from './message-card';
 import { useThreadRoom } from './use-thread-room';
 
 type Message = GameView['messages'][number];
@@ -27,7 +28,11 @@ export function Conversation({
   onBack,
   actions,
   messages,
+  players,
   me,
+  face,
+  seen,
+  seenBy,
   writer,
   heading,
   empty,
@@ -49,10 +54,22 @@ export function Conversation({
   onBack?: () => void;
   actions?: ReactNode;
   messages: Message[];
+  /** The table's players, for the pictures of those a card names. */
+  players: GameView['players'];
   me: string;
+  /**
+   * The picture of who wrote a message. It stands beside the last one of
+   * several in a row from the same person. Without it the scraps have none.
+   */
+  face?: (m: Message) => ReactNode;
+  /** The last of the reader's own messages the other person has read. */
+  seen?: string;
+  /** The other person's picture, under that message. */
+  seenBy?: ReactNode;
   /** Who wrote a message, for a screen reader. */
   writer: (m: Message) => string;
-  /** What a message is, printed on it, when it is more than chat. */
+  /** What a message is, printed on it, when it is more than chat and has no
+   * card of its own. */
   heading: (m: Message) => string | undefined;
   /** Says who can write here while nothing has been written. */
   empty: string;
@@ -82,7 +99,7 @@ export function Conversation({
     nearBottom.current = true;
     toEnd();
   }, [label, active, pinToNewest]);
-  useEffect(toEnd, [last]);
+  useEffect(toEnd, [last, seen]);
   return (
     <section className="correspondence" aria-label={label} ref={ref}>
       <header className="correspondence-head">
@@ -105,6 +122,7 @@ export function Conversation({
       </header>
       <div
         className="correspondence-feed"
+        data-faces={!!face || undefined}
         ref={feed}
         role="log"
         aria-label="Conversation messages"
@@ -131,32 +149,55 @@ export function Conversation({
           </p>
         )}
         {!messages.length && <p className="correspondence-note">{empty}</p>}
-        {messages.map((m) => {
+        {messages.map((m, i) => {
           const mine = m.from === me;
-          const kind = heading(m);
+          const newest = messages[i + 1]?.from !== m.from;
+          const kind = m.card?.title ?? heading(m);
           return (
-            <article
+            <div
               key={m.id}
-              className={mine ? 'note-scrap mine' : 'note-scrap'}
+              className="note-row"
+              data-mine={mine || undefined}
+              data-run={(!!face && !newest) || undefined}
             >
-              <span className="sr-only">{mine ? 'You' : writer(m)}</span>
-              {kind && <strong>{kind}</strong>}
-              <p>
-                {m.kind === 'info' ? <GlossaryText text={m.text} /> : m.text}
-              </p>
-              <div className="note-foot">
-                {m.kind === 'chat' && !mine && (
-                  <button
-                    type="button"
-                    className="note-report"
-                    onClick={() => onReport(m)}
-                  >
-                    Report
-                  </button>
+              <article
+                className={mine ? 'note-scrap mine' : 'note-scrap'}
+                data-card={!!m.card || undefined}
+              >
+                <span className="sr-only">{mine ? 'You' : writer(m)}</span>
+                {kind && <strong>{kind}</strong>}
+                {m.card ? (
+                  <MessageCardBody card={m.card} players={players} />
+                ) : (
+                  <p>
+                    {m.kind === 'info' ? (
+                      <GlossaryText text={m.text} />
+                    ) : (
+                      m.text
+                    )}
+                  </p>
                 )}
-                <ShortTime at={m.at} />
-              </div>
-            </article>
+                <div className="note-foot">
+                  {m.kind === 'chat' && !mine && (
+                    <button
+                      type="button"
+                      className="note-report"
+                      onClick={() => onReport(m)}
+                    >
+                      Report
+                    </button>
+                  )}
+                  <ShortTime at={m.at} />
+                </div>
+              </article>
+              {newest && face && <span className="note-face">{face(m)}</span>}
+              {m.id === seen && (
+                <span className="note-read">
+                  <span className="sr-only">Read</span>
+                  {seenBy}
+                </span>
+              )}
+            </div>
           );
         })}
         {ending && messages.length > 0 && (

@@ -1,5 +1,6 @@
 import type { Game, Player, DeathItem, Command } from '../types.ts';
-import { log, message, requireThat, person } from '../engine/shared.ts';
+import { log, message, requireThat, person, tell } from '../engine/shared.ts';
+import { messageCard, words } from '../message-card.ts';
 import { hms, noteDeclaration } from './shared.ts';
 import { running, isDay, checkedAlignment } from './identity.ts';
 import { enqueueDeath } from './night.ts';
@@ -13,12 +14,14 @@ export function vengefulDied(g: Game, v: Player, d: DeathItem, now: number) {
   // made at dawn, and that is when its time starts.
   (s.owedSince ??= {})[v.id] = now;
   log(g, `${v.name} (Vengeful) died and must declare a player.`, now);
-  message(
+  const owed = d.night
+    ? 'You are Vengeful: when morning comes, declare a player on your Game page.'
+    : 'You are Vengeful: declare a player now on your Game page.';
+  tell(
     g,
     v.id,
-    d.night
-      ? 'You died. You are Vengeful: when morning comes, declare a player on your Game page.'
-      : 'You died. You are Vengeful: declare a player now on your Game page.',
+    `You died. ${owed}`,
+    messageCard('You died', [words(owed)]),
     now,
   );
 }

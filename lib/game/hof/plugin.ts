@@ -55,7 +55,7 @@ export const horrors: ScriptRules = {
     });
   },
   resolve(g, t, c, now, ctx) {
-    return hofResolve(g, t, c, { ...ctx, now, send: (text) => ctx.send(text) });
+    return hofResolve(g, t, c, { ...ctx, now });
   },
   prevent: hofPrevented,
   guardian: guardianFor,

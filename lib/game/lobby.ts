@@ -37,7 +37,8 @@ export function recapOf(g: Game, ended: number): SessionRecap {
         notebook: g.notebooks?.[p.id],
       })),
     decisions: g.decisions ?? [],
-    messages: g.messages,
+    // The recap lists messages as text, so it doesn't keep their cards.
+    messages: g.messages.map(({ card: _, ...m }) => m),
     votes: g.mvpVotes ?? {},
     hostName: g.hostName,
     hostAvatar: hostPicture(g),

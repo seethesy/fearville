@@ -223,6 +223,7 @@ function blind(g: Game): Game {
   delete h.nightChoices;
   delete h.notebooks;
   delete h.mvpVotes;
+  delete h.messageReads;
   h.messages = [];
   h.ballots = [];
   return h;

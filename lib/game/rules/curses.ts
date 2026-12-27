@@ -6,10 +6,12 @@ import {
   type Command,
   type NightChoice,
 } from '../types.ts';
-import { requireThat, message } from '../engine/shared.ts';
+import { requireThat, tell } from '../engine/shared.ts';
+import type { SendResult } from '../engine/script.ts';
+import { messageCard, roleAnswer } from '../message-card.ts';
 import { team, clean, enforce, roleName } from './shared.ts';
 import { curseOf, isScriptRole } from './identity.ts';
-import { hofCharacterText } from './setup.ts';
+import { characterParts, hofCharacterText } from './setup.ts';
 import { choiceSpec } from './choices.ts';
 import { hmsTasks } from './tasks.ts';
 export const curseLabel = (id: string) =>
@@ -79,7 +81,13 @@ export function placeCurse(
   q.curse = k.id;
   if (k.id === 'fractured') q.fractured = second;
   if (k.hidden) return;
-  message(g, q.id, `You are now cursed. ${hofCharacterText(g, q)}`, now);
+  tell(
+    g,
+    q.id,
+    `You are now cursed. ${hofCharacterText(g, q)}`,
+    messageCard('You are now cursed', characterParts(q)),
+    now,
+  );
 }
 // After the Storyteller tells a Fractured player tonight's role, or the
 // Medium wakes a dead player, open that role's night choice with its own
@@ -108,7 +116,7 @@ export function resolveFractured(
   p: Player,
   c: Command,
   now: number,
-  send: (text: string) => void,
+  send: SendResult,
 ) {
   const picked = clean(c.role);
   requireThat(
@@ -118,7 +126,9 @@ export function resolveFractured(
     'Choose one of the Fractured player’s two roles.',
   );
   p.fracturedTonight = picked;
-  send(`Tonight you have the ${roleName(picked)}.`);
+  send(`Tonight you have the ${roleName(picked)}.`, [
+    roleAnswer(picked, 'Tonight you have the'),
+  ]);
   openRoleChoice(g, p, picked, now);
   return `${p.name} has the ${roleName(picked)} tonight${picked === p.role ? ' (their dealt role)' : ' (not their dealt role: it works like fear)'}.`;
 }

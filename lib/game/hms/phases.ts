@@ -1,7 +1,15 @@
 import { hexable, placeCurse } from '../rules/curses.ts';
-import { hofCharacterText } from '../rules/setup.ts';
-import { role, type Game, type Player } from '../types.ts';
-import { person, nameOf, log, message, alignment } from '../engine/shared.ts';
+import { characterParts, hofCharacterText } from '../rules/setup.ts';
+import { messageCard, playersPart, words } from '../message-card.ts';
+import { role, type Game, type MessageCard, type Player } from '../types.ts';
+import {
+  person,
+  nameOf,
+  log,
+  message,
+  tell,
+  alignment,
+} from '../engine/shared.ts';
 import { hms, roleName, team } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
 
@@ -31,7 +39,7 @@ export function celestialDawn(g: Game, now: number) {
     // alignment and curse. Its uses stay the source player's.
     if (ch.kind === 'copy') {
       p.copy = { role: ch.role, from: ch.from ?? '' };
-      message(g, p.id, copyText(p, ch.role), now);
+      tell(g, p.id, copyText(p, ch.role), copyCard(p, ch.role), now);
       log(
         g,
         `${p.name} (${roleName(p.role)}) adopts the ${roleName(ch.role)} ability of ${nameOf(g, ch.from ?? '')}.`,
@@ -69,18 +77,19 @@ export function celestialDawn(g: Game, now: number) {
       ['minion', 'demon'].includes(team(ch.role)) &&
       !['minion', 'demon'].includes(team(old));
     if (converted) delete p.curse;
+    const others = converted
+      ? g.players.filter(
+          (q) =>
+            q.id !== p.id &&
+            q.alive &&
+            !q.departed &&
+            ['minion', 'demon'].includes(team(q.role)),
+        )
+      : [];
     const evilTeam = converted
       ? `\nThe Evil team: ${
-          g.players
-            .filter(
-              (q) =>
-                q.id !== p.id &&
-                q.alive &&
-                !q.departed &&
-                ['minion', 'demon'].includes(team(q.role)),
-            )
-            .map((q) => `${q.name} (${roleName(q.role)})`)
-            .join(', ') || 'nobody else'
+          others.map((q) => `${q.name} (${roleName(q.role)})`).join(', ') ||
+          'nobody else'
         }.`
       : '';
     // A curse that hides the role (Amnesiac, Fractured) keeps hiding it, with
@@ -89,10 +98,18 @@ export function celestialDawn(g: Game, now: number) {
       p.curse === 'amnesiac' || p.curse === 'fractured'
         ? hofCharacterText(g, p)
         : null;
-    message(
+    const returned = ch.kind === 'revive';
+    tell(
       g,
       p.id,
       `${ch.kind === 'revive' ? 'You have returned to life. ' : ''}${masked ?? `Your character is now ${roleName(ch.role)}. Your alignment is ${alignment(p)}.\n${role(ch.role)?.description}`}${evilTeam}`,
+      messageCard(returned ? 'You have returned to life' : 'Your new role', [
+        ...characterParts(p),
+        ...(others.length ? [playersPart(others, 'The Evil team', true)] : []),
+        ...(converted && !others.length
+          ? [words('The Evil team: nobody else.')]
+          : []),
+      ]),
       now,
     );
     log(
@@ -134,6 +151,19 @@ export function celestialDawn(g: Game, now: number) {
     );
     delete s.channel;
   }
+}
+/** The same as a card, which hides as much. */
+function copyCard(p: Player, adopted: string): MessageCard {
+  const title = 'You adopt an ability';
+  if (p.curse === 'amnesiac')
+    return messageCard(title, [words(copyText(p, adopted))]);
+  return messageCard(title, [
+    { kind: 'role', role: adopted },
+    words('You have this ability for the rest of the game.'),
+    ...(p.curse === 'fractured'
+      ? []
+      : [words(`You are still the ${roleName(p.role)}.`)]),
+  ]);
 }
 // The Gravedigger's private message on adopting an ability. An Amnesiac
 // never learns a role's name, so neither the adopted ability nor their own is

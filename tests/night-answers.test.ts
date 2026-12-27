@@ -7,6 +7,7 @@ import {
   HMS_OTHER,
   HOF_FIRST,
   HOF_OTHER,
+  type CardPart,
   type Command,
   type Game,
   type RoleScript,
@@ -109,6 +110,14 @@ function told(g: Game) {
     'only the player who acts is told',
   );
   return g.messages.at(-1)?.text ?? '';
+}
+/** The card seat 1 was shown, and its layout: every part with its heading,
+ * and the hints, without what the parts say. */
+const cardOf = (g: Game) => g.messages.at(-1)!.card!;
+function layout(g: Game) {
+  const { title, parts, hints } = cardOf(g);
+  const heading = (p: CardPart) => ('label' in p ? p.label : undefined);
+  return { title, hints, parts: parts.map((p) => [p.kind, heading(p)]) };
 }
 /** The two games told seat 1 different things, or keep different results. */
 function differ(a: Game, b: Game) {
@@ -253,6 +262,40 @@ for (const [script, role, n] of INFORMATION) {
         );
       }
     });
+
+  void test(`${at}: a card never shows whether the ability works`, () => {
+    const works = night(script, role, n).g;
+    const picks = role === 'asterism' ? trio(works, form(works).c) : null;
+    const { c, answer } = form(works);
+    const truthful = run(works, { ...c, ...picks });
+    assert.ok(layout(truthful).hints?.length, 'the ability has a hint');
+    for (const state of ['feared', 'poisoned', 'drunk'] as const) {
+      // The same table, so the same players are visited.
+      const g = structuredClone(works);
+      if (state === 'drunk') g.players[0].curse = 'drunk';
+      else g.players[0][state] = true;
+      if (answer!.kind === 'fields') {
+        const said = run(g, { ...pickAll(g, form(g).c), ...picks });
+        assert.deepEqual(layout(said), layout(truthful));
+        continue;
+      }
+      const truth = answer!.truths[seatsKey(seatsOf(g, c))];
+      const honest = run(g, { ...c, info: answerText(answer!, truth) });
+      assert.deepEqual(cardOf(honest), cardOf(truthful));
+      const { options } = answer!;
+      const lies = [
+        suggestedAnswer(answer!, truth),
+        { values: [], count: truth.count },
+        ...options.map((o) => ({ values: [o.value], count: truth.count })),
+      ].filter((lie) => lie && answerText(answer!, lie));
+      assert.ok(lies.length);
+      for (const lie of lies)
+        assert.deepEqual(
+          layout(run(g, { ...c, info: answerText(answer!, lie!) })),
+          layout(truthful),
+        );
+    }
+  });
 
   void test(`${at}: the server’s own Storyteller may leave the truth unsaid`, () => {
     const { g, me } = night(script, role, n, 'feared');

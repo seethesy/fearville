@@ -3,6 +3,7 @@ import { loadDecision } from '../store';
 import { errorResponse } from '@/lib/http';
 import { execute, tick, snapshot, requireThat } from '../engine';
 import { decisionName } from '../engine/decision-names.ts';
+import { alreadyRead } from '../engine/reads.ts';
 import { endSessions, isOnlineAction } from '../online.ts';
 import { commsContext, liveSessions } from './comms.ts';
 import { riteAction, tickRite } from '../../rite/engine';
@@ -70,6 +71,8 @@ export function actionMethod(
     // table's to state, never the client's.
     delete c.comms;
     const online = !rite && isOnlineAction(c.action);
+    const reading = !rite && c.action === 'readMessages';
+    if (reading) this.readLimiter.count(actor.credentialHash ?? actor.id);
     if (online)
       c.comms = commsContext(
         await this.tableFacts(code),
@@ -103,6 +106,16 @@ export function actionMethod(
       const g = structuredClone(this.game!),
         version = this.meta!.version;
       const viewer = this.viewer(g, actor, c.pov);
+      // Another device, or a page that opens again: nothing to write or push.
+      if (reading && alreadyRead(g, viewer, c))
+        return this.actionReply(
+          code,
+          actor,
+          c,
+          rite,
+          { type: 'ack', id: id ?? '', ok: true, summary: 'Read.', version },
+          viewByPush,
+        );
       // The organizer's rights belong to one account's own seat. They are
       // checked against the table's seats on every request, so a seat
       // that changed hands, an admin's credential or a Storyteller's
@@ -148,6 +161,7 @@ export function actionMethod(
         ![
           'vote',
           'chat',
+          'readMessages',
           'nightChoice',
           'reopenChoice',
           'directorRetry',

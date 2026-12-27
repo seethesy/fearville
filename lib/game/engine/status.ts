@@ -15,6 +15,7 @@ import {
 
 import { applyStartState } from '../rules/start.ts';
 import {
+  characterParts,
   checkHofRetired,
   hofAnnounceCharges,
   hofApplyCurses,
@@ -24,6 +25,7 @@ import {
   missingPicksText,
 } from '../rules/setup.ts';
 import { CHARGED } from '../rules/identity.ts';
+import { messageCard } from '../message-card.ts';
 import { riteSetupCheck } from '../../rite/engine.ts';
 import { unseatedText } from '../seat-order.ts';
 import {
@@ -31,7 +33,7 @@ import {
   person,
   clean,
   log,
-  message,
+  tell,
   alignment,
   enforce,
 } from './shared.ts';
@@ -213,14 +215,15 @@ export function statusCommand(
       // A corrected life, state, curse or note tells its player nothing, and
       // neither does a character they are not to know of (the Drunk's own).
       const told = characterText(g, p);
-      const tell = g.phase !== 'lobby' && told !== known;
-      if (tell) message(g, p.id, told, now);
+      const changed = g.phase !== 'lobby' && told !== known;
+      if (changed)
+        tell(g, p.id, told, messageCard('Your role', characterParts(p)), now);
       log(
         g,
         `Updated seat ${p.seat}: ${p.name}, actual character ${role(p.role)?.name}.`,
         now,
       );
-      return `Update ${p.name} at seat ${p.seat}. Actual: ${role(p.role)?.name}; shown: ${role(p.shown)?.name}.${tell ? ' Send their current character privately.' : ''}`;
+      return `Update ${p.name} at seat ${p.seat}. Actual: ${role(p.role)?.name}; shown: ${role(p.shown)?.name}.${changed ? ' Send their current character privately.' : ''}`;
     }
 
     case 'setRanked': {
@@ -314,11 +317,12 @@ export function statusCommand(
         });
       g.decisions = [];
       g.players.forEach((p) =>
-        message(
+        tell(
           g,
           p.id,
           hofCharacterText(g, p) ??
             `Your character is ${role(p.shown || p.role)?.name}. Your alignment is ${alignment(p)}.\n${role(p.shown || p.role)?.description}`,
+          messageCard('Your role', characterParts(p)),
           now,
         ),
       );
