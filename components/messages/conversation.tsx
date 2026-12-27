@@ -30,6 +30,7 @@ export function Conversation({
   messages,
   players,
   me,
+  face,
   writer,
   heading,
   empty,
@@ -54,6 +55,11 @@ export function Conversation({
   /** The table's players, for the pictures of those a card names. */
   players: GameView['players'];
   me: string;
+  /**
+   * The picture of who wrote a message. It stands beside the last one of
+   * several in a row from the same person. Without it the scraps have none.
+   */
+  face?: (m: Message) => ReactNode;
   /** Who wrote a message, for a screen reader. */
   writer: (m: Message) => string;
   /** What a message is, printed on it, when it is more than chat and has no
@@ -110,6 +116,7 @@ export function Conversation({
       </header>
       <div
         className="correspondence-feed"
+        data-faces={!!face || undefined}
         ref={feed}
         role="log"
         aria-label="Conversation messages"
@@ -136,37 +143,49 @@ export function Conversation({
           </p>
         )}
         {!messages.length && <p className="correspondence-note">{empty}</p>}
-        {messages.map((m) => {
+        {messages.map((m, i) => {
           const mine = m.from === me;
+          const newest = messages[i + 1]?.from !== m.from;
           const kind = m.card?.title ?? heading(m);
           return (
-            <article
+            <div
               key={m.id}
-              className={mine ? 'note-scrap mine' : 'note-scrap'}
-              data-card={!!m.card || undefined}
+              className="note-row"
+              data-mine={mine || undefined}
+              data-run={(!!face && !newest) || undefined}
             >
-              <span className="sr-only">{mine ? 'You' : writer(m)}</span>
-              {kind && <strong>{kind}</strong>}
-              {m.card ? (
-                <MessageCardBody card={m.card} players={players} />
-              ) : (
-                <p>
-                  {m.kind === 'info' ? <GlossaryText text={m.text} /> : m.text}
-                </p>
-              )}
-              <div className="note-foot">
-                {m.kind === 'chat' && !mine && (
-                  <button
-                    type="button"
-                    className="note-report"
-                    onClick={() => onReport(m)}
-                  >
-                    Report
-                  </button>
+              <article
+                className={mine ? 'note-scrap mine' : 'note-scrap'}
+                data-card={!!m.card || undefined}
+              >
+                <span className="sr-only">{mine ? 'You' : writer(m)}</span>
+                {kind && <strong>{kind}</strong>}
+                {m.card ? (
+                  <MessageCardBody card={m.card} players={players} />
+                ) : (
+                  <p>
+                    {m.kind === 'info' ? (
+                      <GlossaryText text={m.text} />
+                    ) : (
+                      m.text
+                    )}
+                  </p>
                 )}
-                <ShortTime at={m.at} />
-              </div>
-            </article>
+                <div className="note-foot">
+                  {m.kind === 'chat' && !mine && (
+                    <button
+                      type="button"
+                      className="note-report"
+                      onClick={() => onReport(m)}
+                    >
+                      Report
+                    </button>
+                  )}
+                  <ShortTime at={m.at} />
+                </div>
+              </article>
+              {newest && face && <span className="note-face">{face(m)}</span>}
+            </div>
           );
         })}
         {ending && messages.length > 0 && (

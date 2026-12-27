@@ -115,5 +115,5 @@ button.note-chip:focus-visible {
   height: 34px;
 }
 .note-scrap[data-card] {
-  min-width: min(84%, 250px);
+  min-width: min(100%, 250px);
 }

@@ -270,9 +270,43 @@
 .correspondence-feed > :first-child {
   margin-top: 0;
 }
-.note-scrap {
+/* A message in its row: the reader's own at the right. */
+.note-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex-shrink: 0;
-  align-self: flex-start;
+  justify-items: start;
+}
+.note-row[data-mine] {
+  justify-items: end;
+}
+/* The writer's picture stands beside the last of their messages in a row, on
+   the level of its lower edge. Every row keeps the room for it, so a message
+   doesn't move when the picture does. */
+[data-faces] .note-row {
+  padding-left: 44px;
+}
+[data-faces] .note-row[data-mine] {
+  padding: 0 44px 0 0;
+}
+[data-faces] .note-row[data-run] {
+  margin-bottom: -6px;
+}
+.note-face {
+  position: absolute;
+  bottom: 0;
+  left: 2px;
+}
+.note-row[data-mine] .note-face {
+  right: 2px;
+  left: auto;
+}
+.note-face .portrait-stage {
+  width: 36px;
+  height: 36px;
+}
+.note-scrap {
   max-width: 84%;
   padding: 12px 16px 8px;
   border-radius: var(--shape-field);
@@ -281,6 +315,9 @@
   color: var(--paper-ink);
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+[data-faces] .note-scrap {
+  max-width: min(100%, 460px);
 }
 .note-scrap strong {
   display: block;
@@ -304,7 +341,6 @@
   font-variant-numeric: tabular-nums;
 }
 .note-scrap.mine {
-  align-self: flex-end;
   background: var(--button-teal);
   color: var(--bright);
 }

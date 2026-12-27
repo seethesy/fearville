@@ -107,3 +107,96 @@ test('cards stay inside a 320 px phone, and their buttons are easy to tap', asyn
     await unmount();
   }
 });
+
+/** Whose picture stands beside the scrap that says this, if any. */
+const faceBy = (text: string) =>
+  scrap(text)
+    .element()
+    .parentElement!.querySelector('.note-face [data-avatar-of]')
+    ?.getAttribute('data-avatar-of');
+
+test('each side’s picture stands by the last of their messages in a row, and moves to a new one', async () => {
+  const game = tables().ana;
+  const table = await open(game);
+  // Three from the Storyteller, then one, one and two.
+  const shown = () =>
+    [
+      'Your role',
+      'Night 1',
+      'Can I pick',
+      'Yes, you can',
+      'Thank you',
+      'I’m',
+    ].map(faceBy);
+  await expect.element(scrap('Night 1')).toBeVisible();
+  expect(shown()).toEqual([
+    undefined,
+    'host',
+    game.me,
+    'host',
+    undefined,
+    game.me,
+  ]);
+  const last = game.messages.findLast((m) => m.from === game.me)!;
+  await table.unmount();
+  await open({
+    ...game,
+    messages: [...game.messages, { ...last, id: 'new', text: 'Done.' }],
+  });
+  await expect.element(scrap('Done.')).toBeVisible();
+  expect(faceBy('I’m')).toBeUndefined();
+  expect(faceBy('Done.')).toBe(game.me);
+});
+
+test('a picture never covers a message, and its lower edge is the message’s', async () => {
+  const { ana, monster, teller } = tables();
+  for (const [game, to] of [
+    [ana, 'host'],
+    [monster, 'host'],
+    [teller, ana.me],
+  ] as const) {
+    const { unmount } = await open(game, to, 320);
+    const rows = [...feed().element().querySelectorAll('.note-row')];
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      const scrapBox = row
+        .querySelector('.note-scrap')!
+        .getBoundingClientRect();
+      const face = row.querySelector('.note-face')?.getBoundingClientRect();
+      if (!face) continue;
+      expect(face.width).toBe(36);
+      expect(Math.abs(face.bottom - scrapBox.bottom)).toBeLessThan(1);
+      if (row.hasAttribute('data-mine'))
+        expect(face.left).toBeGreaterThanOrEqual(scrapBox.right);
+      else expect(face.right).toBeLessThanOrEqual(scrapBox.left);
+    }
+    await unmount();
+  }
+});
+
+test('announcements have no pictures', async () => {
+  await open(tables().ana, 'all');
+  await expect.element(scrap('Nobody died.')).toBeVisible();
+  expect(feed().element().querySelector('.note-face')).toBeNull();
+});
+
+test('a Storyteller without a picture, and the AI Storyteller, show the standard one', async () => {
+  const art = () =>
+    scrap('Night 1')
+      .element()
+      .parentElement!.querySelector('.note-face img')!
+      .getAttribute('src');
+  const game = tables().ana;
+  const { unmount } = await open({ ...game, hostAvatar: '' });
+  await expect.element(scrap('Night 1')).toBeVisible();
+  const standard = art();
+  expect(standard).toMatch(/\.webp$/);
+  await unmount();
+  await open({
+    ...game,
+    storyteller: 'ai',
+    hostName: 'AI Storyteller',
+  } as unknown as GameView);
+  await expect.element(scrap('Night 1')).toBeVisible();
+  expect(art()).toMatch(/\.webp$/);
+});
