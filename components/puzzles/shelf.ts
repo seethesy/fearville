@@ -55,7 +55,11 @@ export function usePuzzleShelf(
   }, [after]);
   useEffect(() => {
     if (!shown) {
-      const clear = setTimeout(() => setShelf(undefined), 0);
+      // Keep the saved rows and campaign map mounted on return so focus can
+      // go straight to the item that opened the puzzle.
+      const clear = setTimeout(() => {
+        setShelf((current) => current && { ...current, unfinished: [] });
+      }, 0);
       return () => clearTimeout(clear);
     }
     const start = setTimeout(() => void refresh(), 0);

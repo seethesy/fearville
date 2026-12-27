@@ -414,7 +414,9 @@ test.describe('phone', () => {
 
     const total = await solved.locator('.score-total').innerText();
     await page.reload();
-    await expect(solved.locator('.score-total')).toHaveText(total);
+    await expect(solved.locator('.score-total')).toHaveText(total, {
+      useInnerText: true,
+    });
     await expect(solved.getByRole('heading')).toBeFocused();
     // Next puzzle: another of the same kind and level, from the start.
     await solved.getByRole('button', { name: 'New Puzzle' }).click();
