@@ -40,7 +40,12 @@ import {
   type Phase,
   type Player,
 } from '../types.ts';
-import { clueOptions, digestOf, type ClueCandidate } from './clues.ts';
+import {
+  clueOptions,
+  digestOf,
+  type ClueCandidate,
+  type ClueOptions,
+} from './clues.ts';
 import {
   applyStep,
   type Step,
@@ -68,7 +73,7 @@ import {
   type Ranking,
 } from './score.ts';
 import { isOpen, threadBook } from './threads.ts';
-import { setupsFor } from './setups.ts';
+import { setupsFor, type AutomaticSetup } from './setups.ts';
 import { automaticScript, AUTOMATIC_SCRIPT } from './table.ts';
 import { automaticRiteIssue } from './rite.ts';
 import { riteReady, riteSetupIssues } from '../../rite/engine.ts';
@@ -225,9 +230,10 @@ const activeRoles = (g: Game) =>
  * exactly when a Detective is in play, the Executioner's target never the
  * Horror and the masks the size needs, with no ranked play, Sandbox or
  * custom counts, and no Night Rite but the server's own, every seat in a
- * vigil.
+ * vigil. An AI game names the `setup` it asked for, which need not be on a
+ * list; every other rule stays.
  */
-export function automaticIssue(g: Game): string {
+export function automaticIssue(g: Game, asked?: AutomaticSetup): string {
   const sorted = (ids: readonly string[]) => [...ids].sort().join(',');
   if (!rulesFor(g).automaticClues || g.script !== automaticScript(g))
     return 'script';
@@ -244,12 +250,10 @@ export function automaticIssue(g: Game): string {
     return 'table-kind';
   if (g.phase !== 'night' || g.night !== 1 || g.done.length) return 'phase';
   const players = g.players;
-  if (
-    !setupsFor(players.length, g.script).length ||
-    players.some((p) => p.departed || !p.alive)
-  )
+  const setups = asked ? [asked] : setupsFor(players.length, g.script);
+  if (!setups.length || players.some((p) => p.departed || !p.alive))
     return 'seats';
-  const setup = setupsFor(players.length, g.script).find(
+  const setup = setups.find(
     (s) => sorted(s.roles) === sorted(players.map((p) => p.role)),
   );
   if (!setup) return 'roles';
@@ -296,14 +300,16 @@ export function automaticIssue(g: Game): string {
  * Hands a freshly dealt game to the server. It marks the game, drops the
  * rewind history a human Storyteller's setup left and returns the state to
  * keep beside it. `seed` is the match's secret. `scored` is false to play
- * the whole game with neutral picks.
+ * the whole game with neutral picks. `ai` is what an AI game sets for
+ * itself: its setup, and the weights its AI Storyteller scores with.
  */
 export function enableAutomatic(
   g: Game,
   seed: string,
   scored = true,
+  ai?: { setup: AutomaticSetup; weights?: PolicySpec['weights'] },
 ): DirectorState {
-  const issue = automaticIssue(g);
+  const issue = automaticIssue(g, ai?.setup);
   if (issue)
     throw new UserError('This game cannot be run automatically: ' + issue);
   const round = digestOf(`${seed}\nround\n${g.code}\n${g.gameStartedAt ?? 0}`);
@@ -312,6 +318,7 @@ export function enableAutomatic(
   g.history = [];
   // The round keeps its own copy of the policy's settings.
   const tuning = scored ? structuredClone(POLICIES[policy]) : undefined;
+  if (tuning && ai?.weights) tuning.weights = { ...ai.weights };
   return {
     version: DIRECTOR_VERSION,
     policy,
@@ -563,6 +570,31 @@ type Planned =
 const choiceRead = (g: Game, owed: Owed) =>
   (owed.kind === 'night-task' && g.nightChoices?.[owed.task.key]?.id) || '';
 
+/**
+ * How the game's policy ranks the clues a working role may be given now.
+ * Reading only. It is worked out again for every choice and never kept: a
+ * receipt says nothing about the options there were.
+ */
+export function rankedClues(
+  g: Game,
+  d: DirectorState,
+  options: ClueOptions,
+): Ranking {
+  const mode = tensionFor(g, d)?.mode;
+  const recipient = options.candidates[0]?.recipient;
+  return rankClues({
+    options,
+    facts: d.facts,
+    seed: d.seed,
+    recipientAlive: !!g.players.find((p) => p.id === recipient)?.alive,
+    policy: d.policy,
+    at: contextOf(g),
+    ...(d.tuning && { tuning: d.tuning }),
+    ...(mode && { mode }),
+    ...(d.story && { spent: d.story.threads }),
+  });
+}
+
 // The step for one night task. A scored clue uses the game's policy. Under
 // the neutral policy, if scoring fails, or once the story budget is spent,
 // the neutral pick among the same legal options stands in: a clue is always
@@ -629,17 +661,7 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
     let unranked: { error: unknown } | undefined;
     if (d.policy !== NEUTRAL_POLICY)
       try {
-        ranking = rankClues({
-          options,
-          facts: d.facts,
-          seed: d.seed,
-          recipientAlive: me.alive,
-          policy: d.policy,
-          at: contextOf(g),
-          ...(d.tuning && { tuning: d.tuning }),
-          ...(mode && { mode }),
-          ...(d.story && { spent: d.story.threads }),
-        });
+        ranking = rankedClues(g, d, options);
       } catch (error) {
         unranked = { error };
       }

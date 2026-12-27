@@ -4,9 +4,10 @@
 // untouched: no role, pick or message exists anywhere a seat could see it.
 import { requireThat } from '../engine.ts';
 import type { Actor, Game } from '../types.ts';
-import { DEAL_WEIGHTS, planDeal, type Deal } from './deal.ts';
+import { DEAL_WEIGHTS, planDeal, type AskedSetup, type Deal } from './deal.ts';
 import { enableAutomatic, type DirectorState } from './director.ts';
 import { drawVigils } from './rite.ts';
+import type { PolicySpec } from './score.ts';
 import { automaticLobbyIssue, ORGANIZER_ONLY, organizes } from './table.ts';
 
 export const DEAL_FAILED =
@@ -34,7 +35,8 @@ export function matchSecret() {
  * choices are switched off: the arrangements are then told apart by the
  * secret alone and the game is played with neutral picks. `candidates`
  * replaces the secret's own arrangements; only a check of the last case
- * passes it.
+ * passes it. `ai` is given for an AI game only, never for a table people
+ * sit at: the setup it asks for and the weights its Storyteller scores with.
  */
 export function startAutomatic(
   g: Game,
@@ -43,6 +45,7 @@ export function startAutomatic(
   now: number,
   scored = true,
   candidates?: readonly Deal[],
+  ai?: AskedSetup & { weights?: PolicySpec['weights'] },
 ): DirectorState {
   requireThat(organizes(g, actor), ORGANIZER_ONLY);
   const issue = automaticLobbyIssue(g);
@@ -57,13 +60,14 @@ export function startAutomatic(
     now,
     scored ? DEAL_WEIGHTS : UNSCORED,
     candidates,
+    ai,
   );
   requireThat(plan, DEAL_FAILED);
   const dealt = plan.dealt;
   // A table the server runs plays casual games only.
   dealt.ranked = false;
   delete dealt.progression;
-  const director = enableAutomatic(dealt, seed, scored);
+  const director = enableAutomatic(dealt, seed, scored, ai);
   for (const key of Object.keys(g))
     delete (g as unknown as Record<string, unknown>)[key];
   Object.assign(g, dealt);
