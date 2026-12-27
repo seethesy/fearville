@@ -1,0 +1,299 @@
+// The story a player tells instead of the truth: the role they say they
+// hold, and what they say it told them. An Expert tells nothing that
+// everybody at the table can see is untrue; less able players do not check.
+import { settle } from './draw.ts';
+import {
+  atLeast,
+  goesOut,
+  isVillager,
+  NIGHT,
+  rolesInScript,
+  WORTH,
+} from './lore.ts';
+import { claimedRoles, diedOn, isDead, neighborsOf } from './record.ts';
+import type { Thought } from './think.ts';
+import { clashesWith, townIssue } from './truth.ts';
+import type { Claim, Draw, Option, Result, Sight } from './types.ts';
+
+/** Whether a player hides what they are behind another role. */
+export function lies({ mind }: Pick<Sight, 'mind'>): boolean {
+  if (mind.side === 'evil') return true;
+  // The town would keep an Executioner's target or a Juror's vote from them.
+  return (
+    ['executioner', 'juror'].includes(mind.role) &&
+    atLeast(mind.cpu.skill, 'Casual')
+  );
+}
+/** The last night that is over. */
+export const lastNight = ({ view }: Pick<Sight, 'view'>) =>
+  view.phase === 'night' ? view.night - 1 : view.night;
+
+// Roles whose holders have little to show for their nights, and so little
+// that can be checked.
+const QUIET_STORY = [
+  'hunter',
+  'pastor',
+  'doctor',
+  'bodydouble',
+  'carpenter',
+  'mayor',
+];
+/** Picks the role to hide behind, once, and again if somebody proves it theirs. */
+export function chooseBluff(sight: Sight, draw: Draw): void {
+  const { mind, open } = sight;
+  const night = lastNight(sight);
+  const usable = (role: string) =>
+    !townIssue({ kind: 'role', role }, mind.seat, night, open);
+  if (mind.bluff && usable(mind.bluff)) return;
+  const said = open.spoken.some(
+    (s) => s.by === mind.seat && s.claim.kind === 'role',
+  );
+  if (said && mind.bluff) return;
+  const claims = claimedRoles(open);
+  const taken = (role: string) =>
+    Object.keys(claims).some((id) => id !== mind.seat && claims[id] === role);
+  const held = new Set(
+    Object.values(mind.glimpsed).filter((role) => isVillager(role)),
+  );
+  const options = rolesInScript(open)
+    .filter((r) => isVillager(r.id) && usable(r.id))
+    .map(({ id }): Option<string> => {
+      let score = 0.35;
+      if (atLeast(mind.cpu.skill, 'Casual')) {
+        if (mind.masks.includes(id)) score += 0.35;
+        if (taken(id)) score -= 0.35;
+      }
+      // A Gargoyle saw whose role that is, and they can say so.
+      if (held.has(id)) score -= atLeast(mind.cpu.skill, 'Casual') ? 0.7 : 0.3;
+      if (atLeast(mind.cpu.skill, 'Skilled')) {
+        const quiet = QUIET_STORY.includes(id);
+        score +=
+          mind.cpu.archetype === 'Bluffer'
+            ? quiet
+              ? 0
+              : 0.12
+            : quiet
+              ? 0.12
+              : 0;
+      }
+      return { value: id, label: id, score, why: '' };
+    });
+  // Every role proven to be another's: the first story stands.
+  if (!options.length) return;
+  mind.bluff = settle(options, mind.cpu.randomness, (l) =>
+    draw('bluff ' + l),
+  ).value;
+  mind.made = [];
+}
+
+type Ctx = Sight & { thought: Thought; night: number; draw: Draw };
+const living = (c: Ctx, night: number) =>
+  c.open.seats
+    .map((s) => s.id)
+    .filter(
+      (id) =>
+        id !== c.mind.seat &&
+        !c.open.deaths.some((d) => d.seat === id && d.n < night),
+    );
+const ours = (c: Ctx, id: string) =>
+  c.mind.mates.includes(id) || id === c.mind.boss;
+/** Good players first by how much the town doubts them already. */
+const doubted = (c: Ctx, ids: string[]) =>
+  [...ids].sort(
+    (a, b) => (c.thought.seems[b] ?? 0) - (c.thought.seems[a] ?? 0),
+  );
+
+// What the story could say of one night: a handful of candidates, each with
+// what it would do for the teller.
+function stories(c: Ctx, role: string): Option<Result>[] {
+  const { open, night, thought, mind } = c;
+  const list: Option<Result>[] = [];
+  const add = (score: number, value: Result) =>
+    list.push({ value, score, label: JSON.stringify(value), why: '' });
+  const seats = living(c, night);
+  const good = doubted(
+    c,
+    seats.filter((id) => !ours(c, id)),
+  );
+  const mates = seats.filter((id) => ours(c, id));
+  const danger = (id: string) => thought.seems[id] ?? 0;
+  const died = diedOn(open, night);
+  const acts = NIGHT[role];
+  if (!acts || night < acts.from || (acts.once && night > 1)) return list;
+  switch (role) {
+    case 'detective':
+      good.slice(0, 4).forEach((a, i) => {
+        for (const b of good.slice(i + 1, 5)) {
+          add(0.55 + 0.4 * (danger(a) + danger(b)), {
+            ability: role,
+            seats: [a, b],
+            yes: true,
+          });
+          add(0.25, { ability: role, seats: [a, b], yes: false });
+        }
+        for (const m of mates)
+          add(0.45 + 0.8 * danger(m), {
+            ability: role,
+            seats: [m, a],
+            yes: false,
+          });
+      });
+      break;
+    case 'judge':
+      good.slice(0, 4).forEach((a, i) => {
+        for (const b of good.slice(i + 1, 5))
+          add(0.5 + 0.3 * danger(a), {
+            ability: role,
+            seats: [a, b],
+            same: false,
+          });
+        for (const m of mates)
+          add(0.45 + 0.6 * danger(m), {
+            ability: role,
+            seats: [m, a],
+            same: true,
+          });
+      });
+      break;
+    case 'hoflibrarian':
+    case 'teacher': {
+      const near = neighborsOf(open, mind.seat);
+      const pairs: [string, string][] =
+        role === 'teacher'
+          ? near.length > 1
+            ? [[near[0], near[1]]]
+            : []
+          : [...mates, ...good.slice(0, 3)].flatMap((a, i, all) =>
+              all.slice(i + 1).map((b): [string, string] => [a, b]),
+            );
+      for (const [a, b] of pairs)
+        for (const r of rolesInScript(open)) {
+          if (!isVillager(r.id) || r.id === role) continue;
+          const mate = [a, b].find(
+            (id) => ours(c, id) && thought.claims[id] === r.id,
+          );
+          const holder = [a, b].some((id) => thought.claims[id] === r.id);
+          const elsewhere =
+            Object.values(thought.claims).includes(r.id) && !holder;
+          add(mate ? 0.8 : holder ? 0.55 : elsewhere ? 0.3 : 0.4, {
+            ability: role,
+            seats: [a, b],
+            role: r.id,
+          });
+        }
+      break;
+    }
+    case 'carpenter':
+      for (let gap = 1; gap <= Math.floor(open.seats.length / 2); gap++)
+        add(0.5 - 0.05 * Math.abs(gap - 2), { ability: role, gap });
+      break;
+    case 'mayor': {
+      const villagers = rolesInScript(open)
+        .map((r) => r.id)
+        .filter((id) => isVillager(id) && id !== role);
+      const by = (id: string) => c.draw('mayor ' + id);
+      const three = [...villagers].sort((a, b) => by(a) - by(b)).slice(0, 3);
+      add(0.5, { ability: role, roles: three });
+      break;
+    }
+    case 'watchman':
+      for (const seat of seats) {
+        if (!died.includes(seat))
+          add(0.4, { ability: role, seat, visitors: [] });
+        for (const v of good.slice(0, 3))
+          if (v !== seat)
+            add(died.includes(seat) ? 0.8 : 0.35, {
+              ability: role,
+              seat,
+              visitors: [v],
+            });
+      }
+      break;
+    case 'tracker':
+      for (const seat of seats) {
+        if (ours(c, seat))
+          add(0.45 + 0.6 * danger(seat), { ability: role, seat, visited: [] });
+        else {
+          add(0.35, { ability: role, seat, visited: [] });
+          for (const id of died)
+            if (id !== seat)
+              add(0.6 + 0.6 * danger(seat), {
+                ability: role,
+                seat,
+                visited: [id],
+              });
+        }
+      }
+      break;
+    case 'mortician':
+      for (const { seat } of open.deaths.filter((d) => d.n < night)) {
+        add(0.4, { ability: role, seat, roles: [] });
+        for (const id of Object.values(thought.claims))
+          if (goesOut(id, 1)) add(0.45, { ability: role, seat, roles: [id] });
+      }
+      break;
+    case 'apothecary':
+      for (const seat of good)
+        add(0.4 + 0.3 * (WORTH[thought.claims[seat]] ?? 0.3), {
+          ability: role,
+          seat,
+          yes: true,
+        });
+      for (const seat of seats) add(0.35, { ability: role, seat, yes: false });
+      break;
+    case 'exorcist':
+      for (const seat of seats) add(0.4, { ability: role, seat, curse: '' });
+      break;
+    case 'doctor':
+    case 'bodydouble':
+      for (const seat of seats)
+        add(died.includes(seat) ? 0.1 : 0.4, { ability: role, seat });
+      break;
+    case 'hofmedium':
+      for (const d of open.deaths.filter((x) => x.n < night))
+        add(0.4, { ability: role, seat: d.seat });
+      break;
+  }
+  return list;
+}
+
+const says = (night: number, result: Result): Claim => ({
+  kind: 'result',
+  night,
+  result,
+});
+/** Makes up what the bluff's role would have learned on every night so far. */
+export function inventResults(
+  sight: Sight,
+  thought: Thought,
+  draw: Draw,
+): void {
+  const { mind, open } = sight;
+  const today = lastNight(sight);
+  if (!mind.bluff) return;
+  const from = Math.max(1, (mind.made.at(-1)?.night ?? 0) + 1);
+  for (let night = from; night <= today; night++) {
+    if (
+      isDead(open, mind.seat) &&
+      open.deaths.some((d) => d.seat === mind.seat && d.n < night)
+    )
+      return;
+    const label = (l: string) => draw(`story ${night} ${l}`);
+    let options = stories(
+      { ...sight, thought, night, draw: label },
+      mind.bluff,
+    );
+    if (atLeast(mind.cpu.skill, 'Expert'))
+      options = options.filter(
+        (o) => !townIssue(says(night, o.value), mind.seat, today, open),
+      );
+    if (atLeast(mind.cpu.skill, 'Skilled'))
+      for (const o of options.sort((a, b) => b.score - a.score).slice(0, 12))
+        o.score -= 0.3 * clashesWith(says(night, o.value), mind.seat, open);
+    if (!options.length) continue;
+    mind.made.push({
+      night,
+      result: settle(options, mind.cpu.randomness, label).value,
+    });
+  }
+}
