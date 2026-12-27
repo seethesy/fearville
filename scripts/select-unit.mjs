@@ -40,6 +40,7 @@ export const READS = {
     'public/rite/manifest.json',
     'scripts/generate-rite-bank.mjs',
   ],
+  'tests/ai-keeper.test.ts': ['lib/ai-games/'],
   'tests/cpu-sight.test.ts': ['lib/game/cpu/'],
   'tests/death-animations-removed.test.ts': [
     'app/globals.css',

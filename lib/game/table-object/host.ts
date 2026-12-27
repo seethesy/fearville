@@ -44,6 +44,9 @@ import { handledThroughMethod } from './timer.ts';
 import { withReceipt } from './receipts.ts';
 import { reportMethod, type SeatReport } from './reports.ts';
 import { HouseRelay } from '../online/house-text.ts';
+import { RunKeeper, type RunOrder } from '../../ai-games/keeper.ts';
+import type { RunSettings } from '../../ai-games/settings.ts';
+import { BUILD_ID } from '../../runtime/build';
 import { TEXT_SEND_LIMIT } from '../online/text.ts';
 import {
   publishMethod,
@@ -77,6 +80,8 @@ export class GameTable extends DurableObject {
     WebSocket,
     { version: number; data: unknown }
   >();
+  // An object under a run's name plays AI games and never holds a table.
+  private ai?: RunKeeper;
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
     this.parts = new ObjectParts(ctx.storage);
@@ -318,7 +323,7 @@ export class GameTable extends DurableObject {
   async alarm() {
     return this.queue.run(async () => {
       const restored = this.meta ?? this.parts.load()?.meta;
-      if (!restored) return;
+      if (!restored) return this.aiGames().wake();
       await this.current(restored.code, undefined, { flush: true });
       if (Date.now() >= this.meta!.retainAt) {
         await database()
@@ -345,6 +350,19 @@ export class GameTable extends DurableObject {
         await this.direct(now);
       }
     });
+  }
+  private aiGames(): RunKeeper {
+    return (this.ai ??= new RunKeeper(this.ctx.storage, database, BUILD_ID));
+  }
+  /** Starts a run of AI games; only for an object under `runName`. */
+  aiStart(id: string, settings: RunSettings) {
+    return this.aiGames().start(id, settings);
+  }
+  aiOrder(order: RunOrder) {
+    return this.aiGames().order(order);
+  }
+  aiView(game: number, after: number) {
+    return this.aiGames().view(game, after);
   }
   private publish(
     cause?: string,

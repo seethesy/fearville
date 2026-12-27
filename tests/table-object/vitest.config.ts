@@ -25,6 +25,7 @@ export default defineConfig(async () => ({
         // As scripts/local-api-test-server.mjs sets them.
         bindings: {
           ENVIRONMENT: 'local',
+          ADMIN_EMAIL_ALLOWLIST: 'switches@example.invalid',
           MIGRATIONS: await readD1Migrations(`${root}drizzle`),
         },
         durableObjects: {
