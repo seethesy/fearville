@@ -16,11 +16,14 @@ export type PuzzleSource =
       source: 'free';
       pattern: Pattern;
       level: Level;
+      practice?: boolean;
+      replayOf?: string;
       seed?: string;
       revision?: number;
       edition?: PuzzleRequest['edition'];
     }
   | { source: 'campaign'; pattern: Pattern; stage: number }
+  | { source: 'challenge'; challenge: string }
   | { source: 'saved'; save: string };
 
 /**
@@ -30,7 +33,27 @@ export type PuzzleSource =
 export type AttemptNotes = { marked?: string[]; squares?: string[] };
 
 /** Where an attempt stands, as every answer about it says. */
+export type PuzzleScore = {
+  /** Server duration when it differs from the offline play clock. */ duration?: number;
+  time: number;
+  effort: number;
+  modifier: number;
+  total: number;
+  stars: number;
+  next?: number;
+};
+export type Results = {
+  pattern: Pattern;
+  level: number;
+  played: number;
+  best: number;
+  average: number;
+  fastest: number;
+  meanTime: number;
+};
 export type AttemptState = {
+  score?: PuzzleScore;
+  replayed?: boolean;
   /** How many steps the server has taken in. */
   seq: number;
   moves: number;
@@ -44,9 +67,11 @@ export type AttemptState = {
 export type AttemptView = AttemptState & {
   id: string;
   source: PuzzleSource['source'];
+  practice?: boolean;
   /** The campaign level, counted from 1, and how many there are. */
   stage?: number;
   stages?: number;
+  challenge?: string;
   /** The saved puzzle it was opened from. */
   save?: string;
   pattern: Pattern;
@@ -75,18 +100,32 @@ export type CampaignProgress = {
   pattern: Pattern;
   levels: number;
   solved: number[];
+  best?: Record<number, PuzzleScore>;
   /** A level left unfinished, with the time played. */
   unfinished: { stage: number; active: number }[];
 };
 /** What the Puzzle Room shows of a player outside a puzzle. */
+export type Challenge = {
+  id: string;
+  name: string;
+  pattern: Pattern;
+  level: Level;
+  target: number;
+  result: number | null;
+  incoming: boolean;
+  available: boolean;
+};
 export type PuzzleShelf = {
+  challenges?: Challenge[];
   signedIn: boolean;
+  results?: Results[];
   /** This browser played as a guest before its account signed in. */
   unclaimed: boolean;
   /** The free-play puzzle each game has left unfinished. */
   unfinished: {
     pattern: Pattern;
     level: Level;
+    practice?: boolean;
     seed: string;
     revision: number;
     edition?: PuzzleRequest['edition'];
@@ -100,3 +139,11 @@ export type PuzzleShelf = {
 export const ATTEMPT_GONE = 'ATTEMPT_GONE';
 export const ATTEMPT_ELSEWHERE = 'ATTEMPT_ELSEWHERE';
 export const ATTEMPT_STEP = 'ATTEMPT_STEP';
+
+export type RankRow = {
+  name: string;
+  avatar: string | null;
+  value: number;
+  place: number;
+  mine: number;
+};

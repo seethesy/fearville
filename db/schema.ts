@@ -764,14 +764,44 @@ export const puzzleAttempts = sqliteTable(
     solved: integer('solved'),
     created: integer('created').notNull(),
     updated: integer('updated').notNull(),
+    score: text('score'),
+    scoreMs: integer('score_ms'),
+    total: integer('total'),
+    guestSolve: integer('guest_solve'),
     // Null for an account's solved attempt, which is kept.
     expires: integer('expires'),
   },
   (t) => [
+    index('puzzle_ranking')
+      .on(t.pattern, t.account, t.level, t.total, t.active, t.solved)
+      .where(
+        sql`account IS NOT NULL AND replay=0 AND guest_solve IS NULL AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL`,
+      ),
+    index('puzzle_challenge_result')
+      .on(t.ref, t.account, t.solved)
+      .where(sql`source='challenge'`),
     index('idx_puzzle_attempts_account').on(t.account, t.source, t.updated),
     index('idx_puzzle_attempts_guest').on(t.guest, t.source, t.updated),
     index('idx_puzzle_attempts_board').on(t.boardKey),
     index('idx_puzzle_attempts_expires').on(t.expires),
+  ],
+);
+// First contact survives discarding an unfinished attempt.
+export const puzzleVisits = sqliteTable(
+  'puzzle_visits',
+  {
+    account: text('account').references(() => accounts.id, {
+      onDelete: 'cascade',
+    }),
+    guest: text('guest'),
+    boardKey: text('board_key').notNull(),
+    attempt: text('attempt').primaryKey(),
+    expires: integer('expires'),
+  },
+  (t) => [
+    uniqueIndex('visit_account').on(t.account, t.boardKey),
+    uniqueIndex('visit_guest').on(t.guest, t.boardKey),
+    index('visit_expiry').on(t.expires),
   ],
 );
 export const puzzleSaves = sqliteTable(
@@ -790,4 +820,28 @@ export const puzzleSaves = sqliteTable(
     created: integer('created').notNull(),
   },
   (t) => [uniqueIndex('idx_puzzle_saves_board').on(t.account, t.boardKey)],
+);
+
+export const puzzleChallenges = sqliteTable(
+  'puzzle_challenges',
+  {
+    id: text('id').primaryKey(),
+    sender: text('sender')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    recipient: text('recipient')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    boardKey: text('board_key').notNull(),
+    attempt: text('attempt')
+      .notNull()
+      .references(() => puzzleAttempts.id, { onDelete: 'cascade' }),
+    created: integer('created').notNull(),
+    expires: integer('expires').notNull(),
+    dismissed: integer('dismissed'),
+  },
+  (t) => [
+    uniqueIndex('challenge_once').on(t.sender, t.recipient, t.boardKey),
+    index('challenge_inbox').on(t.recipient, t.expires),
+  ],
 );

@@ -25,6 +25,8 @@ import {
   type Run,
 } from '@/lib/puzzles/run';
 import { EscapeBoard } from '@/components/rite/escape-board';
+import { PlaceArt, CharacterArt, ActivityArt } from '@/components/rite/art';
+import { KILLING } from '@/lib/rite/grid/vocabulary';
 import { culpritLine, culpritOf } from '@/lib/rite/placing';
 import { NO_NOTES } from '@/lib/rite/case-notes';
 import type { AttemptNotes } from '@/lib/puzzles/types';
@@ -216,11 +218,45 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
   };
 }
 
-/**
- * One puzzle in play: its counts and clock, How to play, the board, notices,
- * and the tools (Undo and Reset; a puzzle that is checked has Reset beside its
- * check), which a Solved card replaces once it is solved.
- */
+function escapeKey(props: PlayerProps, solve: string | null) {
+  return props.puzzle.board
+    ? (solve ?? (props.opening?.solved ? 'restored' : null))
+    : null;
+}
+function ResultTitle({
+  id,
+  scored,
+  culprit,
+}: {
+  id: string;
+  scored: boolean;
+  culprit: ReturnType<typeof culpritOf>;
+}) {
+  return (
+    <>
+      <h2
+        id={id}
+        aria-describedby={scored ? 'puzzle-score-summary' : undefined}
+        tabIndex={-1}
+      >
+        {scored ? 'Puzzle solved' : 'Solved'}
+      </h2>
+      {culprit && (
+        <div className={scored ? 'gazette' : undefined}>
+          {scored && <div>The Fearville Gazette</div>}
+          <p className="puzzle-culprit">{culpritLine(culprit)}</p>
+          {scored && (
+            <div className="gazette-scene" aria-hidden="true">
+              <PlaceArt place={culprit.location} />
+              <CharacterArt character={culprit.character} />
+              <ActivityArt activity={KILLING} />
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
 export function PuzzlePlayer(props: PlayerProps) {
   const { pattern, puzzle, line, solvedActions } = props;
   const view = useLine(line);
@@ -252,9 +288,10 @@ export function PuzzlePlayer(props: PlayerProps) {
   const solving = useSolvedMoment(puzzle.board ? null : solve);
   // Escape Fearville plays its own ending, and shows its result after it.
   const { phase, ending, live } = useEscapeEnding(
-    puzzle.board ? solve : null,
+    escapeKey(props, solve),
     puzzle.board && position.blocks,
   );
+  const scored = !!line && pattern !== 'ritual';
   const result = solved && !ending;
   // The Solved card takes the tools' place: bring it into view and move
   // focus to its heading, so the result is read out.
@@ -440,11 +477,8 @@ export function PuzzlePlayer(props: PlayerProps) {
           aria-labelledby={solvedId}
           ref={solvedCard}
         >
-          <h2 id={solvedId} tabIndex={-1}>
-            Solved
-          </h2>
-          {culprit && <p className="puzzle-culprit">{culpritLine(culprit)}</p>}
-          <p>
+          <ResultTitle id={solvedId} scored={scored} culprit={culprit} />
+          <p className={scored ? 'sr-only' : undefined}>
             {count}
             {view && ` in ${clockText(view.active)}`}.
           </p>

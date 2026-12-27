@@ -190,6 +190,34 @@
       "when": 1798264493634,
       "tag": "0026_puzzle_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1798316665229,
+      "tag": "0027_puzzle_scores",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1798317049196,
+      "tag": "0028_puzzle_challenges",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1798317213071,
+      "tag": "0029_puzzle_rankings",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1798318162420,
+      "tag": "0030_puzzle_score_time",
+      "breakpoints": true
     }
   ]
 }

@@ -1,8 +1,21 @@
 'use client';
-import { useState, type ReactNode, type RefObject } from 'react';
-import { ArrowLeft, ArrowRight, Check, Link2 } from 'lucide-react';
+import { ChallengeButton } from './challenges';
+import { ScoreCard } from './score-card';
+import { InlineFeedback } from '@/components/feedback/inline';
+import { keepAddress } from '@/lib/page-change';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import {
+  RotateCcw,
+  MessageSquare,
+  Puzzle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Link2,
+} from 'lucide-react';
 import { useConfirmed } from '@/hooks/use-tap';
 import { ActionLabel } from '@/components/action-label';
+import { useAccount } from '@/components/hub/account-context';
 import { HubShell } from '@/components/hub/shell';
 import type { AttemptLine } from '@/lib/puzzles/line';
 import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
@@ -38,7 +51,7 @@ type PlayingProps = {
 /** The playing screen: Back, the board and its tools. */
 export function PlayingScreen(props: PlayingProps) {
   const { address, attempt, busy, error, screen, title, onBack } = props;
-  const named = attempt?.view ?? (address.source === 'saved' ? null : address);
+  const named = attempt?.view ?? ('pattern' in address ? address : null);
   const level =
     address.source === 'campaign'
       ? address.stage
@@ -115,7 +128,20 @@ function Playing({
   onReopen,
   onLeave,
 }: PlayingProps & { attempt: OpenAttempt }) {
-  const over = useLine(line)?.over;
+  const { refresh } = useAccount();
+  const status = useLine(line);
+  useEffect(() => {
+    if (status?.solved && view.source === 'challenge') void refresh();
+  }, [status?.solved, view.source, refresh]);
+  const over = status?.over;
+  const [feedback, setFeedback] = useState(false);
+  useEffect(() => {
+    if (status?.solved)
+      keepAddress(window.location.href, {
+        ...window.history.state,
+        puzzleResult: view.id,
+      });
+  }, [status?.solved, view.id]);
   const saving = useSaving(view.id, view.saved);
   useLeaving(line, onLeave);
   if (over)
@@ -145,6 +171,7 @@ function Playing({
       )}
       solvedActions={(kept) => (
         <>
+          <ScoreCard view={view} result={status?.result} retry={line.retry} />
           <div className="puzzle-solved-actions">
             {onward && (
               <button
@@ -159,19 +186,34 @@ function Playing({
                 </ActionLabel>
               </button>
             )}
-            {view.source === 'free' && (
-              <CopyReplayLink address={addressOf(view)} />
-            )}
+            <ResultButton disabled={!kept || busy} onClick={onAgain}>
+              <RotateCcw aria-hidden="true" size={18} /> Replay
+            </ResultButton>
+            {status?.result?.score &&
+              view.source !== 'campaign' &&
+              !view.practice && (
+                <ChallengeButton
+                  attempt={view.id}
+                  total={status.result.score.total}
+                />
+              )}
+            <CopyReplayLink address={addressOf({ ...view, source: 'free' })} />
             {kept && <SaveButton saving={saving} />}
-            <QuietButton disabled={!kept || busy} onClick={onAgain}>
-              Play again
-            </QuietButton>
-            <QuietButton onClick={onBack}>
-              {view.source === 'free'
-                ? 'Choose another puzzle'
-                : 'Back to the Puzzle Room'}
-            </QuietButton>
+            <ResultButton onClick={() => setFeedback(!feedback)}>
+              <MessageSquare aria-hidden="true" size={18} /> Feedback
+            </ResultButton>
+            <ResultButton onClick={onBack}>
+              <Puzzle aria-hidden="true" size={18} /> Puzzle Room
+            </ResultButton>
           </div>
+          {feedback && (
+            <InlineFeedback
+              requested
+              context="puzzle"
+              occasion={view.id}
+              subject={view.pattern}
+            />
+          )}
           <div aria-live="polite">
             {error && <p className="error">{error}</p>}
           </div>
@@ -180,12 +222,12 @@ function Playing({
     />
   );
 }
-function QuietButton(props: {
+function ResultButton(props: {
   disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
-  return <button type="button" className="quiet-link" {...props} />;
+  return <button type="button" className="secondary" {...props} />;
 }
 
 /** Copies the puzzle's replay link and says so beside the button. */
@@ -209,7 +251,7 @@ function CopyReplayLink({
             setNote('Replay link copied.');
             confirmCopied();
           } catch {
-            setNote('Copy this page’s address to share the puzzle.');
+            setNote(puzzleUrl(address).toString());
           }
         }}
       >
@@ -218,7 +260,7 @@ function CopyReplayLink({
         ) : (
           <Link2 size={18} aria-hidden="true" />
         )}
-        Copy replay link
+        {className ? 'Copy replay link' : 'Share'}
       </button>
       <output className="puzzle-copy-note">
         <span key={note} className="tap-note">

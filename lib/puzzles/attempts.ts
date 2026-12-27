@@ -1,3 +1,5 @@
+import { challengeBoard } from './challenges.ts';
+import { scorePuzzle, scoreVersion } from './score.ts';
 import type { AnyFlags } from '../flags/catalog.ts';
 import { PUZZLE_GAME_OFF, puzzleGameOn } from '../flags/catalog.ts';
 import { UserError } from '../http/response.ts';
@@ -56,6 +58,9 @@ type AttemptRow = Clock & {
   seed: string;
   revision: number;
   board_key: string;
+  replay: number;
+  score: string | null;
+  score_ms: number | null;
   puzzle: string;
   steps: string;
   seq: number;
@@ -111,6 +116,10 @@ async function attemptView(
   return {
     id: row.id,
     source: row.source,
+    ...(row.source === 'challenge' && row.ref ? { challenge: row.ref } : {}),
+    ...(row.ref === 'practice' || puzzle.campaignStage
+      ? { practice: true }
+      : {}),
     ...(row.source === 'campaign'
       ? { stage: Number(row.ref), stages: campaignLength(row.pattern) }
       : {}),
@@ -134,6 +143,9 @@ const stateOf = (row: AttemptRow): AttemptState => ({
   active: row.active,
   running: row.since !== null,
   solved: row.solved !== null,
+  ...(row.score
+    ? { score: JSON.parse(row.score).points, replayed: !!row.replay }
+    : {}),
 });
 
 /** The campaign levels of a game this player has solved. */
@@ -182,10 +194,45 @@ async function opened(
   db: D1Database,
   owner: Owner,
   wanted: PuzzleSource,
+  now: number,
   generation: (revision?: number) => Promise<GenerationSnapshot>,
 ): Promise<Opened & { pattern: Pattern }> {
+  if (wanted.source === 'challenge') {
+    const row = await challengeBoard(db, owner.account, wanted.challenge, now);
+    return {
+      pattern: row.pattern,
+      ref: wanted.challenge,
+      puzzle: async () => JSON.parse(row.puzzle) as StandalonePuzzle,
+    };
+  }
   if (wanted.source === 'free') {
     const { pattern, level, revision } = wanted;
+    if (wanted.replayOf) {
+      const row = await find(db, owner, wanted.replayOf, now);
+      if (!row || row.solved === null || row.source === 'campaign')
+        throw gone();
+      const original = JSON.parse(row.puzzle) as StandalonePuzzle;
+      return {
+        pattern: row.pattern,
+        ref: original.campaignStage ? 'practice' : null,
+        puzzle: async () => original,
+      };
+    }
+    // A campaign share is practice. It grants no campaign progress.
+    if (
+      wanted.practice &&
+      revision === 0 &&
+      wanted.seed?.startsWith('campaign-' + pattern + '-')
+    ) {
+      const stage = Number(wanted.seed.split('-').at(-1));
+      if (
+        Number.isInteger(stage) &&
+        wanted.seed === 'campaign-' + pattern + '-' + stage
+      ) {
+        const fixed = campaignPuzzle(pattern, stage);
+        return { pattern, ref: 'practice', puzzle: async () => fixed };
+      }
+    }
     // A new case is one of today's; a replayed one is what its link names.
     const edition = wanted.seed === undefined ? CASES : wanted.edition;
     const seed = wanted.seed ?? `night-${crypto.randomUUID().slice(0, 12)}`;
@@ -236,10 +283,10 @@ function unfinished(
       .prepare(`${where} AND ref=?6 ${order}`)
       .bind(owner.account, owner.guest, wanted.source, pattern, now, ref)
       .first<AttemptRow>();
-  if (wanted.seed === undefined) return null;
+  if (wanted.seed === undefined || wanted.replayOf) return null;
   return db
     .prepare(
-      `${where} AND seed=?6 AND level=?7 AND (?8 IS NULL OR revision=?8) AND ${EDITION} IS ?9 ${order}`,
+      `${where} AND seed=?6 AND level=?7 AND (?8 IS NULL OR revision=?8) AND ${EDITION} IS ?9 AND ref IS ?10 ${order}`,
     )
     .bind(
       owner.account,
@@ -251,6 +298,7 @@ function unfinished(
       wanted.level,
       wanted.revision ?? null,
       wanted.edition ?? null,
+      ref,
     )
     .first<AttemptRow>();
 }
@@ -276,7 +324,7 @@ export async function startAttempt(
     now: number;
   },
 ): Promise<AttemptView> {
-  const target = await opened(db, owner, wanted, generation);
+  const target = await opened(db, owner, wanted, now, generation);
   if (!puzzleGameOn(flags, target.pattern))
     throw new UserError(PUZZLE_GAME_OFF);
   const left = await unfinished(db, owner, wanted, target, now);
@@ -285,13 +333,10 @@ export async function startAttempt(
   const key = await boardKey(puzzle);
   if (wanted.source === 'free')
     await settleFree(db, owner, target.pattern, now);
-  const replayed = await db
-    .prepare(
-      `SELECT 1 FROM puzzle_attempts WHERE ${OWNED} AND board_key=?3 LIMIT 1`,
-    )
-    .bind(owner.account, owner.guest, key)
-    .first();
   const row: AttemptRow = {
+    replay: 0,
+    score: null,
+    score_ms: null,
     id: crypto.randomUUID(),
     account: owner.account,
     source: wanted.source,
@@ -313,30 +358,49 @@ export async function startAttempt(
     solved: null,
     updated: now,
   };
-  await db
-    .prepare(
-      'INSERT INTO puzzle_attempts(id,account,guest,source,ref,pattern,level,seed,revision,board_key,replay,puzzle,since,holder,created,updated,expires) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-    )
-    .bind(
-      row.id,
-      owner.account,
-      owner.account ? null : owner.guest,
-      row.source,
-      row.ref,
-      row.pattern,
-      row.level,
-      row.seed,
-      row.revision,
-      row.board_key,
-      replayed ? 1 : 0,
-      row.puzzle,
-      row.since,
-      row.holder,
-      now,
-      now,
-      now + UNFINISHED_MS,
-    )
-    .run();
+  // Check and remember the board in the same transaction, including
+  // attempts whose free-play slot will later be reused.
+  await db.batch([
+    db
+      .prepare(
+        'INSERT INTO puzzle_attempts(id,account,guest,source,ref,pattern,level,seed,revision,board_key,replay,puzzle,since,holder,created,updated,expires) VALUES (?,?,?,?,?,?,?,?,?,?,EXISTS(SELECT 1 FROM puzzle_visits WHERE (account=? OR guest=?) AND board_key=? UNION ALL SELECT 1 FROM puzzle_attempts WHERE (account=? OR guest=?) AND board_key=?),?,?,?,?,?,?)',
+      )
+      .bind(
+        row.id,
+        owner.account,
+        owner.account ? null : owner.guest,
+        row.source,
+        row.ref,
+        row.pattern,
+        row.level,
+        row.seed,
+        row.revision,
+        row.board_key,
+        owner.account,
+        owner.guest,
+        key,
+        owner.account,
+        owner.guest,
+        key,
+        row.puzzle,
+        row.since,
+        row.holder,
+        now,
+        now,
+        now + UNFINISHED_MS,
+      ),
+    db
+      .prepare(
+        'INSERT OR IGNORE INTO puzzle_visits(account,guest,board_key,attempt,expires) VALUES (?,?,?,?,?)',
+      )
+      .bind(
+        owner.account,
+        owner.guest,
+        key,
+        row.id,
+        owner.account ? null : now + GUEST_MS,
+      ),
+  ]);
   return attemptView(db, row);
 }
 
@@ -373,9 +437,16 @@ export async function reopenAttempt(
     const clock = reopened(row, now);
     const { meta } = await db
       .prepare(
-        `UPDATE puzzle_attempts SET holder=?,active=?,since=NULL,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
+        `UPDATE puzzle_attempts SET holder=?,active=?,score_ms=?,since=NULL,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
       )
-      .bind(holder, clock.active, now, now + UNFINISHED_MS, ...asRead(row))
+      .bind(
+        holder,
+        clock.active,
+        (row.score_ms ?? row.active) + (clock.active - row.active),
+        now,
+        now + UNFINISHED_MS,
+        ...asRead(row),
+      )
       .run();
     if (meta.changes) return attemptView(db, { ...row, ...clock, holder });
   }
@@ -426,11 +497,34 @@ export async function playAttempt(
       );
     if (row.solved !== null) return stateOf(row);
     const next = advance(row, word, now);
+    let total = null;
+    if (next.solved !== null && row.pattern !== 'ritual') {
+      const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle;
+      const points = scorePuzzle(
+        row.level,
+        next.score_ms ?? next.active,
+        puzzle.board?.par ?? puzzle.lab?.par,
+        next.moves,
+        next.checks,
+      );
+      next.score = JSON.stringify({
+        version: scoreVersion,
+        points: {
+          ...points,
+          ...(next.score_ms !== next.active ? { duration: next.score_ms } : {}),
+        },
+      });
+      total = points.total;
+    }
     const { meta } = await db
       .prepare(
-        `UPDATE puzzle_attempts SET steps=?,seq=?,notes=?,moves=?,checks=?,active=?,since=?,solved=?,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
+        `UPDATE puzzle_attempts SET score_ms=?,score=?,total=?,guest_solve=?,steps=?,seq=?,notes=?,moves=?,checks=?,active=?,since=?,solved=?,updated=?,expires=? WHERE ${AS_READ} AND solved IS NULL`,
       )
       .bind(
+        next.score_ms,
+        next.score,
+        total,
+        next.score && !row.account ? 1 : null,
         next.steps,
         next.seq,
         next.notes,
@@ -479,11 +573,18 @@ function advance(row: AttemptRow, word: AttemptWord, now: number): AttemptRow {
     throw new UserError(
       'This puzzle has all the moves it can hold. Reset it to go on.',
     );
+  // The play clock reconciles delayed offline pauses. Competitive time
+  // counts only intervals the server observed while the clock was running.
+  const scoreMs =
+    (row.score_ms ?? row.active) +
+    (row.since === null ? 0 : Math.max(0, now - row.since));
+  const idle = (word.idle ?? 0) <= now - row.updated ? word.idle : undefined;
   const clock = word.run
-    ? started(row, now, row.updated, word.idle)
-    : heard(row, now, word.idle);
+    ? started(row, now, row.updated, idle)
+    : heard(row, now, idle);
   return {
     ...row,
+    score_ms: scoreMs,
     ...(run?.solved || word.run === false ? stopped(clock) : clock),
     updated: now,
     steps: kept,
@@ -497,9 +598,21 @@ function advance(row: AttemptRow, word: AttemptWord, now: number): AttemptRow {
 
 /** What this browser played as a guest becomes the account's. */
 export const claimAttempts = (db: D1Database, account: string, guest: string) =>
-  db
-    .prepare(
-      'UPDATE puzzle_attempts SET account=?1,guest=NULL,expires=CASE WHEN solved IS NULL THEN expires ELSE NULL END WHERE account IS NULL AND guest=?2',
-    )
-    .bind(account, guest)
-    .run();
+  db.batch([
+    db
+      .prepare(
+        'UPDATE OR IGNORE puzzle_visits SET account=?,guest=NULL,expires=NULL WHERE guest=?',
+      )
+      .bind(account, guest),
+    db.prepare('DELETE FROM puzzle_visits WHERE guest=?').bind(guest),
+    db
+      .prepare(
+        'UPDATE puzzle_attempts SET replay=1 WHERE guest=? AND EXISTS (SELECT 1 FROM puzzle_visits v WHERE v.account=? AND v.board_key=puzzle_attempts.board_key AND v.attempt<>puzzle_attempts.id)',
+      )
+      .bind(guest, account),
+    db
+      .prepare(
+        'UPDATE puzzle_attempts SET account=?1,guest=NULL,expires=CASE WHEN solved IS NULL THEN expires ELSE NULL END WHERE account IS NULL AND guest=?2',
+      )
+      .bind(account, guest),
+  ]);

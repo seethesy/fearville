@@ -34,6 +34,7 @@ import {
 // Practice puzzles are independent of tables. This payload must never be built
 // from a live squad: solutions are intentionally available for local practice.
 export type StandalonePuzzle = {
+  campaignStage?: number;
   pattern: Pattern;
   level: Level;
   /** The level's old name, for pages opened before there were levels. */
