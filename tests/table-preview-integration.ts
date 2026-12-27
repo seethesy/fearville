@@ -132,11 +132,14 @@ void test('A table described by its code', async (t) => {
 
   await step('previews run out before joining does', async () => {
     const table = await make();
-    const statuses = [];
-    for (let i = 0; i < 31; i++)
-      statuses.push((await preview('999999', '', 'preview-guesser')).status);
-    assert.deepEqual(new Set(statuses.slice(0, 30)), new Set([404]));
-    assert.equal(statuses[30], 429);
+    let limitedAt = 0;
+    // A burst can straddle two minute windows, so 61 requests always reach 429.
+    for (let sent = 1; !limitedAt && sent <= 61; sent++) {
+      const { status } = await preview('999999', '', 'preview-guesser');
+      if (status === 429) limitedAt = sent;
+      else assert.equal(status, 404);
+    }
+    assert.ok(limitedAt > 30, `previews limited after ${limitedAt}`);
     await join(table.code, 'Still welcome', 'preview-guesser');
   });
 
