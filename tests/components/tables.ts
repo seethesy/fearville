@@ -7,6 +7,10 @@ import { NO_CHOICES } from '../../lib/game/dawn-plan';
 import { execute, tasks } from '../../lib/game/engine';
 import { dawnPlan } from '../../lib/game/engine/announce';
 import { enqueueDeath } from '../../lib/game/rules/night';
+import { message, tell } from '../../lib/game/engine/shared';
+import { deliverIntroduction } from '../../lib/game/introductions';
+import { messageCard } from '../../lib/game/message-card';
+import { characterParts } from '../../lib/game/rules/setup';
 import { newGame, newPlayer } from '../../lib/game/types';
 import { view, type GameView } from '../../lib/game/view';
 import { buildFixture, type FixtureId } from '../../lib/staging/fixtures';
@@ -114,7 +118,58 @@ function longNight(): GameView[] {
   return steps;
 }
 
+/**
+ * One table's messages, as Ana and as the Storyteller see them. Ana is the
+ * Detective on night 1, and Bo the Monster with a Haunt. `ANSWER` is what Ana
+ * is told of the two players they visit.
+ */
+function messageViews() {
+  const { g } = night('horrorsPlus', 'detective', 1);
+  const [ana, bo] = g.players;
+  const monster = g.players.find((p) => p.role === 'monster')!;
+  [ana.name, bo.name] = ['Ana', 'Bo'];
+  monster.name = 'Maximilian of the Northern Gate';
+  const role = (p: typeof ana) => messageCard('Your role', characterParts(p));
+  const now = 1_800_000_000_000;
+  const at = (minute: number) => now + minute * 60_000;
+  tell(g, ana.id, 'Your character is Detective.', role(ana), at(0));
+  tell(g, monster.id, 'Your character is Monster.', role(monster), at(0));
+  deliverIntroduction(g, 'demoninfo', at(1));
+  execute(
+    g,
+    { id: 'host', host: true },
+    {
+      action: 'night',
+      task: tasks(g).find((t) => !t.done)!.key,
+      target: bo.id,
+      target2: monster.id,
+      info: 'Yes',
+    },
+    at(2),
+  );
+  const chat = (from: string, to: string, text: string, minute: number) =>
+    message(g, to, text, at(minute), 'chat', from);
+  chat(ana.id, 'host', 'Can I pick the same two tonight?', 3);
+  chat('host', ana.id, 'Yes, you can.', 4);
+  chat(ana.id, 'host', 'Thank you!', 5);
+  chat(ana.id, 'host', 'I’m locking them in now.', 6);
+  // The Storyteller has read two of Ana's three, and Ana all of theirs.
+  g.messageReads = { [ana.id]: { host: at(5), player: at(4) } };
+  // A message saved before messages had cards.
+  message(g, bo.id, 'Your ward is Ana. You visit them.', at(0));
+  message(g, 'all', 'Day 1 begins.', at(0));
+  message(g, 'all', 'Nobody died.', at(1));
+  const seen = (id: string) => view(g, { id, host: id === 'host' }, 1, at(7));
+  return {
+    ana: seen(ana.id),
+    bo: seen(bo.id),
+    monster: seen(monster.id),
+    teller: seen('host'),
+  };
+}
+
 const tables = () => ({
+  messages: messageViews(),
   /** The Storyteller's lobby. */
   lobby: tableView('lobby'),
   /** Player 1 on the second night. */

@@ -2,7 +2,7 @@
 // Everything tied to the account is deleted or anonymised:
 // - Deleted (directly or by ON DELETE CASCADE): the account row, identities,
 //   sign-in sessions, native codes, OAuth flows, saved seats, friendships and
-//   blocks, invitations, settings, profile, tutorial progress, puzzles
+//   blocks, invitations, settings, profile, tutorial progress, puzzle attempts, visits, challenges and saves
 //   played and saved, ranked seats,
 //   ratings the account received as Storyteller, and tables it hosts.
 // - Anonymised: finished-game seats become "Former player" (game_players.account
@@ -59,10 +59,15 @@ export function anonymiseSeat(
     const object = node as Record<string, Json>;
     const out: Record<string, Json> = {};
     for (const [key, child] of Object.entries(object)) {
-      if (key === 'notebooks' && child && typeof child === 'object') {
-        const books = { ...(child as Record<string, Json>) };
-        delete books[playerId];
-        out[key] = walk(books);
+      // Kept by seat: a player's notes, and how far their conversation was read.
+      if (
+        ['notebooks', 'messageReads'].includes(key) &&
+        child &&
+        typeof child === 'object'
+      ) {
+        const bySeat = { ...(child as Record<string, Json>) };
+        delete bySeat[playerId];
+        out[key] = walk(bySeat);
       } else if (key === 'messages' && Array.isArray(child)) {
         out[key] = child
           .filter(

@@ -32,6 +32,7 @@ import { isRated } from '../../social/progression.ts';
 import { fracturedRoles } from '../rules/setup.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
+import { visibleReads } from '../engine/reads.ts';
 import { controls } from './controls.ts';
 import { declaredBy, seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
@@ -199,6 +200,8 @@ function storytellerFields(g: Game, a: Actor) {
 function feedFields(g: Game, a: Actor) {
   return {
     messages: visibleMessages(g, a).slice(-LIVE_FEED_LIMIT),
+    // How far each side has read a private conversation, for its two people.
+    messageReads: visibleReads(g, a),
     log: g.log.filter((l) => a.host || l.public).slice(-LIVE_FEED_LIMIT),
     feeds: {
       messages: feedPage(g, a, 'messages').before,

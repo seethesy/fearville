@@ -287,7 +287,23 @@ function assertNoLeaks(g: Game, now: number, label: string) {
     // which only the Sphinx ever receives.
     if (v.glimpse)
       assert.equal(p.role, 'sphinx', `${label}: ${p.id} receives a glimpse`);
-    const rest = JSON.stringify({ ...v, glimpse: null });
+    // A message's card names a role only where its own text does.
+    const messages = v.messages.map(({ card, ...m }) => {
+      const roles = (card?.parts ?? []).flatMap((part) =>
+        part.kind === 'role'
+          ? [part.role]
+          : 'players' in part
+            ? (part.players ?? []).flatMap((q) => q.role ?? [])
+            : [],
+      );
+      for (const id of roles)
+        assert.ok(
+          m.text.includes(role(id)!.name),
+          `${label}: ${p.id}’s card names ${id}, its text doesn’t`,
+        );
+      return m;
+    });
+    const rest = JSON.stringify({ ...v, messages, glimpse: null });
     assert.ok(!/"(role|shown|acts)":/.test(rest), `${label}: role fields`);
     // A Drunk-type player is never told what they really are.
     if (p.role !== believed)

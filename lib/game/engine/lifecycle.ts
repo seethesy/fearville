@@ -6,6 +6,7 @@ import {
   uuid,
   phaseName,
   type Game,
+  type MessageCard,
   type Player,
   type SetupCheck,
 } from '../types.ts';
@@ -28,14 +29,48 @@ import {
   riteSetupIssues,
 } from '../../rite/engine.ts';
 import { unseatedText } from '../seat-order.ts';
-import { log, nameOf } from './shared.ts';
+import { log, nameOf, tell } from './shared.ts';
+import {
+  messageCard,
+  playersPart,
+  roleAnswer,
+  seated,
+  words,
+} from '../message-card.ts';
 import { finishVotingIfReady, tally } from './voting.ts';
 import { onlineDeadlines, tickOnline } from '../online.ts';
 // The Guardian Angel only ever learns their ward's role, never who it is.
-const chargeReminder = (r: string, target: Player) =>
-  r === 'guardianangel'
-    ? `Your ward remains the ${role(target.role)?.name ?? target.role}.`
-    : `Your ${r === 'executioner' ? 'execution target' : 'ward'} remains ${target.name}.`;
+function chargeReminder(r: string, target: Player): Reminder {
+  if (r === 'guardianangel')
+    return {
+      text: `Your ward remains the ${role(target.role)?.name ?? target.role}.`,
+      card: messageCard('Your ward', [
+        roleAnswer(target.role, 'Your ward remains the'),
+      ]),
+    };
+  const charge = r === 'executioner' ? 'execution target' : 'ward';
+  return {
+    text: `Your ${charge} remains ${target.name}.`,
+    card: messageCard(`Your ${charge}`, [
+      playersPart([target], `Your ${charge} remains`),
+    ]),
+  };
+}
+type Reminder = { text: string; card: MessageCard };
+function constellationReminder(g: Game): Reminder {
+  const { members, linked } = g.hms!.constellation!;
+  const link = `Its link ${linked ? 'is active' : 'remains broken'}.`;
+  return {
+    text: `Your Constellation remains ${members.map((id) => nameOf(g, id)).join(', ')}. ${link}`,
+    card: messageCard('Your Constellation', [
+      playersPart(
+        members.flatMap((id) => seated(g, id)),
+        'Your Constellation remains',
+      ),
+      words(link),
+    ]),
+  };
+}
 export function beginNight(g: Game, at: number) {
   g.night++;
   g.nightChoices = {};
@@ -61,21 +96,13 @@ export function beginNight(g: Game, at: number) {
   if (g.rite?.infoNight === g.night) {
     for (const p of g.players.filter((p) => p.alive && !p.departed)) {
       const target = g.players.find((q) => q.id === p.charge);
-      const text =
+      const reminder =
         target && CHARGED.includes(p.role)
           ? chargeReminder(p.role, target)
           : g.hms?.constellation?.owner === p.id
-            ? `Your Constellation remains ${g.hms.constellation.members.map((id) => nameOf(g, id)).join(', ')}. Its link ${g.hms.constellation.linked ? 'is active' : 'remains broken'}.`
-            : '';
-      if (text)
-        g.messages.push({
-          id: uuid(),
-          from: 'host',
-          to: p.id,
-          text,
-          at,
-          kind: 'info',
-        });
+            ? constellationReminder(g)
+            : null;
+      if (reminder) tell(g, p.id, reminder.text, reminder.card, at);
     }
   }
 }

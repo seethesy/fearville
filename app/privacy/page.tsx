@@ -21,11 +21,12 @@ export default function Privacy() {
         <p>
           Game data includes seat names, characters, votes, night choices,
           timers, private notes and messages. The Storyteller can see the full
-          game state and player conversations. Players receive their own private
-          information and public game updates. After a game, a recap with seat
-          names, characters, notes and messages is shown to its participants,
-          and signed-in players keep a record of results, XP, ratings and
-          Storyteller feedback.
+          game state and player conversations. A player and the Storyteller can
+          each see how far the other has read their private conversation.
+          Players receive their own private information and public game updates.
+          After a game, a recap with seat names, characters, notes and messages
+          is shown to its participants, and signed-in players keep a record of
+          results, XP, ratings and Storyteller feedback.
         </p>
         <h2>How data is used</h2>
         <p>

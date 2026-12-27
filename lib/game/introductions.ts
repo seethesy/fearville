@@ -1,8 +1,10 @@
+import { messageCard, playersPart, rolesPart, words } from './message-card.ts';
 import {
   role,
   uuid,
   isCelestialsScript,
   isPlusScript,
+  type CardPart,
   type Game,
 } from './types.ts';
 
@@ -43,13 +45,41 @@ export function deliverIntroduction(
     detailed && isPlusScript(g.script)
       ? ` ${g.players.some((p) => p.role === 'celestial') ? 'A Celestial is in play.' : 'No Celestial is in play.'}`
       : '';
+  const named = (players: typeof haunts, label: string, withRoles = false) =>
+    players.length
+      ? playersPart(players, label, withRoles)
+      : words(`${label}: None.`);
+  const teamParts: CardPart[] =
+    task === 'minioninfo'
+      ? [named(horrors, 'Your Horror', detailed), named(haunts, 'Haunts')]
+      : [
+          named(haunts, 'Your Haunts', detailed),
+          ...(g.players.length >= 7 && g.bluffs.length
+            ? [rolesPart(g.bluffs, 'Your Horror masks')]
+            : []),
+        ];
   const recipients = task === 'demoninfo' ? horrors : haunts;
   g.nightIntroductions ??= {};
   for (const p of recipients.filter((p) => !p.departed)) {
     const id = uuid();
     const text = `You are ${task === 'demoninfo' ? 'the Horror' : 'a Haunt'} (${role(p.role)?.name}). ${teamInfo}${celestial}`;
     g.nightIntroductions[p.id] = { id, text };
-    g.messages.push({ id, from: 'host', to: p.id, text, at, kind: 'info' });
+    g.messages.push({
+      id,
+      from: 'host',
+      to: p.id,
+      text,
+      at,
+      kind: 'info',
+      card: messageCard('Your team', [
+        rolesPart(
+          [p.role],
+          `You are ${task === 'demoninfo' ? 'the Horror' : 'a Haunt'}`,
+        ),
+        ...teamParts,
+        ...(celestial ? [words(celestial.trim())] : []),
+      ]),
+    });
     keepStartInformation(g, p.id, task, text);
   }
   return `${teamInfo}${celestial} Sent privately to ${task === 'demoninfo' ? 'the Horror' : 'Haunts'}.`;

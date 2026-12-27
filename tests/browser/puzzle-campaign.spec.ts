@@ -80,9 +80,9 @@ for (const [name, viewport] of [
       }
       const solved = page.getByRole('region', { name: 'Solved' });
       await expect(solved).toBeVisible();
-      await expect(
-        solved.getByRole('button', { name: 'Copy replay link' }),
-      ).toHaveCount(0);
+      await expect(solved.getByRole('button', { name: 'Share' })).toHaveCount(
+        1,
+      );
       await solved.getByRole('button', { name: 'Next level' }).click();
       await expect(page.locator('.puzzle-level')).toHaveText('Level 2');
       await expect(metric(page, 'Moves')).toHaveText('0');
@@ -91,6 +91,9 @@ for (const [name, viewport] of [
       await page.getByRole('button', { name: 'Back to Puzzle Room' }).click();
       await expect(campaign(page)).toHaveAttribute('aria-pressed', 'true');
       await expect(level(page, 1, 'solved')).toBeEnabled();
+      await expect(
+        level(page, 1, 'solved').locator('.campaign-stars'),
+      ).toContainText('★');
       await expect(level(page, 2, 'play')).toBeFocused();
       await expect(level(page, 3, 'locked')).toBeDisabled();
       // The other game has a campaign of its own, from its first level.

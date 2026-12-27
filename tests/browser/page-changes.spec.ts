@@ -298,7 +298,9 @@ test('leaving a table by a tab closes its socket and keeps nothing of it', async
 test('a page opens at the address its link names, also from itself', async ({
   page,
 }) => {
-  await open(page, '/puzzles?pattern=board&level=2&seed=browser-1');
+  const puzzle = '/puzzles?pattern=board&level=2&seed=' + crypto.randomUUID();
+  await open(page, puzzle);
+  await expect(page.getByRole('button', { name: /^Pause/ })).toBeVisible();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Escape Fearville' }),
   ).toBeVisible();
@@ -307,6 +309,13 @@ test('a page opens at the address its link names, also from itself', async ({
   await expectTab(page, TABS[1]);
   await expect(page).toHaveURL(/\/puzzles$/);
   await page.goBack();
+  await expect(page).toHaveURL(puzzle);
+  // Back can restore the attempt after the server has paused it on leave.
+  const resume = page.getByRole('button', { name: 'Resume', exact: true });
+  await expect(
+    resume.or(page.getByRole('button', { name: /^Pause/ })),
+  ).toBeVisible();
+  if (await resume.isVisible()) await resume.click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Escape Fearville' }),
   ).toBeVisible();

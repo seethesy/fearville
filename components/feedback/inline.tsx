@@ -19,12 +19,14 @@ export function InlineFeedback({
   context,
   subject,
   occasion,
+  requested = false,
   respectBlockers = true,
 }: {
   context: PromptContext;
   subject?: string;
   /** Stable id for this chance to rate, e.g. a recap or puzzle epoch. */
   occasion: string;
+  requested?: boolean;
   respectBlockers?: boolean;
 }) {
   const { blocked } = useTutorials();
@@ -35,6 +37,7 @@ export function InlineFeedback({
     let live = true;
     const frame = requestAnimationFrame(() => {
       if (
+        !requested &&
         !decidePrompt(context, occasion, browserStore(), Date.now(), () =>
           Math.random(),
         )
@@ -51,7 +54,7 @@ export function InlineFeedback({
       live = false;
       cancelAnimationFrame(frame);
     };
-  }, [context, occasion]);
+  }, [context, occasion, requested]);
   useEffect(() => {
     void flushOutbox();
     const retry = () => void flushOutbox();

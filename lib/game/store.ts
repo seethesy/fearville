@@ -236,6 +236,11 @@ export async function saveIndependent(
  * counts them in memory (`ActionLimiter`), with no D1 write.
  */
 export const TABLE_ACTION_LIMIT = 600;
+/**
+ * At most 120 of those may mark messages as read. A page sends one for each
+ * private conversation it opens and each message that arrives in it.
+ */
+export const READ_MARK_LIMIT = 120;
 export async function limitTableAction(actor: Actor, code: string) {
   if (!actor.credentialHash) throw Error('AUTH');
   await table(code).limitAction(actor);

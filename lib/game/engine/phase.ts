@@ -9,6 +9,7 @@ import { rulesFor } from './script.ts';
 export const UNSAVED: ReadonlySet<string> = new Set<keyof Game>([
   'history',
   'messages',
+  'messageReads',
   'log',
   'notebooks',
   'recaps',

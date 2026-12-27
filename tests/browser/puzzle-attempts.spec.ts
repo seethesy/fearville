@@ -92,11 +92,13 @@ for (const [name, viewport] of [
       await expect(main).not.toContainText(/Doctor|Garden|clue/i);
       await expect(main.getByRole('slider')).toHaveCount(2);
       await expectNoSidewaysScroll(page);
-      const shown = await time(page).textContent();
       await expect.poll(() => kept(seed).since).toBeNull();
       const { active } = kept(seed);
+      // The server may acknowledge Pause across a seconds boundary.
+      const shown = '0:' + String(Math.floor(active / 1000)).padStart(2, '0');
+      await expect(time(page)).toHaveText(shown);
       await passTime(page, 60_000);
-      await expect(time(page)).toHaveText(shown!);
+      await expect(time(page)).toHaveText(shown);
 
       await resume(page).click();
       await expect(paused(page)).toHaveCount(0);
@@ -184,7 +186,7 @@ test.describe('phone', () => {
     await solvePuzzle(page, 'board', seed);
     const solved = page.getByRole('region', { name: 'Solved' });
     await expect(solved).toContainText('Your result is not in yet');
-    const next = solved.getByRole('button', { name: 'Next puzzle' });
+    const next = solved.getByRole('button', { name: 'New Puzzle' });
     await expect(next).toBeDisabled();
     await page.unroute(attempts);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -284,7 +286,9 @@ test.describe('phone', () => {
     await expectPlaying(page, 'board');
     const second = new URL(page.url()).searchParams.get('seed')!;
     await solvePuzzle(page, 'board', second);
-    await page.getByRole('button', { name: 'Choose another puzzle' }).click();
+    await page
+      .getByRole('button', { name: 'Puzzle Room', exact: true })
+      .click();
     await goOn(page).click();
     await expect(paused(page)).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`seed=${first}&`));
@@ -342,7 +346,7 @@ test.describe('phone', () => {
       const solved = page.getByRole('region', { name: 'Solved' });
       await expect(solved).toBeVisible();
       await expect(
-        solved.getByRole('button', { name: 'Next puzzle' }),
+        solved.getByRole('button', { name: 'New Puzzle' }),
       ).toBeEnabled();
     });
 
@@ -365,7 +369,7 @@ test.describe('phone', () => {
     page,
   }) => {
     const seed = newSeed();
-    await openPuzzle(page, 'board', seed);
+    await openPuzzle(page, 'board', seed, 4);
     const attempts = '**/api/puzzles/attempts';
     await page.route(attempts, (route) => route.abort());
     await move(page);

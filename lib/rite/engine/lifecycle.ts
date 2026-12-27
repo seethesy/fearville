@@ -1,4 +1,5 @@
 import { uuid, type Game } from '../../game/types.ts';
+import { messageCard, words } from '../../game/message-card.ts';
 import type { BoardState, GridState, LabState, Squad } from '../types.ts';
 import { nightPuzzle } from '../bank.ts';
 import { settledBoard } from '../board.ts';
@@ -156,6 +157,7 @@ function gridMajority(g: Game, s: Squad, state: GridState) {
     here.length / 2
   );
 }
+const VIGIL_DONE = 'Your vigil’s puzzle is complete.';
 export function resolveRite(g: Game, now: number, force = false) {
   const r = g.rite;
   if (!r?.config.enabled || r.status !== 'open' || r.resolvedNight >= g.night)
@@ -181,7 +183,8 @@ export function resolveRite(g: Game, now: number, force = false) {
             id: uuid(),
             from: 'host',
             to: id,
-            text: 'Your vigil’s puzzle is complete.',
+            text: VIGIL_DONE,
+            card: messageCard('Your vigil', [words(VIGIL_DONE)]),
             at: now,
             kind: 'info',
           });

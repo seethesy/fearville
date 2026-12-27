@@ -154,7 +154,8 @@ script and registration module unavailable.
   standalone puzzles and the staging seed. Per player credential: table
   actions over `POST /api/game`, `POST /api/rite` and the socket, 600 a minute
   in one shared bucket counted in memory by the table's Durable Object
-  (`limitTableAction`, `table-object/rate.ts`; no D1 write). Per account: `POST /api/accounts`
+  (`limitTableAction`, `table-object/rate.ts`; no D1 write), of which at most
+  120 may mark messages as read. Per account: `POST /api/accounts`
   (60 a minute). Per client IP and account: admin and text-editing writes
   (through `requireAdmin` and `requireTextEditor`). Not limited: `DELETE /api/session` (clears a cookie)
   and the Apple OAuth callback. Over the limit returns 429.

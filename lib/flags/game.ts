@@ -20,6 +20,7 @@ import {
   type Flags,
 } from './catalog.ts';
 import { SCRIPTS } from '../game/types/setup.ts';
+import { messageCard, words } from '../game/message-card.ts';
 
 export const RITE_CLOSED =
   'The Night Rite was closed by the developers for this game. No reward will be given.';
@@ -45,6 +46,9 @@ function tell(g: Game, to: string[], text: string, now: number) {
       text,
       at: now,
       kind: 'info',
+      ...(id !== 'all' && {
+        card: messageCard('The Night Rite', [words(text)]),
+      }),
     });
 }
 

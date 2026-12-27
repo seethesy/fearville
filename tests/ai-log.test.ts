@@ -184,6 +184,8 @@ void test('what a table keeps of its AI Storyteller has no options and no scores
   const walk = (v: unknown) => {
     if (!v || typeof v !== 'object') return;
     for (const [key, child] of Object.entries(v)) {
+      // How a message is laid out: its parts are words, not parts of a score.
+      if (key === 'card') continue;
       if (!Array.isArray(v)) keys.add(key);
       walk(child);
     }

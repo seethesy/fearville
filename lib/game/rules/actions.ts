@@ -1,9 +1,10 @@
 import { rulesFor } from '../engine/script.ts';
 import { role, scriptRoles, type Game, type Command } from '../types.ts';
 import { executePlayer } from '../engine/ruling.ts';
-import { requireThat, log, message } from '../engine/shared.ts';
+import { requireThat, log, tell } from '../engine/shared.ts';
 import { team, roleName } from './shared.ts';
 import { resolveDeath } from './death.ts';
+import { messageCard, words } from '../message-card.ts';
 // Day and anytime actions. Returns null when the action is not an HMS one.
 export function hmsAction(
   g: Game,
@@ -31,10 +32,14 @@ export function hmsAction(
       for (const p of [...fools, ...lost]) {
         p.shown = p.role;
         p.drunk = p.role === 'dazed' || p.role === 'lostsoul';
-        message(
+        tell(
           g,
           p.id,
           `You have sobered up. Your real character is ${roleName(p.role)}.\n${role(p.role)?.description}`,
+          messageCard('You have sobered up', [
+            words('This is your real character.'),
+            { kind: 'role', role: p.role },
+          ]),
           now,
         );
       }

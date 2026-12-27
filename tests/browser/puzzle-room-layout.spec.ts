@@ -80,3 +80,18 @@ test.describe('desktop', () => {
     expect(shelves.bottom).toBeLessThanOrEqual(DESKTOP.height);
   });
 });
+
+for (const width of [320, 390, 1280])
+  test('solved card fits at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const { solvePuzzle } = await import('./puzzles');
+    await openPuzzle(page, 'board', 'browser-1');
+    await solvePuzzle(page, 'board', 'browser-1');
+    const card = page.locator('.puzzle-solved');
+    await expect(card.locator('.score-total')).toBeVisible();
+    expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+    for (const button of await card.getByRole('button').all())
+      await button.click({ trial: true });
+  });

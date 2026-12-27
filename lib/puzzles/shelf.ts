@@ -3,11 +3,12 @@ import {
   puzzleGamesOn,
   type AnyFlags,
 } from '../flags/catalog.ts';
+import { challenges } from './challenges.ts';
 import type { Level } from '../rite/levels.ts';
 import type { Pattern } from '../rite/types.ts';
 import { EDITION, OWNED, SHOWN, type Owner } from './attempts.ts';
 import { campaignLength } from './campaign.ts';
-import type { PuzzleShelf } from './types.ts';
+import type { PuzzleShelf, Results, PuzzleScore } from './types.ts';
 
 type Unfinished = PuzzleShelf['unfinished'][number];
 
@@ -23,13 +24,18 @@ export async function puzzleShelf(
   { guest, flags, now }: { guest: string | null; flags: AnyFlags; now: number },
 ): Promise<PuzzleShelf> {
   const mine = [owner.account, owner.guest] as const;
-  const [left, saved, stages, waiting] = await Promise.all([
+  const [left, saved, stages, waiting, stats] = await Promise.all([
     db
       .prepare(
-        `SELECT pattern,level,seed,revision,${EDITION} AS edition,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
+        `SELECT pattern,level,seed,revision,ref,${EDITION} AS edition,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
       )
       .bind(...mine, now)
-      .all<Unfinished & { edition: Unfinished['edition'] | null }>(),
+      .all<
+        Unfinished & {
+          ref: string | null;
+          edition: Unfinished['edition'] | null;
+        }
+      >(),
     db
       .prepare(
         'SELECT id,pattern,level,EXISTS(SELECT 1 FROM puzzle_attempts a WHERE a.account=s.account AND a.board_key=s.board_key AND a.solved IS NOT NULL) AS solved FROM puzzle_saves s WHERE account=? ORDER BY created DESC, rowid DESC',
@@ -38,12 +44,13 @@ export async function puzzleShelf(
       .all<{ id: string; pattern: Pattern; level: Level; solved: number }>(),
     db
       .prepare(
-        `SELECT pattern,ref,solved,active FROM puzzle_attempts WHERE ${OWNED} AND source='campaign' AND (expires IS NULL OR expires>?3) ORDER BY updated DESC`,
+        `SELECT pattern,ref,score,solved,active FROM puzzle_attempts WHERE ${OWNED} AND source='campaign' AND (expires IS NULL OR expires>?3) ORDER BY updated DESC`,
       )
       .bind(...mine, now)
       .all<{
         pattern: Pattern;
         ref: string;
+        score: string | null;
         solved: number | null;
         active: number;
       }>(),
@@ -55,15 +62,26 @@ export async function puzzleShelf(
           .bind(guest)
           .first()
       : null,
+    db
+      .prepare(
+        `SELECT pattern,level,COUNT(*) played, MAX(total) best, AVG(total) average, MIN(COALESCE(score_ms,active)) fastest, AVG(COALESCE(score_ms,active)) meanTime FROM puzzle_attempts WHERE ${OWNED} AND replay=0 AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL AND (expires IS NULL OR expires>?3) GROUP BY pattern,level`,
+      )
+      .bind(...mine, now)
+      .all<Results>(),
   ]);
   const games = puzzleGamesOn(flags);
   return {
+    results: stats.results,
+    ...(owner.account
+      ? { challenges: await challenges(db, owner.account, now, flags) }
+      : {}),
     signedIn: !!owner.account,
     unclaimed: !!waiting,
     unfinished: games.flatMap((game) => {
       const row = left.results.find(({ pattern }) => pattern === game);
       if (!row) return [];
-      const { edition, ...rest } = row;
+      const { edition, ref, ...data } = row;
+      const rest = ref === 'practice' ? { ...data, practice: true } : data;
       return edition ? { ...rest, edition } : rest;
     }),
     saved: saved.results.map(({ solved, ...row }) => ({
@@ -79,6 +97,17 @@ export async function puzzleShelf(
         return {
           pattern,
           levels: campaignLength(pattern),
+          best: done.reduce<Record<number, PuzzleScore>>((best, row) => {
+            if (row.score) {
+              const { points } = JSON.parse(row.score) as {
+                points: PuzzleScore;
+              };
+              const stage = Number(row.ref);
+              if (points.total > (best[stage]?.total ?? -1))
+                best[stage] = points;
+            }
+            return best;
+          }, {}),
           solved: [...new Set(done.map((row) => Number(row.ref)))].sort(
             (a, b) => a - b,
           ),

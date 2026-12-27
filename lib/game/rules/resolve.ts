@@ -1,4 +1,4 @@
-import { rulesFor } from '../engine/script.ts';
+import { rulesFor, type SendResult } from '../engine/script.ts';
 import { type Game, type Command, type NightResult } from '../types.ts';
 import { deliverIntroduction, keepStartInformation } from '../introductions.ts';
 import {
@@ -29,6 +29,7 @@ import {
   nightmareRedirect,
 } from './shared.ts';
 import { checkPick } from '../eligibility.ts';
+import { abilityHints, messageCard } from '../message-card.ts';
 import { requireNoPendingDeath, enqueueDeath, visit } from './night.ts';
 // Keeps what a finished task came to, for the Storyteller's path of the night.
 function came(g: Game, t: Task, result: NightResult) {
@@ -164,12 +165,20 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   let summary = '';
   // The answer to a choice the player made on their Tonight card names
   // that card, so it shows there too.
-  const card = g.nightChoiceTasks?.some((x) => x.key === t.key);
-  const send = (text: string, minimal = text) => {
-    const delivered = lost ? minimal : text;
+  const onCard = g.nightChoiceTasks?.some((x) => x.key === t.key);
+  const send: SendResult = (text, parts, raw) => {
+    const [delivered, shown] = lost && raw ? raw : [text, parts];
     if (!isST) {
       message(g, p.id, delivered, now);
-      if (card) g.messages.at(-1)!.answers = choiceAnswerKey(g, p, t.key);
+      // Hints name the ability's terms, so a player who must not learn their
+      // ability gets none.
+      if (shown)
+        g.messages.at(-1)!.card = messageCard(
+          `Night ${g.night}`,
+          shown,
+          lost ? [] : abilityHints(r),
+        );
+      if (onCard) g.messages.at(-1)!.answers = choiceAnswerKey(g, p, t.key);
       else keepStartInformation(g, p.id, t.key, delivered);
     }
     info = delivered;

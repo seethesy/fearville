@@ -71,6 +71,7 @@ export function campaignPuzzle(
     difficulty: difficultyOf(CAMPAIGN_LEVEL),
     seed,
     revision: 0,
+    campaignStage: stage,
     ...puzzle,
   };
 }

@@ -60,6 +60,7 @@ const GAME_KEYS = new Set<string>(
     noExecution: true,
     winner: true,
     messages: true,
+    messageReads: true,
     log: true,
     history: true,
   } satisfies Record<keyof Game, true>),
