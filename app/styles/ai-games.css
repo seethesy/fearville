@@ -528,6 +528,7 @@
 /* How many games a win rate is from, when they are few. */
 .ai-few {
   display: inline-block;
+  white-space: nowrap;
   color: var(--soft);
   font: 600 0.8125rem/1.2 var(--font-geist-sans);
 }

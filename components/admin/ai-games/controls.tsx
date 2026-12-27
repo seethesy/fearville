@@ -194,7 +194,10 @@ export const WinRate = ({
   <>
     {percent(wins, of)}
     {isFew(games) && (
-      <span className="ai-few">&nbsp;({plural(games, 'game')})</span>
+      <>
+        {' '}
+        <span className="ai-few">({plural(games, 'game')})</span>
+      </>
     )}
   </>
 );

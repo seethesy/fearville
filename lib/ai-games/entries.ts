@@ -97,12 +97,12 @@ export function span(ms: number): string {
 }
 const figure = (n: number | null | undefined) =>
   typeof n === 'number' ? n.toFixed(2) : '';
-/** How a CPU's choice stood among the others: "Score: 0.44 of 4 legal choices." */
+/** How a CPU's choice stood among the others: "Scored 0.44 among 4 legal choices." */
 export function standing(c: Weighed): string {
-  const legal = `of ${c.legal} legal ${c.legal === 1 ? 'choice' : 'choices'}`;
-  if (!c.random) return `Score: ${figure(c.score)} ${legal}.`;
+  const legal = `${c.legal} legal ${c.legal === 1 ? 'choice' : 'choices'}`;
+  if (!c.random) return `Scored ${figure(c.score)} among ${legal}.`;
   const score = c.score === null ? '' : ` Its score was ${figure(c.score)}.`;
-  return `Drawn at random ${legal}.${score}`;
+  return `Drawn at random from ${legal}.${score}`;
 }
 /** The other choices it weighed, best first, or ''. */
 export const passedOver = (c: Weighed): string =>

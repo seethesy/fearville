@@ -389,9 +389,7 @@ test('the record counts, narrows, lists and downloads the games', async () => {
   await expect.element(heading('Win rates')).toBeVisible();
   fits();
   const figures = () =>
-    [...document.querySelectorAll('.ai-stats > div')].map((d) =>
-      d.textContent.replaceAll('\u00a0', ' '),
-    );
+    [...document.querySelectorAll('.ai-stats > div')].map((d) => d.textContent);
   expect(figures()).toEqual([
     'Games60',
     'Good wins25%',
@@ -403,7 +401,7 @@ test('the record counts, narrows, lists and downloads the games', async () => {
   // Fewer than 20 games: the rate says how many. In the script's own order.
   const rows = () =>
     [...document.querySelectorAll('.statistics-table tbody tr')].map((r) =>
-      [...r.children].map((c) => c.textContent.replaceAll('\u00a0', ' ')),
+      [...r.children].map((c) => c.textContent),
     );
   expect(rows()).toEqual([
     ['Doctor', '40', '25%', '6.5'],
