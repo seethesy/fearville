@@ -40,7 +40,12 @@ import {
   type Phase,
   type Player,
 } from '../types.ts';
-import { clueOptions, digestOf, type ClueCandidate } from './clues.ts';
+import {
+  clueOptions,
+  digestOf,
+  type ClueCandidate,
+  type ClueOptions,
+} from './clues.ts';
 import {
   applyStep,
   type Step,
@@ -68,7 +73,7 @@ import {
   type Ranking,
 } from './score.ts';
 import { isOpen, threadBook } from './threads.ts';
-import { setupsFor } from './setups.ts';
+import { setupsFor, type AutomaticSetup } from './setups.ts';
 import { automaticScript, AUTOMATIC_SCRIPT } from './table.ts';
 import { automaticRiteIssue } from './rite.ts';
 import { riteReady, riteSetupIssues } from '../../rite/engine.ts';
@@ -225,9 +230,10 @@ const activeRoles = (g: Game) =>
  * exactly when a Detective is in play, the Executioner's target never the
  * Horror and the masks the size needs, with no ranked play, Sandbox or
  * custom counts, and no Night Rite but the server's own, every seat in a
- * vigil.
+ * vigil. An AI game names the `setup` it asked for, which need not be on a
+ * list; every other rule stays.
  */
-export function automaticIssue(g: Game): string {
+export function automaticIssue(g: Game, asked?: AutomaticSetup): string {
   const sorted = (ids: readonly string[]) => [...ids].sort().join(',');
   if (!rulesFor(g).automaticClues || g.script !== automaticScript(g))
     return 'script';
@@ -244,12 +250,10 @@ export function automaticIssue(g: Game): string {
     return 'table-kind';
   if (g.phase !== 'night' || g.night !== 1 || g.done.length) return 'phase';
   const players = g.players;
-  if (
-    !setupsFor(players.length, g.script).length ||
-    players.some((p) => p.departed || !p.alive)
-  )
+  const setups = asked ? [asked] : setupsFor(players.length, g.script);
+  if (!setups.length || players.some((p) => p.departed || !p.alive))
     return 'seats';
-  const setup = setupsFor(players.length, g.script).find(
+  const setup = setups.find(
     (s) => sorted(s.roles) === sorted(players.map((p) => p.role)),
   );
   if (!setup) return 'roles';
@@ -296,14 +300,16 @@ export function automaticIssue(g: Game): string {
  * Hands a freshly dealt game to the server. It marks the game, drops the
  * rewind history a human Storyteller's setup left and returns the state to
  * keep beside it. `seed` is the match's secret. `scored` is false to play
- * the whole game with neutral picks.
+ * the whole game with neutral picks. `ai` is what an AI game sets for
+ * itself: its setup, and the weights its AI Storyteller scores with.
  */
 export function enableAutomatic(
   g: Game,
   seed: string,
   scored = true,
+  ai?: { setup: AutomaticSetup; weights?: PolicySpec['weights'] },
 ): DirectorState {
-  const issue = automaticIssue(g);
+  const issue = automaticIssue(g, ai?.setup);
   if (issue)
     throw new UserError('This game cannot be run automatically: ' + issue);
   const round = digestOf(`${seed}\nround\n${g.code}\n${g.gameStartedAt ?? 0}`);
@@ -312,6 +318,7 @@ export function enableAutomatic(
   g.history = [];
   // The round keeps its own copy of the policy's settings.
   const tuning = scored ? structuredClone(POLICIES[policy]) : undefined;
+  if (tuning && ai?.weights) tuning.weights = { ...ai.weights };
   return {
     version: DIRECTOR_VERSION,
     policy,
@@ -563,13 +570,57 @@ type Planned =
 const choiceRead = (g: Game, owed: Owed) =>
   (owed.kind === 'night-task' && g.nightChoices?.[owed.task.key]?.id) || '';
 
+/**
+ * How the game's policy ranks the clues a working role may be given now.
+ * Reading only. It is worked out again for every choice and never kept: a
+ * receipt says nothing about the options there were.
+ */
+export function rankedClues(
+  g: Game,
+  d: DirectorState,
+  options: ClueOptions,
+): Ranking {
+  const mode = tensionFor(g, d)?.mode;
+  const recipient = options.candidates[0]?.recipient;
+  return rankClues({
+    options,
+    facts: d.facts,
+    seed: d.seed,
+    recipientAlive: !!g.players.find((p) => p.id === recipient)?.alive,
+    policy: d.policy,
+    at: contextOf(g),
+    ...(d.tuning && { tuning: d.tuning }),
+    ...(mode && { mode }),
+    ...(d.story && { spent: d.story.threads }),
+  });
+}
+
+/** The neutral picks behind a step: what each was made from, and the pick. */
+export type Draws = { from: readonly string[]; picked: string | null }[];
+function drawn(
+  ids: readonly string[],
+  seed: string,
+  key: string,
+  draws?: Draws,
+): string | null {
+  const picked = neutralPick(ids, seed, key);
+  draws?.push({ from: ids, picked });
+  return picked;
+}
+
 // The step for one night task. A scored clue uses the game's policy. Under
 // the neutral policy, if scoring fails, or once the story budget is spent,
 // the neutral pick among the same legal options stands in: a clue is always
 // given. An impaired role's answer is not bound to the truth, so each has a
 // neutral rule over the answers the engine accepts for its field, fixed by
 // the match's secret and this task, never by the story.
-function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
+function planTask(
+  g: Game,
+  d: DirectorState,
+  task: Task,
+  key: string,
+  draws?: Draws,
+): Planned {
   if (
     g.script === 'horrorsPlus' &&
     choiceSpec(g, task) &&
@@ -582,7 +633,7 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
     task: task.key,
     fields: { ...fields, ...extra },
   });
-  const pick = (ids: readonly string[]) => neutralPick(ids, d.seed, key);
+  const pick = (ids: readonly string[]) => drawn(ids, d.seed, key, draws);
   const me = g.players.find((p) => p.id === task.player);
   // Which of a Fractured player's two roles they have tonight: the neutral
   // pick between the two. Their own choice for that role then opens.
@@ -605,7 +656,7 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
       ...(mode && { mode }),
     };
     if (impaired) {
-      const planned = impairedClue(g, d, me, task, key, step);
+      const planned = impairedClue(g, d, me, task, key, step, draws);
       if ('halt' in planned || !measured || !planned.fact) return planned;
       return {
         ...planned,
@@ -629,17 +680,7 @@ function planTask(g: Game, d: DirectorState, task: Task, key: string): Planned {
     let unranked: { error: unknown } | undefined;
     if (d.policy !== NEUTRAL_POLICY)
       try {
-        ranking = rankClues({
-          options,
-          facts: d.facts,
-          seed: d.seed,
-          recipientAlive: me.alive,
-          policy: d.policy,
-          at: contextOf(g),
-          ...(d.tuning && { tuning: d.tuning }),
-          ...(mode && { mode }),
-          ...(d.story && { spent: d.story.threads }),
-        });
+        ranking = rankedClues(g, d, options);
       } catch (error) {
         unranked = { error };
       }
@@ -700,7 +741,8 @@ function planAnswer(
           p.id !== fields.target,
       )
       .map((p) => p.id);
-    const name = g.players.find((p) => p.id === pick(['', ...others]))?.name;
+    const picked = pick(['', ...others]);
+    const name = g.players.find((p) => p.id === picked)?.name;
     return step(name ? { info: name } : {});
   };
   switch (task.role) {
@@ -813,6 +855,7 @@ function impairedClue(
   task: Task,
   key: string,
   step: (extra: StepFields) => Step,
+  draws?: Draws,
 ): Planned {
   const candidates: ClueCandidate[] = [];
   const add = (seatIds: string[], id: string, fields: Record<string, string>) =>
@@ -843,10 +886,11 @@ function impairedClue(
           });
   }
   if (!candidates.length) return { halt: 'unsupported-task' };
-  const picked = neutralPick(
+  const picked = drawn(
     candidates.map((c) => c.id),
     d.seed,
     key,
+    draws,
   );
   const clue = candidates.find((c) => c.id === picked)!;
   return { step: step(clue.fields), fact: clueFact(g, clue) };
@@ -862,19 +906,22 @@ function planDeath(
   d: DirectorState,
   death: DeathItem,
   key: string,
+  draws?: Draws,
 ): Planned {
   const at = key.slice(0, key.indexOf('/death/'));
   const victim = g.players.find((p) => p.id === death.player);
   const fields: StepFields = {};
   if (victim?.alive && !preventedBy(g, death)) {
     const near = monsterFearOptions(g, victim, death).map((p) => p.id);
-    const feared = near.length ? neutralPick(near, d.seed, at + '/fear') : null;
+    const feared = near.length
+      ? drawn(near, d.seed, at + '/fear', draws)
+      : null;
     if (feared) fields.monsterFear = feared;
     if (hunterTriggers(g, victim, death)) {
       const haunts = g.players
         .filter((q) => q.alive && !q.departed && team(q.role) === 'minion')
         .map((q) => q.id);
-      const haunt = neutralPick(haunts, d.seed, at + '/hunter');
+      const haunt = drawn(haunts, d.seed, at + '/hunter', draws);
       if (haunt) fields.hunterHaunt = haunt;
     }
   }
@@ -883,13 +930,16 @@ function planDeath(
 
 /**
  * The step the server would take now, or null when there is nothing to
- * do. Reading only: the game and the state are left as they are.
+ * do. Reading only: the game and the state are left as they are. Each neutral
+ * pick behind the step is added to `draws`, for an AI game's log. The live
+ * table asks for none.
  */
 export function propose(
   g: Game,
   d: DirectorState,
   revision: number,
   now: number,
+  draws?: Draws,
 ): Proposal | { halt: SafeCode } | { ask: string[] } | null {
   const o = obligation(g, now);
   if (o.kind === 'wait') return null;
@@ -898,9 +948,9 @@ export function propose(
   const owed = o.owed;
   const planned: Planned =
     owed.kind === 'night-task'
-      ? planTask(g, d, owed.task, o.key)
+      ? planTask(g, d, owed.task, o.key, draws)
       : owed.kind === 'death'
-        ? planDeath(g, d, owed.death, o.key)
+        ? planDeath(g, d, owed.death, o.key, draws)
         : { step: owed };
   if ('halt' in planned) return planned;
   return {

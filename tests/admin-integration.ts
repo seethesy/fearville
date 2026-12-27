@@ -16,7 +16,10 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
+import { defaultSeat } from '../lib/ai-games/settings.ts';
+import { styleOf } from '../lib/game/storyteller/styles.ts';
 import { dealRoles, startPicks } from './start-picks.ts';
+import { waitFor } from './wait-for.ts';
 const root = path.resolve('dist/server');
 const files = fs
   .readdirSync(root, { recursive: true, encoding: 'utf8' })
@@ -1093,6 +1096,62 @@ void test('The admin console', async (t) => {
             )
           ).me,
           seatIds[1],
+        );
+      },
+    );
+
+    await step(
+      'an AI game plays by itself, and only an admin can follow it',
+      async () => {
+        const base = '/api/admin/ai-games';
+        const tables = await db
+          .prepare('SELECT count(*) AS n FROM sessions')
+          .first<{ n: number }>();
+        const settings = {
+          script: 'horrors',
+          seats: Array.from({ length: 5 }, (_, i) => defaultSeat(i)),
+          roles: { from: 'random' },
+          storyteller: styleOf('balanced'),
+          speed: 8,
+          games: 1,
+        };
+        assert.equal((await req(base, 'reporter', settings)).status, 403);
+        const { id, ...started } = await req(base, 'admin', settings);
+        assert.equal(started.status, 200, JSON.stringify(started));
+
+        // Nobody asks it to play: its own alarm does.
+        const run = `${base}/run?id=${id}`;
+        const game = await waitFor(async () => {
+          const { game } = await req(run, 'admin');
+          return game?.events.length && game;
+        });
+        assert.equal(game.seats.length, 5);
+        assert.equal((await req(run, 'reporter')).status, 403);
+        const stop = { id, action: 'stop' };
+        assert.equal((await req(`${base}/run`, 'admin', stop)).status, 200);
+
+        const one = `${base}/game?id=${game.id}`;
+        assert.equal((await req(one, 'reporter')).status, 403);
+        const { row, log } = await req(one, 'admin');
+        assert.equal(row.state, 'stopped');
+        assert.equal(log.seats.length, 5);
+        const zip = await worker.dispatchFetch(
+          `http://localhost${base}/download?game=${game.id}`,
+          {
+            headers: { 'X-Account-Authorization': 'Bearer ' + tokens.admin },
+          },
+        );
+        const bytes = Buffer.from(await zip.arrayBuffer());
+        assert.equal(bytes.toString('latin1', 0, 4), 'PK\x03\x04');
+        assert.ok(bytes.includes(`game-${game.id}.md`));
+
+        const remove = { id: game.id, action: 'delete' };
+        assert.equal((await req(`${base}/game`, 'admin', remove)).status, 200);
+        assert.equal((await req(one, 'admin')).status, 404);
+        // No table was made for any of it.
+        assert.deepEqual(
+          await db.prepare('SELECT count(*) AS n FROM sessions').first(),
+          tables,
         );
       },
     );

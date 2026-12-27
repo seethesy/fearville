@@ -14,6 +14,7 @@ import './styles/campfire.css';
 import './styles/history.css';
 import './rite.css';
 import './admin.css';
+import './styles/ai-games.css';
 import './styles/puzzles.css';
 import './styles/bubble-picker.css';
 import './styles/players.css';

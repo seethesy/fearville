@@ -136,7 +136,7 @@ Each part's artifact (`mutation-engine` and so on) holds the whole report as a p
 `npm run test:components` runs Vitest in browser mode: each file in `tests/components/` renders real components in headless Chromium at phone size (390×844) through `vitest-browser-react`, with the app's stylesheets and no build, Worker or database. Name a part of a file name to run that file alone. `tests/components/vitest.config.ts` takes its constants and Tailwind from `vite.config.ts`, so a component sees what it sees in the app.
 
 - `setup.ts` loads the styles and turns motion off, so a test meets a component past its animations. A component with a stylesheet of its own adds it there.
-- `tables.ts` builds table views from the staging fixtures with the real engine, in Node, because `lib/game/view.ts` runs only on the server. A test reads them with `inject('tables')`.
+- `tables.ts` builds table views from the staging fixtures with the real engine, in Node, because `lib/game/view.ts` runs only on the server. A test reads them with `inject('tables')`, and the log of a finished AI game with `inject('aiGame')`.
 - A component that saves takes its request function from `TableActions` (`hooks/use-table-actions.ts`), so a test passes its own and answers it.
 - Find elements by role and name as the browser suite does, and wait with `await expect.element(...)`, which keeps looking for 3 seconds. A test that needs a route, a socket or a second player belongs in another tier.
 

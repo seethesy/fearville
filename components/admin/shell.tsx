@@ -8,6 +8,7 @@ import { BrowsePanel } from './browse-panel';
 import { RemoteSwitches } from './switches';
 import { FeedbackAdmin, FeedbackSummary } from './feedback';
 import { PuzzleTuning } from './puzzles';
+import { AiGames } from './ai-games';
 type Entry = { command: string; output: unknown };
 export default function AdminShell() {
   const { refresh } = useAccount();
@@ -111,6 +112,7 @@ export default function AdminShell() {
           'feedback',
           'switches',
           'puzzles',
+          'ai',
           'text',
           'audit',
         ].map((t) => (
@@ -135,9 +137,11 @@ export default function AdminShell() {
                       ? 'Remote switches'
                       : t === 'puzzles'
                         ? 'Puzzle workshop'
-                        : t === 'text'
-                          ? 'Edit official text'
-                          : 'Audit log'}
+                        : t === 'ai'
+                          ? 'AI games'
+                          : t === 'text'
+                            ? 'Edit official text'
+                            : 'Audit log'}
           </button>
         ))}
       </nav>
@@ -154,6 +158,7 @@ export default function AdminShell() {
         <FeedbackSummary onOpen={() => setTab('feedback')} />
       )}
       {tab === 'puzzles' && <PuzzleTuning />}
+      {tab === 'ai' && <AiGames />}
       {tab === 'console' && (
         <section className="panel">
           <h2>Developer console</h2>

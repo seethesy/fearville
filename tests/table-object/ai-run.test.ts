@@ -1,0 +1,296 @@
+// AI games on the server, through the addresses an admin's page asks: played
+// by the object's own alarm with nobody connected, kept in D1, and closed to
+// everybody who is not an admin.
+import {
+  abortAllDurableObjects,
+  runDurableObjectAlarm,
+  runInDurableObject,
+} from 'cloudflare:test';
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import * as download from '@/app/api/admin/ai-games/download/route';
+import * as game from '@/app/api/admin/ai-games/game/route';
+import * as record from '@/app/api/admin/ai-games/route';
+import * as run from '@/app/api/admin/ai-games/run/route';
+import { database } from '@/db';
+import type { GameLog } from '@/lib/ai-games/log';
+import type { RunView } from '@/lib/ai-games/keeper';
+import type { GameRow, Figures } from '@/lib/ai-games/library';
+import { defaultSeat, type RunSettings } from '@/lib/ai-games/settings';
+import { styleOf } from '@/lib/game/storyteller/styles';
+import { table } from '@/lib/game/table-client';
+import { hash } from '@/lib/http';
+
+/**
+ * A month from now, so that no alarm goes off by itself: the clock moves only
+ * when a test moves it.
+ */
+const START = Date.now() + 30 * 86_400_000;
+beforeEach(() => clock(START));
+afterEach(() => vi.useRealTimers());
+const clock = (now: number) => {
+  vi.useFakeTimers({ toFake: ['Date'], now });
+};
+
+beforeAll(async () => {
+  const db = database();
+  // An admin is an account the allowlist names (vitest.config.ts).
+  for (const [name, role, email] of [
+    ['admin', 'admin', 'switches@example.invalid'],
+    ['player', 'player', 'player@example.invalid'],
+  ]) {
+    await db.batch([
+      db
+        .prepare(
+          'INSERT INTO accounts(id,name,email,google_email,created,role) VALUES (?,?,?,?,?,?)',
+        )
+        .bind(name, name, email, email, START, role),
+      db
+        .prepare(
+          "INSERT INTO account_sessions(hash,account,provider,verified_email,issued,expires) VALUES (?,?,'google',?,?,?)",
+        )
+        .bind(await hash(`${name}-token`), name, email, START, START + 1e11),
+    ]);
+  }
+});
+
+const ROUTES = {
+  '/api/admin/ai-games': record,
+  '/api/admin/ai-games/run': run,
+  '/api/admin/ai-games/game': game,
+  '/api/admin/ai-games/download': download,
+} as const;
+type Path = keyof typeof ROUTES;
+type Handler = (request: Request) => Promise<Response>;
+let asked = 0;
+/** Asks as `who` does. A body makes it a POST. */
+function ask(who: string, path: Path, query = '', body?: unknown) {
+  // A new minute each time, as far as the limits on requests can tell.
+  const request = new Request(`https://fearville.test${path}${query}`, {
+    method: body ? 'POST' : 'GET',
+    headers: {
+      'cf-connecting-ip': `ai-run-${++asked}`,
+      ...(who && { 'x-account-authorization': `Bearer ${who}-token` }),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const route = ROUTES[path] as { GET?: Handler; POST?: Handler };
+  return route[body ? 'POST' : 'GET']!(request);
+}
+async function admin<T>(path: Path, query = '', body?: unknown): Promise<T> {
+  const response = await ask('admin', path, query, body);
+  const data = await response.json<T>();
+  expect(response.status, JSON.stringify(data)).toBe(200);
+  return data;
+}
+
+const settings = (over: Partial<RunSettings> = {}): RunSettings => ({
+  script: 'horrors',
+  seats: Array.from({ length: 5 }, (_, i) => defaultSeat(i)),
+  roles: { from: 'random' },
+  storyteller: styleOf('balanced'),
+  speed: 8,
+  games: 1,
+  ...over,
+});
+const start = async (over?: Partial<RunSettings>) =>
+  (await admin<{ id: string }>('/api/admin/ai-games', '', settings(over))).id;
+const stub = (id: string) => table(`ai:${id}`);
+const alarm = (id: string) =>
+  runInDurableObject(stub(id), (_, state) => state.storage.getAlarm());
+/** Lets the object sleep until its alarm, `times` times or to the end. */
+async function sleep(id: string, times = Infinity) {
+  for (let i = 0; i < times; i++) {
+    const at = await alarm(id);
+    if (at === null) return i;
+    clock(Math.max(Date.now(), at));
+    await runDurableObjectAlarm(stub(id));
+  }
+  return times;
+}
+
+test('every address refuses a player, a guest and somebody signed out', async () => {
+  const id = await start();
+  const bodies: Record<Path, unknown> = {
+    '/api/admin/ai-games': settings(),
+    '/api/admin/ai-games/run': { id, action: 'stop' },
+    '/api/admin/ai-games/game': { id: 1, action: 'delete' },
+    '/api/admin/ai-games/download': null,
+  };
+  for (const who of ['player', 'nobody', ''])
+    for (const path of Object.keys(ROUTES) as Path[]) {
+      const query = path.endsWith('/run') ? `?id=${id}` : '?id=1&game=1';
+      const answers = [await ask(who, path, query)];
+      if (bodies[path]) answers.push(await ask(who, path, '', bodies[path]));
+      for (const response of answers) {
+        expect(response.status, `${who} ${path}`).toBe(403);
+        expect(Object.keys(await response.json<object>())).toEqual([
+          'error',
+          'requestId',
+        ]);
+      }
+    }
+  // None of it did anything.
+  expect(await alarm(id)).not.toBeNull();
+  await admin('/api/admin/ai-games/run', '', { id, action: 'stop' });
+});
+
+test('a run plays by its own alarm, goes on after the server restarts, and is kept in full', async () => {
+  const id = await start({ games: 2 });
+  await sleep(id, 30);
+  const query = (game = 0, after = 0) =>
+    `?id=${id}&game=${game}&after=${after}`;
+  const before = await admin<RunView>('/api/admin/ai-games/run', query());
+  expect(before.game!.events.length).toBeGreaterThan(5);
+  expect(before.game!.seats).toHaveLength(5);
+
+  await abortAllDurableObjects();
+  const after = await admin<RunView>('/api/admin/ai-games/run', query());
+  expect(after.game!.events).toEqual(before.game!.events);
+  expect(after.game!.phase).toBe(before.game!.phase);
+
+  // The record page says what is running, and where.
+  type Page = {
+    live: { id: string; place: number; game: { id: number } }[];
+    figures: Figures;
+    games: GameRow[];
+  };
+  const page = await admin<Page>('/api/admin/ai-games');
+  const live = page.live.find((r) => r.id === id)!;
+  expect(live).toMatchObject({ place: 1, game: { id: before.game!.id } });
+
+  await sleep(id);
+  const done = await ask('admin', '/api/admin/ai-games/run', query());
+  expect(done.status).toBe(404);
+  expect(await done.json()).toMatchObject({ code: 'AI_GAME_OVER' });
+  // Nothing is left behind in the object.
+  expect(
+    await runInDurableObject(stub(id), (_, s) =>
+      s.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE name LIKE 'ai_%'")
+        .toArray(),
+    ),
+  ).toHaveLength(0);
+
+  const { games } = await admin<Page>('/api/admin/ai-games');
+  const mine = games.filter((g) => g.run === id);
+  expect(mine.map((g) => [g.place, g.state])).toEqual([
+    [2, 'won'],
+    [1, 'won'],
+  ]);
+  const kept = await admin<{ row: GameRow; log: GameLog }>(
+    '/api/admin/ai-games/game',
+    `?id=${mine[1].id}`,
+  );
+  expect(kept.log.events.slice(0, before.game!.events.length)).toEqual(
+    before.game!.events,
+  );
+  expect(kept.log.result.winner).toBe(kept.row.winner);
+
+  const zip = await ask(
+    'admin',
+    '/api/admin/ai-games/download',
+    `?game=${mine[0].id}`,
+  );
+  expect(zip.headers.get('content-disposition')).toBe(
+    `attachment; filename="fearville-ai-game-${mine[0].id}.zip"`,
+  );
+  const bytes = new Uint8Array(await zip.arrayBuffer());
+  expect(new TextDecoder('latin1').decode(bytes.slice(0, 4))).toBe(
+    'PK\x03\x04',
+  );
+
+  // Deleted once, and gone.
+  const remove = { id: mine[0].id, action: 'delete' };
+  await admin('/api/admin/ai-games/game', '', remove);
+  expect(
+    (await ask('admin', '/api/admin/ai-games/game', '', remove)).status,
+  ).toBe(404);
+  expect(
+    (await admin<Page>('/api/admin/ai-games')).games.some(
+      (g) => g.id === mine[0].id,
+    ),
+  ).toBe(false);
+});
+
+test('an admin pauses, resumes, speeds up and stops a run', async () => {
+  const id = await start({ speed: 1, games: 3 });
+  const order = (body: object) =>
+    admin('/api/admin/ai-games/run', '', { id, ...body });
+  const look = () => admin<RunView>('/api/admin/ai-games/run', `?id=${id}`);
+  await sleep(id, 5);
+  await order({ action: 'pause' });
+  expect(await alarm(id)).toBeNull();
+  expect((await look()).state).toBe('paused');
+  await order({ action: 'resume' });
+  await order({ action: 'speed', speed: 4 });
+  expect(await look()).toMatchObject({ state: 'running', speed: 4 });
+  const wrong = await ask('admin', '/api/admin/ai-games/run', '', {
+    id,
+    action: 'speed',
+    speed: 3,
+  });
+  expect(wrong.status).toBe(400);
+  await order({ action: 'stop' });
+  const again = await ask('admin', '/api/admin/ai-games/run', '', {
+    id,
+    action: 'pause',
+  });
+  expect(again.status).toBe(404);
+  expect(
+    (
+      await database()
+        .prepare('SELECT state FROM ai_games WHERE run=?')
+        .bind(id)
+        .all()
+    ).results,
+  ).toEqual([{ state: 'stopped' }]);
+});
+
+test('no more than five runs go on at once', async () => {
+  const ids = [];
+  for (let i = 0; i < 5; i++) ids.push(await start({ games: 100 }));
+  const sixth = await ask('admin', '/api/admin/ai-games', '', settings());
+  expect(sixth.status).toBe(400);
+  for (const id of ids)
+    await admin('/api/admin/ai-games/run', '', { id, action: 'stop' });
+});
+
+test('a run that nothing keeps any more is marked stopped, not shown forever', async () => {
+  const id = await start();
+  await sleep(id, 3);
+  await runInDurableObject(stub(id), async (_, state) => {
+    await state.storage.deleteAlarm();
+    await state.storage.deleteAll();
+  });
+  await abortAllDurableObjects();
+  const { live } = await admin<{ live: { id: string }[] }>(
+    '/api/admin/ai-games',
+  );
+  expect(live.some((r) => r.id === id)).toBe(false);
+  clock(Date.now() + 120_000);
+  await admin('/api/admin/ai-games');
+  expect(
+    await database()
+      .prepare(
+        'SELECT r.state,g.state AS game FROM ai_runs r JOIN ai_games g ON g.run=r.id WHERE r.id=?',
+      )
+      .bind(id)
+      .first(),
+  ).toEqual({ state: 'stopped', game: 'stopped' });
+});
+
+test('an object that holds a real table never plays, and one that plays never holds a table', async () => {
+  const code = 'QUIET1';
+  // A name no table has: its alarm finds nothing and leaves nothing.
+  await runInDurableObject(table(code), async (_, state) => {
+    await state.storage.setAlarm(Date.now() - 1);
+  });
+  await runDurableObjectAlarm(table(code));
+  expect(
+    await runInDurableObject(table(code), (_, s) =>
+      s.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE name LIKE 'ai_%'")
+        .toArray(),
+    ),
+  ).toHaveLength(0);
+});

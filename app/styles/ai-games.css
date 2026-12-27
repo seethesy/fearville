@@ -1,0 +1,632 @@
+/* AI games in the Admin console (components/admin/ai-games/): the record, the
+   setup, a game as it is played and a finished one. */
+.ai-games h2 {
+  margin: 0;
+  font-size: 1.875rem;
+}
+.ai-games h2:focus {
+  outline: none;
+}
+.ai-games h3 {
+  margin: 0 0 14px;
+  font-size: 1.375rem;
+}
+.ai-games .panel p {
+  margin: 0;
+}
+.ai-games .panel .hint {
+  margin-top: 14px;
+}
+.ai-top,
+.ai-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.ai-top h2 {
+  margin-right: auto;
+}
+.ai-controls {
+  gap: 14px 24px;
+  align-items: end;
+}
+.ai-controls .danger {
+  margin-left: auto;
+}
+.ai-games :is(.ai-top, .ai-controls) :is(button, a) {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  width: auto;
+  text-decoration: none;
+}
+.ai-games :is(.ai-top, .ai-controls) :is(button, a) svg {
+  width: 18px;
+  height: 18px;
+}
+.ai-place {
+  color: var(--soft);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ai-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 32px;
+  align-items: end;
+}
+
+/* One of a few choices. */
+.ai-seg {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ai-seg legend,
+.ai-games .ai-count > label {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--soft);
+  font-weight: 700;
+}
+.ai-seg > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ai-games .ai-seg label {
+  position: relative;
+  display: block;
+}
+.ai-seg label > span {
+  display: grid;
+  place-items: center;
+  min-width: 50px;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: var(--shape-small);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-weight: 700;
+  cursor: pointer;
+}
+.ai-seg input:checked + span {
+  background: var(--amber-deep);
+  box-shadow: inset 0 0 0 2.5px var(--gold);
+  color: var(--bright);
+}
+.ai-seg input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A whole number, typed or stepped. */
+.ai-count {
+  --field-height: 44px;
+}
+.ai-count > div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ai-count button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.ai-count button svg {
+  width: 20px;
+  height: 20px;
+}
+.ai-games .ai-count input {
+  width: 64px;
+  padding: 0 6px;
+  font: 700 1.5rem/1 var(--font-figures);
+  text-align: center;
+}
+.ai-games select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--shape-field);
+  background: var(--night);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  color: var(--text);
+  font: 600 1rem/1.2 var(--font-geist-sans);
+}
+.ai-range {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+}
+.ai-range input {
+  flex: 1;
+  width: 0;
+  min-width: 60px;
+}
+.ai-range > span {
+  width: 46px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Setup: roles, the score's parts and the players. */
+.ai-preset {
+  max-width: 420px;
+  margin-top: 16px;
+}
+.ai-roles {
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
+}
+.ai-roles fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ai-roles legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.ai-roles legend b {
+  margin-left: 8px;
+  color: var(--gold);
+}
+.ai-roles legend b[data-ok='true'] {
+  color: var(--mint);
+}
+.ai-games .ai-chip {
+  min-height: 44px;
+  padding: 0 13px 0 9px;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--soft);
+  font: 600 1rem/1 var(--font-geist-sans);
+  cursor: pointer;
+}
+.ai-games .ai-chip[aria-pressed='true'] {
+  background: var(--amber-deep);
+  box-shadow: inset 0 0 0 2.5px var(--gold);
+  color: var(--bright);
+}
+.ai-tag {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.ai-tag svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.ai-weights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 6px 32px;
+  margin-top: 20px;
+}
+.ai-weights > div {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 10px;
+  align-items: center;
+  font-weight: 600;
+}
+.ai-cpus,
+.ai-cpus :is(thead, tbody) {
+  display: block;
+  width: 100%;
+}
+.ai-cpus tr {
+  display: grid;
+  grid-template-columns: 1.1fr 1.1fr 1.1fr 1fr 1.3fr;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ai-cpus tbody > tr:last-child {
+  border: 0;
+}
+.ai-cpus :is(th, td) {
+  min-width: 0;
+  padding: 0;
+  font-weight: 700;
+  text-align: left;
+}
+.ai-cpus thead tr {
+  padding-top: 0;
+  color: var(--soft);
+}
+.ai-cpus .ai-all > th {
+  grid-column: span 2;
+}
+.ai-cpus .ai-all {
+  margin: 0 -12px;
+  padding: 8px 12px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+}
+.ai-who {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 700;
+}
+:is(.ai-who, .ai-seats) .portrait-stage {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+/* The start stays in view with what is still missing. */
+.ai-start {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  justify-content: end;
+  padding: 12px 0;
+  background: linear-gradient(transparent, var(--night) 35%);
+}
+.ai-start output {
+  color: var(--gold);
+  font-weight: 700;
+}
+.ai-start .primary {
+  width: auto;
+  min-width: min(100%, 320px);
+}
+
+/* A game: its players beside its log. */
+.ai-cols {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin: 20px 0;
+}
+.ai-games .ai-cols .panel {
+  margin: 0;
+}
+.ai-seats {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ai-seats li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.ai-seats strong {
+  font-size: 1.0625rem;
+}
+.ai-seats [data-dead='true'] strong {
+  color: var(--mute);
+}
+.ai-dead {
+  margin-left: 8px;
+  color: var(--evil);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.ai-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 0.9375rem;
+}
+.ai-seats small {
+  display: block;
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+.ai-log {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ai-log > li {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ai-log > .ai-phase {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 18px 0 4px;
+  border: 0;
+}
+.ai-log > .ai-phase:first-child {
+  padding-top: 0;
+}
+.ai-phase h4 {
+  margin: 0;
+  color: var(--gold);
+  font: 400 1.375rem/1 var(--font-heading);
+}
+.ai-phase span,
+.ai-log time {
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+.ai-log time {
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+}
+.ai-games .ai-log .ai-why {
+  margin-top: 3px;
+  color: var(--mute);
+  font-size: 0.9375rem;
+}
+.ai-kind {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  align-self: start;
+  padding-top: 4px;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.ai-kind svg {
+  width: 15px;
+  height: 15px;
+}
+.ai-log [data-kind='teller'] .ai-kind {
+  color: var(--gold);
+}
+.ai-log [data-failed] .ai-kind {
+  color: var(--evil);
+}
+/* The answers there were: a bar as long as the score, the given one lit. */
+.ai-answers {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+.ai-answers li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 5px 10px;
+  overflow: hidden;
+  border-radius: var(--shape-chip);
+  background: var(--well);
+  color: var(--soft);
+}
+.ai-answers li > :is(span, b) {
+  position: relative;
+}
+.ai-answers i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--raised);
+}
+.ai-answers [data-chosen='true'] {
+  color: var(--bright);
+}
+/* Over the bar, so that the line goes all the way round. */
+.ai-answers [data-chosen='true']::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px var(--gold-line);
+  content: '';
+}
+.ai-games .ai-log details {
+  padding: 0;
+}
+.ai-log summary {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  color: var(--gold);
+  font-size: 0.9375rem;
+}
+@media (pointer: coarse) {
+  .ai-log summary {
+    min-height: 44px;
+  }
+}
+.ai-log summary::before {
+  content: '›';
+  width: 16px;
+  font-weight: 700;
+}
+.ai-log details[open] > summary::before {
+  rotate: 90deg;
+}
+.ai-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.ai-table :is(th, td) {
+  padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.ai-table thead th {
+  color: var(--mute);
+}
+
+/* The record. */
+.ai-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 18px;
+  margin: 0;
+}
+.ai-stats div {
+  display: flex;
+  flex-direction: column;
+}
+.ai-stats dt {
+  color: var(--mute);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.ai-stats dd {
+  margin: 0;
+  color: var(--bright);
+  font: 700 1.75rem/1.15 var(--font-figures);
+}
+.ai-games .panel .ai-ending {
+  margin-top: 16px;
+}
+.ai-games .ai-live {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  width: 100%;
+  padding: 16px 24px;
+  border: 0;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.ai-live span:last-child {
+  margin-left: auto;
+}
+.ai-games .panel .statistics-table-wrap {
+  margin-top: 16px;
+}
+/* How many games a win rate is from, when they are few. */
+.ai-few {
+  display: inline-block;
+  white-space: nowrap;
+  color: var(--soft);
+  font: 600 0.8125rem/1.2 var(--font-geist-sans);
+}
+.ai-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.ai-list li {
+  display: grid;
+  grid-template-columns: 46px 1.6fr 1fr 80px 70px 40px auto;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ai-list .chip {
+  justify-self: start;
+}
+.ai-acts {
+  display: flex;
+  justify-content: end;
+  min-width: 138px;
+}
+.ai-acts svg {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 800px) {
+  .ai-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ai-controls .danger {
+    margin-left: 0;
+  }
+  .ai-cpus thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ai-cpus tr {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ai-cpus tr > :first-child {
+    grid-column: 1 / -1;
+  }
+  .ai-cpus .ai-all > :last-child {
+    grid-column: 1 / -1;
+  }
+  .ai-start .primary {
+    flex: 1;
+  }
+  .ai-log > li {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 2px 10px;
+  }
+  .ai-log > li > .ai-kind {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0;
+  }
+  .ai-log > li > div {
+    grid-column: 2;
+  }
+  /* Number, table and result; then the style, the days and what can be done. */
+  .ai-list li {
+    grid-template-columns: 34px minmax(0, 1fr) auto auto;
+    gap: 2px 8px;
+  }
+  .ai-list li > :nth-child(2) {
+    grid-column: 2 / 4;
+  }
+  .ai-list li > .chip {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .ai-list li > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .ai-list li > :nth-child(5) {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .ai-list li > :nth-child(6) {
+    display: none;
+  }
+  .ai-list .ai-acts {
+    grid-column: 3 / 5;
+    grid-row: 2 / span 2;
+  }
+  .ai-games .statistics-table :is(th, td) {
+    padding-inline: 0 8px;
+  }
+  .ai-games .statistics-table td {
+    white-space: normal;
+  }
+}

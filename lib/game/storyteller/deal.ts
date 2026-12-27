@@ -82,6 +82,16 @@ export type ScoredDeal = {
   features: Record<DealFeature, number>;
 };
 
+/**
+ * What an AI game may ask of its deal that no real table can: a setup that
+ * is on no list, and roles that sit where the admin put them.
+ */
+export type AskedSetup = {
+  setup: AutomaticSetup;
+  /** The role each of these seats must hold, by seat number. */
+  fixed?: Readonly<Record<number, string>>;
+};
+
 const STORYTELLER = { id: 'host', host: true };
 const seatsOf = (players: number) =>
   Array.from({ length: players }, (_, i) => i + 1);
@@ -160,16 +170,24 @@ export function spareVillagers(
  * Detective's Sinful Villager, when a Detective is in play; any role but
  * the Horror's and the Executioner's own as the Executioner's target; and
  * any three Villager roles nobody holds as the masks, at seven seats or
- * more. Null for a size with no setup.
+ * more. Null for a size with no setup. `asked` is an AI game's own setup;
+ * a role it fixes to a seat is cursed or Sinful there and nowhere else.
  */
 export function dealPins(
   seed: string,
   players: number,
   script: string = AUTOMATIC_SCRIPT,
+  asked?: AskedSetup,
 ): DealPins | null {
-  const setup = chooseSetup(seed, players, script);
+  const setup = asked?.setup ?? chooseSetup(seed, players, script);
   if (!setup) return null;
   const seats = seatsOf(players);
+  const fixed = asked?.fixed ?? {};
+  // The seats a role may still take: its own, or any that is nobody's.
+  const seatsFor = (id: string, free: number[]) => {
+    const own = free.filter((n) => fixed[n] === id);
+    return own.length ? own : free.filter((n) => !fixed[n]);
+  };
   const villagers = setup.roles
     .filter((id) => team(id) === 'townsfolk')
     .sort(byText);
@@ -178,10 +196,14 @@ export function dealPins(
   const takenSeats = () => curses.map((c) => c.seat);
   for (const curse of setup.curses) {
     const roles = villagers.filter((id) => !cursedRoles().includes(id));
-    const free = seats.filter((n) => !takenSeats().includes(n));
+    const carrier = roles[draw(seed, `curse-role\n${curse}`, roles.length)];
+    const free = seatsFor(
+      carrier,
+      seats.filter((n) => !takenSeats().includes(n)),
+    );
     curses.push({
       curse,
-      role: roles[draw(seed, `curse-role\n${curse}`, roles.length)],
+      role: carrier,
       seat: free[draw(seed, `curse-seat\n${curse}`, free.length)],
     });
   }
@@ -195,7 +217,10 @@ export function dealPins(
   if (setup.roles.includes('detective') || fracturedRole === 'detective') {
     const uncursed = villagers.filter((id) => !cursedRoles().includes(id));
     sinfulRole = uncursed[draw(seed, 'sinful-role', uncursed.length)];
-    const free = seats.filter((n) => !takenSeats().includes(n));
+    const free = seatsFor(
+      sinfulRole,
+      seats.filter((n) => !takenSeats().includes(n)),
+    );
     sinfulSeat = free[draw(seed, 'sinful-seat', free.length)];
   }
   let chargeRole = '';
@@ -238,13 +263,16 @@ export function dealCandidates(
   players: number,
   pins = dealPins(seed, players),
   count = DEAL_CANDIDATES,
+  asked?: AskedSetup,
 ): Deal[] {
-  const setup = pins && setupById(pins.setup);
+  const setup = asked?.setup ?? (pins && setupById(pins.setup));
   if (!pins || !setup) return [];
   const pinned = new Map<number, string>(
     pins.curses.map((c) => [c.seat, c.role]),
   );
   if (pins.sinfulSeat) pinned.set(pins.sinfulSeat, pins.sinfulRole);
+  for (const [seat, id] of Object.entries(asked?.fixed ?? {}))
+    pinned.set(Number(seat), id);
   const fixedRoles = [...pinned.values()];
   const rest = setup.roles
     .filter((id) => !fixedRoles.includes(id))
@@ -261,6 +289,15 @@ export function dealCandidates(
   return [...deals.values()];
 }
 
+// The setup a deal was made from: the AI game's own, or one on the list for
+// the table's size.
+function setupOf(g: Game, deal: Deal, asked?: AskedSetup) {
+  if (asked) return asked.setup;
+  const setup = setupById(deal.setup);
+  return setup && setupsFor(g.players.length, g.script).includes(setup)
+    ? setup
+    : undefined;
+}
 const seatOrder = (g: Game) => [...g.players].sort((a, b) => a.seat - b.seat);
 
 /**
@@ -271,12 +308,16 @@ const seatOrder = (g: Game) => [...g.players].sort((a, b) => a.seat - b.seat);
  * rules refuse throws exactly as it would for a person, and the caller
  * discards the copy.
  */
-export function applyDeal(g: Game, deal: Deal, now: number) {
+export function applyDeal(
+  g: Game,
+  deal: Deal,
+  now: number,
+  asked?: AskedSetup,
+) {
   const seated = seatOrder(g);
-  const setup = setupById(deal.setup);
+  const setup = setupOf(g, deal, asked);
   if (
     !setup ||
-    !setupsFor(seated.length, g.script).includes(setup) ||
     seated.length !== setup.players ||
     seated.some((p, i) => p.seat !== i + 1 || p.departed) ||
     deal.roles.length !== setup.players
@@ -332,11 +373,16 @@ const same = (a: readonly string[], b: readonly string[]) =>
  * setup commands accepted it, so a deal is never kept on the strength of
  * the commands alone.
  */
-export function dealtAs(g: Game, deal: Deal): boolean {
-  const setup = setupById(deal.setup);
-  if (!setup || !setupsFor(g.players.length, g.script).includes(setup))
-    return false;
+export function dealtAs(g: Game, deal: Deal, asked?: AskedSetup): boolean {
+  const setup = setupOf(g, deal, asked);
+  if (!setup) return false;
   const seated = seatOrder(g);
+  if (
+    Object.entries(asked?.fixed ?? {}).some(
+      ([seat, id]) => seated[Number(seat) - 1]?.role !== id,
+    )
+  )
+    return false;
   const players = setup.players;
   const cursed = seated.filter((p) => p.curse);
   const pinnedCurses = [...deal.curses].sort((a, b) => a.seat - b.seat);
@@ -443,29 +489,37 @@ export function dealFeatures(g: Game): Record<DealFeature, number> {
  * secret's own unless a caller is checking what happens when none is
  * legal. Each candidate is dealt on its own copy of the lobby, so a
  * refused one leaves nothing behind. The best total wins; deals that score
- * the same are told apart by the secret alone.
+ * the same are told apart by the secret alone. `asked` deals an AI game's
+ * own setup.
  */
 export function planDeal(
   lobby: Game,
   seed: string,
   now: number,
   weights: DealWeights = DEAL_WEIGHTS,
-  candidates: readonly Deal[] = dealCandidates(
-    seed,
-    lobby.players.length,
-    dealPins(seed, lobby.players.length, lobby.script),
-  ),
+  candidates?: readonly Deal[],
+  asked?: AskedSetup,
 ): { chosen: ScoredDeal; dealt: Game; compared: ScoredDeal[] } | null {
   const scored: (ScoredDeal & { dealt: Game })[] = [];
-  for (const deal of candidates.slice(0, DEAL_CANDIDATES)) {
+  const players = lobby.players.length;
+  const deals =
+    candidates ??
+    dealCandidates(
+      seed,
+      players,
+      dealPins(seed, players, lobby.script, asked),
+      DEAL_CANDIDATES,
+      asked,
+    );
+  for (const deal of deals.slice(0, DEAL_CANDIDATES)) {
     const dealt = structuredClone(lobby);
     try {
-      applyDeal(dealt, deal, now);
+      applyDeal(dealt, deal, now, asked);
     } catch (e) {
       if (e instanceof UserError) continue;
       throw e;
     }
-    if (!dealtAs(dealt, deal)) continue;
+    if (!dealtAs(dealt, deal, asked)) continue;
     const features = dealFeatures(dealt);
     const total = round(
       (Object.keys(weights) as DealFeature[]).reduce(

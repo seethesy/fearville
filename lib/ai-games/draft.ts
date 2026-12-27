@@ -1,0 +1,142 @@
+// The setup page of AI games while it is filled in: every choice an admin has
+// made, and which of them still stand once the version or the number of
+// players is another. The page shows this and starts exactly this.
+import { STYLE_PARTS, scaled, styleOf } from '../game/storyteller/styles.ts';
+import type { StyleId, StyleWeights } from '../game/storyteller/styles.ts';
+import { CURSES } from '../game/types.ts';
+import {
+  PLAYERS,
+  presetsOf,
+  rolesFor,
+  type AiScript,
+  type RoleSet,
+} from './role-sets.ts';
+import {
+  CPU_NAMES,
+  defaultSeat,
+  MOST_GAMES,
+  rolesIssue,
+  type RoleSettings,
+  type RunSettings,
+  type SeatSettings,
+  type Speed,
+} from './settings.ts';
+
+export type Draft = {
+  script: AiScript;
+  players: number;
+  games: number;
+  speed: Speed;
+  from: RoleSettings['from'];
+  /** '' until one is chosen for this many players. */
+  preset: string;
+  picked: RoleSet;
+  style: StyleId | 'custom';
+  /** Where the sliders stand. What counts is each one's share of them all. */
+  weights: StyleWeights;
+  /** Every seat a game can have. The first `players` of them are played. */
+  seats: SeatSettings[];
+};
+
+const NOTHING = Object.fromEntries(
+  STYLE_PARTS.map((p) => [p, 0]),
+) as StyleWeights;
+export const newDraft = (): Draft => ({
+  script: 'horrors',
+  players: 8,
+  games: 10,
+  speed: 8,
+  from: 'random',
+  preset: '',
+  picked: { roles: [], curses: [] },
+  style: 'balanced',
+  weights: styleOf('balanced').weights!,
+  seats: CPU_NAMES.map((_, i) => defaultSeat(i)),
+});
+
+/** The roles a seat can be given: of the preset, of the picks, or any. */
+export function seatRoles(d: Draft): string[] {
+  if (d.from === 'picked') return d.picked.roles;
+  if (d.from === 'preset')
+    return (
+      presetsOf(d.script, d.players).find((p) => p.id === d.preset)?.roles ?? []
+    );
+  return rolesFor(d.script, d.players).map((r) => r.id);
+}
+const between = (n: number, [least, most]: readonly [number, number]) =>
+  Math.min(most, Math.max(least, n));
+
+/**
+ * The draft with `change` made. Every other choice that is still legal is
+ * kept, and one that is not is dropped: a role this version or this many
+ * players cannot have, a preset for another number of players, and the role
+ * of a seat that nobody sits in or that is not in play. How many roles are
+ * picked is not looked at here: the page counts them team by team.
+ */
+export function redraft(draft: Draft, change: Partial<Draft>): Draft {
+  const d = { ...draft, ...change };
+  d.players = between(d.players, PLAYERS[d.script]);
+  d.games = between(d.games, [1, MOST_GAMES]);
+  const allowed = rolesFor(d.script, d.players).map((r) => r.id);
+  d.picked = {
+    roles: d.picked.roles.filter((id) => allowed.includes(id)),
+    curses: d.picked.curses.filter((id) => CURSES.some((c) => c.id === id)),
+  };
+  if (!presetsOf(d.script, d.players).some((p) => p.id === d.preset))
+    d.preset = '';
+  const open = new Set(seatRoles(d));
+  d.seats = d.seats.map((s, i) => {
+    // Each role is one seat's, and the first to have it keeps it.
+    const stays = i < d.players && open.delete(s.role);
+    return stays || !s.role ? s : { ...s, role: '' };
+  });
+  return d;
+}
+
+/** Another style moves the sliders to where it has them. */
+export const withStyle = (d: Draft, style: Draft['style']): Draft => ({
+  ...d,
+  style,
+  weights: style === 'custom' ? d.weights : (styleOf(style).weights ?? NOTHING),
+});
+/** Moving a slider makes the style the admin's own. */
+export const withWeight = (
+  d: Draft,
+  part: keyof StyleWeights,
+  n: number,
+): Draft => ({
+  ...d,
+  style: 'custom',
+  weights: { ...d.weights, [part]: n },
+});
+/** What each part of the score counts, in percent: the sliders to scale. */
+export const counted = (d: Draft): StyleWeights => scaled(d.weights) ?? NOTHING;
+
+const seated = (d: Draft) => d.seats.slice(0, d.players);
+const rolesOf = (d: Draft): RoleSettings =>
+  d.from === 'picked'
+    ? { from: 'picked', ...d.picked }
+    : d.from === 'preset'
+      ? { from: 'preset', preset: d.preset }
+      : { from: 'random' };
+/** Why these games cannot be started yet, or ''. */
+export function draftIssue(d: Draft): string {
+  return (
+    rolesIssue(d.script, seated(d), rolesOf(d)) ||
+    (d.style === 'custom' && !scaled(d.weights)
+      ? 'Give at least one part of the score a weight.'
+      : '')
+  );
+}
+/** What is sent to start them. */
+export const runOf = (d: Draft): RunSettings => ({
+  script: d.script,
+  seats: seated(d),
+  roles: rolesOf(d),
+  storyteller:
+    d.style === 'custom'
+      ? { style: 'custom', weights: counted(d) }
+      : styleOf(d.style),
+  speed: d.speed,
+  games: d.games,
+});

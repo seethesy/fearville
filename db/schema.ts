@@ -845,3 +845,105 @@ export const puzzleChallenges = sqliteTable(
     index('challenge_inbox').on(t.recipient, t.expires),
   ],
 );
+// ---------------------------------------------------------------------------
+// AI games. No account, table or player of the real game is named in any of
+// these, and nothing outside lib/ai-games/ reads them. Deleting a game takes
+// its seats and its log with it.
+// ---------------------------------------------------------------------------
+
+export const aiRuns = sqliteTable(
+  'ai_runs',
+  {
+    // Also names the live table object that plays it (lib/ai-games/keeper.ts).
+    id: text('id').primaryKey(),
+    settings: text('settings').notNull(),
+    games: integer('games').notNull(),
+    // Which of them is on, from 1.
+    place: integer('place').notNull().default(1),
+    speed: integer('speed').notNull(),
+    // running | paused | stopped | done
+    state: text('state').notNull(),
+    created: integer('created').notNull(),
+  },
+  (t) => [index('idx_ai_runs_state').on(t.state, t.created)],
+);
+export const aiGames = sqliteTable(
+  'ai_games',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    run: text('run')
+      .notNull()
+      .references(() => aiRuns.id, { onDelete: 'cascade' }),
+    place: integer('place').notNull(),
+    seed: text('seed').notNull(),
+    script: text('script').notNull(),
+    players: integer('players').notNull(),
+    style: text('style').notNull(),
+    speed: integer('speed').notNull(),
+    // running | won | stuck | stopped. What follows is null while it runs.
+    state: text('state').notNull(),
+    winner: text('winner'),
+    day: integer('day'),
+    reason: text('reason'),
+    enjoyment: real('enjoyment'),
+    checksTried: integer('checks_tried'),
+    checksFailed: integer('checks_failed'),
+    app: text('app').notNull(),
+    policy: text('policy').notNull(),
+    started: integer('started').notNull(),
+    ended: integer('ended'),
+    realMs: integer('real_ms'),
+    tableMs: integer('table_ms'),
+  },
+  (t) => [
+    uniqueIndex('idx_ai_games_run').on(t.run, t.place),
+    index('idx_ai_games_state').on(t.state, t.id),
+  ],
+);
+export const aiGameSeats = sqliteTable(
+  'ai_game_seats',
+  {
+    game: integer('game')
+      .notNull()
+      .references(() => aiGames.id, { onDelete: 'cascade' }),
+    seat: integer('seat').notNull(),
+    name: text('name').notNull(),
+    role: text('role').notNull(),
+    curse: text('curse').notNull().default(''),
+    side: text('side').notNull(),
+    archetype: text('archetype').notNull(),
+    skill: text('skill').notNull(),
+    randomness: integer('randomness').notNull(),
+    alive: integer('alive').notNull(),
+    // Such as "night 3", and killed or executed; '' for who lived.
+    died: text('died').notNull().default(''),
+    how: text('how').notNull().default(''),
+    // Null for a game that has no winner, as is enjoyment.
+    won: integer('won'),
+    choices: integer('choices').notNull(),
+    random: integer('random').notNull(),
+    told: integer('told').notNull(),
+    toldTrue: integer('told_true').notNull(),
+    votes: integer('votes').notNull(),
+    votesHelped: integer('votes_helped').notNull(),
+    enjoyment: real('enjoyment'),
+  },
+  (t) => [primaryKey({ columns: [t.game, t.seat] })],
+);
+// A game's two files, deflated and in base64, cut where one would not fit in
+// a row. A zip takes them as they are (lib/ai-games/zip.ts).
+export const aiGameLogs = sqliteTable(
+  'ai_game_logs',
+  {
+    game: integer('game')
+      .notNull()
+      .references(() => aiGames.id, { onDelete: 'cascade' }),
+    // md | json
+    kind: text('kind').notNull(),
+    part: integer('part').notNull(),
+    crc: integer('crc').notNull(),
+    size: integer('size').notNull(),
+    data: text('data').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.game, t.kind, t.part] })],
+);

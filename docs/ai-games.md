@@ -1,0 +1,194 @@
+# AI games
+
+## Scope and ownership
+
+An admin can have the server play whole games by itself: every seat is a CPU
+player and the [AI Storyteller](ai-storyteller.md) runs the table. The rules
+are the live engine's. This code decides only what the players do, keeps the
+account of what happened and never changes a real table.
+
+AI games cover Horrors of Fearville Standard (5 to 10 players) and Plus (8 to
+20). No AI model plays a seat: a CPU follows coded rules, so a game needs no
+key and costs nothing outside the Worker.
+
+## Implementation map
+
+| Path                                              | Responsibility                                                                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `lib/game/cpu/`                                   | A CPU player: what it remembers, what it believes, and each choice it makes                         |
+| `lib/ai-games/settings.ts`                        | The settings of a game and the check of what an admin asks for                                      |
+| `lib/ai-games/role-sets.ts`                       | The role counts for each script and size, and sets drawn or picked within them                      |
+| `lib/ai-games/match.ts`                           | One game from its deal to its end, moment by moment, and its replay from a seed                     |
+| `lib/ai-games/moment.ts`                          | One moment: the clock, the Storyteller's turns and what each player does                            |
+| `lib/ai-games/teller.ts`                          | What the AI Storyteller did in a turn, with the options it weighed                                  |
+| `lib/ai-games/breaker.ts`                         | The moves a Breaker tries that must be refused                                                      |
+| `lib/ai-games/checks.ts`                          | The rules a game is held to after every change, and the search of a page for secrets                |
+| `lib/ai-games/events.ts`                          | The events a game is made of. The log, the figures and the downloads all start from them            |
+| `lib/game/storyteller/styles.ts`                  | The AI Storyteller's styles: weights for the parts of a clue's score                                |
+| `lib/ai-games/keeper.ts`                          | A run on the server: its clock, its alarm, and what is kept between two wakes                       |
+| `lib/ai-games/entries.ts`                         | Every event in words: the one account the page, the Markdown and the JSON all give                  |
+| `lib/ai-games/log.ts`, `markdown.ts`              | A finished game's log, for programs and for reading                                                 |
+| `lib/ai-games/stats.ts`                           | What each player did in a game, and the enjoyment estimate                                          |
+| `lib/ai-games/record.ts`                          | What a run writes to D1: runs, games, seats and logs                                                |
+| `lib/ai-games/library.ts`                         | The figures, the list and deleting                                                                  |
+| `lib/ai-games/download.ts`, `zip.ts`              | The summary, the two CSV files and the zip, sent as they are made                                   |
+| `lib/ai-games/service.ts`                         | What an admin may ask for, behind `app/api/admin/ai-games/`                                         |
+| `lib/ai-games/draft.ts`, `watch.ts`, `figures.ts` | What the pages work out: the setup kept legal, a log's filters, numbers in words                    |
+| `components/admin/ai-games/`                      | The **AI games** tab: the record, a running game and New AI game. Styles: `app/styles/ai-games.css` |
+
+## CPU players
+
+A CPU is given a `Sight`: its own page (`view()` in `lib/game/view.ts`, the
+page a person in that seat would be sent), the record of what the whole table
+has seen, and its own memory of both. `lib/game/cpu/` imports nothing that
+holds the game itself, and `tests/cpu-sight.test.ts` fails when it does.
+
+Each choice is a `Decision`: what was chosen, the reason in words, the other
+choices considered with their scores, and whether it was drawn at random.
+
+- **Archetype** sets what a player does with what they know: how much they
+  talk, how soon they nominate, how far they follow others, how they claim.
+- **Skill** sets how much they notice. New players miss contradictions and
+  keep to what they were told last. Expert ones weigh every claim against
+  every other.
+- **Randomness** is the chance that a choice is drawn from the legal ones
+  instead. At 100% every choice is, and each is marked.
+
+A CPU's claims are typed (`Claim` in `types.ts`), never free text, so another
+CPU can weigh them. Two claims that cannot both be true lower the trust in the
+people who made them. A bluff is a role the player has reason to think nobody
+else holds, and an able one keeps to what the town already knows for certain.
+
+## Settings and styles
+
+The same settings, seed and build play the same game, choice for choice.
+Every random draw comes from the seed and a label (`draw.ts`), never from a
+clock or the order of calls.
+
+Roles are drawn for each game, taken from one of the AI Storyteller's presets
+or picked one by one. Any set that keeps the script's counts can be played. A
+real table still starts only from [the positive list](ai-storyteller.md#the-positive-list):
+`automaticIssue` takes the asked-for set as an argument no real table passes.
+
+| Style    |                                                 Connection | Deduction | Pacing | Opportunity | Variety |
+| -------- | ---------------------------------------------------------: | --------: | -----: | ----------: | ------: |
+| Balanced |                                                         30 |        30 |     15 |          15 |      10 |
+| Generous |                                                         20 |        50 |     10 |          10 |      10 |
+| Stingy   |                                                         30 |         0 |     30 |          20 |      20 |
+| Dramatic |                                                         35 |        10 |     35 |          15 |       5 |
+| Neutral  | Nothing is scored: every answer is drawn, truthful as ever |
+
+Balanced is what real tables use. An admin's own weights are scaled to add up
+to 100, and the game keeps the scaled ones.
+
+## Breakers and rule checks
+
+A Breaker plays legal but odd moves (nominating themselves, keeping silent,
+choosing the same player every night) and tries moves that must be refused:
+too late, twice, out of turn, from the dead, at somebody who cannot be chosen,
+or with the Storyteller's own commands. A try is made on a copy of the game
+that is thrown away, and is recorded with what was tried, what was expected
+and what happened.
+
+After every change `inspect` compares the game with the one before it, and
+`leaks` searches a player's page for anything that is not theirs. The list of
+checks is `CHECKS` in `events.ts`. A failed one is recorded with the step of
+the game it was found at, and `replay(settings, step)` reaches it again. The
+game goes on if it can. One that stops moving ends as stuck, with its last
+step.
+
+## Runs
+
+A run is a queue of games with the same settings, one after another. An admin
+starts it and can leave. Up to five go on side by side (`MOST_RUNS`).
+
+Each run is played by a `GameTable` object of its own under the name
+`ai:<run id>`, which no table code can have, so it shares no thread and no
+storage with a real table. The object keeps the run, the game and its events
+in its SQLite storage and sleeps between two wakes of its alarm.
+
+- **Table time.** A game is played by the clock of a real table: people talk,
+  think and are waited for. `match.ts` gives the table time of the next moment
+  and the keeper turns it into real time at 1x, 2x, 4x or 8x. A change of
+  speed applies to the timer that is running.
+- **A wake plays what is due**, at most `MOST_STEPS` moments, keeps the result
+  in one transaction and sets the next alarm.
+- **A restart costs no moment.** The game goes on from what was kept. When a
+  wake comes late, the server was away: the clock stands for that time instead
+  of hurrying after it.
+- **The end of a game** writes its row, its players and its log to D1 in one
+  batch, then the next game starts. If D1 refuses, the same end is tried again
+  at growing intervals. After `MOST_TRIES` the run is given up and marked
+  stopped, and that game keeps no log.
+- **Stop** ends the game that is on, keeps its log so far and starts no other.
+- **Pause** stops the clock and the alarm until **Resume**.
+
+An AI game has no row in `sessions`, no member, no account and no push. It
+writes only to `ai_runs`, `ai_games`, `ai_game_seats` and `ai_game_logs`, so
+no rating, experience, recap, history or puzzle score can come from one.
+
+## The log
+
+`entriesOf` turns a game's events into entries: when it was in table time, who
+acted, what happened, why, the options with their scores, and what came of it.
+The page, the Markdown and the JSON are three ways to show the same entries.
+
+The log names every role and every secret. It is served only to an admin, and
+no text of it goes to a server log or a crash report: `logTableFault` gets the
+name of the step that failed and nothing of the game. A real game records none
+of this: only `teller.ts` asks the AI Storyteller what it weighed.
+
+Logs are stored compressed, in parts small enough for a D1 row, with the CRC a
+zip needs, so a download copies them as they are.
+
+## The record
+
+Every figure is counted from the stored games by one set of SQL queries over
+the filter an admin chose (`library.ts`). There is no running total to drift.
+
+- **Games** and **failed rule checks** count every finished game, the stopped
+  and stuck ones too. Win rates, days, enjoyment and each line of the win rate
+  table count only games with a winner.
+- **A win rate from fewer than 20 games** shows how many it is from.
+- **Enjoyment** is an estimate, since nobody played: five parts of equal
+  weight (`ENJOYMENT` in `stats.ts`), each out of 10.
+- **Deleting a game** removes its row, its players and its log for good. The
+  row of a finished run goes with its last game. The audit log keeps that the
+  game was deleted, by whom and when.
+
+A download is a zip: `summary.md` with the figures on the page, `games.csv`
+and `seats.csv` to count them again, and both logs of every game under
+`games/`. The CSV files start with a byte order mark so that Excel reads
+accents. The zip is made while it is sent, so its size is no limit.
+
+## Access
+
+Every address under `/api/admin/ai-games` checks for an admin before it reads
+anything. Writes also check the request's origin and have a limit of their own.
+Starting, stopping and deleting are audited.
+
+| Address                            | Does                                                        |
+| ---------------------------------- | ----------------------------------------------------------- |
+| `GET /api/admin/ai-games`          | The record: runs, figures and a page of games               |
+| `POST /api/admin/ai-games`         | Starts a run                                                |
+| `GET /api/admin/ai-games/run`      | A running game, with its events after the ones the page has |
+| `POST /api/admin/ai-games/run`     | Pause, resume, change speed, stop                           |
+| `GET /api/admin/ai-games/game`     | A finished game with its log                                |
+| `POST /api/admin/ai-games/game`    | Deletes a game                                              |
+| `GET /api/admin/ai-games/download` | One game, or everything the filter shows, as a zip          |
+
+## Verification
+
+| Test                                              | Covers                                                                                          |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `tests/cpu-game.test.ts`                          | Whole games to a winner for every script and size, the same game from a seed, skill, randomness |
+| `tests/cpu-sight.test.ts`                         | A CPU is given its player's own page and nothing else                                           |
+| `tests/cpu-talk.test.ts`, `cpu-roles.test.ts`     | Claims, bluffs, trust, beliefs and what each role does at night                                 |
+| `tests/ai-checks.test.ts`                         | Refused moves, a rule broken on purpose, a stuck game and its replay                            |
+| `tests/ai-styles.test.ts`, `ai-role-sets.test.ts` | Styles, an admin's weights, and any legal set of roles                                          |
+| `tests/ai-keeper.test.ts`                         | The clock, pauses, speeds, restarts and a database that refuses                                 |
+| `tests/ai-log.test.ts`                            | The two logs tell the same, nothing is missing or told twice, and nothing leaks                 |
+| `tests/ai-library.test.ts`                        | Figures against a count by hand, deleting, the CSV files and a full download                    |
+| `tests/ai-draft.test.ts`                          | The setup page: what a change of version or size keeps and drops                                |
+| `tests/table-object/ai-run.test.ts`               | A queue on real alarms, a restart, real tables' data untouched, and who is refused              |
+| `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                  |
