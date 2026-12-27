@@ -9,6 +9,7 @@ import {
   propose,
   rankedClues,
   type DirectorState,
+  type Draws,
   type Proposal,
 } from '../game/storyteller/director.ts';
 import type { Step } from '../game/storyteller/effects.ts';
@@ -19,7 +20,7 @@ import {
   type ScoredClue,
 } from '../game/storyteller/score.ts';
 import { STYLE_PARTS } from '../game/storyteller/styles.ts';
-import type { Game, Player } from '../game/types.ts';
+import { role, type Game, type Player } from '../game/types.ts';
 import type { Effect, EventBody, TellerChoice } from './events.ts';
 
 /** Abilities that end in an answer, which is then so or not. */
@@ -159,12 +160,51 @@ const sentIn = (before: Game, after: Game) =>
     .slice(before.messages.length)
     .map((x) => ({ seat: x.to, text: x.text }));
 
+/** More answers than this are counted and not listed. */
+const MOST_LISTED = 24;
+/**
+ * An answer in words: a role, a player, or a clue named by its task, its two
+ * players and its role.
+ */
+function answerText(g: Game, id: string): string {
+  const name = (seat: string) => g.players.find((p) => p.id === seat)?.name;
+  const [clue, pair] = id.split('/').toReversed();
+  return pair
+    ? `One of ${pair.split('+').map(name).join(' and ')} is the ${role(clue)?.name}`
+    : (role(id)?.name ?? name(id) ?? id);
+}
+/** Picks the seed made, each from answers the rules leave open. */
+function drawnChoice(
+  g: Game,
+  draws: Draws,
+  why: string,
+  label: (id: string) => string = (id) => answerText(g, id),
+): TellerChoice {
+  const all = draws.reduce((n, d) => n + d.from.length, 0);
+  return {
+    how: 'drawn',
+    why,
+    ...(all > MOST_LISTED && { of: all }),
+    options:
+      all > MOST_LISTED
+        ? []
+        : draws.flatMap((d) =>
+            d.from.map((id) => ({
+              // A Watchman's or a Tracker's own answer has no name to go by.
+              label: id === '' ? 'What really happened' : label(id),
+              ...(id === d.picked && { chosen: true as const }),
+            })),
+          ),
+  };
+}
+
 function told(
   g: Game,
   d: DirectorState,
   after: Game,
   proposal: Proposal,
   key: string,
+  draws: Draws,
 ): EventBody {
   const task = tasks(g).find((t) => t.key === key)!;
   const ability = task.role;
@@ -174,24 +214,22 @@ function told(
   const result = after.nightResults?.[key];
   const passed = !!result?.passed;
   let choice: TellerChoice | undefined;
-  if (answers && !passed)
-    choice = impaired
-      ? {
-          how: 'drawn',
-          why: 'Their ability is not working, so the answer need not be true. The seed draws one the rules accept.',
-          options: [],
-        }
-      : CLUES.includes(ability)
-        ? clueChoice(g, d, key, proposal)
-        : OPEN[ability]
-          ? { how: 'drawn', why: OPEN[ability], options: [] }
-          : {
-              how: 'only',
-              why: 'The rules leave one true answer.',
-              options: [],
-            };
-  else if (OPEN[ability])
-    choice = { how: 'drawn', why: OPEN[ability], options: [] };
+  if (CLUES.includes(ability) && !impaired && !passed)
+    choice = clueChoice(g, d, key, proposal);
+  else if (draws.length)
+    choice = drawnChoice(
+      g,
+      draws,
+      impaired
+        ? 'Their ability is not working, so the answer need not be true. The seed draws one the rules accept.'
+        : (OPEN[ability] ?? 'The rules leave this open, so the seed draws it.'),
+    );
+  else if (answers && !passed)
+    choice = {
+      how: 'only',
+      why: 'The rules leave one true answer.',
+      options: [],
+    };
   return {
     type: 'tell',
     seat: me?.id ?? '',
@@ -208,6 +246,7 @@ function death(
   g: Game,
   after: Game,
   step: Step & { kind: 'death' },
+  draws: Draws,
 ): EventBody {
   const d = pendingDeath(g)!;
   const lives = (x: Game) => x.players.find((p) => p.id === d.player)?.alive;
@@ -225,6 +264,18 @@ function death(
     }),
     ...(feared && { feared }),
     ...(haunt && { haunt }),
+    ...(draws.length && {
+      choice: drawnChoice(
+        g,
+        draws,
+        [
+          feared && 'The seed draws which living neighbor is feared next.',
+          haunt && 'The seed draws which Haunt the Hunter takes along.',
+        ]
+          .filter(Boolean)
+          .join(' '),
+      ),
+    }),
   };
 }
 
@@ -287,16 +338,17 @@ export function tellerEvents(
   after: Game,
 ): EventBody[] {
   if (!d || g.phase === 'ended' || g.director?.pause) return [];
-  const proposal = propose(g, d, revision, now);
+  const draws: Draws = [];
+  const proposal = propose(g, d, revision, now, draws);
   if (!proposal || !('step' in proposal)) return [];
   const { step } = proposal;
   switch (step.kind) {
     case 'night-task':
       // The night's deaths come one by one, each with an event of its own.
       if (step.task === 'deaths') return [];
-      return [told(g, d, after, proposal, step.task)];
+      return [told(g, d, after, proposal, step.task, draws)];
     case 'death':
-      return [death(g, after, step)];
+      return [death(g, after, step, draws)];
     case 'dawn':
       return [
         {

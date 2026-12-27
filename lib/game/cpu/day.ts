@@ -189,7 +189,7 @@ function wants(c: Ctx, id: string): Scored {
       ? { score: 0.1, why: 'My Horror may need my vote.' }
       : {
           score: 0.68 - 1.2 * p,
-          why: `${c.name(id)} may be my Horror (${pct(p)}).`,
+          why: `${c.name(id)} is not likely to be my Horror (${pct(p)}).`,
         };
   }
   return goodWants(c, id);
@@ -310,8 +310,12 @@ function reasonToSpare(c: Ctx, id: string): string {
     return `${c.name(id)} is on my side.`;
   if (mind.role === 'guardian' && id === mind.charge)
     return `${c.name(id)} is my ward and must live.`;
-  const clear = topReason(thought, id, false);
   const p = thought.horror[id] ?? 0;
+  if (mind.side === 'evil' && !knowsTeam(c))
+    return id === mind.seat
+      ? 'My Horror may need me alive.'
+      : `${c.name(id)} may be my Horror (${pct(p)}).`;
+  const clear = topReason(thought, id, false);
   return clear
     ? `I do not think it is ${c.name(id)} (${pct(p)}): ${clear}.`
     : `I am not sure enough of ${c.name(id)} (${pct(p)}).`;

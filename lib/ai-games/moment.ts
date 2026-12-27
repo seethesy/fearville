@@ -244,7 +244,12 @@ export class Moment {
     if (begins) {
       m.stretch = stretch;
       m.acts = [];
-      this.emit({ type: 'phase' });
+      const ends =
+        g.deadline ?? (g.phase === 'night' && g.nightChoiceDeadline) ?? null;
+      this.emit({
+        type: 'phase',
+        ...(ends && ends > m.now && { timer: ends - m.now }),
+      });
       if (g.phase === 'ended') {
         this.won();
         return true;

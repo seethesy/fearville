@@ -158,7 +158,12 @@ function accusations(s: Scales, crowd: number) {
     if (claim.kind === 'accuse') {
       s.add(claim.target, weight, weight, `${s.name(by)} accuses them`);
       if (claim.target === s.me)
-        s.add(by, 0.25, 0.4, 'accuses me, and I know I am not the Horror');
+        s.add(
+          by,
+          0.25,
+          0.4,
+          `${s.name(by)} accuses me, and I know I am not the Horror`,
+        );
     } else
       s.add(
         claim.target,

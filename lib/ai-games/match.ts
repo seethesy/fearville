@@ -47,6 +47,12 @@ export function startMatch(settings: GameSettings): Match {
   );
   return {
     settings,
+    dealt: game.players.map((p) => ({
+      seat: p.id,
+      role: p.role,
+      curse: p.curse ?? '',
+      charge: p.charge ?? '',
+    })),
     game,
     director,
     revision: 1,

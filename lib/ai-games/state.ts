@@ -27,8 +27,17 @@ export type Act = {
 };
 /** A rule that did not hold. The settings and `step` repeat it. */
 export type Failure = { check: CheckName; found: string; step: number };
+/** What a seat was dealt, before anything happened to it. */
+export type Dealt = {
+  seat: string;
+  role: string;
+  curse: string;
+  /** Who an Executioner is to doom or a Guardian to protect, or ''. */
+  charge: string;
+};
 export type Match = {
   settings: GameSettings;
+  dealt: Dealt[];
   game: Game;
   /** The AI Storyteller's own state; gone once the game is over. */
   director?: DirectorState;

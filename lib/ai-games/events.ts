@@ -39,6 +39,8 @@ export type TellerChoice = {
   how: 'scored' | 'drawn' | 'only';
   why: string;
   options: TellerOption[];
+  /** How many it was drawn from, when they are too many to list. */
+  of?: number;
 };
 /** Something a night ability did to a player, true whatever anybody is told. */
 export type Effect = {
@@ -66,8 +68,8 @@ export const CHECKS = {
 export type CheckName = keyof typeof CHECKS;
 
 export type EventBody =
-  /** A night or a part of a day begins. */
-  | { type: 'phase' }
+  /** A night or a part of a day begins. `timer` is how long its clock runs. */
+  | { type: 'phase'; timer?: number }
   /** A choice made at night. `targets` is empty for a pass. */
   | {
       type: 'visit';
@@ -133,6 +135,8 @@ export type EventBody =
       feared?: string;
       /** The Haunt a Hunter takes along. */
       haunt?: string;
+      /** How the AI Storyteller picked those two. */
+      choice?: TellerChoice;
     }
   | { type: 'dawn'; died: string[] }
   /** The vote on a nominee closes. */

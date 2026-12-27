@@ -48,7 +48,13 @@ void test('at 100% randomness every choice is random, marked so and accepted', (
     assert.equal(match.ending?.kind, 'won');
     let choices = 0;
     for (const e of events) {
-      if (!('choice' in e) || e.type === 'tell' || !e.choice) continue;
+      if (
+        !('choice' in e) ||
+        e.type === 'tell' ||
+        e.type === 'death' ||
+        !e.choice
+      )
+        continue;
       choices++;
       assert.equal(e.choice.random, true, JSON.stringify(e));
       assert.ok(e.choice.legal >= 1);
@@ -65,7 +71,13 @@ void test('at 0% randomness no choice is random and every one has its reason', (
     aiSettings('horrors', 8, 'calm', { cpu: { randomness: 0 } }),
   );
   for (const e of events) {
-    if (!('choice' in e) || e.type === 'tell' || !e.choice) continue;
+    if (
+      !('choice' in e) ||
+      e.type === 'tell' ||
+      e.type === 'death' ||
+      !e.choice
+    )
+      continue;
     assert.equal(e.choice.random, false);
     assert.ok(e.choice.why, JSON.stringify(e));
     assert.equal(typeof e.choice.score, 'number');

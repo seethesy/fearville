@@ -34,7 +34,11 @@ export function migratedD1() {
     batch: async (list: ReturnType<typeof statement>[]) => {
       sqlite.exec('BEGIN');
       try {
-        const results = list.map((s) => changes(s.sql, s.params));
+        const results = list.map((s) => ({
+          ...(/^\s*SELECT/i.test(s.sql)
+            ? { results: sqlite.prepare(s.sql).all(...s.params) }
+            : changes(s.sql, s.params)),
+        }));
         sqlite.exec('COMMIT');
         return results;
       } catch (error) {
