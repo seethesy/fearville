@@ -2,6 +2,7 @@
 // a summary, two tables and every game's files. Both are zips, sent as they
 // are made, so the size of the record never has to fit in memory.
 import { curseName, roleName } from './entries.ts';
+import { capital, one, rate } from './figures.ts';
 import { versionOf } from './log.ts';
 import {
   filesOf,
@@ -14,14 +15,6 @@ import {
   type SeatRow,
 } from './library.ts';
 import { pack, zipped, type Packed } from './zip.ts';
-
-/** Fewer games than this, and a win rate says how many it is from. */
-export const FEW = 20;
-export const percent = (part: number, of: number) =>
-  of ? `${Math.round((part / of) * 100)}%` : '–';
-export const capital = (text: string) =>
-  text.charAt(0).toUpperCase() + text.slice(1);
-const one = (n: number | null) => (n === null ? '–' : n.toFixed(1));
 
 // ---------------------------------------------------------------- tables
 
@@ -98,10 +91,6 @@ export const seatsCsv = (rows: readonly SeatRow[]) => csv(SEAT_COLUMNS, rows);
 // --------------------------------------------------------------- summary
 
 const row = (cells: readonly Cell[]) => `| ${cells.join(' | ')} |`;
-/** A win rate, with the number it is from when that is small. */
-const rate = (wins: number, of: number, games: number) =>
-  percent(wins, of) +
-  (games && games < FEW ? ` (${games} ${games === 1 ? 'game' : 'games'})` : '');
 function lines(
   title: string,
   wins: string,

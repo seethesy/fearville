@@ -47,6 +47,8 @@ void test('only screens where the viewer knows the team color an icon by it', ()
       )
       .sort(),
     [
+      // AI games, in the Admin console: nobody is dealt a role in one.
+      'components/admin/ai-games/controls.tsx',
       // Every role of the script, in Notes: no player is named beside one.
       'components/player-notes/roles.tsx',
       // The Storyteller's placement chips, pills and cards.

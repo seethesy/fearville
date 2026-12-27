@@ -3,20 +3,23 @@
 import { STYLE_PARTS } from '../game/storyteller/styles.ts';
 import { setupById } from '../game/storyteller/setups.ts';
 import {
+  answersTable,
   clock,
   curseName,
   entriesOf,
   listed,
+  passedOver,
   roleName,
   span,
+  standing,
   type Entry,
   type LogSeat,
 } from './entries.ts';
 import type { TellerOption } from './events.ts';
+import { capital } from './figures.ts';
 import type { GameLog } from './log.ts';
 import { ENJOYMENT, type EnjoymentPart, type SeatStats } from './stats.ts';
 
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const cell = (text: string) => text.replaceAll('|', '\\|');
 const row = (cells: readonly string[]) => `| ${cells.map(cell).join(' | ')} |`;
 const table = (
@@ -120,30 +123,18 @@ function players({ seats, result }: GameLog): string[] {
   );
 }
 
-const two = (n: number | null | undefined) =>
-  typeof n === 'number' ? n.toFixed(2) : '';
 function options(list: readonly TellerOption[], scored: boolean): string[] {
-  const chosen = (o: TellerOption, text: string) =>
-    o.chosen && text ? `**${text}**` : text;
-  if (!scored)
-    return table(
-      ['Option', 'Given'],
-      list.map((o) => [chosen(o, o.label), o.chosen ? 'yes' : '']),
-    );
-  const taken = list.some((o) => o.penalty);
+  const { head, rows } = answersTable(list, scored);
+  const bold = (text: string) => (text ? `**${text}**` : text);
   return table(
-    [
-      'Option',
-      ...STYLE_PARTS.map(capital),
-      ...(taken ? ['Repeats'] : []),
-      'Total',
-    ],
-    list.map((o) => [
-      chosen(o, o.label),
-      ...STYLE_PARTS.map((p) => two(o.parts?.[p])),
-      ...(taken ? [o.penalty ? `-${two(Math.abs(o.penalty))}` : ''] : []),
-      chosen(o, two(o.score)),
-    ]),
+    head,
+    rows.map((cells, i) =>
+      list[i].chosen
+        ? cells.map((c, j) =>
+            !j || (scored && j === cells.length - 1) ? bold(c) : c,
+          )
+        : cells,
+    ),
   );
 }
 function entry(e: Entry): string[] {
@@ -154,18 +145,8 @@ function entry(e: Entry): string[] {
   const why = choice?.why ?? e.why;
   if (why) lines.push(`- Why: ${why}`);
   if (choice) {
-    const legal = `of ${choice.legal} legal ${choice.legal === 1 ? 'choice' : 'choices'}`;
-    lines.push(
-      choice.random
-        ? `- Drawn at random ${legal}${choice.score === null ? '' : `. Its score was ${two(choice.score)}`}.`
-        : `- Score: ${two(choice.score)} ${legal}.`,
-    );
-    if (choice.considered.length)
-      lines.push(
-        `- Also considered: ${choice.considered
-          .map((c) => `${c.label.replace(/[.]$/, '')} (${two(c.score)})`)
-          .join('; ')}.`,
-      );
+    lines.push(`- ${standing(choice)}`);
+    if (choice.considered.length) lines.push(`- ${passedOver(choice)}`);
   }
   if (e.options) lines.push('', ...options(e.options, !!e.scored));
   if (e.table) lines.push('', ...table(e.table.head, e.table.rows));

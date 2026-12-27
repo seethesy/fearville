@@ -1,6 +1,7 @@
 // The events of an AI game in words. The Markdown log, the page of a finished
 // game and the page of a running one all show these entries, so a game reads
 // the same everywhere.
+import { STYLE_PARTS } from '../game/storyteller/styles.ts';
 import { curseDef as curseOf, role as roleOf } from '../game/types.ts';
 import type { Archetype, Skill } from '../game/cpu/types.ts';
 import {
@@ -11,6 +12,7 @@ import {
   type TellerOption,
   type Weighed,
 } from './events.ts';
+import { capital } from './figures.ts';
 
 export type Side = 'good' | 'evil' | 'neutral';
 /** Who sits where, with what they were dealt and how they play. */
@@ -95,6 +97,47 @@ export function span(ms: number): string {
 }
 const figure = (n: number | null | undefined) =>
   typeof n === 'number' ? n.toFixed(2) : '';
+/** How a CPU's choice stood among the others: "Score: 0.44 of 4 legal choices." */
+export function standing(c: Weighed): string {
+  const legal = `of ${c.legal} legal ${c.legal === 1 ? 'choice' : 'choices'}`;
+  if (!c.random) return `Score: ${figure(c.score)} ${legal}.`;
+  const score = c.score === null ? '' : ` Its score was ${figure(c.score)}.`;
+  return `Drawn at random ${legal}.${score}`;
+}
+/** The other choices it weighed, best first, or ''. */
+export const passedOver = (c: Weighed): string =>
+  c.considered.length
+    ? `Also considered: ${c.considered
+        .map((x) => `${x.label.replace(/[.]$/, '')} (${figure(x.score)})`)
+        .join('; ')}.`
+    : '';
+/** The answers the AI Storyteller had, one row each, with the scores of a
+ * style that gives them. */
+export function answersTable(
+  options: readonly TellerOption[],
+  scored: boolean,
+): { head: string[]; rows: string[][] } {
+  if (!scored)
+    return {
+      head: ['Option', 'Given'],
+      rows: options.map((o) => [o.label, o.chosen ? 'yes' : '']),
+    };
+  const taken = options.some((o) => o.penalty);
+  return {
+    head: [
+      'Option',
+      ...STYLE_PARTS.map(capital),
+      ...(taken ? ['Repeats'] : []),
+      'Total',
+    ],
+    rows: options.map((o) => [
+      o.label,
+      ...STYLE_PARTS.map((p) => figure(o.parts?.[p])),
+      ...(taken ? [o.penalty ? `-${figure(Math.abs(o.penalty))}` : ''] : []),
+      figure(o.score),
+    ]),
+  };
+}
 const PARTS: Partial<Record<MatchEvent['phase'], string>> = {
   discussion: 'Discussion begins.',
   nomination: 'Nominations are open.',
