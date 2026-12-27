@@ -14,6 +14,7 @@ import {
   fitsTable,
   role,
   curseDef,
+  type CardPart,
   type Game,
   type Player,
   type Command,
@@ -21,7 +22,8 @@ import {
   type SetupCheck,
   type SetupStep,
 } from '../types.ts';
-import { nameOf, message, requireThat, alignment } from '../engine/shared.ts';
+import { nameOf, tell, requireThat, alignment } from '../engine/shared.ts';
+import { messageCard, playersPart, seated, words } from '../message-card.ts';
 import { hms, team } from './shared.ts';
 import { isScriptRole, clean, detectiveInPlay, CHARGED } from './identity.ts';
 import { checkPick } from '../eligibility.ts';
@@ -304,6 +306,26 @@ export function hofCharacterText(_g: Game, p: Player): string | null {
   }
   return null;
 }
+/**
+ * The same character as a card, for every player: a role with its side and
+ * ability, and a shown curse. It never says more than the text, so an
+ * Amnesiac's names no role and a Fractured player's names both.
+ */
+export function characterParts(p: Player): CardPart[] {
+  const side = alignment(p);
+  if (p.curse === 'amnesiac') return [{ kind: 'curse', curse: p.curse, side }];
+  if (p.curse === 'fractured' && p.fractured)
+    return [
+      { kind: 'curse', curse: p.curse, side },
+      ...fracturedRoles(p).map((r): CardPart => ({ kind: 'role', role: r.id })),
+    ];
+  return [
+    { kind: 'role', role: p.shown || p.role, side },
+    ...(p.curse === 'vengeful'
+      ? [{ kind: 'curse', curse: p.curse } as CardPart]
+      : []),
+  ];
+}
 export function hofStartState(g: Game, c: Command) {
   for (const p of g.players) {
     delete p.acts;
@@ -331,17 +353,27 @@ export function hofStartState(g: Game, c: Command) {
 export function hofAnnounceCharges(g: Game, now: number) {
   for (const p of g.players) {
     if (p.role === 'executioner' && p.charge)
-      message(
+      tell(
         g,
         p.id,
         `Your execution target is ${nameOf(g, p.charge)}. You win if they are executed.`,
+        messageCard('Your execution target', [
+          playersPart(seated(g, p.charge)),
+          words('You win if they are executed.'),
+        ]),
         now,
       );
     if (p.role === 'guardian' && p.charge)
-      message(
+      tell(
         g,
         p.id,
         `Your ward is ${nameOf(g, p.charge)}. If they are meant to die, you die in their place. You win if they live to the end of the game.`,
+        messageCard('Your ward', [
+          playersPart(seated(g, p.charge)),
+          words(
+            'If they are meant to die, you die in their place. You win if they live to the end of the game.',
+          ),
+        ]),
         now,
       );
     // The Guardian Angel learns their ward's role in their night 1 slot.

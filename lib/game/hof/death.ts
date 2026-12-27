@@ -28,9 +28,10 @@ import {
   person,
   nameOf,
   log,
-  message,
+  tell,
   healthy,
 } from '../engine/shared.ts';
+import { messageCard, words } from '../message-card.ts';
 import { hms, seats, team, livingNeighbors } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
 import { clean, roleName } from './shared.ts';
@@ -242,21 +243,19 @@ export function travelerGoals(g: Game): TravelerGoal[] {
       };
     });
 }
+function tellResearch(g: Game, to: string, correct: boolean, now: number) {
+  const text = correct
+    ? 'Your declaration was correct about all three players. You win.'
+    : 'Your declaration was not correct about all three players.';
+  tell(g, to, text, messageCard('Your declaration', [words(text)]), now);
+}
 // Traveler wins are added to the team result when the game ends, unless the
 // Storyteller has named the winning Travelers already.
 export function hofFinish(g: Game, now: number) {
   const s = hms(g);
   for (const p of g.players) {
     const r = p.role === 'researcher' && s.research?.[p.id];
-    if (r)
-      message(
-        g,
-        p.id,
-        r.correct
-          ? 'Your declaration was correct about all three players. You win.'
-          : 'Your declaration was not correct about all three players.',
-        now,
-      );
+    if (r) tellResearch(g, p.id, r.correct, now);
   }
   if (/Travelers?:/.test(g.winner)) return;
   const goals = travelerGoals(g);

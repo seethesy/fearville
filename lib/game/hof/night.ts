@@ -19,6 +19,7 @@ import { refreshedInfoRoles } from '../../rite/engine.ts';
 import {
   TEAM_NAMES,
   curseDef,
+  scriptRoles,
   HOF_FIRST,
   HOF_OTHER,
   type Game,
@@ -33,7 +34,7 @@ import {
   person,
   nameOf,
   alignment,
-  message,
+  tell,
   healthy,
 } from '../engine/shared.ts';
 import {
@@ -63,6 +64,17 @@ import {
   HOF_DAY_ABILITIES,
   curseOf,
 } from './shared.ts';
+import type { SendResult } from '../engine/script.ts';
+import {
+  answerPart,
+  messageCard,
+  namesAnswer,
+  playersPart,
+  roleAnswer,
+  rolesAnswer,
+  rolesPart,
+  words,
+} from '../message-card.ts';
 export { savedTonight } from './death.ts';
 import { hofPrevented } from './death.ts';
 import {
@@ -439,11 +451,16 @@ function liftCurse(g: Game, q: Player, now: number) {
   }
   if (curse.hidden) return;
   const own = roleName(q.shown || q.role);
-  message(
+  const lifted = `Your ${curse.name} curse is lifted.`;
+  const named = curse.id !== 'vengeful';
+  tell(
     g,
     q.id,
-    `Your ${curse.name} curse is lifted.` +
-      (curse.id === 'vengeful' ? '' : ` Your role is the ${own}.`),
+    lifted + (named ? ` Your role is the ${own}.` : ''),
+    messageCard('Your curse is lifted', [
+      words(lifted),
+      ...(named ? [roleAnswer(q.shown || q.role, 'Your role is the')] : []),
+    ]),
     now,
   );
   if (curse.id === 'fractured' && tonight && tonight !== q.role)
@@ -458,7 +475,7 @@ export type ResolveContext = {
   choice?: NightChoice;
   fine: boolean;
   pass: boolean;
-  send: (text: string) => void;
+  send: SendResult;
   once: () => void;
   // What the task came to, for the Storyteller's path of the night.
   came?: (result: NightResult) => void;
@@ -475,10 +492,13 @@ function wake(g: Game, medium: Player, target: Player, now: number): string {
   const shown = roleName(target.role);
   if (!wakesAbility(target))
     return `${target.name} wakes, but their ability (${shown}) can’t be used: no effect.`;
-  message(
+  const woken =
+    'Until the end of tomorrow, you can use your ability as if you were alive. You are still dead in every other way: you can’t vote as a living player or be nominated.';
+  tell(
     g,
     target.id,
-    'The Medium has woken you. Until the end of tomorrow, you can use your ability as if you were alive. You are still dead in every other way: you can’t vote as a living player or be nominated.',
+    `The Medium has woken you. ${woken}`,
+    messageCard('The Medium has woken you', [words(woken)]),
     now,
   );
   // A Fractured player is first told tonight's role (their task comes next).
@@ -491,6 +511,163 @@ function wake(g: Game, medium: Player, target: Player, now: number): string {
     ? `${target.name} (${shown}) wakes and may use their ability tomorrow.`
     : `${target.name} (${shown}) wakes and acts in their own slot tonight.`;
 }
+/** The player as chosen, before a Body Double redirect. */
+const chosen = (ctx: ResolveContext, i: number) => ctx.shown?.[i] ?? ctx.H[i];
+const impairedNote = (ctx: ResolveContext) =>
+  ctx.fine ? '' : ' Impaired: no effect.';
+/** Keeps the answer the player is told, and whether it is the true one. */
+function told(
+  ctx: ResolveContext,
+  answer: string,
+  truth: string,
+  line = answer,
+) {
+  ctx.came?.({ answer: line, untrue: answer !== truth });
+}
+// The Detective and the Judge ask one thing about two players.
+function resolvePair(
+  g: Game,
+  r: string,
+  c: Command,
+  ctx: ResolveContext,
+): string {
+  const { p, H, fine, send } = ctx;
+  const [a, b] = H;
+  requireThat(
+    r !== 'judge' || (a.id !== p.id && b.id !== p.id),
+    'The Judge visits two other players.',
+  );
+  const actual =
+    r === 'detective' ? detectiveAnswer(g, a, b) : judgeAnswer(g, a, b);
+  const given = settledAnswer(g, p, fine, c, {
+    truth: actual,
+    differs: 'This differs from the actual characters.',
+  });
+  requireThat(['Yes', 'No'].includes(given), 'Answer Yes or No.');
+  told(
+    ctx,
+    given,
+    actual,
+    r === 'detective'
+      ? given
+      : given === 'Yes'
+        ? 'Same alignment'
+        : 'Different alignments',
+  );
+  const [an, bn] = [chosen(ctx, 0).name, chosen(ctx, 1).name];
+  const text =
+    r === 'detective'
+      ? `${an} and ${bn}: ${given}.`
+      : `${an} and ${bn} are ${given === 'Yes' ? 'the same alignment' : 'different alignments'}.`;
+  const pair = playersPart([chosen(ctx, 0), chosen(ctx, 1)]);
+  send(
+    text,
+    r === 'detective'
+      ? [
+          pair,
+          answerPart(given),
+          words(
+            given === 'Yes'
+              ? 'One of them is a Horror.'
+              : 'Neither of them is a Horror.',
+          ),
+        ]
+      : [
+          pair,
+          answerPart(
+            given === 'Yes' ? 'The same alignment' : 'Different alignments',
+          ),
+        ],
+    [`${an} and ${bn}: ${given}.`, [pair, answerPart(given)]],
+  );
+  return text;
+}
+function resolveMayor(g: Game, c: Command, ctx: ResolveContext): string {
+  const { p, fine, send } = ctx;
+  // Two Villager roles held by Good players in play and one Horror mask,
+  // shown in alphabetical order so the order never gives the mask away.
+  const good = [clean(c.good1), clean(c.good2)];
+  const mask = clean(c.mask);
+  const picked = [...good, mask];
+  requireThat(
+    picked.every((id) => isHofRole(id) && team(id) === 'townsfolk'),
+    'Choose three Villager roles.',
+  );
+  requireThat(
+    new Set(picked).size === 3,
+    'Choose three different Villager roles.',
+  );
+  const held = mayorGoodRoles(g, p);
+  enforce(
+    !fine || good.every((id) => held.includes(id)),
+    'Choose two roles held by Good players in play.',
+    c,
+  );
+  enforce(
+    !fine || g.bluffs.includes(mask),
+    'Choose one of the Horror’s masks.',
+    c,
+  );
+  ctx.came?.({
+    answer: picked.map(roleName).join(', '),
+    untrue: !good.every((id) => held.includes(id)) || !g.bluffs.includes(mask),
+  });
+  const inOrder = [...picked].sort((a, b) =>
+    roleName(a).localeCompare(roleName(b)),
+  );
+  const names = inOrder.map(roleName);
+  const listed = `${names[0]}, ${names[1]} and ${names[2]}`;
+  send(
+    `Your three Villager roles: ${listed}. Two belong to Good players, and one is a Horror mask.`,
+    [
+      rolesPart(inOrder, 'Your three Villager roles'),
+      words('Two belong to Good players, and one is a Horror mask.'),
+    ],
+    [`${listed}.`, [rolesPart(inOrder)]],
+  );
+  return `Mayor learns ${listed} (Horror mask: ${roleName(mask)}).`;
+}
+function resolveExorcist(g: Game, c: Command, ctx: ResolveContext): string {
+  const { p, H, fine, send } = ctx;
+  const target = H[0];
+  if (ctx.pass) {
+    send('You did not use your ability tonight.', [
+      words('You did not use your ability tonight.'),
+    ]);
+    return 'Exorcist passed.';
+  }
+  const actual = exorcistAnswer(g, target);
+  const given = settledAnswer(g, p, fine, c, {
+    truth: actual,
+    differs: 'This differs from the actual curse.',
+  });
+  requireThat(
+    given === 'none' || !!curseDef(given),
+    'Choose a curse or “no curse”.',
+  );
+  told(ctx, given, actual, curseLabel(given));
+  // Spent whether or not it works.
+  ctx.once();
+  if (fine) liftCurse(g, target, ctx.now);
+  const text =
+    given === 'none'
+      ? `${chosen(ctx, 0).name}: no curse.`
+      : `${chosen(ctx, 0).name} was cursed: ${curseLabel(given)}. The curse is lifted.`;
+  const visited = playersPart([chosen(ctx, 0)]);
+  const found = curseLabel(given);
+  send(
+    text,
+    [
+      visited,
+      answerPart(found, 'Their curse'),
+      words(given === 'none' ? 'Nothing to lift.' : 'The curse is lifted.'),
+    ],
+    [`${chosen(ctx, 0).name}: ${found}.`, [visited, answerPart(found)]],
+  );
+  return fine && actual !== 'none'
+    ? `Exorcist lifts ${target.name}’s ${curseLabel(actual)} curse.`
+    : `Exorcist visits ${target.name}: ${curseLabel(given)}.${impairedNote(ctx)}`;
+}
 // Resolves one Horrors of Fearville night ability. Returns the Storyteller
 // summary; information for the player goes through ctx.send.
 export function hofResolve(
@@ -500,18 +677,12 @@ export function hofResolve(
   ctx: ResolveContext,
 ): string {
   const s = hms(g);
-  const { p, H, fine } = ctx;
   // An Amnesiac's results give only the raw answer, never the ability.
-  const send = (text: string, raw = text) =>
-    ctx.send(p.curse === 'amnesiac' ? raw : text);
-  const impaired = fine ? '' : ' Impaired: no effect.';
+  const { p, H, fine, send } = ctx;
+  const impaired = impairedNote(ctx);
   const target = H[0];
-  const named = (i: number) => (ctx.shown?.[i] ?? H[i]).name;
-  // The answer the player is told, and whether it is the true one.
-  const told = (answer: string, truth: string, line = answer) => {
-    ctx.came?.({ answer: line, untrue: answer !== truth });
-    return answer;
-  };
+  const shownAs = (i: number) => chosen(ctx, i);
+  const named = (i: number) => shownAs(i).name;
   switch (t.role) {
     case 'fractured':
       ctx.came?.({ answer: roleName(clean(c.role)) });
@@ -523,7 +694,9 @@ export function hofResolve(
         'Choose a player who was dead at the start of the night.',
         c,
       );
-      send(`You visit ${target.name} tonight.`);
+      send(`You visit ${target.name} tonight.`, [
+        playersPart([target], 'You visit tonight'),
+      ]);
       return `Medium visits ${target.name}: ${fine ? wake(g, p, target, ctx.now) : 'impaired: nobody wakes.'}`;
     }
     case 'basilisk':
@@ -531,18 +704,29 @@ export function hofResolve(
         target.feared = true;
         target.fearNight = g.night;
       }
-      send(`You fear ${named(0)} tonight.`);
+      send(`You fear ${named(0)} tonight.`, [
+        playersPart([shownAs(0)], 'You fear tonight'),
+      ]);
       return `Basilisk fears ${target.name} tonight.${impaired}`;
     case 'lostwanderer':
       if (fine) s.wanderer = { player: p.id, target: target.id };
-      send(`You wander to ${target.name} tonight.`);
+      send(`You wander to ${target.name} tonight.`, [
+        playersPart([target], 'You wander tonight to'),
+      ]);
       return `Lost Wanderer visits ${target.name}.${fine ? ' Others who visit them may be redirected to one of their neighbors.' : impaired}`;
     case 'doctor':
       requireThat(target.id !== p.id, 'Players can never save themselves.');
       if (fine) (s.saves ??= []).push(target.id);
       send(
         `You visit ${named(0)} to save them tonight.`,
-        `You visit ${named(0)} tonight.`,
+        [
+          playersPart([shownAs(0)], 'You visit'),
+          words('You try to save them tonight.'),
+        ],
+        [
+          `You visit ${named(0)} tonight.`,
+          [playersPart([shownAs(0)], 'You visit tonight')],
+        ],
       );
       return `Doctor saves ${target.name} tonight.${impaired}`;
     case 'monster':
@@ -553,21 +737,31 @@ export function hofResolve(
         by: t.role,
       });
       if (c.hidden === true) ctx.came?.({ answer: 'Hidden' });
-      send(`You visit ${named(0)} to kill them tonight.`);
+      send(`You visit ${named(0)} to kill them tonight.`, [
+        playersPart([shownAs(0)], 'You visit'),
+        words('You try to kill them tonight.'),
+      ]);
       return `${roleName(t.role)} attacks ${target.name}${c.hidden === true ? ' (hidden)' : ''}. The death resolves at the end of the night.${impaired}`;
     case 'bodydouble':
       requireThat(target.id !== p.id, 'The Body Double visits another player.');
       if (fine) s.bodyDouble = { player: p.id, target: target.id };
       send(
         `You stand in for ${target.name} tonight.`,
-        `You visit ${target.name} tonight.`,
+        [playersPart([target], 'You stand in tonight for')],
+        [
+          `You visit ${target.name} tonight.`,
+          [playersPart([target], 'You visit tonight')],
+        ],
       );
       return `Body Double stands in for ${target.name} tonight.${fine ? ` Evil visits to them go to ${p.name} instead.` : impaired}`;
     // The Succubus: tomorrow the target's votes count as the
     // Succubus's. The target is never told.
     case 'succubus':
       if (fine) s.succubus = { player: p.id, target: target.id, day: g.night };
-      send(`You visit ${named(0)}. Tomorrow their votes count as yours.`);
+      send(`You visit ${named(0)}. Tomorrow their votes count as yours.`, [
+        playersPart([shownAs(0)], 'You visit'),
+        words('Tomorrow their votes count as yours.'),
+      ]);
       return `Succubus visits ${target.name}: tomorrow their votes count as the Succubus’s.${impaired}`;
     // The Ghoul: a second kill after a day with no execution.
     case 'ghoul':
@@ -578,6 +772,13 @@ export function hofResolve(
         });
       send(
         `You visit ${H.map((_, i) => named(i)).join(' and ')} to kill them tonight.`,
+        [
+          playersPart(
+            H.map((_, i) => shownAs(i)),
+            'You visit',
+          ),
+          words('You try to kill them tonight.'),
+        ],
       );
       return `Ghoul attacks ${H.map((q) => q.name).join(' and ')}. ${H.length > 1 ? 'The deaths resolve' : 'The death resolves'} at the end of the night.${impaired}`;
     case 'apothecary': {
@@ -587,9 +788,14 @@ export function hofResolve(
         differs: 'This differs from the actual state.',
       });
       requireThat(['Yes', 'No'].includes(given), 'Answer Yes or No.');
-      told(given, actual);
+      told(ctx, given, actual);
       const text = `Is ${named(0)} feared or Drunk tonight? ${given}.`;
-      send(text, `${named(0)}: ${given}.`);
+      const asked = playersPart([shownAs(0)]);
+      send(
+        text,
+        [asked, answerPart(given, 'Feared or Drunk tonight?')],
+        [`${named(0)}: ${given}.`, [asked, answerPart(given)]],
+      );
       return text;
     }
     case 'tracker': {
@@ -601,11 +807,14 @@ export function hofResolve(
         differs: 'This differs from the actual visits.',
         nothing: 'nobody',
       });
-      told(given, actual, given || 'Nobody');
+      told(ctx, given, actual, given || 'Nobody');
       const text = given
         ? `${named(0)} visited ${given} tonight.`
         : `${named(0)} visited nobody tonight.`;
-      send(text);
+      send(text, [
+        playersPart([shownAs(0)]),
+        namesAnswer(g, given, 'Visited tonight'),
+      ]);
       return text;
     }
     case 'carpenter': {
@@ -621,44 +830,24 @@ export function hofResolve(
         /^\d+$/.test(given) && Number(given) > 0,
         'Give the number of seats apart.',
       );
-      told(given, actual, `${given} seat${given === '1' ? '' : 's'} apart`);
+      told(
+        ctx,
+        given,
+        actual,
+        `${given} seat${given === '1' ? '' : 's'} apart`,
+      );
       const text = `The two closest Evil players sit ${given} seat${given === '1' ? '' : 's'} apart.`;
-      send(text, `${given}.`);
+      const apart = `${given} seat${given === '1' ? '' : 's'} apart`;
+      send(
+        text,
+        [answerPart(apart, 'The two closest Evil players sit')],
+        [`${given}.`, [answerPart(given)]],
+      );
       return text;
     }
     case 'detective':
-    case 'judge': {
-      const [a, b] = H;
-      requireThat(
-        t.role !== 'judge' || (a.id !== p.id && b.id !== p.id),
-        'The Judge visits two other players.',
-      );
-      const actual =
-        t.role === 'detective'
-          ? detectiveAnswer(g, a, b)
-          : judgeAnswer(g, a, b);
-      const given = settledAnswer(g, p, fine, c, {
-        truth: actual,
-        differs: 'This differs from the actual characters.',
-      });
-      requireThat(['Yes', 'No'].includes(given), 'Answer Yes or No.');
-      told(
-        given,
-        actual,
-        t.role === 'detective'
-          ? given
-          : given === 'Yes'
-            ? 'Same alignment'
-            : 'Different alignments',
-      );
-      const [an, bn] = [named(0), named(1)];
-      const text =
-        t.role === 'detective'
-          ? `${an} and ${bn}: ${given}.`
-          : `${an} and ${bn} are ${given === 'Yes' ? 'the same alignment' : 'different alignments'}.`;
-      send(text, `${an} and ${bn}: ${given}.`);
-      return text;
-    }
+    case 'judge':
+      return resolvePair(g, t.role, c, ctx);
     case 'watchman': {
       const actual = seenVisitors(g, target.id, p.id)
         .map((id) => nameOf(g, id))
@@ -668,16 +857,21 @@ export function hofResolve(
         differs: 'This differs from the actual visitors.',
         nothing: 'nobody',
       });
-      told(given, actual, given || 'Nobody');
+      told(ctx, given, actual, given || 'Nobody');
       const text = given
         ? `Visitors to ${named(0)} tonight: ${given}.`
         : `Nobody visited ${named(0)} tonight.`;
-      send(text);
+      send(text, [
+        playersPart([shownAs(0)]),
+        namesAnswer(g, given, 'Visited tonight by'),
+      ]);
       return text;
     }
     case 'mortician': {
       if (ctx.pass) {
-        send('You did not use your ability tonight.');
+        send('You did not use your ability tonight.', [
+          words('You did not use your ability tonight.'),
+        ]);
         return 'Mortician passed.';
       }
       enforce(
@@ -691,9 +885,16 @@ export function hofResolve(
         differs: 'This differs from the recorded visits.',
         nothing: 'none',
       });
-      told(roles, actual, roles || 'No visits');
+      told(ctx, roles, actual, roles || 'No visits');
       const text = `Roles that visited ${target.name} this game: ${roles || 'none'}.`;
-      send(text);
+      send(text, [
+        playersPart([target]),
+        rolesAnswer(
+          roles,
+          scriptRoles(g.script),
+          'Roles that visited them this game',
+        ),
+      ]);
       return text;
     }
     // Retired Psychic and Sheriff: kept for tables saved mid-game.
@@ -706,7 +907,9 @@ export function hofResolve(
         c,
       );
       (s.psychic ??= {})[p.id] = team(target.role);
-      send(`Tonight you visit ${target.name}.`);
+      send(`Tonight you visit ${target.name}.`, [
+        playersPart([target], 'Tonight you visit'),
+      ]);
       return `Psychic visits ${target.name} (${typeName(team(target.role))}).`;
     }
     case 'sheriff':
@@ -728,74 +931,16 @@ export function hofResolve(
         untrue: !holds,
       });
       const text = `One of ${a.name} and ${b.name} is the ${roleName(shown)}.`;
-      send(text);
+      send(text, [
+        playersPart([a, b]),
+        roleAnswer(shown, 'One of them is the'),
+      ]);
       return text;
     }
-    case 'mayor': {
-      // Two Villager roles held by Good players in play and one Horror mask,
-      // shown in alphabetical order so the order never gives the mask away.
-      const good = [clean(c.good1), clean(c.good2)];
-      const mask = clean(c.mask);
-      const picked = [...good, mask];
-      requireThat(
-        picked.every((id) => isHofRole(id) && team(id) === 'townsfolk'),
-        'Choose three Villager roles.',
-      );
-      requireThat(
-        new Set(picked).size === 3,
-        'Choose three different Villager roles.',
-      );
-      const held = mayorGoodRoles(g, p);
-      enforce(
-        !fine || good.every((id) => held.includes(id)),
-        'Choose two roles held by Good players in play.',
-        c,
-      );
-      enforce(
-        !fine || g.bluffs.includes(mask),
-        'Choose one of the Horror’s masks.',
-        c,
-      );
-      ctx.came?.({
-        answer: picked.map(roleName).join(', '),
-        untrue:
-          !good.every((id) => held.includes(id)) || !g.bluffs.includes(mask),
-      });
-      const names = picked.map(roleName).sort((a, b) => a.localeCompare(b));
-      const listed = `${names[0]}, ${names[1]} and ${names[2]}`;
-      send(
-        `Your three Villager roles: ${listed}. Two belong to Good players, and one is a Horror mask.`,
-        `${listed}.`,
-      );
-      return `Mayor learns ${listed} (Horror mask: ${roleName(mask)}).`;
-    }
-    case 'exorcist': {
-      if (ctx.pass) {
-        send('You did not use your ability tonight.');
-        return 'Exorcist passed.';
-      }
-      const actual = exorcistAnswer(g, target);
-      const given = settledAnswer(g, p, fine, c, {
-        truth: actual,
-        differs: 'This differs from the actual curse.',
-      });
-      requireThat(
-        given === 'none' || !!curseDef(given),
-        'Choose a curse or “no curse”.',
-      );
-      told(given, actual, curseLabel(given));
-      // Spent whether or not it works.
-      ctx.once();
-      if (fine) liftCurse(g, target, ctx.now);
-      const text =
-        given === 'none'
-          ? `${named(0)}: no curse.`
-          : `${named(0)} was cursed: ${curseLabel(given)}. The curse is lifted.`;
-      send(text, `${named(0)}: ${curseLabel(given)}.`);
-      return fine && actual !== 'none'
-        ? `Exorcist lifts ${target.name}’s ${curseLabel(actual)} curse.`
-        : `Exorcist visits ${target.name}: ${curseLabel(given)}.${impaired}`;
-    }
+    case 'mayor':
+      return resolveMayor(g, c, ctx);
+    case 'exorcist':
+      return resolveExorcist(g, c, ctx);
     case 'hexer': {
       if (ctx.pass) return 'Hexer passed.';
       const v = curseVisit(g, target, c, ctx.choice, fine, 'Hexer');
@@ -814,7 +959,10 @@ export function hofResolve(
       enforce(!fine || holds, 'Neither neighbor has that character.', c);
       ctx.came?.({ answer: roleName(shown), untrue: !holds });
       const text = `One of your neighbors (${near.map((q) => q.name).join(' and ')}) is the ${roleName(shown)}.`;
-      send(text);
+      send(text, [
+        playersPart(near, 'Your neighbors'),
+        roleAnswer(shown, 'One of them is the'),
+      ]);
       return text;
     }
   }

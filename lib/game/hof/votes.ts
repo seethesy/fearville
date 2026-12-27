@@ -12,10 +12,12 @@ import {
   nameOf,
   log,
   message,
+  tell,
   candidate,
   eligibleVoters,
   healthy,
 } from '../engine/shared.ts';
+import { answerPart, messageCard, playersPart } from '../message-card.ts';
 import { ruledToday } from '../engine/ruling.ts';
 import { hms, actsAs } from '../rules/shared.ts';
 import { isHof, isDay, roleName, isWoken } from './shared.ts';
@@ -169,10 +171,15 @@ export function jurorExecution(g: Game, v: Player, now: number) {
     const list = ((s.juror ??= {})[q.id] ??= []);
     if (list.includes(v.id)) continue;
     list.push(v.id);
-    message(
+    const count = `${Math.min(list.length, 2)} of 2`;
+    tell(
       g,
       q.id,
-      `${v.name} was executed after you voted yes (${Math.min(list.length, 2)} of 2).`,
+      `${v.name} was executed after you voted yes (${count}).`,
+      messageCard('Executed after you voted yes', [
+        playersPart([v]),
+        answerPart(count),
+      ]),
       now,
     );
     if (list.length >= 2)

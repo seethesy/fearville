@@ -1,4 +1,5 @@
 import type {
+  CardPart,
   Game,
   Player,
   Command,
@@ -17,6 +18,17 @@ import type {
 import type { Task } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
 import type { AnswerParts } from '../rules/night-answer.ts';
+/**
+ * Sends the acting player what they are told: the text, and the parts of its
+ * card. `raw` is what a player who must not learn their ability is told
+ * instead (an Amnesiac, a retired Lost Soul). Text without parts is the
+ * Storyteller's own wording and gets no card.
+ */
+export type SendResult = (
+  text: string,
+  parts?: CardPart[],
+  raw?: [text: string, parts: CardPart[]],
+) => void;
 export type ResolveAbilityContext = {
   r: string;
   shown: Player[];
@@ -24,7 +36,7 @@ export type ResolveAbilityContext = {
   s: HmsState;
   p: Player;
   fine: boolean;
-  send: (text: string, minimal?: string) => void;
+  send: SendResult;
   H: Player[];
   told: Player[]; // the targets the player chose, before any redirect
   summary: string;

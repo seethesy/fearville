@@ -5,13 +5,8 @@ import {
   type Command,
   type DeathItem,
 } from '../types.ts';
-import {
-  requireThat,
-  person,
-  log,
-  message,
-  healthy,
-} from '../engine/shared.ts';
+import { requireThat, person, log, tell, healthy } from '../engine/shared.ts';
+import { messageCard, playersPart, words } from '../message-card.ts';
 import { livingNeighbors, hms, clean, enforce } from './shared.ts';
 import { pendingDeath, enqueueDeath } from './night.ts';
 // ---------------------------------------------------------------- deaths
@@ -92,10 +87,14 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
       const bodyguard = rulesFor(g).bodyguard?.(g, v);
       if (bodyguard) {
         d.bodyguard = { player: bodyguard.id };
-        message(
+        tell(
           g,
           bodyguard.id,
           `${v.name} will die tonight. You may die in their place.`,
+          messageCard('Will die tonight', [
+            playersPart([v]),
+            words('You may die in their place.'),
+          ]),
           now,
         );
         log(

@@ -1,0 +1,119 @@
+/* A message the game wrote, as a card on its scrap of paper
+   (components/messages/message-card.tsx). Its colors come from the scrap's
+   ink, so one card reads on paper and on the sender's teal. */
+.note-card {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+}
+.note-chips,
+.note-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.note-chips li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+/* A player's picture and name. A role is a button, with an outline. */
+.note-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 3px 12px 3px 5px;
+  border: 0;
+  border-radius: var(--shape-chip);
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  color: inherit;
+  font: 700 1rem/1.2 var(--font-geist-sans);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.note-chip > span:last-child {
+  min-width: 0;
+}
+.note-chip .portrait-stage {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.note-chip .role-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+button.note-chip {
+  min-height: 44px;
+  padding-left: 9px;
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in srgb, currentColor 45%, transparent);
+}
+button.note-chip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.note-answer {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  max-width: 100%;
+}
+.note-scrap .note-told {
+  font: 400 1.75rem/1.1 var(--font-heading);
+}
+.note-answer .note-chip {
+  font: 400 1.375rem/1.1 var(--font-heading);
+}
+.note-hints {
+  gap: 0 16px;
+}
+.note-hints button.glossary-trigger {
+  min-width: 44px;
+  min-height: 44px;
+  text-align: left;
+}
+.note-role {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+}
+.note-role + .note-role {
+  margin-top: 8px;
+}
+.note-role b {
+  display: block;
+  font: 400 1.5rem/1.05 var(--font-heading);
+}
+.note-role small {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.note-role > p {
+  grid-column: 1 / -1;
+}
+.note-ring {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.note-ring .role-icon {
+  width: 34px;
+  height: 34px;
+}
+.note-scrap[data-card] {
+  min-width: min(84%, 250px);
+}

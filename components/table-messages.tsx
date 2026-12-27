@@ -386,6 +386,7 @@ export function TableMessages({
             )
           }
           messages={messages}
+          players={game.players}
           me={game.me}
           writer={(m) => sender(m.from)}
           heading={heading}

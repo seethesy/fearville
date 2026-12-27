@@ -1,4 +1,11 @@
-import { role, uuid, type Game, type Command, type Player } from '../types.ts';
+import {
+  role,
+  uuid,
+  type Game,
+  type Command,
+  type MessageCard,
+  type Player,
+} from '../types.ts';
 import { requireThat } from '../../http/response.ts';
 export { requireThat };
 export function person(g: Game, id: unknown) {
@@ -63,6 +70,17 @@ export function message(
       ? { participants: [g.hms.channel.a, g.hms.channel.b] }
       : {}),
   });
+}
+/** Tells one player something the game wrote, with the card it is shown as. */
+export function tell(
+  g: Game,
+  to: string,
+  text: string,
+  card: MessageCard,
+  at: number,
+) {
+  message(g, to, text, at);
+  g.messages.at(-1)!.card = card;
 }
 export function clean(x: unknown, max = 500) {
   return (

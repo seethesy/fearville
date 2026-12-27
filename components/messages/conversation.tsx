@@ -4,6 +4,7 @@ import { ArrowLeft, SendHorizontal } from 'lucide-react';
 import { GlossaryText } from '@/components/glossary-text';
 import type { GameView } from '@/lib/game/view';
 import { ShortTime } from './letter';
+import { MessageCardBody } from './message-card';
 import { useThreadRoom } from './use-thread-room';
 
 type Message = GameView['messages'][number];
@@ -27,6 +28,7 @@ export function Conversation({
   onBack,
   actions,
   messages,
+  players,
   me,
   writer,
   heading,
@@ -49,10 +51,13 @@ export function Conversation({
   onBack?: () => void;
   actions?: ReactNode;
   messages: Message[];
+  /** The table's players, for the pictures of those a card names. */
+  players: GameView['players'];
   me: string;
   /** Who wrote a message, for a screen reader. */
   writer: (m: Message) => string;
-  /** What a message is, printed on it, when it is more than chat. */
+  /** What a message is, printed on it, when it is more than chat and has no
+   * card of its own. */
   heading: (m: Message) => string | undefined;
   /** Says who can write here while nothing has been written. */
   empty: string;
@@ -133,17 +138,22 @@ export function Conversation({
         {!messages.length && <p className="correspondence-note">{empty}</p>}
         {messages.map((m) => {
           const mine = m.from === me;
-          const kind = heading(m);
+          const kind = m.card?.title ?? heading(m);
           return (
             <article
               key={m.id}
               className={mine ? 'note-scrap mine' : 'note-scrap'}
+              data-card={!!m.card || undefined}
             >
               <span className="sr-only">{mine ? 'You' : writer(m)}</span>
               {kind && <strong>{kind}</strong>}
-              <p>
-                {m.kind === 'info' ? <GlossaryText text={m.text} /> : m.text}
-              </p>
+              {m.card ? (
+                <MessageCardBody card={m.card} players={players} />
+              ) : (
+                <p>
+                  {m.kind === 'info' ? <GlossaryText text={m.text} /> : m.text}
+                </p>
+              )}
               <div className="note-foot">
                 {m.kind === 'chat' && !mine && (
                   <button

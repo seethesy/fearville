@@ -100,6 +100,35 @@ export type Sway = {
   own: boolean | null;
   counts: boolean | null;
 };
+/** A player named on a message card; `role` only where the message says it. */
+export type CardPlayer = { id: string; name: string; role?: string };
+/** One piece of a message card, in the order it is read. */
+export type CardPart =
+  | { kind: 'text'; text: string }
+  /** A role with its ability; `side` where the message says the alignment. */
+  | { kind: 'role'; role: string; side?: 'good' | 'evil' | 'neutral' }
+  /** A curse with its description. */
+  | { kind: 'curse'; curse: string; side?: 'good' | 'evil' | 'neutral' }
+  | { kind: 'players'; label?: string; players: CardPlayer[] }
+  | { kind: 'roles'; label?: string; roles: string[] }
+  /** What the player is told, in large type. `text` says it in words; the
+   * players or roles it names are shown in its place. */
+  | {
+      kind: 'answer';
+      label?: string;
+      text: string;
+      players?: CardPlayer[];
+      roles?: string[];
+    };
+/** How a message the game wrote is laid out. It holds nothing `text` doesn't
+ * say: no player or role that isn't named there. */
+export type MessageCard = {
+  title: string;
+  parts: CardPart[];
+  /** Glossary terms for the ability behind the message, chosen by its role
+   * alone, so they never tell whether the ability worked. */
+  hints?: string[];
+};
 export type Message = {
   participants?: string[];
   id: string;
@@ -112,6 +141,9 @@ export type Message = {
    * card it answers (`choiceAnswerKey`), so the player's own Tonight card
    * can show it. */
   answers?: string;
+  /** Only on a message the game wrote to one player. A message a person
+   * wrote, and one saved without a card, shows its text. */
+  card?: MessageCard;
 };
 export type Log = { id: string; text: string; at: number; public: boolean };
 export type NightChoice = {
