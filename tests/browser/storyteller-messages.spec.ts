@@ -313,13 +313,13 @@ test.describe('desktop', () => {
     const teller = thread(page, 'Player 3');
     const row = (side: Locator, text: string) =>
       side.locator('.note-row').filter({ hasText: text });
+    const mark = (side: Locator, text: string) =>
+      row(side, text).getByText('Read', { exact: true });
     const box = page.getByRole('textbox', { name: 'Message Player 3' });
     await box.fill('Are you ready?');
     await box.press('Enter');
     await expect(row(teller, 'Are you ready?')).toBeVisible();
-    await expect(row(teller, 'Are you ready?').getByText('Read')).toHaveCount(
-      0,
-    );
+    await expect(mark(teller, 'Are you ready?')).toHaveCount(0);
 
     // The player's page opens on the conversation, and answers.
     const other = await page.context().newPage();
@@ -331,15 +331,16 @@ test.describe('desktop', () => {
     await openTab(other, 'Messages');
     const player = thread(other, 'Storyteller');
     await expect(row(player, 'Are you ready?')).toBeVisible();
-    await expect(row(teller, 'Are you ready?').getByText('Read')).toBeVisible();
+    await expect(mark(teller, 'Are you ready?')).toBeVisible();
     const answer = other.getByRole('textbox', { name: 'Message Storyteller' });
     await answer.fill('Almost.');
     await answer.press('Enter');
-    await expect(row(player, 'Almost.').getByText('Read')).toBeVisible();
+    await expect(mark(player, 'Almost.')).toBeVisible();
 
     // It is the table's to keep, so it is there after a reload.
     await other.reload();
+    await viewAs(other, 'Player 3');
     await openTab(other, 'Messages');
-    await expect(row(player, 'Almost.').getByText('Read')).toBeVisible();
+    await expect(mark(player, 'Almost.')).toBeVisible();
   });
 });
