@@ -2,6 +2,7 @@
 // because the engine that builds a view runs only on the server; each test
 // file reads them with `inject('tables')`.
 import type { TestProject } from 'vitest/node';
+import { logOf } from '../../lib/ai-games/log';
 import { NO_CHOICES } from '../../lib/game/dawn-plan';
 import { execute, tasks } from '../../lib/game/engine';
 import { dawnPlan } from '../../lib/game/engine/announce';
@@ -9,6 +10,7 @@ import { enqueueDeath } from '../../lib/game/rules/night';
 import { newGame, newPlayer } from '../../lib/game/types';
 import { view, type GameView } from '../../lib/game/view';
 import { buildFixture, type FixtureId } from '../../lib/staging/fixtures';
+import { aiSettings, play } from '../ai-table';
 import { night } from '../night-answer';
 
 /** A staging fixture as the Storyteller sees it, or a seat, counting from 1. */
@@ -130,12 +132,28 @@ const tables = () => ({
   dawns: { judge: dawnView('judge'), hunter: dawnView('hunter', 5) },
 });
 
+/** The whole log of an AI game of five CPU players. */
+function aiGame() {
+  const { match, events } = play(aiSettings('horrors', 5, 'shown'));
+  return logOf(match, events, {
+    id: 147,
+    place: 1,
+    of: 2,
+    speeds: [8],
+    realMs: 300_000,
+    app: 'test',
+    policy: 'test',
+  });
+}
+
 declare module 'vitest' {
   interface ProvidedContext {
     tables: ReturnType<typeof tables>;
+    aiGame: ReturnType<typeof aiGame>;
   }
 }
 
 export default function setup(project: TestProject) {
   project.provide('tables', tables());
+  project.provide('aiGame', aiGame());
 }
