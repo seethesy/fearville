@@ -126,6 +126,10 @@ log[].id: string
 log[].public: boolean
 log[].text: string
 me: string
+messageReads: object
+messageReads{}: object
+messageReads{}.host: number
+messageReads{}.player: number
 messages: array
 messages[]: object
 messages[].answers: string
@@ -681,6 +685,10 @@ log[].id: string
 log[].public: boolean
 log[].text: string
 me: string
+messageReads: object
+messageReads{}: object
+messageReads{}.host: number
+messageReads{}.player: number
 messages: array
 messages[]: object
 messages[].answers: string

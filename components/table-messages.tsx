@@ -18,6 +18,7 @@ import { useMarkRead } from './messages/use-mark-read';
 import { useSendMessage } from './messages/use-send-message';
 import {
   conversationRows,
+  lastSeen,
   openMessages,
   playerConversation,
   playerRows,
@@ -183,9 +184,9 @@ export function TableMessages({
     window.scrollTo(0, listScroll.current);
   }, [compact, active, open]);
   useMarkRead({
+    game,
     open: active ? to : '',
     messages,
-    me: game.me,
     prefs,
     update,
   });
@@ -392,6 +393,8 @@ export function TableMessages({
           players={game.players}
           me={game.me}
           face={facesOf(game, to)}
+          seen={lastSeen(game, to, messages)}
+          seenBy={<Face game={game} id={to} />}
           writer={(m) => sender(m.from)}
           heading={heading}
           empty={

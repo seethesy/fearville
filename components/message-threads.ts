@@ -39,6 +39,52 @@ export const openMessages = (
           (game.host || m.to === 'channel:' + game.channel?.id))),
   );
 
+type Reads = Pick<
+  GameView,
+  'host' | 'me' | 'messageReads' | 'storyteller' | 'observer'
+>;
+/**
+ * A private conversation between a player and the Storyteller: who the two
+ * are, and how far each has read. Nothing for announcements, a Medium's
+ * channel, a table the AI Storyteller runs, or an admin looking on.
+ */
+function privateReads(game: Reads, conversation: string) {
+  if (game.storyteller || game.observer) return null;
+  if (!game.host && conversation !== 'host') return null;
+  const other = conversation;
+  const times = game.messageReads?.[game.host ? other : game.me];
+  return game.host
+    ? { other, mine: times?.host, theirs: times?.player }
+    : { other, mine: times?.player, theirs: times?.host };
+}
+
+/** The last of the viewer's own messages that the other person has read. */
+export function lastSeen(
+  game: Reads,
+  conversation: string,
+  messages: readonly Message[],
+): string | undefined {
+  const reads = privateReads(game, conversation);
+  const theirs = reads?.theirs;
+  if (!reads || theirs === undefined) return undefined;
+  return messages.findLast(
+    (m) => m.from === game.me && m.to === reads.other && m.at <= theirs,
+  )?.id;
+}
+
+/** The newest message from the other person the table has no mark for yet. */
+export function toMarkRead(
+  game: Reads,
+  conversation: string,
+  messages: readonly Message[],
+): string | undefined {
+  const reads = privateReads(game, conversation);
+  const newest =
+    reads &&
+    messages.findLast((m) => m.from === reads.other && m.to === game.me);
+  return newest && newest.at > (reads.mine ?? -1) ? newest.id : undefined;
+}
+
 /** Unread messages in all of the viewer's conversations together. */
 export const unreadMessages = (
   game: Pick<

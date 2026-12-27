@@ -59,6 +59,13 @@ void test('anonymiseSeat removes the seat name, photo, notes and messages', () =
   assert.equal(out.messages[0].text, `hi ${FORMER_PLAYER}`);
 });
 
+void test('anonymiseSeat removes how far the seat’s conversation was read', () => {
+  const messageReads = { p1: { host: 1, player: 2 }, p2: { host: 3 } };
+  assert.deepEqual(anonymiseSeat({ messageReads }, 'p1', 'Xavier'), {
+    messageReads: { p2: { host: 3 } },
+  });
+});
+
 void test('anonymiseSeat leaves other seats untouched and does not mutate input', () => {
   const before = JSON.stringify(recap);
   const out = anonymiseSeat(recap, 'p1', 'Xavier') as typeof recap;

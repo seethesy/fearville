@@ -91,7 +91,14 @@ export function executeCommand(
     actor.host &&
     typeof c.phaseToken === 'string' &&
     // A withdrawal names its nomination, whose vote may just have opened.
-    !['edit', 'undo', 'rewind', 'chat', 'withdrawNomination'].includes(c.action)
+    ![
+      'edit',
+      'undo',
+      'rewind',
+      'chat',
+      'readMessages',
+      'withdrawNomination',
+    ].includes(c.action)
   )
     requireThat(
       c.phaseToken === `${g.day}:${g.night}:${g.phase}`,
@@ -224,6 +231,8 @@ function executeLogged(
   if (
     [
       'chat',
+      // Who read what is between the two of them, never in a recap.
+      'readMessages',
       'returnLobby',
       'mvpVote',
       'saveNotebook',

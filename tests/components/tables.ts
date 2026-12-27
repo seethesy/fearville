@@ -151,6 +151,8 @@ function messageViews() {
   chat('host', ana.id, 'Yes, you can.', 4);
   chat(ana.id, 'host', 'Thank you!', 5);
   chat(ana.id, 'host', 'I’m locking them in now.', 6);
+  // The Storyteller has read two of Ana's three, and Ana all of theirs.
+  g.messageReads = { [ana.id]: { host: at(5), player: at(4) } };
   // A message saved before messages had cards.
   message(g, bo.id, 'Your ward is Ana. You visit them.', at(0));
   message(g, 'all', 'Day 1 begins.', at(0));

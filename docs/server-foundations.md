@@ -124,7 +124,10 @@ Per-identity limits:
   The table's Durable Object counts it in memory
   ([table-object/rate.ts](../lib/game/table-object/rate.ts)), not in D1, since
   a seat credential belongs to one table. Counts lost on eviction are
-  acceptable: the limit guards against floods.
+  acceptable: the limit guards against floods. Marking messages as read
+  (`readMessages`) has a second, smaller budget there of 120 a minute
+  (`READ_MARK_LIMIT`), so a page that repeats it leaves the rest for play. A
+  mark the table already holds writes nothing and sends nobody a view.
 - Account writes: `POST /api/accounts`, 60 a minute per account
   (`'account-write'`).
 
@@ -179,12 +182,12 @@ index on that column.
 
 ## Verification
 
-| Test                                                               | Covers                                                             |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `tests/flags.test.ts`, `tests/switches-integration.ts`            | Switch catalog and admin flow                                      |
-| `tests/accounts.test.ts`, `tests/accounts-integration.ts`         | Account sessions                                                   |
-| `tests/runtime-config.test.ts`                                     | Environment selection, the staging tools gate and response headers |
-| `tests/admin-integration.ts`, `tests/concurrency-integration.ts` | Authorization and credential guards (HTTP, CI)                     |
-| `tests/http-response.test.ts` | `errorResponse` classes, status, text and log entries |
-| `tests/rate-limit.test.ts` | Rate-limit counting, keys, per-credential isolation, 429 |
-| `tests/rate-limits-integration.ts`, `tests/accounts-integration.ts` | 429 for HTTP table-action and account-write bursts (CI) |
+| Test                                                                | Covers                                                             |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `tests/flags.test.ts`, `tests/switches-integration.ts`              | Switch catalog and admin flow                                      |
+| `tests/accounts.test.ts`, `tests/accounts-integration.ts`           | Account sessions                                                   |
+| `tests/runtime-config.test.ts`                                      | Environment selection, the staging tools gate and response headers |
+| `tests/admin-integration.ts`, `tests/concurrency-integration.ts`    | Authorization and credential guards (HTTP, CI)                     |
+| `tests/http-response.test.ts`                                       | `errorResponse` classes, status, text and log entries              |
+| `tests/rate-limit.test.ts`                                          | Rate-limit counting, keys, per-credential isolation, 429           |
+| `tests/rate-limits-integration.ts`, `tests/accounts-integration.ts` | 429 for HTTP table-action and account-write bursts (CI)            |

@@ -3,12 +3,13 @@
 // unread first. A phone shows the list or one thread with Back (returning
 // to the same place in the list); a PC shows both side by side. A message
 // arriving moves its conversation up without a reload; opening it marks it
-// read. A player's side is messages.spec.ts. Phone (390×844) and desktop
-// (1440×900).
+// read, and tells the player so. A player's side is messages.spec.ts.
+// Phone (390×844) and desktop (1440×900).
 import {
   expect,
   test,
   type Browser,
+  type Locator,
   type Page,
   type WebSocketRoute,
 } from '@playwright/test';
@@ -299,5 +300,46 @@ test.describe('desktop', () => {
       'You: It copied Player 2.',
     );
     await expectNoSidewaysScroll(page);
+  });
+
+  test('each side sees when the other has read their last message', async ({
+    page,
+  }) => {
+    await skipTutorials(page);
+    await closeNightPopups(page);
+    await openFixture(page, 'discussion');
+    await openTab(page, 'Messages');
+    await rowOf(page, 'Player 3').click();
+    const teller = thread(page, 'Player 3');
+    const row = (side: Locator, text: string) =>
+      side.locator('.note-row').filter({ hasText: text });
+    const box = page.getByRole('textbox', { name: 'Message Player 3' });
+    await box.fill('Are you ready?');
+    await box.press('Enter');
+    await expect(row(teller, 'Are you ready?')).toBeVisible();
+    await expect(row(teller, 'Are you ready?').getByText('Read')).toHaveCount(
+      0,
+    );
+
+    // The player's page opens on the conversation, and answers.
+    const other = await page.context().newPage();
+    await other.setViewportSize(WIDE);
+    await skipTutorials(other);
+    await closeNightPopups(other);
+    await other.goto('/table');
+    await viewAs(other, 'Player 3');
+    await openTab(other, 'Messages');
+    const player = thread(other, 'Storyteller');
+    await expect(row(player, 'Are you ready?')).toBeVisible();
+    await expect(row(teller, 'Are you ready?').getByText('Read')).toBeVisible();
+    const answer = other.getByRole('textbox', { name: 'Message Storyteller' });
+    await answer.fill('Almost.');
+    await answer.press('Enter');
+    await expect(row(player, 'Almost.').getByText('Read')).toBeVisible();
+
+    // It is the table's to keep, so it is there after a reload.
+    await other.reload();
+    await openTab(other, 'Messages');
+    await expect(row(player, 'Almost.').getByText('Read')).toBeVisible();
   });
 });

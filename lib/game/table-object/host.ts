@@ -16,7 +16,7 @@ import { type TableContext } from './context.ts';
 import { closeRevokedMethod, hiddenSenders, type SeatCache } from './seats.ts';
 import { adminAllowlist } from '../../admin/access';
 import { ActionLimiter } from './rate.ts';
-import { TABLE_ACTION_LIMIT } from '../store';
+import { READ_MARK_LIMIT, TABLE_ACTION_LIMIT } from '../store';
 import { knownFlags, readFlags } from '../../flags/flags';
 import { scoringEnabled } from '../../flags/catalog';
 import { enforceKills } from '../../flags/game';
@@ -70,6 +70,7 @@ export class GameTable extends DurableObject {
   private d1PartsUnknown = false;
   private background = false;
   private limiter = new ActionLimiter(TABLE_ACTION_LIMIT);
+  private readLimiter = new ActionLimiter(READ_MARK_LIMIT);
   private textLimiter = new ActionLimiter(TEXT_SEND_LIMIT);
   // The last view sent on each delta socket, as the client holds it.
   // Lost on hibernation, after which the next push is a full view.

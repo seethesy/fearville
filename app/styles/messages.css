@@ -274,7 +274,7 @@
 .note-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template: auto / minmax(0, 1fr);
   flex-shrink: 0;
   justify-items: start;
 }
@@ -293,8 +293,10 @@
 [data-faces] .note-row[data-run] {
   margin-bottom: -6px;
 }
+/* Placed in the message's own grid row, so a read mark goes below both. */
 .note-face {
   position: absolute;
+  grid-row: 1 / 2;
   bottom: 0;
   left: 2px;
 }
@@ -305,6 +307,14 @@
 .note-face .portrait-stage {
   width: 36px;
   height: 36px;
+}
+/* The other person's picture, small, under the last message they have read. */
+.note-read {
+  margin-top: 5px;
+}
+.note-read .portrait-stage {
+  width: 22px;
+  height: 22px;
 }
 .note-scrap {
   max-width: 84%;

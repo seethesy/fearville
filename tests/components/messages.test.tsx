@@ -1,30 +1,42 @@
 import '../../app/styles/role-art.css';
 import '../../app/styles/parts.css';
 import { useState } from 'react';
-import { expect, inject, test } from 'vitest';
+import { expect, inject, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { TableMessages } from '@/components/table-messages';
+import { TableActions } from '@/hooks/use-table-actions';
 import type { GameView } from '@/lib/game/view';
 
 const tables = () => inject('tables').messages;
 
+/** What the page asked the table to mark as read, since `open`. */
+let marked: Record<string, unknown>[] = [];
+
 /** One conversation as this viewer sees it, open on a phone. */
 async function open(game: GameView, recipient = 'host', width = 390) {
   await page.viewport(width, 844);
-  localStorage.removeItem('fearville-messages');
+  localStorage.clear();
+  marked = [];
+  const act = async (_: unknown, init?: RequestInit) => {
+    const command = JSON.parse(init!.body as string);
+    if (command.action === 'readMessages') marked.push(command);
+    return Response.json({});
+  };
   function Table() {
     const [to, setTo] = useState(recipient);
     return (
-      <TableMessages
-        game={game}
-        recipient={to}
-        onRecipient={setTo}
-        online
-        refresh={async () => {}}
-        active
-        compact
-      />
+      <TableActions value={act}>
+        <TableMessages
+          game={game}
+          recipient={to}
+          onRecipient={setTo}
+          online
+          refresh={async () => {}}
+          active
+          compact
+        />
+      </TableActions>
     );
   }
   return render(<Table />);
@@ -199,4 +211,129 @@ test('a Storyteller without a picture, and the AI Storyteller, show the standard
   } as unknown as GameView);
   await expect.element(scrap('Night 1')).toBeVisible();
   expect(art()).toMatch(/\.webp$/);
+});
+
+/** The row that says "Read", if any. */
+const readRow = () =>
+  [...feed().element().querySelectorAll('.note-row')].filter((row) =>
+    row.querySelector('.note-read'),
+  );
+
+test('the other person’s picture stands under the last message they have read, and moves', async () => {
+  const { ana: game, teller } = tables();
+  // The Storyteller has read "Thank you!", and not the one after it.
+  const { unmount } = await open(game, 'host', 320);
+  await expect.element(scrap('Thank you!')).toBeVisible();
+  const [row, ...more] = readRow();
+  expect(more).toEqual([]);
+  expect(row.textContent).toContain('Thank you!');
+  const mark = row.querySelector('.note-read')!;
+  expect(mark.textContent).toBe('Read');
+  expect(
+    mark.querySelector('[data-avatar-of]')!.getAttribute('data-avatar-of'),
+  ).toBe('host');
+  const box = mark.getBoundingClientRect();
+  const message = row.querySelector('.note-scrap')!.getBoundingClientRect();
+  expect(box.top).toBeGreaterThanOrEqual(message.bottom);
+  expect(Math.abs(box.right - message.right)).toBeLessThan(1);
+  await unmount();
+
+  const again = await open({
+    ...game,
+    messageReads: { [game.me]: { host: game.messages.at(-1)!.at + 1e7 } },
+  });
+  await expect.element(scrap('I’m locking')).toBeVisible();
+  expect(readRow().map((r) => r.textContent)).toEqual([
+    expect.stringContaining('I’m locking'),
+  ]);
+  await again.unmount();
+
+  // The Storyteller sees Ana's picture under their own message.
+  await open(teller, game.me);
+  await expect.element(scrap('Yes, you can')).toBeVisible();
+  const [theirs] = readRow();
+  expect(theirs.textContent).toContain('Yes, you can');
+  expect(
+    theirs.querySelector(`.note-read [data-avatar-of="${game.me}"]`),
+  ).not.toBeNull();
+});
+
+test('announcements, the AI Storyteller and an admin looking on show no read mark', async () => {
+  const { ana: game } = tables();
+  const all = await open(game, 'all');
+  await expect.element(scrap('Nobody died.')).toBeVisible();
+  expect(readRow()).toEqual([]);
+  await all.unmount();
+  for (const change of [
+    { storyteller: 'ai', hostName: 'AI Storyteller' },
+    { observer: true },
+  ]) {
+    const { unmount } = await open({
+      ...game,
+      messageReads: {},
+      ...change,
+    } as unknown as GameView);
+    await expect.element(scrap('Thank you!')).toBeVisible();
+    await settled();
+    expect(readRow()).toEqual([]);
+    expect(marked).toEqual([]);
+    await unmount();
+  }
+});
+
+/** Long enough for the page to have told the table, if it were going to. */
+const settled = () => new Promise((done) => setTimeout(done, 150));
+
+test('an open conversation tells the table how far it was read, once', async () => {
+  const { ana, teller } = tables();
+  const { unmount } = await open({ ...ana, messageReads: {} });
+  const newest = ana.messages.findLast(
+    (m) => m.from === 'host' && m.to === ana.me,
+  )!;
+  await expect
+    .poll(() => marked)
+    .toEqual([{ action: 'readMessages', message: newest.id }]);
+  await settled();
+  expect(marked).toHaveLength(1);
+  await unmount();
+
+  // The table already holds this one.
+  const known = await open(ana);
+  await settled();
+  expect(marked).toEqual([]);
+  await known.unmount();
+
+  // Announcements are not one person's to read, and neither is the list.
+  for (const to of ['all', '']) {
+    const other = await open({ ...ana, messageReads: {} }, to);
+    await settled();
+    expect(marked).toEqual([]);
+    await other.unmount();
+  }
+
+  await open({ ...teller, messageReads: {} }, ana.me);
+  await expect
+    .poll(() => marked)
+    .toEqual([
+      {
+        action: 'readMessages',
+        message: ana.messages.findLast((m) => m.from === ana.me)!.id,
+        player: ana.me,
+      },
+    ]);
+});
+
+test('a message that arrives while the app is in the background is read on the way back', async () => {
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+  try {
+    await open({ ...tables().ana, messageReads: {} });
+    await expect.element(scrap('Yes, you can')).toBeVisible();
+    await settled();
+    expect(marked).toEqual([]);
+    hidden.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await expect.poll(() => marked.length).toBe(1);
+  } finally {
+    hidden.mockRestore();
+  }
 });

@@ -31,6 +31,8 @@ export function Conversation({
   players,
   me,
   face,
+  seen,
+  seenBy,
   writer,
   heading,
   empty,
@@ -60,6 +62,10 @@ export function Conversation({
    * several in a row from the same person. Without it the scraps have none.
    */
   face?: (m: Message) => ReactNode;
+  /** The last of the reader's own messages the other person has read. */
+  seen?: string;
+  /** The other person's picture, under that message. */
+  seenBy?: ReactNode;
   /** Who wrote a message, for a screen reader. */
   writer: (m: Message) => string;
   /** What a message is, printed on it, when it is more than chat and has no
@@ -93,7 +99,7 @@ export function Conversation({
     nearBottom.current = true;
     toEnd();
   }, [label, active, pinToNewest]);
-  useEffect(toEnd, [last]);
+  useEffect(toEnd, [last, seen]);
   return (
     <section className="correspondence" aria-label={label} ref={ref}>
       <header className="correspondence-head">
@@ -185,6 +191,12 @@ export function Conversation({
                 </div>
               </article>
               {newest && face && <span className="note-face">{face(m)}</span>}
+              {m.id === seen && (
+                <span className="note-read">
+                  <span className="sr-only">Read</span>
+                  {seenBy}
+                </span>
+              )}
             </div>
           );
         })}

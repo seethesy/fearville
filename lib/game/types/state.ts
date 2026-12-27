@@ -633,6 +633,8 @@ export type Game = {
   noExecution?: { day: number; spared?: string };
   winner: string;
   messages: Message[];
+  /** By player: how far each side has read their private conversation. */
+  messageReads?: Record<string, { host?: number; player?: number }>;
   log: Log[];
   history: { id: string; text: string; before: string; at: number }[];
 };

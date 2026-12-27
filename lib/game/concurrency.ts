@@ -16,6 +16,8 @@ const safeHostActions = new Set([
   'moveSeat',
   // The Storyteller's own picture.
   'setAvatar',
+  // Names one message, and only ever moves forward.
+  'readMessages',
   'setPlayerStatus',
   'setRanked',
   'correctVote',
@@ -53,6 +55,7 @@ const playerActions = new Set([
   'setAvatar',
   'saveNotebook',
   'chat',
+  'readMessages',
   'nightChoice',
   'reopenChoice',
   'nominate',
@@ -118,9 +121,10 @@ export function canApplyLatest(actor: Actor, command: Command): boolean {
 
 /**
  * What a setup or lifecycle command is decided on, as one comparable string:
- * the whole table but what moves without changing that decision. Chat, the
- * log and history, notes, recaps, MVP votes, puzzle and Online Play state,
- * a running countdown and anyone's avatar or death effect are left out.
+ * the whole table but what moves without changing that decision. Chat and who
+ * read it, the log and history, notes, recaps, MVP votes, puzzle and Online
+ * Play state, a running countdown and anyone's avatar or death effect are left
+ * out.
  * Two tables with the same string are the same table to the Storyteller
  * setting one up, starting it, ending it or moving its phase.
  */
@@ -128,6 +132,7 @@ export function decidedOn(g: Game): string {
   const table: Partial<Game> = { ...g };
   for (const key of [
     'messages',
+    'messageReads',
     'log',
     'history',
     'notebooks',

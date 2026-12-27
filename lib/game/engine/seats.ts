@@ -26,6 +26,7 @@ import { moveToSeat, seatsForMove } from '../seat-order.ts';
 import { requireThat, person, message, log, masksTaskKey } from './shared.ts';
 import { castMvpVote } from './mvp.ts';
 import { sendChat } from './chat.ts';
+import { readMessages } from './reads.ts';
 import { lastMarkedNight, notebookProblem } from '../notebook.ts';
 import { tasks, nightChoiceTask, UNSAVED } from './lifecycle.ts';
 import { resetOnline } from '../online.ts';
@@ -80,6 +81,7 @@ export function executeSeatCommand(
       ? `Moved ${player.name} to seat ${seat}.`
       : `Seated ${player.name} in seat ${seat}.`;
   }
+  if (c.action === 'readMessages') return readMessages(g, actor, c);
   if (c.action === 'mvpVote') return castMvpVote(g, actor, c, now);
   if (c.action === 'saveNotebook') {
     requireThat(!actor.host, 'Only players have notebooks.');
