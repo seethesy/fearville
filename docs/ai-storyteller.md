@@ -906,6 +906,20 @@ game.
   as it always does ([Stops](#stops)), for the organizer to retry or
   cancel. Closing the pilot never hands anybody a Storyteller's access.
 
+### AI games
+
+An admin's [AI games](ai-games.md) are run by the same deal, clue, pick and
+director code. They may ask for what a real table cannot:
+
+- **A style** (`styles.ts`): other weights for the parts of a clue's score.
+  A real table keeps the policy's own weights, which are those of Balanced.
+- **A role set off the positive list**, as long as it keeps the script's
+  counts, and a role fixed to a seat (`AskedSetup`).
+- **An account of each choice** for the game's log: `rankedClues` works out a
+  clue's scores again, and the plan of a step adds each neutral pick to the
+  `draws` it is given. A real table asks for neither and stores no option and
+  no score.
+
 ## Extension and verification
 
 | Test                                  | Covers                                                                                                                                                                                                                                                           |

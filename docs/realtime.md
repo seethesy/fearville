@@ -123,6 +123,10 @@ for the next turn that is due on the clock, so the game moves on with every
 device closed. A reload from D1 drops what the server decided on the
 revisions that were thrown away.
 
+An object named `ai:<run id>` holds no table. It plays an admin's AI games on
+its own alarm and storage tables ([ai-games.md](ai-games.md#runs)): `alarm()`
+in `lib/game/table-object/host.ts` hands it over before any table work.
+
 Night Rite remains open through the night with manual turns by default.
 Storytellers can enable timed mode in setup: the puzzle
 window defaults to 90 seconds after the character-task window, board/lab turns
