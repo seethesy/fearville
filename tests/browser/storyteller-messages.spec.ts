@@ -316,7 +316,11 @@ test.describe('desktop', () => {
     const mark = (side: Locator, text: string) =>
       row(side, text).getByText('Read', { exact: true });
     const box = page.getByRole('textbox', { name: 'Message Player 3' });
+    // Nothing is sent until the page's connection is open.
+    const send = (side: Locator) =>
+      side.getByRole('button', { name: 'Send', exact: true });
     await box.fill('Are you ready?');
+    await expect(send(teller)).toBeEnabled();
     await box.press('Enter');
     await expect(row(teller, 'Are you ready?')).toBeVisible();
     await expect(mark(teller, 'Are you ready?')).toHaveCount(0);
@@ -334,6 +338,7 @@ test.describe('desktop', () => {
     await expect(mark(teller, 'Are you ready?')).toBeVisible();
     const answer = other.getByRole('textbox', { name: 'Message Storyteller' });
     await answer.fill('Almost.');
+    await expect(send(player)).toBeEnabled();
     await answer.press('Enter');
     await expect(mark(player, 'Almost.')).toBeVisible();
 
