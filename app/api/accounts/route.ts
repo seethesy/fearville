@@ -136,17 +136,19 @@ export async function POST(r: Request) {
           ? [
               db
                 .prepare(
-                  'DELETE FROM members WHERE token_hash=? RETURNING code',
+                  'DELETE FROM members WHERE token_hash=? RETURNING code,player',
                 )
                 .bind(await hash(seatToken)),
             ]
           : []),
       ]);
-      const seat = (results[3]?.results as { code: string }[] | undefined)?.[0];
+      const seat = (
+        results[3]?.results as { code: string; player: string }[] | undefined
+      )?.[0];
       // The live table caches its seats until notified.
       if (seat)
         await table(seat.code)
-          .notify(seat.code)
+          .notify(seat.code, seat.player)
           .catch(() => {});
     } else if (body.action === 'delete') {
       if (body.confirm !== 'DELETE')

@@ -30,7 +30,9 @@ export type Scope = {
 export type Hearing = Scope & {
   phase: string;
   day: number;
-  /** The seats that could read it, in seating order. */
+  /** The seats that agreed to be listened to, in seating order. */
+  seats: string[];
+  /** Those of them that could read it, in the same order. */
   audience: string[];
 };
 export type Observation = {
@@ -177,7 +179,9 @@ export type Heard = {
 /**
  * The observations of one message, given the ones already made this round.
  * A claim made with the button is what it says; its sentence is not read as
- * text as well. Anything read with too little certainty is left out.
+ * text as well. Anything read with too little certainty is left out. When a
+ * player could not read the message, only what it takes back counts: that
+ * needs no witness, and what somebody withdrew must not be used against them.
  */
 export function observe(
   g: Pick<Game, 'players' | 'script' | 'night'>,
@@ -188,6 +192,7 @@ export function observe(
   if (earlier.some((o) => o.source === m.id)) return [];
   const mine = standing(earlier).filter((o) => o.speaker === m.from);
   const seq = Math.max(0, ...earlier.map((o) => o.seq)) + 1;
+  const everyone = at.audience.length === at.seats.length;
   const kept = (
     n: number,
     s: Said,
@@ -211,7 +216,9 @@ export function observe(
       parser: CLAIM_VERSION,
     };
     if (m.claim.kind !== 'retract')
-      return [kept(0, said(claimed(m.claim), m.from, g.night), how)];
+      return everyone
+        ? [kept(0, said(claimed(m.claim), m.from, g.night), how)]
+        : [];
     const { of } = m.claim;
     return [
       kept(
@@ -225,13 +232,14 @@ export function observe(
   const { statements } = readMessage(m.text, {
     speaker: m.from,
     players: g.players
-      .filter((p) => at.audience.includes(p.id))
+      .filter((p) => at.seats.includes(p.id))
       .map(({ id, name }) => ({ id, name })),
     roles: claimRoles(g.script, g.players.length),
   });
   const out: Observation[] = [];
   for (const [n, p] of statements.entries()) {
     if (p.confidence < MIN_CONFIDENCE) continue;
+    if (!everyone && p.statement.kind !== 'retraction') continue;
     const s = said(p.statement, m.from, g.night);
     const about = p.statement.kind === 'retraction' && p.statement.about;
     out.push(
@@ -261,7 +269,8 @@ const modalityOf = (p: Parsed): Observation['modality'] =>
       ? 'hedged'
       : 'stated';
 
-const nameOf = (s: Scope) => JSON.stringify([s.round, s.transcript, s.consent]);
+/** One name for one agreement in one round. */
+export const nameOf = (s: Scope) => JSON.stringify([s.round, s.transcript, s.consent]);
 
 /**
  * The observations of the game being played, in the table object's memory
@@ -288,6 +297,10 @@ export class SignalMemory {
       if (theirs.length > MOST_PER_SPEAKER)
         this.kept.splice(this.kept.indexOf(theirs[0]), 1);
     }
+  }
+  /** Forgets everything one player said. */
+  forget(speaker: string) {
+    this.kept = this.kept.filter((o) => o.speaker !== speaker);
   }
   /** Forgets everything that was observed under another agreement. */
   settle(scope: Scope | null) {

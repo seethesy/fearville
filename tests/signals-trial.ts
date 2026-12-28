@@ -141,6 +141,7 @@ export function play(o: TrialOptions): Trial {
         consent: 1,
         phase: m.game.phase,
         day: m.game.day,
+        seats: audience,
         audience,
       };
       const heard = {

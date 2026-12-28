@@ -3,7 +3,7 @@
 // runs: which role a player says they are, whom they suspect or whom they
 // trust. The player picks and the table writes the sentence, so there is
 // nothing to misread. A claim can be a lie, and it does nothing in the game.
-import { useState } from 'react';
+import { useRef, useState, type Ref } from 'react';
 import { BubblePicker } from '@/components/bubble-picker';
 import { RoleTiles } from '@/components/role-sheet';
 import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
@@ -43,10 +43,12 @@ const claimOf = (kind: Kind, pick: string): PublicClaim | null =>
 
 /** The button beside the composer's Send, and the sheet it opens. */
 export function MakeClaim({
+  ref,
   game,
   say,
   disabled,
 }: {
+  ref?: Ref<HTMLButtonElement>;
   game: GameView;
   say: SayClaim;
   disabled: boolean;
@@ -55,6 +57,7 @@ export function MakeClaim({
   return (
     <>
       <button
+        ref={ref}
         type="button"
         className="secondary"
         aria-haspopup="dialog"
@@ -184,28 +187,37 @@ function ClaimSheet({
   );
 }
 
-/** Asks before a claim is taken back, which everyone reads too. */
+/**
+ * Asks before a claim is taken back, which everyone reads too. The button
+ * that asked goes with the claim, so focus then moves to `next`.
+ */
 export function TakeBack({
   message,
   say,
   disabled,
   onClose,
+  next,
 }: {
   message: TextMessage;
   say: SayClaim;
   disabled: boolean;
   onClose: () => void;
+  next: () => HTMLElement | null;
 }) {
+  const done = useRef(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   return (
     <AlertDialog
       open
-      onOpenChange={(next) => {
-        if (!next && !sending) onClose();
+      onOpenChange={(open) => {
+        if (!open && !sending) onClose();
       }}
     >
-      <AlertDialogContent className="action-dialog">
+      <AlertDialogContent
+        className="action-dialog"
+        finalFocus={() => (done.current && next()) || true}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Take back this claim?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -229,6 +241,7 @@ export function TakeBack({
               const refused = await say({ kind: 'retract', of: message.id });
               setSending(false);
               setError(refused);
+              done.current = !refused;
               if (!refused) onClose();
             }}
           >

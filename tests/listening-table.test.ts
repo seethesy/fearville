@@ -63,6 +63,14 @@ void test('taking it back over a live socket ends it at once and leaves the game
   const director = structuredClone(t.director()!);
   assert.equal(await t.agree(3, false), '');
   assert.ok(!reading(t));
+  // Neither the game nor its saved copy says who it was.
+  await t.settled();
+  const saved = await t.db
+    .prepare('SELECT state FROM sessions WHERE code=?')
+    .bind(t.code)
+    .first<{ state: string }>();
+  for (const g of [t.game(), JSON.parse(saved!.state)])
+    assert.deepEqual(g.online.listening, { agreed: [], closed: true });
   // Whatever was worked out before can no longer be applied.
   assert.equal(t.director()!.consent, director.consent + 1);
   assert.deepEqual(t.director()!.receipts, director.receipts);
@@ -117,6 +125,75 @@ void test('a change nobody told the table about is found by its alarm and by the
       await t.act(2, { action: 'saveNotebook', notebook: { text: 'a note' } });
     assert.ok(!reading(t), by);
   }
+});
+
+void test('a player who signs out ends it, whatever else that seat is signed in on', async () => {
+  const rows: [string, number, boolean][] = [
+    ['no other device', 0, false],
+    ['a credential that ran out', -1000, false],
+    ['another device', 600_000, true],
+  ];
+  for (const [what, left, valid] of rows) {
+    const t = await readingTable();
+    await t.start();
+    if (left)
+      await t.run(
+        'INSERT INTO members (token_hash,code,player,host,expires) VALUES (?,?,?,0,?)',
+        'older',
+        t.code,
+        seatId(5),
+        Date.now() + left,
+      );
+    await t.table.notify(t.code);
+    assert.ok(reading(t), what);
+    await t.run(
+      'DELETE FROM members WHERE token_hash=?',
+      'credential-' + seatId(5),
+    );
+    // The records alone end it, unless the seat is still signed in elsewhere.
+    await t.table.notify(t.code);
+    assert.equal(reading(t), valid, what);
+    await t.table.notify(t.code, seatId(5));
+    assert.ok(!reading(t), what);
+  }
+  // In the lobby only their own answer goes.
+  const lobby = await readingTable();
+  await lobby.act(1, { action: 'automaticListening', enabled: true });
+  for (const n of [2, 5]) await lobby.agree(n);
+  await lobby.table.notify(lobby.code, seatId(5));
+  assert.deepEqual(lobby.game().online!.listening!.agreed, [seatId(2)]);
+});
+
+void test('a clock that runs out is kept to while the table’s records cannot be read', async () => {
+  const t = await readingTable();
+  await t.start();
+  await t.day('discussion');
+  await t.settled();
+  const due = structuredClone(t.game());
+  due.deadline = Date.now() - 1;
+  await t.inside.commit(due, undefined, 'test', Date.now());
+  await t.settled();
+  t.inside.dropSeats();
+  const prepare = t.db.prepare.bind(t.db);
+  let asked = '';
+  t.db.prepare = (sql: string) => {
+    if (sql.includes('claim_testers')) {
+      // By now the game has already moved on.
+      asked = t.game().phase;
+      throw Error('D1 is away');
+    }
+    return prepare(sql);
+  };
+  await t.table.alarm();
+  t.db.prepare = prepare;
+  assert.equal(asked, 'nomination');
+  assert.equal(t.game().phase, 'nomination');
+  assert.ok(t.game().deadline! > Date.now());
+  // The check that failed ended nothing, and the next one works.
+  assert.ok(reading(t));
+  await t.run('DELETE FROM claim_testers WHERE account=?', accountOf(5));
+  await t.table.alarm();
+  assert.ok(!reading(t));
 });
 
 void test('a block with somebody who is not at the table changes nothing', async () => {

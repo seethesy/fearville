@@ -202,12 +202,17 @@ async function say(
       // Logged as any other fault of the table is; the sender gets its answer.
       logTableFault(error, 'GameTable.text.deliver', code);
     }
-    await hear.call(this, heard, {
-      id: message.id,
-      from: seat.actor.id,
-      text,
-      ...(request.claim && { claim: request.claim }),
-    });
+    await hear.call(
+      this,
+      heard,
+      {
+        id: message.id,
+        from: seat.actor.id,
+        text,
+        ...(request.claim && { claim: request.claim }),
+      },
+      facts,
+    );
   }
   return message;
 }

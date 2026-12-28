@@ -220,12 +220,12 @@ export function project(
   const audience = g.players.filter((p) => !p.departed).map((p) => p.id);
   const here = audience.join();
   const seen = new Set<string>();
-  const heard = observations.filter((o) => {
-    if (o.day >= g.night || o.audience.join() !== here || seen.has(o.event))
-      return false;
+  const earlier = observations.filter((o) => {
+    if (o.day >= g.night || seen.has(o.event)) return false;
     seen.add(o.event);
     return true;
   });
+  const heard = earlier.filter((o) => o.audience.join() === here);
   const evidence = heard.filter(
     (o) =>
       settings.classes.includes(o.class) &&
@@ -233,7 +233,8 @@ export function project(
       o.modality !== 'reported' &&
       [o.speaker, o.subject, ...o.targets].every((id) => audience.includes(id)),
   );
-  const stands = new Set(standing(heard).map((o) => o.event));
+  // Something taken back is gone, whoever could read that it was.
+  const stands = new Set(standing(earlier).map((o) => o.event));
   const counted = evidence.filter((o) => stands.has(o.event));
   const edges = edgesOf(evidence, stands, g.night, settings);
   const acts = g.ballots.map((b) => ({

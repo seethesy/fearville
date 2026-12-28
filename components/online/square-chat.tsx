@@ -117,6 +117,7 @@ export function SquareChat({
   // The same for a claim, by what it claims.
   const unansweredClaim = useRef<{ id: string; claim: string } | null>(null);
   const [takingBack, setTakingBack] = useState<TextMessage | null>(null);
+  const claimButton = useRef<HTMLButtonElement>(null);
   // Counts the newest pages loaded. An older page asked for before one of
   // them belongs to what the reader held then, and is dropped.
   const refreshes = useRef(0);
@@ -244,6 +245,8 @@ export function SquareChat({
   };
   // Claims are made in the Village Square alone, and by day.
   const claims = keeps && !status && !!game.online?.square.claims;
+  // The question goes with the day, and the next one does not bring it back.
+  if (takingBack && !claims) setTakingBack(null);
 
   // A seat the viewer blocked is not shown, whatever arrived.
   const shown = items.filter((m) => !game.blockedChatSenders?.includes(m.from));
@@ -345,7 +348,12 @@ export function SquareChat({
                 : 'Reconnecting — your draft is kept.'}
             </small>
             {claims && (
-              <MakeClaim game={game} say={sayClaim} disabled={!connected} />
+              <MakeClaim
+                ref={claimButton}
+                game={game}
+                say={sayClaim}
+                disabled={!connected}
+              />
             )}
             <button
               className="primary"
@@ -356,12 +364,13 @@ export function SquareChat({
           </div>
         </form>
       )}
-      {claims && takingBack && (
+      {takingBack && (
         <TakeBack
           message={takingBack}
           say={sayClaim}
           disabled={!connected}
           onClose={() => setTakingBack(null)}
+          next={() => claimButton.current}
         />
       )}
     </>

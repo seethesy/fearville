@@ -34,24 +34,32 @@ class Talk {
       id: 's' + (i + 1),
     }));
   }
-  hear(day: number, m: Heard, audience?: string[]) {
+  /** Everybody at the table then hears it, except whoever is `away`. */
+  hear(
+    day: number,
+    m: Heard,
+    table = this.g.players.map((p) => p.id),
+    away = '',
+  ) {
     const at = {
       round: 'r1',
       transcript: 't1',
       consent: 1,
       phase: 'discussion',
       day,
-      audience: audience ?? this.g.players.map((p) => p.id),
+      seats: table,
+      audience: table.filter((id) => id !== away),
     };
     this.g.night = day;
     this.heard.push(...observe(this.g, at, m, this.heard));
     return this;
   }
-  say(day: number, who: string, text: string, audience?: string[]) {
+  say(day: number, who: string, text: string, table?: string[], away?: string) {
     return this.hear(
       day,
       { id: 'm' + ++this.n, from: seat(who), text },
-      audience,
+      table,
+      away,
     );
   }
   night(night: number, heard: readonly Observation[] = this.heard): Projection {
@@ -143,6 +151,24 @@ void test('taking it back removes that side and brings no older one back', () =>
   assert.deepEqual(weights(turned.night(2)), [
     [seat('Dana'), 'support', seat('Bo'), 0.2],
   ]);
+});
+
+void test('taking it back counts though one player was away, and nothing else said then does', () => {
+  const t = new Talk()
+    .say(1, 'Alex', 'Bo is evil')
+    .say(1, 'Cyrus', 'Bo is not evil');
+  const away = (text: string, who = 'Alex') =>
+    t.say(2, who, text, undefined, seat('Finn'));
+  away('Dana is evil', 'Edda');
+  assert.equal(heatOf(t.night(3), seat('Bo')) > 0, true);
+  // It names the player who is away as well as any other.
+  away('I take back what I said about Finn');
+  assert.equal(heatOf(t.night(3), seat('Bo')) > 0, true);
+  away('I take back what I said about Bo. Dana is evil.');
+  assert.deepEqual(
+    t.night(3).edges.map((e) => [e.speaker, e.side, e.subject]),
+    [[seat('Cyrus'), 'support', seat('Bo')]],
+  );
 });
 
 void test('no retraction ever makes anybody more contested', () => {

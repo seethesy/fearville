@@ -38,7 +38,7 @@ import { actionMethod } from './actions.ts';
 import { directMethod } from './director.ts';
 import type { DirectorState } from '../storyteller/director.ts';
 import { liveSessions, sessionsEndedMethod } from './comms.ts';
-import { checkListening } from './listening.ts';
+import { endReading } from './listening.ts';
 import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
 import { handledThroughMethod } from './timer.ts';
@@ -349,14 +349,14 @@ export class GameTable extends DurableObject {
         const killed = enforceKills(next, await readFlags(), now);
         const ticked = tick(next, now);
         const ended = endSessions(next, liveSessions(this.ctx), now);
-        const unread = await checkListening.call(this.context(), next);
         await handledThroughMethod.call(
           this.context(),
           next,
-          ticked || killed || ended || unread,
+          ticked || killed || ended,
           due,
           now,
         );
+        await endReading.call(this.context(), now);
         // With every device closed, the alarm is what moves an automatic
         // game on.
         await this.direct(now);
@@ -423,7 +423,8 @@ export class GameTable extends DurableObject {
     socket.close(1011, 'Reconnect to the table.');
     await sessionsEndedMethod.call(this.context(), socket);
   }
-  notify(code: string) {
+  /** `left`: the seat whose player signed out of it, when that is the news. */
+  notify(code: string, left?: string) {
     return this.queue.run(async () => {
       try {
         // D1 changed outside the object. Drop the cached seats and
@@ -441,12 +442,11 @@ export class GameTable extends DurableObject {
           await readFlags(undefined, true),
           now,
         );
+        if (killed) await this.commit(next, undefined, 'switches', now);
         // The same news may end the reading of public claims: a player's
         // account is gone, one blocked another, or the switch is off.
-        const unread = await checkListening.call(this.context(), next);
-        if (killed || unread)
-          await this.commit(next, undefined, 'switches', now);
-        else this.publish();
+        const ended = await endReading.call(this.context(), now, left);
+        if (!killed && !ended) this.publish();
       } catch (e) {
         if (e instanceof Error && e.message === 'Session not found.') return;
         throw e;

@@ -82,9 +82,21 @@ export function answerListening(g: Game, seat: string, agree: boolean): string {
     if (!l.agreed.includes(seat)) l.agreed.push(seat);
     return 'You agreed. The AI Storyteller reads public claims only if everyone does.';
   }
-  l.agreed = l.agreed.filter((id) => id !== seat);
-  if (g.phase !== 'lobby') l.closed = true;
+  withdrawListening(g, seat);
   return 'The AI Storyteller does not read what is said here. The game goes on as before.';
+}
+
+/**
+ * One player's agreement is gone. In the lobby only theirs is; during a game
+ * that ends it for everybody, and nothing says whose it was. Returns whether
+ * anything changed.
+ */
+export function withdrawListening(g: Game, seat: string): boolean {
+  const l = g.online?.listening;
+  if (!l?.agreed.includes(seat)) return false;
+  if (g.phase !== 'lobby') return closeListening(g);
+  l.agreed = l.agreed.filter((id) => id !== seat);
+  return true;
 }
 
 /** Whether the table's records still allow the agreement of these seats. */
@@ -92,6 +104,9 @@ const stands = (seats: readonly string[], standing: Standing) =>
   standing.open &&
   !standing.blocked &&
   seats.every((id) => standing.eligible.includes(id));
+/** It is on in this game, and the table's records still allow it. */
+export const mayListen = (g: Game, standing: Standing): boolean =>
+  listens(g) && stands(g.online!.listening!.seats!, standing);
 
 /**
  * At the start of a game: on when every player agreed and may take part,
@@ -161,10 +176,7 @@ export function settleListening(g: Game): boolean {
  * turned off ends it. Returns whether anything changed.
  */
 export function enforceListening(g: Game, standing: Standing): boolean {
-  if (!listens(g)) return false;
-  return stands(g.online!.listening!.seats!, standing)
-    ? false
-    : closeListening(g);
+  return listens(g) && !mayListen(g, standing) ? closeListening(g) : false;
 }
 
 /** What one player sees of it. Nobody is told who has not agreed, or why. */

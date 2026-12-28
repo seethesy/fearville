@@ -22,11 +22,13 @@ import type { GameView } from '@/lib/game/view';
 const views = () => inject('tables').claims;
 /** The switches the page loads. */
 let off: string[] = [];
+/** What was said before the page opened. */
+let history: TextMessage[] = [];
 vi.stubGlobal('fetch', async (url: string) =>
   Response.json(
     url.startsWith('/api/flags')
       ? { off, maintenance: '', kill: [] }
-      : { items: [], before: null, send: true, muted: false },
+      : { items: history, before: null, send: true, muted: false },
   ),
 );
 
@@ -181,6 +183,59 @@ test('a claim is taken back after a question, once', async () => {
   expect(said[1].claim).toEqual({ kind: 'retract', of: said[0].id });
   // Neither the claim nor its taking back offers it again.
   expect(button(/^Take back/, false).elements()).toEqual([]);
+});
+
+test('taking back an earlier claim leaves the keyboard on a button that is still there', async () => {
+  const game = views().dayOff;
+  const claim = { kind: 'role' as const, role: 'doctor' };
+  history = [
+    { id: 'earlier', seq: 1, from: game.me, at: 1, text: 'I am the Doctor.', claim },
+  ];
+  await chat(game);
+  history = [];
+  const asks = button('Take back: I am the Doctor.');
+  const ask = page.getByRole('alertdialog');
+  // Changing one's mind goes back to the button that asked.
+  await asks.click();
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect.element(asks).toHaveFocus();
+  await asks.click();
+  await ask.getByRole('button', { name: 'Take it back' }).click();
+  await expect.element(ask).not.toBeInTheDocument();
+  await expect.element(asks).not.toBeInTheDocument();
+  await expect.element(button('Make a claim')).toHaveFocus();
+});
+
+test('the question about taking a claim back goes with the day and does not return', async () => {
+  const night = structuredClone(views().dayOff);
+  delete night.online!.square.claims;
+  function Days() {
+    const [day, setDay] = useState(true);
+    return (
+      <>
+        <button id="turn" onClick={() => setDay(!day)}>
+          Turn
+        </button>
+        <Chat game={day ? views().dayOff : night} />
+      </>
+    );
+  }
+  said = [];
+  answer = () => ({});
+  await show(<Days />);
+  await button('Make a claim').click();
+  await button('Doctor').click();
+  await button('Say it to everyone').click();
+  await button('Take back: I am the Doctor.').click();
+  const ask = page.getByRole('alertdialog');
+  await expect.element(ask).toBeVisible();
+  // The clock turns the day while the question is open.
+  const turn = () => document.querySelector<HTMLElement>('#turn')!.click();
+  turn();
+  await expect.element(ask).not.toBeInTheDocument();
+  turn();
+  await expect.element(button('Make a claim')).toBeVisible();
+  expect(page.getByRole('alertdialog').elements()).toEqual([]);
 });
 
 test('without a claim to make there is no button', async () => {

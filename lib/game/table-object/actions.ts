@@ -8,13 +8,12 @@ import {
   beginListening,
   endSessions,
   isOnlineAction,
-  listens,
 } from '../online.ts';
 import { commsContext, liveSessions } from './comms.ts';
 import {
   admitReading,
   asksToRead,
-  checkListening,
+  endReading,
   listeningStanding,
 } from './listening.ts';
 import { riteAction, tickRite } from '../../rite/engine';
@@ -116,10 +115,9 @@ export function actionMethod(
       const ticked = tick(caughtUp, now);
       // A visit whose connection is gone ends before anything else happens.
       const ended = endSessions(caughtUp, liveSessions(this.ctx), now);
-      const unread =
-        listens(caughtUp) && (await checkListening.call(this, caughtUp));
-      if (ticked || killed || ended || unread)
+      if (ticked || killed || ended)
         await this.commit(caughtUp, actor, 'tick', now);
+      await endReading.call(this, now);
       const g = structuredClone(this.game!),
         version = this.meta!.version;
       const viewer = this.viewer(g, actor, c.pov);

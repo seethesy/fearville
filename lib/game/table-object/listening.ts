@@ -1,11 +1,12 @@
 import { readingEnabled, type Flags } from '../../flags/catalog.ts';
 import { knownFlags } from '../../flags/flags';
-import { requireThat } from '../../http/response.ts';
+import { logTableFault, requireThat } from '../../http/response.ts';
 import {
   enforceListening,
   LISTENING_CLOSED,
   LISTENING_TEST,
   listens,
+  withdrawListening,
   type Standing,
 } from '../online.ts';
 import type { Actor, Command, Game } from '../types';
@@ -22,17 +23,20 @@ export function listeningStanding(
   g: Game,
   open: boolean,
 ): Standing {
+  const now = Date.now();
   const here = new Set(g.players.filter((p) => !p.departed).map((p) => p.id));
   return {
     open,
-    // A guest has no account to agree with, and a seat whose account is
-    // gone, banned or no longer in the test agrees to nothing.
+    // A guest has no account to agree with, and a seat nobody is signed in
+    // on, or whose account is gone, banned or no longer in the test, agrees
+    // to nothing.
     eligible: [
       ...new Set(
         facts.rows
           .filter(
             (m) =>
               !m.host &&
+              m.expires > now &&
               m.mode === null &&
               m.account_id !== null &&
               m.account_id === m.seat_account &&
@@ -51,7 +55,7 @@ export function listeningStanding(
  * returns whether it did. Switches that cannot be read end nothing: nothing
  * is read while they are unknown either.
  */
-export async function checkListening(
+async function checkListening(
   this: Pick<TableContext, 'tableFacts'>,
   g: Game,
 ): Promise<boolean> {
@@ -65,6 +69,36 @@ export async function checkListening(
       !flags || readingEnabled(flags),
     ),
   );
+}
+
+/**
+ * Ends the reading at this table when its records no longer allow it, or when
+ * the player of seat `left` signed out, in a write of its own that D1
+ * follows. It comes after whatever was due is saved, and a failure is logged
+ * and ends nothing: play never waits for this and never stops over it.
+ * Returns whether it ended.
+ */
+export async function endReading(
+  this: TableContext,
+  now: number,
+  left?: string,
+): Promise<boolean> {
+  if (!this.game?.online?.listening) return false;
+  const background = this.background;
+  this.background = true;
+  try {
+    const next = structuredClone(this.game);
+    const ended =
+      (!!left && withdrawListening(next, left)) ||
+      (await checkListening.call(this, next));
+    if (ended) await this.commit(next, undefined, 'switches', now);
+    return ended;
+  } catch (error) {
+    logTableFault(error, 'GameTable.listening', this.game.code);
+    return false;
+  } finally {
+    this.background = background;
+  }
 }
 
 /** The organizer offering the reading, or a player agreeing to it. */
