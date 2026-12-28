@@ -11,6 +11,7 @@ import {
   type DirectorState,
 } from '../storyteller/director.ts';
 import { listens } from '../online.ts';
+import { listeningScope } from '../signals/hearing.ts';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
 import { withReceipt } from './receipts.ts';
@@ -234,6 +235,8 @@ export async function commitMethod(
   if (kept) kept.committedAt = committedAt;
   this.game = next;
   this.meta = meta;
+  // What was observed goes with the agreement or the round it was made in.
+  this.signals.settle(listeningScope(next, meta.director));
   await this.schedule();
   if (wait) {
     await this.flushProjection();

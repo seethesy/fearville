@@ -28,6 +28,7 @@ import { commsContext } from './comms.ts';
 import type { SocketSeat, TableContext } from './context.ts';
 import { relayHouseText } from './house-text.ts';
 import { hiddenSenders, pushAllowed } from './seats.ts';
+import { hear, momentNow } from './signals.ts';
 
 // Text in an Online Play conversation, at the table object. It is not a
 // game action: it never joins the table's commit queue, changes no version
@@ -173,6 +174,8 @@ async function say(
   // A house keeps nothing: what is said there is passed on and not kept.
   if (!keepsText(request.channel))
     return relayHouseText.call(this, socket, seat, request, facts, now);
+  // The moment it is said in, before anything is waited for.
+  const heard = momentNow(this);
   const text = request.claim
     ? await claimWords(this.game!, seat.actor, request)
     : request.text;
@@ -192,13 +195,20 @@ async function say(
   // A retry is the message it repeats: acknowledged again, passed on once.
   // The message is kept by now, so a failure to pass it on never fails the
   // sender: the others read it when they next catch up.
-  if (fresh)
+  if (fresh) {
     try {
       await deliver.call(this, code!, request, message, socket);
     } catch (error) {
       // Logged as any other fault of the table is; the sender gets its answer.
       logTableFault(error, 'GameTable.text.deliver', code);
     }
+    await hear.call(this, heard, {
+      id: message.id,
+      from: seat.actor.id,
+      text,
+      ...(request.claim && { claim: request.claim }),
+    });
+  }
   return message;
 }
 

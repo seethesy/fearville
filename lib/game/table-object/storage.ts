@@ -139,6 +139,8 @@ export async function importD1Method(
         }
       : undefined,
   };
+  // A game from outside was not listened to by this object.
+  this.signals.clear();
   // Views sent before the reload are no base for deltas.
   if (reset) this.sentViews = new WeakMap();
   // Compatibility admin/account transactions can redact snapshots in D1.
@@ -226,6 +228,7 @@ export async function destroyMethod(this: TableContext): Promise<void> {
   this.parts = new ObjectParts(this.ctx.storage);
   this.game = undefined;
   this.meta = undefined;
+  this.signals.clear();
   this.dropSeats();
   this.d1PartsUnknown = false;
 }

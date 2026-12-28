@@ -18,21 +18,25 @@ note, to the Storyteller or as a night choice is ever read.
 
 ## Implementation map
 
-| Path                                                      | Responsibility                                                                                                                 |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `lib/game/online/claims.ts`                               | `PublicClaim`: who can make one and when, the roles and players it can name, the sentence the table writes, what is taken back |
-| `lib/game/online/text.ts`, `online/square-store.ts`       | The `claim` of a `text` frame and of a `square_messages` row; `openClaim`, the speaker's own claim that is not taken back yet  |
-| `lib/game/table-object/square.ts`                         | `claimWords`: the claim checked and put into words before the message is kept                                                  |
-| `lib/game/online/listening.ts`                            | The agreement as rules on the game: asked, answered, begun with the game, ended, seen                                          |
-| `lib/game/table-object/listening.ts`                      | What the table's records say about it: the switch, the accounts in the test, blocks                                            |
-| `lib/game/online/commands.ts` (`ANSWERS`)                 | `agreeListening`: a player's own answer                                                                                        |
-| `lib/game/engine/execute.ts`, `storyteller/table.ts`      | `automaticListening`: the organizer asks, or stops asking                                                                      |
-| `lib/flags/catalog.ts` (`ai.text`)                        | The switch, off until it is turned on; `readingEnabled`                                                                        |
-| `lib/admin/service/commands.ts` (`testers`, `tester`)     | Who is in the closed test (`claim_testers`)                                                                                    |
-| `components/online/claims.tsx`                            | **Make a claim**, its sheet and **Take it back**                                                                               |
-| `components/online/listening.tsx`                         | The question in the lobby and the line that says whether it is on                                                              |
-| `tests/public-claims.test.ts`, `tests/listening*.test.ts` | Claims and the agreement, as rules and at a live table (`tests/reading-table.ts`)                                              |
-| `tests/components/claims.test.tsx`                        | The screens                                                                                                                    |
+| Path                                                          | Responsibility                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `lib/game/online/claims.ts`                                   | `PublicClaim`: who can make one and when, the roles and players it can name, the sentence the table writes, what is taken back                                                                                                                         |
+| `lib/game/online/text.ts`, `online/square-store.ts`           | The `claim` of a `text` frame and of a `square_messages` row; `openClaim`, the speaker's own claim that is not taken back yet                                                                                                                          |
+| `lib/game/table-object/square.ts`                             | `claimWords`: the claim checked and put into words before the message is kept                                                                                                                                                                          |
+| `lib/game/online/listening.ts`                                | The agreement as rules on the game: asked, answered, begun with the game, ended, seen                                                                                                                                                                  |
+| `lib/game/table-object/listening.ts`                          | What the table's records say about it: the switch, the accounts in the test, blocks                                                                                                                                                                    |
+| `lib/game/online/commands.ts` (`ANSWERS`)                     | `agreeListening`: a player's own answer                                                                                                                                                                                                                |
+| `lib/game/engine/execute.ts`, `storyteller/table.ts`          | `automaticListening`: the organizer asks, or stops asking                                                                                                                                                                                              |
+| `lib/flags/catalog.ts` (`ai.text`)                            | The switch, off until it is turned on; `readingEnabled`                                                                                                                                                                                                |
+| `lib/admin/service/commands.ts` (`testers`, `tester`)         | Who is in the closed test (`claim_testers`)                                                                                                                                                                                                            |
+| `components/online/claims.tsx`                                | **Make a claim**, its sheet and **Take it back**                                                                                                                                                                                                       |
+| `components/online/listening.tsx`                             | The question in the lobby and the line that says whether it is on                                                                                                                                                                                      |
+| `lib/game/signals/`                                           | What was said as typed observations: `parse.ts` with `words.ts` and `grammar.ts` (the reader), `hearing.ts` (who could hear it, under which agreement), `observe.ts` (`Observation`, `SignalMemory`), `evaluate.ts` and `report.ts` (offline measures) |
+| `lib/game/table-object/signals.ts`                            | `hear`: takes in one kept Village Square message, or leaves it                                                                                                                                                                                         |
+| `scripts/generate-claims-report.mjs`                          | Writes [the public claims report](storyteller-public-claims.md)                                                                                                                                                                                        |
+| `tests/public-signals.test.ts`, `tests/signals-table.test.ts` | The reader on its labeled messages (`tests/fixtures/public-claims/`), and what a live table takes in                                                                                                                                                   |
+| `tests/public-claims.test.ts`, `tests/listening*.test.ts`     | Claims and the agreement, as rules and at a live table (`tests/reading-table.ts`)                                                                                                                                                                      |
+| `tests/components/claims.test.tsx`                            | The screens                                                                                                                                                                                                                                            |
 
 ## Claims
 
@@ -97,6 +101,59 @@ already applied stay as they are.
 adds an account with `tester grant <account>`
 ([admin-runbook.md](admin-runbook.md)). A guest, or a player outside the
 test, reads why they cannot agree, and the table plays on without it.
+
+## What is read
+
+Nothing that is read changes a game: no step of the AI Storyteller is given
+an observation, and the game, its state and every view are the same with and
+without them.
+
+**Which messages.** A message is taken in after it was kept in the Village
+Square, if the agreement is on, the switch is known to be on, it is day, and
+every player at the table can read the Square at that moment. While one of
+them is in a house nothing said is taken in for anybody. The moment it was
+said in (round, agreement, phase, day, players) is noted before it is kept
+and compared afterwards: when any of it has changed, the message is left out.
+
+**A claim made with the button** is exactly what it says. Its sentence is not
+read as text as well.
+
+**Other text** goes through fixed rules (`readMessage`): no model, no
+network, and no other message. They know the players' names and the script's
+public roles, never who holds one.
+
+| Statement        | Example                            | Kept as                                         |
+| ---------------- | ---------------------------------- | ----------------------------------------------- |
+| Own role         | I'm the Doctor                     | `role` of the speaker                           |
+| Accusation       | I think Bo is evil                 | `evil`, `horror` or an Evil role of that player |
+| Defense          | Bo isn't the Horror                | the same, denied                                |
+| Ability result   | Night 2 I checked Bo and Dana. No. | `checked` or `one-of`, both players, the night  |
+| Vote plan        | I'll vote yes on Bo                | `vote`                                          |
+| Taking back      | I take that back                   | the speaker's earlier statements it ends        |
+| Report of others | Alex says he's Doctor              | `said`, with who said it and nothing of what    |
+
+- **Left alone:** questions, hypotheses, jokes, quotations, denials of having
+  said something, rumors with nobody named, text for software, other
+  languages, a name or shortened name that fits two players, a name that is
+  also a word (unless written with an @), a result without its answer or with
+  two nights, and two statements that cannot both be meant.
+- **Certainty** says how sure the reading is, never how likely the statement
+  is. Below 0.85 it is dropped. Doubt in the player's own words (“I think”)
+  is a separate field.
+- **Taking back** ends everything that message said, or what it said about
+  the player named, and every time the speaker said the same before.
+
+An `Observation` holds the message's id, the speaker, the players who could
+read it, the day, the statement's parts, its certainty and the reader's
+version. It holds no words and no judgment of the speaker. `SignalMemory`
+keeps observations in the table object's memory: they are in no storage,
+log, view, D1 row or snapshot, a table that sleeps or restarts has none, and
+they are erased when the agreement or the round ends.
+
+**How well it reads** is measured on messages the rules were not written
+with: [storyteller-public-claims.md](storyteller-public-claims.md). Change
+`PARSER_VERSION` with any rule. A rule written after looking at the held-out
+messages needs a new held-out set, or its figures mean nothing.
 
 ## Extension and verification
 
