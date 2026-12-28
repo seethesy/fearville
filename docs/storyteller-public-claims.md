@@ -7,45 +7,46 @@ claims ([public-claims.md](public-claims.md)).
 
 ## Reading what was said
 
-Parser `claims-rules-1`, statements of certainty 0.85 or more.
+Parser `claims-rules-2`, statements of certainty 0.85 or more.
 
-The held-out set is 320 messages by 88 speakers in 12 matches
+The held-out set is 320 messages by 89 speakers in 12 matches
 (`tests/fixtures/public-claims/held-out.json`). It was written apart from
-the parser, by an author who had not seen the rules, and was opened once
-they were finished; they have not been changed since. About ten of its
-messages had been quoted to the author of the rules before that, and no
-rule was made for them. An AI invented every message in it: no player
-wrote any, so these figures say how well the rules carry over to new
-wording, not how well they read real players.
+the parser, by an author who had seen neither the rules nor the development
+messages, and sealed by its digest. It was opened once the rules were
+finished, and they have not been changed since: these are the figures of
+the first run. An AI invented every message in it: no player wrote any, so
+they say how well the rules carry over to new wording, not how well they
+read real players.
 
 - **Read**: statements the parser found. **Right**: every part of one
   (who, what, which night, which answer) is what the label says.
 - **Precision**: right of read, with its 95% interval. **Recall**: right
   of labeled. What is not read is left alone, never guessed.
-- **Enough**: precision of at least 95% on this set.
+- **Enough**: precision of at least 95% on this set, in 10 readings or more.
 
 | Statement | Labeled | Read | Right | Precision | 95% interval | Recall | Enough |
 | --------- | ------- | ---- | ----- | --------- | ------------ | ------ | ------ |
-| Own role | 53 | 29 | 29 | 1.000 | 0.88 to 1.00 | 0.547 | yes |
-| Accusation | 50 | 24 | 24 | 1.000 | 0.86 to 1.00 | 0.480 | yes |
-| Defense | 42 | 18 | 18 | 1.000 | 0.82 to 1.00 | 0.429 | yes |
-| Ability result | 33 | 11 | 10 | 0.909 | 0.62 to 0.98 | 0.303 | no |
-| Vote plan | 33 | 11 | 11 | 1.000 | 0.74 to 1.00 | 0.333 | yes |
-| Taking back | 28 | 6 | 4 | 0.667 | 0.30 to 0.90 | 0.143 | no |
-| Report of others | 27 | 16 | 16 | 1.000 | 0.81 to 1.00 | 0.593 | yes |
+| Own role | 47 | 21 | 21 | 1.000 | 0.85 to 1.00 | 0.447 | yes |
+| Accusation | 49 | 23 | 23 | 1.000 | 0.86 to 1.00 | 0.469 | yes |
+| Defense | 42 | 13 | 13 | 1.000 | 0.77 to 1.00 | 0.310 | yes |
+| Ability result | 31 | 7 | 7 | 1.000 | 0.65 to 1.00 | 0.226 | no |
+| Vote plan | 32 | 20 | 20 | 1.000 | 0.84 to 1.00 | 0.625 | yes |
+| Taking back | 26 | 9 | 6 | 0.667 | 0.35 to 0.88 | 0.231 | no |
+| Report of others | 30 | 18 | 18 | 1.000 | 0.82 to 1.00 | 0.600 | yes |
 
-- Of 229 messages with a statement in them, 120 were left unread.
-- Of 91 messages with none, 0 were read as if they had one.
-- 3 of 115 readings were wrong in some part:
-  - "Oh no, then I was mistaken about Theo, please ignore my accusation!"
-  - "Night 2. Beth, Quinn. Yes."
-  - "oopsie!! scratch that, it was toastie n r2, not duke 😳 stil a yes"
+- Of 206 messages with a statement in them, 108 were left unread.
+- Of 114 messages with none, 0 were read as if they had one.
+- 3 of 111 readings were wrong in some part:
+  - "fine i take it back. joys good"
+  - "ok trent i take it back, youre not evil, the shoes are still bad"
+  - "hmm ok maxine youre off the hook, i take it back"
 
 Every interval reaches below 95%: the set is too small to show that any
 kind of statement is read that well.
 Reading more of what is said needs more rules, and a new held-out set to
 measure them on.
 
-On the 200 development messages the rules were written with, 131 of
-131 readings are right and 134 were labeled. That says only that the rules
-do what they were written to do.
+The rules were written with two other sets, which say only that they do what
+they were written to do. On 200 short messages, 133 of 133 readings are right
+and 134 were labeled. On 320 longer and looser ones it is 113 of 114, with
+266 labeled.

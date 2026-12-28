@@ -189,7 +189,14 @@ test('taking back an earlier claim leaves the keyboard on a button that is still
   const game = views().dayOff;
   const claim = { kind: 'role' as const, role: 'doctor' };
   history = [
-    { id: 'earlier', seq: 1, from: game.me, at: 1, text: 'I am the Doctor.', claim },
+    {
+      id: 'earlier',
+      seq: 1,
+      from: game.me,
+      at: 1,
+      text: 'I am the Doctor.',
+      claim,
+    },
   ];
   await chat(game);
   history = [];

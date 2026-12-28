@@ -42,10 +42,7 @@ export async function hear(
     const open = !!flags && readingEnabled(flags);
     if (!mayListen(this.game!, listeningStanding(facts, this.game!, open)))
       return this.signals.forget(message.from);
-    this.signals.add(
-      at,
-      observe(this.game!, at, message, this.signals.of(at)),
-    );
+    this.signals.add(at, observe(this.game!, at, message, this.signals.of(at)));
   } catch (error) {
     this.signals.forget(message.from);
     logTableFault(error, 'GameTable.signals', this.game?.code);

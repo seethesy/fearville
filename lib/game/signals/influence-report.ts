@@ -3,7 +3,7 @@
 // Offline only.
 import type { Observation } from './observe.ts';
 import type { Tally } from './evaluate.ts';
-import { CLASS_NAMES, NEEDED_PRECISION } from './report.ts';
+import { CLASS_NAMES, enough, NEEDED_PRECISION } from './report.ts';
 import { SOCIAL_CAP } from './lean.ts';
 import type { Scene } from './shadow.ts';
 import { CLASSES, type StatementClass } from './types.ts';
@@ -264,9 +264,7 @@ export function releaseGates(o: {
       measured: sides
         .map(([c, t]) => `${CLASS_NAMES[c]} ${t.right} of ${t.read}`)
         .join(', '),
-      passed:
-        sides.length > 0 &&
-        sides.every(([, t]) => t.read && t.right / t.read >= NEEDED_PRECISION),
+      passed: sides.length > 0 && sides.every(([, t]) => enough(t)),
     },
     {
       name: 'They were measured on messages people wrote',

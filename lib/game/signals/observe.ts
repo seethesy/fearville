@@ -270,7 +270,8 @@ const modalityOf = (p: Parsed): Observation['modality'] =>
       : 'stated';
 
 /** One name for one agreement in one round. */
-export const nameOf = (s: Scope) => JSON.stringify([s.round, s.transcript, s.consent]);
+export const nameOf = (s: Scope) =>
+  JSON.stringify([s.round, s.transcript, s.consent]);
 
 /**
  * The observations of the game being played, in the table object's memory

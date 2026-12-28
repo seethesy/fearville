@@ -18,7 +18,7 @@ Not every gate passes, so what is said changes no game: `INFLUENCE_RELEASED`
 
 | Gate | Needed | Measured | Passes |
 | ---- | ------ | -------- | ------ |
-| Statements that take a side are read rightly | 95% of each kind | Accusation 24 of 24, Defense 18 of 18 | yes |
+| Statements that take a side are read rightly | 95% of each kind | Accusation 23 of 23, Defense 13 of 13 | yes |
 | They were measured on messages people wrote | an approved set | no: an AI wrote the held-out set | **no** |
 | Added to one clue at most | 0.10 | 0.050 | yes |
 | Clue choices to weigh in a game without a won Night Rite | 1 or more on average | 0.00 | **no** |

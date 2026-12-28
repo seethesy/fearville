@@ -242,7 +242,7 @@ void test('the committed report is what the parser scores on the sealed messages
     createHash('sha256')
       .update(JSON.stringify(labeled('held-out')))
       .digest('hex'),
-    'ea2a57ad12e5eba37ec75d4677f5564b63ebbc755e11cdd7059682a623b7cdc2',
+    'c7567223551a83b7230eac37f5b0be1886c77026bd552cf9132d88c11e8ae51d',
   );
   assert.equal(
     readFileSync(

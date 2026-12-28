@@ -18,6 +18,11 @@ export const labelRoles = claimRoles('horrors', 10);
 export const claimsReport = () =>
   [
     ...reportHead,
-    ...readingReport(labeled('dev'), labeled('held-out'), labelRoles),
+    ...readingReport(
+      labeled('dev'),
+      labeled('dev-loose'),
+      labeled('held-out'),
+      labelRoles,
+    ),
     '',
   ].join('\n');
