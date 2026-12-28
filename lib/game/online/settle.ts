@@ -1,5 +1,6 @@
 import type { Game } from '../types.ts';
 import { RESERVE_MS, settleHouses } from './houses.ts';
+import { closeListening, settleListening } from './listening.ts';
 
 // The rules that hold after every change to an Online Play table, whatever
 // made it: a command, a timer, a Storyteller override, an undo or a rewind.
@@ -34,13 +35,15 @@ export function closeHouses(g: Game) {
  * A restored snapshot never brings back who was where: an undo or rewind
  * returns everyone to the Village Square, and a Discovery it re-enters
  * warns again and has its houses open. A restricted seat stays restricted:
- * that lasts for the game.
+ * that lasts for the game. An agreement to being read is not restored: a
+ * player may have taken theirs back since.
  */
 export function resetOnline(g: Game) {
   if (!g.online) return;
   closeHouses(g);
   delete g.online.warned;
   delete g.online.recalled;
+  closeListening(g);
 }
 
 /** Any house, visit, held place, request or note about one is left. */
@@ -57,6 +60,7 @@ const housesLeft = (online: NonNullable<Game['online']>) =>
 export function settleOnline(g: Game, now: number) {
   const online = g.online;
   if (!online) return;
+  settleListening(g);
   // Houses exist only in Discovery. Leaving it, by any route, ends them
   // with every held place and request, and ends the Storyteller's recall:
   // the next Discovery starts with its houses open.

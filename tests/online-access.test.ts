@@ -601,6 +601,7 @@ void test('the table states the connection, the mute and the blocks behind a req
     google_email: null,
     email: null,
     muted_until: null,
+    tester: null,
     ...extra,
   });
   const facts = (rows: SeatRow[]): SeatCache => ({

@@ -173,8 +173,10 @@ feature is a value from 0 to 1 with a reason code.
   two picks agree.
 - `neutralPick` chooses among the same legal options from the seed alone,
   whatever has been told.
-- `closeCalls` lists the options within 0.05 of the best. It is for
-  offline study; live play never varies its pick.
+- `closeCalls` lists the options within 0.05 of the best. Live play never
+  varies its pick among them: the one thing that could, what the players
+  said to everyone, is measured offline and closed
+  ([public-claims.md](public-claims.md#when-it-may-change-a-clue)).
 - `Ranking.inputs` is a digest of everything the ranking depends on: the
   policy and the round's settings, task, option set, seed, canonical
   facts, tension mode and story budget spent per thread. Facts supplied
@@ -580,8 +582,10 @@ setup stays a human table.
   The server reads a submitted choice field for field.
 - **The organizer** is one of the players
   ([The table and its organizer](#the-table-and-its-organizer)) and adds
-  only `ORGANIZER_ACTIONS` (`storyteller/table.ts`): `startAutomatic` in
-  the lobby ([The deal](#the-deal)), `returnLobby` after a finished game,
+  only `ORGANIZER_ACTIONS` (`storyteller/table.ts`): `automaticRite` and,
+  with Online Play, `automaticListening`
+  ([public-claims.md](public-claims.md#the-agreement)) and `startAutomatic`
+  in the lobby ([The deal](#the-deal)), `returnLobby` after a finished game,
   `directorRetry` after a stop the server may try again and `cancelRound`
   once a stop has no retry left (see [Stops](#stops)). Another seat asking for one is refused.
 - **A Storyteller's credential** is refused outright. Every Storyteller
@@ -633,8 +637,8 @@ impairment is zero.
    ([server-foundations](server-foundations.md#http-helpers)).
 3. `commitProposal` checks the proposal against the table as it now
    stands: round, epoch, consent revision, policy, table revision, phase,
-   night and day, the obligation's key and the id of the player's choice it
-   read. Any difference refuses it and changes nothing. A key that already
+   night and day, the obligation's key, the id of the player's choice it
+   read and, for a clue that public talk moved, that talk's watermark. Any difference refuses it and changes nothing. A key that already
    has a receipt is refused as a duplicate.
 4. The step, the receipt, the budget and the delivered fact are returned
    together and written by one `commit`. A fact is recorded only by the
@@ -651,7 +655,7 @@ table object calls it after each committed action and on the alarm
 The server carries a game of any listed setup from its first night to a
 winner. Players nominate, vote and talk; the table's ordinary timers move
 the day from discovery to discussion, nominations and the review. The
-server reads no chat and no notes, and takes only the steps below.
+server takes only the steps below, and no chat or note decides any of them.
 
 | Moment                                                     | Step         | What decides it                                                                                                                                                              |
 | ---------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -883,7 +887,8 @@ shows.
 
 Two switches, both in the admin console's AI Storyteller group
 (`lib/flags/catalog.ts`). Neither has a kill: no switch ends a running
-game.
+game. The group's other two are about what players say
+([public-claims.md](public-claims.md)).
 
 | Switch       | Starts | Off means                                                                                                    |
 | ------------ | ------ | ------------------------------------------------------------------------------------------------------------ |

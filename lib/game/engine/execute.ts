@@ -18,7 +18,12 @@ import { phaseCommand } from './phases.ts';
 import { voteCommand } from './ballots.ts';
 import { announceDawn, stepCommand } from './announce.ts';
 import { nominationCommand, stillWaiting } from './nominations.ts';
-import { isOnlineAction, onlineCommand, settleOnline } from '../online.ts';
+import {
+  isOnlineAction,
+  offerListening,
+  onlineCommand,
+  settleOnline,
+} from '../online.ts';
 import {
   NO_STORYTELLER,
   ORGANIZER_ACTIONS,
@@ -58,6 +63,12 @@ export function executeCommand(
   if (c.action === 'automaticRite') {
     requireThat(g.automatic, NO_STORYTELLER);
     return setAutomaticRite(g, c.enabled === true);
+  }
+  // The organizer offers having public claims read in the next game. The
+  // table object checks the switch and the organizer's account first.
+  if (c.action === 'automaticListening') {
+    requireThat(g.automatic, NO_STORYTELLER);
+    return offerListening(g, c.enabled === true);
   }
   // The organizer asks the server to try again after it stopped itself.
   // The command carries nothing: the server starts over from the game as

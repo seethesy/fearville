@@ -1,7 +1,8 @@
 'use client';
 // Choosing a role: the sheet a player's Notes and a night guess share. It has
-// a search and a side filter above, then a wall of role tiles. A guess is
-// about somebody else, so no icon ever takes a team color here.
+// a search and a side filter above, then a wall of role tiles, which a public
+// claim shares. A guess is about somebody else and a claim can be a lie, so no
+// icon ever takes a team color here.
 import { useState, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
 import { RoleIcon } from '@/components/role-icon';
@@ -11,6 +12,40 @@ import { TEAM_NAMES, TEAM_ORDER } from '@/lib/game/types/setup';
 import type { scriptRoles } from '@/lib/game/types';
 
 type Role = ReturnType<typeof scriptRoles>[number];
+
+/** A wall of role tiles, four across, with the chosen one lit. */
+export function RoleTiles({
+  label,
+  roles,
+  value,
+  onPick,
+}: {
+  /** What the choice is, for a screen reader. */
+  label: string;
+  roles: readonly Role[];
+  /** The chosen role's id, or '' for none. */
+  value: string;
+  onPick: (role: string) => void;
+}) {
+  const nameOf = useRoleName();
+  return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A named group of buttons, not form fields.
+    <div className="role-tiles is-four" role="group" aria-label={label}>
+      {roles.map((r) => (
+        <button
+          key={r.id}
+          type="button"
+          className="role-tile notched"
+          aria-pressed={r.id === value}
+          onClick={() => onPick(r.id)}
+        >
+          <RoleIcon role={r.id} tone="neutral" />
+          <span className="role-tile-name">{nameOf(r.id, r.name)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function RoleSheet({
   open,
@@ -108,21 +143,7 @@ export function RoleSheet({
         )
       }
     >
-      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A named group of buttons, not form fields. */}
-      <div className="role-tiles is-four" role="group" aria-label={label}>
-        {found.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            className="role-tile notched"
-            aria-pressed={r.id === value}
-            onClick={() => onPick(r.id)}
-          >
-            <RoleIcon role={r.id} tone="neutral" />
-            <span className="role-tile-name">{nameOf(r.id, r.name)}</span>
-          </button>
-        ))}
-      </div>
+      <RoleTiles label={label} roles={found} value={value} onPick={onPick} />
       <p className="muted" aria-live="polite" hidden={found.length > 0}>
         {found.length ? '' : 'No role matches here.'}
       </p>

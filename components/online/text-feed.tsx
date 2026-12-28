@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { takenBack } from '@/lib/game/online/claims';
 import { reportMark, type TextMessage } from '@/lib/game/online/text';
 import { feedEntries, type Announcement } from './status.ts';
 
@@ -23,6 +24,7 @@ export function TextFeed({
   empty,
   older,
   report,
+  onTakeBack,
   announcements = NO_ANNOUNCEMENTS,
 }: {
   /** Names the log for screen readers. */
@@ -46,6 +48,8 @@ export function TextFeed({
    * not their own offers Report, or says that it was reported.
    */
   report?: { open: (message: TextMessage) => void; done: ReadonlySet<string> };
+  /** Present where the reader may take back a claim of their own. */
+  onTakeBack?: (message: TextMessage) => void;
   /** The Storyteller's table-wide announcements of this game. */
   announcements?: readonly Announcement[];
 }) {
@@ -53,6 +57,7 @@ export function TextFeed({
   const nearBottom = useRef(true);
   const entries = feedEntries(items, announcements, !!older);
   const last = entries.at(-1)?.key;
+  const back = takenBack(items);
   const time = (at: number) => (
     <time dateTime={new Date(at).toISOString()}>
       {dated
@@ -122,13 +127,34 @@ export function TextFeed({
             key={entry.key}
             className={`chat-bubble ${m.from === me ? 'outgoing' : 'incoming'}`}
           >
-            <small>{m.from === me ? 'You' : nameOf(m.from)}</small>
+            <small>
+              {m.from === me ? 'You' : nameOf(m.from)}
+              {m.claim && ' · Claim'}
+            </small>
             <p>{m.text}</p>
             {time(m.at)}
+            {back.has(m.id) ? (
+              <small className="message-mark">Taken back</small>
+            ) : (
+              onTakeBack &&
+              m.from === me &&
+              m.claim &&
+              m.claim.kind !== 'retract' && (
+                <button
+                  type="button"
+                  className="quiet-link message-report"
+                  aria-haspopup="dialog"
+                  aria-label={`Take back: ${m.text}`}
+                  onClick={() => onTakeBack(m)}
+                >
+                  Take it back
+                </button>
+              )
+            )}
             {report &&
               m.from !== me &&
               (report.done.has(reportMark(m)) ? (
-                <small className="message-reported">Reported</small>
+                <small className="message-mark">Reported</small>
               ) : (
                 <button
                   type="button"

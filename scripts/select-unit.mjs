@@ -88,8 +88,10 @@ export const READS = {
     'app/styles/rite/painted.css',
     'public/rite/',
   ],
+  'tests/public-signals.test.ts': ['docs/storyteller-public-claims.md'],
   'tests/role-art.test.ts': ['app/', 'components/'],
   'tests/select-unit.test.ts': ['tests/'],
+  'tests/signals-shadow.test.ts': ['docs/storyteller-public-influence.md'],
   'tests/sound-events.test.ts': [
     'docs/audio/sfx-events.md',
     'public/audio/sfx/',

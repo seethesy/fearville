@@ -18,7 +18,7 @@ import { adminAllowlist } from '../../admin/access';
 import { ActionLimiter } from './rate.ts';
 import { READ_MARK_LIMIT, TABLE_ACTION_LIMIT } from '../store';
 import { knownFlags, readFlags } from '../../flags/flags';
-import { scoringEnabled } from '../../flags/catalog';
+import { influenceEnabled, scoringEnabled } from '../../flags/catalog';
 import { enforceKills } from '../../flags/game';
 import {
   authenticateMethod,
@@ -38,12 +38,15 @@ import { actionMethod } from './actions.ts';
 import { directMethod } from './director.ts';
 import type { DirectorState } from '../storyteller/director.ts';
 import { liveSessions, sessionsEndedMethod } from './comms.ts';
+import { endReading } from './listening.ts';
 import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
 import { handledThroughMethod } from './timer.ts';
 import { withReceipt } from './receipts.ts';
 import { reportMethod, type SeatReport } from './reports.ts';
 import { HouseRelay } from '../online/house-text.ts';
+import { INFLUENCE_RELEASED } from '../signals/gate.ts';
+import { SignalMemory } from '../signals/observe.ts';
 import { RunKeeper, type RunOrder } from '../../ai-games/keeper.ts';
 import type { RunSettings } from '../../ai-games/settings.ts';
 import { BUILD_ID } from '../../runtime/build';
@@ -62,6 +65,12 @@ export class GameTable extends DurableObject {
   // House text is never kept. This holds only the ids each current visit
   // has sent, to answer a retry without passing it on twice.
   private houseRelay = new HouseRelay();
+  // What was observed of public talk everyone agreed to have read. Never
+  // stored: a table that restarts has observed nothing.
+  private signals = new SignalMemory();
+  // Whether this release lets what was observed change anything. A test of
+  // a table that may opens it here.
+  private influence = INFLUENCE_RELEASED;
   private parts: ObjectParts;
   private game?: Game;
   private meta?: TableMeta;
@@ -160,6 +169,7 @@ export class GameTable extends DurableObject {
       this.context(),
       now,
       flags && scoringEnabled(flags),
+      !!flags && influenceEnabled(flags),
     );
   }
   read(code: string, actor?: Actor) {
@@ -346,6 +356,7 @@ export class GameTable extends DurableObject {
           due,
           now,
         );
+        await endReading.call(this.context(), now);
         // With every device closed, the alarm is what moves an automatic
         // game on.
         await this.direct(now);
@@ -412,7 +423,8 @@ export class GameTable extends DurableObject {
     socket.close(1011, 'Reconnect to the table.');
     await sessionsEndedMethod.call(this.context(), socket);
   }
-  notify(code: string) {
+  /** `left`: the seat whose player signed out of it, when that is the news. */
+  notify(code: string, left?: string) {
     return this.queue.run(async () => {
       try {
         // D1 changed outside the object. Drop the cached seats and
@@ -425,9 +437,16 @@ export class GameTable extends DurableObject {
         // A switch change may kill a running feature.
         const now = Date.now(),
           next = structuredClone(this.game!);
-        if (enforceKills(next, await readFlags(undefined, true), now))
-          await this.commit(next, undefined, 'switches', now);
-        else this.publish();
+        const killed = enforceKills(
+          next,
+          await readFlags(undefined, true),
+          now,
+        );
+        if (killed) await this.commit(next, undefined, 'switches', now);
+        // The same news may end the reading of public claims: a player's
+        // account is gone, one blocked another, or the switch is off.
+        const ended = await endReading.call(this.context(), now, left);
+        if (!killed && !ended) this.publish();
       } catch (e) {
         if (e instanceof Error && e.message === 'Session not found.') return;
         throw e;

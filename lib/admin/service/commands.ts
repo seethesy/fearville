@@ -16,9 +16,40 @@ import {
   rethrowPublic,
 } from './audit.ts';
 import { textHistory, textPlan } from './text.ts';
-import { accountPlan, targetAccount } from './accounts.ts';
+import { accountPlan, seatedTables, targetAccount } from './accounts.ts';
 import { lobbyPlan } from './lobbies.ts';
 export type Handler = (args: Args, admin: Admin) => Promise<Plan>;
+/**
+ * Put an account in the public claims test, or take it out. Every table it
+ * sits at is told: a game that reads claims stops at once without it.
+ */
+async function testerPlan(
+  args: Args,
+  admin: Admin,
+  tester: boolean,
+): Promise<Plan> {
+  const a = await targetAccount(String(args.account));
+  const before = await db()
+    .prepare('SELECT granted FROM claim_testers WHERE account=?')
+    .bind(a.id)
+    .first();
+  return {
+    target: a.id,
+    before: { tester: !!before },
+    after: { tester },
+    output: { account: a.id, tester },
+    tables: await seatedTables(a.id),
+    statements: [
+      tester
+        ? db()
+            .prepare(
+              'INSERT INTO claim_testers(account,granted,granted_by) VALUES (?,?,?) ON CONFLICT(account) DO NOTHING',
+            )
+            .bind(a.id, Date.now(), admin.id)
+        : db().prepare('DELETE FROM claim_testers WHERE account=?').bind(a.id),
+    ],
+  };
+}
 export const handlers: Record<string, Handler> = {
   reports: async (args) => ({
     statements: [],
@@ -95,6 +126,18 @@ export const handlers: Record<string, Handler> = {
       ],
     };
   },
+  testers: async () => ({
+    statements: [],
+    output: (
+      await db()
+        .prepare(
+          'SELECT a.handle,a.name,t.granted FROM claim_testers t JOIN accounts a ON a.id=t.account ORDER BY t.granted',
+        )
+        .all()
+    ).results,
+  }),
+  'tester grant': (args, admin) => testerPlan(args, admin, true),
+  'tester revoke': (args, admin) => testerPlan(args, admin, false),
   'text history': async (args) => ({
     statements: [],
     target: String(args.key),

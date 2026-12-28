@@ -5,6 +5,8 @@ import { rulesFor } from '../engine/script.ts';
 // function of the game, the state kept beside it and the clock. Timers,
 // storage and publication belong to the table object.
 import { UserError } from '../../http/response.ts';
+import type { Projection } from '../signals/graph.ts';
+import { lean, type Lean } from '../signals/lean.ts';
 import { healthy, tasks } from '../engine.ts';
 import {
   choiceSpec,
@@ -184,8 +186,21 @@ export type Proposal = {
   fact?: DeliveredFact;
   /** The scored clue choice it makes, recorded only if it is applied. */
   opportunity?: Opportunity;
-  /** The clue is the neutral one because ranking the clues threw. */
+  /**
+   * Ranking the clues threw, so the clue is the neutral one, or weighing
+   * public evidence did, so it is the one from the mechanics alone.
+   */
   unranked?: { error: unknown };
+  /**
+   * Public evidence changed the clue: the watermark of what it was worked
+   * out from. It may be applied only while that still stands.
+   */
+  evidence?: string;
+  /**
+   * How evidence weighed on the clue: the mechanical pick, the bounded
+   * difference and the reason. For the caller alone; never committed.
+   */
+  leaning?: Lean;
   cost: number;
 };
 export type Refusal =
@@ -199,6 +214,7 @@ export type Refusal =
   | 'stale-phase'
   | 'stale-task'
   | 'stale-choice'
+  | 'stale-evidence'
   | 'duplicate'
   | 'over-budget';
 export type Turn = {
@@ -360,7 +376,8 @@ export function tensionFor(g: Game, d: DirectorState): Tension | undefined {
 // ---------------------------------------------------------------- obligations
 
 const INTRODUCTIONS = ['minioninfo', 'demoninfo'];
-const SCORED = ['hoflibrarian', 'teacher'];
+/** The roles whose clue the scored policy chooses. */
+export const SCORED: readonly string[] = ['hoflibrarian', 'teacher'];
 /**
  * Standard tasks and the additional night slots with explicit Plus rulings.
  * A new Plus role needs its own ruling before it can run.
@@ -563,6 +580,8 @@ type Planned =
       fact?: DeliveredFact;
       opportunity?: Opportunity;
       unranked?: { error: unknown };
+      evidence?: string;
+      leaning?: Lean;
     }
   | { halt: SafeCode };
 
@@ -595,6 +614,75 @@ export function rankedClues(
   });
 }
 
+/** How a working role's clue is chosen now, and the clue chosen. */
+export type ClueChoice = {
+  options: ClueOptions;
+  /** Null under the neutral policy, or when ranking them threw. */
+  ranking: Ranking | null;
+  unranked?: { error: unknown };
+  neutral: string | null;
+  /** The story budget still lets the pick differ from the neutral one. */
+  budgetLeft: boolean;
+  /** Null when no clue is legal. */
+  picked: string | null;
+  /** What public evidence made of it, under a policy that ranks. */
+  leaning?: Lean;
+};
+/**
+ * The clue a working Librarian or Teacher is given now. Reading only. A pick
+ * that differs from the neutral one spends story budget; with none left the
+ * neutral pick is given instead. `evidence` is the table's public talk,
+ * where the game may use it: it can only move the pick among near ties, and
+ * without it the pick is the mechanical one.
+ */
+export function clueChoice(
+  g: Game,
+  d: DirectorState,
+  task: string,
+  evidence: Projection | null = null,
+): ClueChoice {
+  const options = clueOptions(g, task);
+  const neutral = neutralPick(
+    options.candidates.map((c) => c.id),
+    d.seed,
+    task,
+  );
+  let ranking: Ranking | null = null;
+  let unranked: { error: unknown } | undefined;
+  if (d.policy !== NEUTRAL_POLICY && options.candidates.length)
+    try {
+      ranking = rankedClues(g, d, options);
+    } catch (error) {
+      unranked = { error };
+    }
+  const budgetLeft = !d.story || d.story.left > 0;
+  const best = ranking?.selected ?? neutral;
+  const mechanical = best !== neutral && !budgetLeft ? neutral : best;
+  let leaning: Lean | undefined;
+  if (ranking)
+    try {
+      leaning = lean(
+        ranking,
+        mechanical,
+        budgetLeft,
+        (id) =>
+          options.candidates.find((c) => c.id === id)?.proposition.seats ?? [],
+        evidence,
+      );
+    } catch (error) {
+      unranked = { error };
+    }
+  return {
+    options,
+    ranking,
+    ...(unranked && { unranked }),
+    neutral,
+    budgetLeft,
+    picked: leaning ? leaning.selected : mechanical,
+    ...(leaning && { leaning }),
+  };
+}
+
 /** The neutral picks behind a step: what each was made from, and the pick. */
 export type Draws = { from: readonly string[]; picked: string | null }[];
 function drawn(
@@ -620,6 +708,7 @@ function planTask(
   task: Task,
   key: string,
   draws?: Draws,
+  evidence?: Projection | null,
 ): Planned {
   if (
     g.script === 'horrorsPlus' &&
@@ -672,23 +761,8 @@ function planTask(
         },
       };
     }
-    const options = clueOptions(g, task.key);
-    if (!options.candidates.length) return { halt: 'unsupported-task' };
-    const ids = options.candidates.map((c) => c.id);
-    const neutral = neutralPick(ids, d.seed, task.key);
-    let ranking: Ranking | null = null;
-    let unranked: { error: unknown } | undefined;
-    if (d.policy !== NEUTRAL_POLICY)
-      try {
-        ranking = rankedClues(g, d, options);
-      } catch (error) {
-        unranked = { error };
-      }
-    // A pick that differs from the neutral one spends story budget; with
-    // none left the neutral pick is given instead.
-    const budgetLeft = !d.story || d.story.left > 0;
-    const best = ranking?.selected ?? neutral;
-    const picked = best !== neutral && !budgetLeft ? neutral : best;
+    const chosen = clueChoice(g, d, task.key, evidence);
+    const { options, neutral, ranking, unranked, budgetLeft, picked } = chosen;
     const clue = options.candidates.find((c) => c.id === picked);
     if (!clue) return { halt: 'unsupported-task' };
     const fact = clueFact(g, clue);
@@ -699,14 +773,21 @@ function planTask(
     );
     const story = (id: string | null) => (id && links.get(id)) || '';
     const given = ranking.ranked.find((r) => r.id === picked);
-    const available = ids.some((id) => STORY_LINKS.includes(story(id)));
+    const available = options.candidates.some((c) =>
+      STORY_LINKS.includes(story(c.id)),
+    );
     return {
       step: step(clue.fields),
       fact,
+      ...(unranked && { unranked }),
+      ...(evidence && { leaning: chosen.leaning }),
+      ...(chosen.leaning?.why === 'changed' && {
+        evidence: evidence?.watermark,
+      }),
       opportunity: {
         ...choice,
         available,
-        eligible: available && ids.length > 1 && budgetLeft,
+        eligible: available && options.candidates.length > 1 && budgetLeft,
         changed: picked !== neutral,
         delivered: STORY_LINKS.includes(story(picked)),
         link: story(picked),
@@ -932,7 +1013,8 @@ function planDeath(
  * The step the server would take now, or null when there is nothing to
  * do. Reading only: the game and the state are left as they are. Each neutral
  * pick behind the step is added to `draws`, for an AI game's log. The live
- * table asks for none.
+ * table asks for none. `evidence` is the table's public talk, where the game
+ * may use it.
  */
 export function propose(
   g: Game,
@@ -940,6 +1022,7 @@ export function propose(
   revision: number,
   now: number,
   draws?: Draws,
+  evidence?: Projection | null,
 ): Proposal | { halt: SafeCode } | { ask: string[] } | null {
   const o = obligation(g, now);
   if (o.kind === 'wait') return null;
@@ -948,7 +1031,7 @@ export function propose(
   const owed = o.owed;
   const planned: Planned =
     owed.kind === 'night-task'
-      ? planTask(g, d, owed.task, o.key, draws)
+      ? planTask(g, d, owed.task, o.key, draws, evidence)
       : owed.kind === 'death'
         ? planDeath(g, d, owed.death, o.key, draws)
         : { step: owed };
@@ -968,6 +1051,8 @@ export function propose(
     ...(planned.fact && { fact: planned.fact }),
     ...(planned.opportunity && { opportunity: planned.opportunity }),
     ...(planned.unranked && { unranked: planned.unranked }),
+    ...(planned.evidence !== undefined && { evidence: planned.evidence }),
+    ...(planned.leaning && { leaning: planned.leaning }),
     cost: 0,
   };
 }
@@ -981,6 +1066,7 @@ export function staleness(
   p: Proposal,
   revision: number,
   now: number,
+  evidence?: Projection | null,
 ): Refusal | null {
   const mark = g.director;
   if (!mark) return 'not-automatic';
@@ -996,6 +1082,9 @@ export function staleness(
   const o = obligation(g, now);
   if (o.kind !== 'step' || o.key !== p.key) return 'stale-task';
   if (choiceRead(g, o.owed) !== p.choice) return 'stale-choice';
+  // What moved the clue was taken back, or is no longer to be used.
+  if (p.evidence !== undefined && p.evidence !== evidence?.watermark)
+    return 'stale-evidence';
   if (p.cost > d.budget) return 'over-budget';
   return null;
 }
@@ -1005,6 +1094,8 @@ export function staleness(
  * the game and the state to write together as the next revision. The step,
  * the receipt, the budget and the delivered fact change together or not at
  * all. A refused proposal changes nothing; a step the engine refuses throws.
+ * `evidence` is the table's public talk as it stands now, for a proposal it
+ * moved. Nothing of it is written.
  */
 export function commitProposal(
   g: Game,
@@ -1012,8 +1103,9 @@ export function commitProposal(
   p: Proposal,
   revision: number,
   now: number,
+  evidence?: Projection | null,
 ): Turn | { refused: Refusal } {
-  const refused = staleness(g, d, p, revision, now);
+  const refused = staleness(g, d, p, revision, now, evidence);
   if (refused) return { refused };
   const game = structuredClone(g);
   applyStep(game, p.step, now);
@@ -1199,13 +1291,15 @@ export function withoutScoring(
 /**
  * One turn of the server at the table: the next game and state to commit
  * together, or null when there is nothing to do yet. A step that cannot be
- * taken stops the game with a safe code instead of being forced.
+ * taken stops the game with a safe code instead of being forced. `evidence`
+ * is the table's public talk, where the game may use it.
  */
 export function directorTurn(
   g: Game,
   d: DirectorState | undefined,
   revision: number,
   now: number,
+  evidence?: Projection | null,
 ): Turn | null {
   const mark = g.director;
   if (!mark) return null;
@@ -1232,7 +1326,7 @@ export function directorTurn(
   };
   let proposal: ReturnType<typeof propose>;
   try {
-    proposal = propose(g, d!, revision, now);
+    proposal = propose(g, d!, revision, now, undefined, evidence);
   } catch (error) {
     return stopped(error);
   }
@@ -1242,7 +1336,7 @@ export function directorTurn(
   if (proposal.unranked)
     faults.push({ at: 'ranking', error: proposal.unranked.error });
   try {
-    const done = commitProposal(g, d!, proposal, revision, now);
+    const done = commitProposal(g, d!, proposal, revision, now, evidence);
     if ('refused' in done)
       return withFaults(
         paused(

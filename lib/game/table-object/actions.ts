@@ -4,8 +4,14 @@ import { errorResponse } from '@/lib/http';
 import { execute, tick, snapshot, requireThat } from '../engine';
 import { decisionName } from '../engine/decision-names.ts';
 import { alreadyRead } from '../engine/reads.ts';
-import { endSessions, isOnlineAction } from '../online.ts';
+import { beginListening, endSessions, isOnlineAction } from '../online.ts';
 import { commsContext, liveSessions } from './comms.ts';
+import {
+  admitReading,
+  asksToRead,
+  endReading,
+  listeningStanding,
+} from './listening.ts';
 import { riteAction, tickRite } from '../../rite/engine';
 import { tableView } from '../visible-view';
 import { commandPreview } from '../view/command-preview.ts';
@@ -37,7 +43,11 @@ import { ORGANIZER_ACTIONS, ORGANIZER_ONLY } from '../storyteller/table.ts';
 import { AUTOMATIC_RITE } from '../storyteller/rite.ts';
 import { matchSecret, startAutomatic, STARTED } from '../storyteller/start.ts';
 import type { DirectorState } from '../storyteller/director.ts';
-import { automaticEnabled, scoringEnabled } from '../../flags/catalog';
+import {
+  automaticEnabled,
+  readingEnabled,
+  scoringEnabled,
+} from '../../flags/catalog';
 import { AUTOMATIC_OFF } from '../../flags/game';
 import { organizerCredential } from './seats.ts';
 export function actionMethod(
@@ -103,6 +113,7 @@ export function actionMethod(
       const ended = endSessions(caughtUp, liveSessions(this.ctx), now);
       if (ticked || killed || ended)
         await this.commit(caughtUp, actor, 'tick', now);
+      await endReading.call(this, now);
       const g = structuredClone(this.game!),
         version = this.meta!.version;
       const viewer = this.viewer(g, actor, c.pov);
@@ -130,6 +141,7 @@ export function actionMethod(
           ),
           ORGANIZER_ONLY,
         );
+      if (asksToRead(c)) await admitReading.call(this, g, actor, flags);
       if (rite) {
         if (
           ['configureRite', 'riteForce', 'riteRedeal', 'ritePassTurn'].includes(
@@ -224,6 +236,17 @@ export function actionMethod(
         requireThat(!preview, 'A deal cannot be previewed.');
         requireThat(automaticEnabled(flags), AUTOMATIC_OFF);
         applyStartFlags(g, flags, now);
+        // Settled in the lobby as it is committed now, before anything is
+        // dealt: it is on for this game from the first night or not at all.
+        if (g.online?.listening)
+          beginListening(
+            g,
+            listeningStanding(
+              await this.tableFacts(code),
+              g,
+              readingEnabled(flags),
+            ),
+          );
         director = startAutomatic(
           g,
           viewer,

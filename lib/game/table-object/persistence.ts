@@ -6,7 +6,12 @@ import { decidedOn } from '../concurrency';
 import { type ActionAck } from '../socket-protocol';
 import { effectful, settleEffects } from '../../social/records';
 import { pendingSnapshots, type TableMeta } from '../object-storage';
-import type { DirectorState } from '../storyteller/director.ts';
+import {
+  withdrawConsent,
+  type DirectorState,
+} from '../storyteller/director.ts';
+import { listens } from '../online.ts';
+import { listeningScope } from '../signals/hearing.ts';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
 import { withReceipt } from './receipts.ts';
@@ -214,6 +219,11 @@ export async function commitMethod(
   // one write. A game that is no longer automatic keeps none.
   if (director) meta.director = director;
   if (!next.director) delete meta.director;
+  // Whatever ended the reading of public claims (a player's own answer, a
+  // seat that left, the switch), this is where it takes hold: from this
+  // write on nothing worked out from what was said can be applied.
+  if (meta.director && listens(before) && !listens(next))
+    meta.director = withdrawConsent(meta.director);
   if (receipt)
     meta.receipts = withReceipt(oldMeta.receipts, receipt.seat, receipt.ack);
   this.parts.save(next, meta);
@@ -225,6 +235,8 @@ export async function commitMethod(
   if (kept) kept.committedAt = committedAt;
   this.game = next;
   this.meta = meta;
+  // What was observed goes with the agreement or the round it was made in.
+  this.signals.settle(listeningScope(next, meta.director));
   await this.schedule();
   if (wait) {
     await this.flushProjection();

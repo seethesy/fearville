@@ -434,6 +434,28 @@ export type HouseReservation = {
   until: number;
 };
 /**
+ * Whether the AI Storyteller may read what is said to everyone at a table it
+ * runs. Present once the organizer offers it. It is agreed in the lobby by
+ * each player for themselves, holds for one game and ends for all of that game
+ * when anyone takes it back. It holds who agreed, never what was said.
+ */
+export type Listening = {
+  /** The seats whose players agreed: for the next game, or for this one. */
+  agreed: string[];
+  /**
+   * From a game's start: the seats it was agreed for, which are every player
+   * of that game. Absent in the lobby.
+   */
+  seats?: string[];
+  /** Off for the rest of this game: it ended, or it never began. */
+  closed?: true;
+  /**
+   * What the notice the players agreed under says reading may do, by its
+   * name (`LISTENING_TERMS`). Absent: it may change nothing.
+   */
+  terms?: string;
+};
+/**
  * Online Play: who can talk where. Set when the Storyteller creates the
  * table; a table without it is played in person and has no channels.
  * It holds who is where, never what was said.
@@ -467,6 +489,8 @@ export type OnlineState = {
    * seat next moves. Discovery only.
    */
   closed?: Record<string, string>;
+  /** A table the server runs: the players' say in what the server reads. */
+  listening?: Listening;
 };
 export type RoleSet = {
   /** The preset it came from (lib/game/hof/presets.ts); unset once edited. */

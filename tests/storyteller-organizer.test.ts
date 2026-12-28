@@ -296,6 +296,7 @@ const row = (over: Partial<SeatRow> = {}): SeatRow => ({
   google_email: null,
   email: null,
   muted_until: null,
+  tester: null,
   ...over,
 });
 const holder = (over: Partial<Actor> = {}): Actor => ({

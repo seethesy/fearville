@@ -31,8 +31,8 @@
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
-/* Report on a message: a 44px target under the words. Once reported, the
-   word Reported stands in its place. */
+/* Report on a message, or Take it back on the reader's own claim: a 44px
+   target under the words. Once done, a word stands in its place. */
 .village-square .chat-bubble .message-report,
 .square-transcript .chat-bubble .message-report {
   display: inline-flex;
@@ -42,9 +42,49 @@
   margin-top: 0;
   color: inherit;
 }
-.chat-bubble .message-reported {
+.chat-bubble .message-mark {
   display: block;
   margin-top: 6px;
+}
+/* The composer's buttons wrap under the key hint on a narrow screen. */
+.village-square .composer-actions {
+  flex-wrap: wrap;
+}
+.village-square .composer-actions small {
+  flex: 1 1 200px;
+}
+@media (max-width: 360px) {
+  .village-square .composer-actions button {
+    flex: 1 1 100%;
+  }
+}
+/* What everybody will read, above the button that says it. */
+.claim-words {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* Whether the AI Storyteller may read what is said to everyone: the question
+   in the lobby's panel, and one line under the Village Square's name. */
+.listening {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.listening h3,
+.listening p {
+  margin: 0 0 8px;
+}
+.listening-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.listening-status {
+  margin-top: 8px;
+}
+.listening-status p {
+  margin: 0;
 }
 /* The pane's last line: a written report about someone's conduct. */
 .square-conduct {
@@ -52,6 +92,8 @@
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
+.listening .quiet-link,
+.listening-status .quiet-link,
 .square-conduct .quiet-link {
   display: inline-flex;
   align-items: center;

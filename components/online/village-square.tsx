@@ -5,6 +5,7 @@ import type { GameView } from '@/lib/game/view';
 import { houseChannel, SQUARE } from '@/lib/game/online';
 import type { TextTransport } from '@/lib/game/online/text';
 import { Houses } from './houses.tsx';
+import { ListeningStatus } from './listening.tsx';
 import {
   ConductReportDialog,
   MessageReportDialog,
@@ -104,6 +105,7 @@ export function VillageSquare({
           </p>
         )}
       </header>
+      <ListeningStatus game={game} />
       {game.host && <TableControls game={game} connected={connected} />}
       <Houses
         game={game}

@@ -18,6 +18,7 @@ import {
 } from '../lib/rite/engine.ts';
 import {
   automaticEnabled,
+  readingEnabled,
   scoringEnabled,
   DEFAULT_FLAGS,
   fromRows,
@@ -28,6 +29,7 @@ import {
   puzzleGameOn,
   puzzleGamesOn,
   state,
+  switchDef,
   SWITCHES,
   type Flags,
 } from '../lib/flags/catalog.ts';
@@ -109,7 +111,13 @@ void test('switch values validate; unknown or broken rows never take features do
   ]);
   assert.deepEqual(f.switches, { 'rite.lab': 'off' });
   const p = publicFlags(flags({ rite: 'kill', guests: 'on' }));
-  assert.deepEqual(p.off, ['rite', 'rite.ritual', 'ai']);
+  assert.deepEqual(p.off, [
+    'rite',
+    'rite.ritual',
+    'ai',
+    'ai.text',
+    'ai.text.influence',
+  ]);
   assert.equal(publicEnabled(p, 'rite.grid'), false);
   assert.equal(publicEnabled(p, 'guests'), true);
   assert.equal(publicEnabled(null, 'rite'), true);
@@ -123,7 +131,12 @@ void test('a switch that starts off is off until a row turns it on', () => {
   // A client that has not loaded its switches offers nothing that starts off.
   assert.equal(publicEnabled(null, 'ai'), false);
   assert.equal(publicEnabled(publicFlags(none), 'ai'), false);
-  const on = flags({ ai: 'on', 'rite.ritual': 'on' });
+  const on = flags({
+    ai: 'on',
+    'rite.ritual': 'on',
+    'ai.text': 'on',
+    'ai.text.influence': 'on',
+  });
   assert.equal(automaticEnabled(on), true);
   assert.deepEqual(publicFlags(on).off, []);
   assert.equal(publicEnabled(publicFlags(on), 'ai'), true);
@@ -131,6 +144,8 @@ void test('a switch that starts off is off until a row turns it on', () => {
   assert.deepEqual(publicFlags(flags({ ai: 'off' })).off, [
     'ai',
     'rite.ritual',
+    'ai.text',
+    'ai.text.influence',
   ]);
   // It has no kill: a running game is never ended by it.
   assert.throws(() => parseValue('ai', 'kill'), /no kill/);
@@ -319,7 +334,25 @@ void test('scored choices have a switch of their own and never outlive the pilot
   assert.equal(scoringEnabled(flags({ ai: 'off', 'ai.scoring': 'on' })), false);
   // Neither has a kill: a running game is never ended by a switch.
   assert.throws(() => parseValue('ai.scoring', 'kill'), /no kill/);
-  assert.deepEqual(publicFlags(neutral).off, ['ai.scoring', 'rite.ritual']);
+  assert.deepEqual(publicFlags(neutral).off, [
+    'ai.scoring',
+    'rite.ritual',
+    'ai.text',
+    'ai.text.influence',
+  ]);
+});
+
+void test('reading public claims starts off and never outlives the pilot', () => {
+  assert.equal(readingEnabled(flags({ ai: 'on' })), false);
+  assert.equal(readingEnabled(flags({ 'ai.text': 'on' })), false);
+  const on = flags({ ai: 'on', 'ai.text': 'on' });
+  assert.equal(readingEnabled(on), true);
+  // Turning it off is enough: running tables are told, and it has no kill.
+  assert.equal(switchDef('ai.text')!.tells, true);
+  assert.throws(() => parseValue('ai.text', 'kill'), /no kill/);
+  // It changes nothing about scored choices.
+  assert.equal(scoringEnabled(on), true);
+  assert.equal(scoringEnabled(flags({ ai: 'on', 'ai.text': 'off' })), true);
 });
 
 void test('starting a game captures switches: off patterns leave the Rite, off scripts and paused games refuse', () => {

@@ -6,7 +6,12 @@ import { enforceKills } from '@/lib/flags/game';
 import { errorResponse, logTableFault } from '@/lib/http';
 import { requireThat } from '../engine';
 import { channelAccess, requireAccess } from '../online.ts';
-import { keepSquareText, squarePage } from '../online/square-store.ts';
+import { CLAIM_GONE, claimText, requireClaim } from '../online/claims.ts';
+import {
+  keepSquareText,
+  openClaim,
+  squarePage,
+} from '../online/square-store.ts';
 import {
   keepsText,
   parseTextSend,
@@ -23,6 +28,7 @@ import { commsContext } from './comms.ts';
 import type { SocketSeat, TableContext } from './context.ts';
 import { relayHouseText } from './house-text.ts';
 import { hiddenSenders, pushAllowed } from './seats.ts';
+import { hear, momentNow } from './signals.ts';
 
 // Text in an Online Play conversation, at the table object. It is not a
 // game action: it never joins the table's commit queue, changes no version
@@ -116,6 +122,35 @@ async function deliver(
   }
 }
 
+/**
+ * The words of a deliberate claim, written by the table from the game as it
+ * is now. Throws when this seat cannot claim that.
+ */
+async function claimWords(
+  g: Game,
+  actor: Actor,
+  request: TextRequest,
+): Promise<string> {
+  const claim = request.claim!;
+  requireClaim(g, actor, claim);
+  const earlier =
+    claim.kind === 'retract'
+      ? await openClaim(database(), {
+          transcript: request.transcript,
+          seat: actor.id,
+          of: claim.of,
+          retry: request.id,
+        })
+      : '';
+  requireThat(earlier !== null, CLAIM_GONE);
+  return claimText(
+    claim,
+    actor.id,
+    (seat) => g.players.find((p) => p.id === seat)?.name ?? 'A player',
+    earlier!,
+  );
+}
+
 async function say(
   this: TableContext,
   socket: WebSocket,
@@ -139,6 +174,11 @@ async function say(
   // A house keeps nothing: what is said there is passed on and not kept.
   if (!keepsText(request.channel))
     return relayHouseText.call(this, socket, seat, request, facts, now);
+  // The moment it is said in, before anything is waited for.
+  const heard = momentNow(this);
+  const text = request.claim
+    ? await claimWords(this.game!, seat.actor, request)
+    : request.text;
   // The author is the authenticated seat. Nothing the client sent names it.
   const { message, fresh } = await keepSquareText(database(), {
     transcript: request.transcript,
@@ -148,19 +188,32 @@ async function say(
     account:
       facts.rows.find((r) => r.token_hash === seat.actor.credentialHash)
         ?.account_id ?? null,
-    text: request.text,
+    text,
+    ...(request.claim && { claim: request.claim }),
     at: now,
   });
   // A retry is the message it repeats: acknowledged again, passed on once.
   // The message is kept by now, so a failure to pass it on never fails the
   // sender: the others read it when they next catch up.
-  if (fresh)
+  if (fresh) {
     try {
       await deliver.call(this, code!, request, message, socket);
     } catch (error) {
       // Logged as any other fault of the table is; the sender gets its answer.
       logTableFault(error, 'GameTable.text.deliver', code);
     }
+    await hear.call(
+      this,
+      heard,
+      {
+        id: message.id,
+        from: seat.actor.id,
+        text,
+        ...(request.claim && { claim: request.claim }),
+      },
+      facts,
+    );
+  }
   return message;
 }
 

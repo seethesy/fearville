@@ -1,0 +1,118 @@
+// The committed report on reading public claims
+// (docs/storyteller-public-claims.md): how well the parser reads messages
+// it was not written on. Offline only.
+import { evaluate, interval, type LabeledSet, type Tally } from './evaluate.ts';
+import {
+  CLASSES,
+  MIN_CONFIDENCE,
+  PARSER_VERSION,
+  type ReadContext,
+  type StatementClass,
+} from './types.ts';
+
+/** The least share of right readings a kind of statement needs to be used. */
+export const NEEDED_PRECISION = 0.95;
+/** The fewest readings that can show it: a few right ones say little. */
+export const NEEDED_READINGS = 10;
+
+export const CLASS_NAMES: Record<StatementClass, string> = {
+  'self-claim': 'Own role',
+  accusation: 'Accusation',
+  defense: 'Defense',
+  result: 'Ability result',
+  'vote-intent': 'Vote plan',
+  retraction: 'Taking back',
+  hearsay: 'Report of others',
+};
+const share = (part: number, of: number) =>
+  of ? (part / of).toFixed(3) : 'none';
+/** Read rightly often enough, in enough readings to say so. */
+export const enough = (t: Tally) =>
+  t.read >= NEEDED_READINGS && t.right / t.read >= NEEDED_PRECISION;
+
+/** The kinds of statement read well enough on a set to be used at all. */
+export const reliable = (tallies: Record<StatementClass, Tally>) =>
+  CLASSES.filter((c) => enough(tallies[c]));
+
+function classRow(name: string, t: Tally) {
+  const range = interval(t.right, t.read);
+  return `| ${name} | ${t.labeled} | ${t.read} | ${t.right} | ${share(t.right, t.read)} | ${
+    range ? range.map((n) => n.toFixed(2)).join(' to ') : 'none'
+  } | ${share(t.right, t.labeled)} | ${enough(t) ? 'yes' : 'no'} |`;
+}
+
+/** How the parser did on messages it was not written on. */
+export function readingReport(
+  dev: LabeledSet,
+  loose: LabeledSet,
+  heldOut: LabeledSet,
+  roles: ReadContext['roles'],
+): string[] {
+  const e = evaluate(heldOut, roles);
+  const d = evaluate(dev, roles);
+  const l = evaluate(loose, roles);
+  const sum = (key: keyof Tally, of = e) =>
+    CLASSES.reduce((n, c) => n + of.tallies[c][key], 0);
+  // Read well enough even at the low end of what the set allows.
+  const proven = CLASSES.filter((c) => {
+    const { right, read } = e.tallies[c];
+    return (interval(right, read)?.[0] ?? 0) >= NEEDED_PRECISION;
+  });
+  return [
+    '## Reading what was said',
+    '',
+    `Parser \`${PARSER_VERSION}\`, statements of certainty ${MIN_CONFIDENCE} or more.`,
+    '',
+    `The held-out set is ${e.messages} messages by ${e.speakers} speakers in ${e.matches} matches`,
+    '(`tests/fixtures/public-claims/held-out.json`). It was written apart from',
+    'the parser, by an author who had seen neither the rules nor the development',
+    'messages, and sealed by its digest. It was opened once the rules were',
+    'finished, and they have not been changed since: these are the figures of',
+    'the first run. An AI invented every message in it: no player wrote any, so',
+    'they say how well the rules carry over to new wording, not how well they',
+    'read real players.',
+    '',
+    '- **Read**: statements the parser found. **Right**: every part of one',
+    '  (who, what, which night, which answer) is what the label says.',
+    '- **Precision**: right of read, with its 95% interval. **Recall**: right',
+    '  of labeled. What is not read is left alone, never guessed.',
+    `- **Enough**: precision of at least ${NEEDED_PRECISION * 100}% on this set, in ${NEEDED_READINGS} readings or more.`,
+    '',
+    '| Statement | Labeled | Read | Right | Precision | 95% interval | Recall | Enough |',
+    '| --------- | ------- | ---- | ----- | --------- | ------------ | ------ | ------ |',
+    ...CLASSES.map((c) => classRow(CLASS_NAMES[c], e.tallies[c])),
+    '',
+    `- Of ${e.withLabels} messages with a statement in them, ${e.abstained} were left unread.`,
+    `- Of ${e.without} messages with none, ${e.invented} were read as if they had one.`,
+    `- ${sum('read') - sum('right')} of ${sum('read')} readings were wrong in some part:`,
+    ...e.errors
+      .filter((x) => x.wrong.length)
+      .map((x) => `  - ${JSON.stringify(x.text.replaceAll('`', "'"))}`),
+    '',
+    ...(proven.length
+      ? [
+          `Shown to be read that well: ${proven.map((c) => CLASS_NAMES[c]).join(', ')}.`,
+        ]
+      : [
+          'Every interval reaches below 95%: the set is too small to show that any',
+          'kind of statement is read that well.',
+        ]),
+    'Reading more of what is said needs more rules, and a new held-out set to',
+    'measure them on.',
+    '',
+    'The rules were written with two other sets, which say only that they do what',
+    `they were written to do. On ${d.messages} short messages, ${sum('right', d)} of ${sum('read', d)} readings are right`,
+    `and ${sum('labeled', d)} were labeled. On ${l.messages} longer and looser ones it is ${sum('right', l)} of ${sum('read', l)}, with`,
+    `${sum('labeled', l)} labeled.`,
+  ];
+}
+
+export const reportHead = [
+  '<!-- GENERATED by scripts/generate-claims-report.mjs. Do not edit by hand. -->',
+  '',
+  '# Public claims report',
+  '',
+  'What the measurements say about letting the AI Storyteller use public',
+  'claims ([public-claims.md](public-claims.md)).',
+  '',
+];

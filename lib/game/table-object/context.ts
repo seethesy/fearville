@@ -43,6 +43,8 @@ export type TableContext = {
   queue: GameTable['queue'];
   texts: GameTable['texts'];
   houseRelay: GameTable['houseRelay'];
+  signals: GameTable['signals'];
+  influence: GameTable['influence'];
   current: GameTable['current'];
   actionReply: GameTable['actionReply'];
   commit: GameTable['commit'];

@@ -127,7 +127,11 @@ void test('Feature switches', async (t) => {
           (({ maintenance, off, builds }) => ({ maintenance, off, builds }))(
             await req('/api/flags'),
           ),
-          { maintenance: null, off: ['rite.ritual', 'ai'], builds: {} },
+          {
+            maintenance: null,
+            off: ['rite.ritual', 'ai', 'ai.text', 'ai.text.influence'],
+            builds: {},
+          },
         );
       },
     );

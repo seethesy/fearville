@@ -225,6 +225,13 @@
       "when": 1798405628852,
       "tag": "0031_ai_games",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1798420461348,
+      "tag": "0032_public_claims",
+      "breakpoints": true
     }
   ]
 }

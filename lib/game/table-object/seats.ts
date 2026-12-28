@@ -34,6 +34,8 @@ export type SeatRow = {
   google_email: string | null;
   email: string | null;
   muted_until: number | null;
+  /** The account is in the test of reading public claims; null when not. */
+  tester: number | null;
 };
 
 /** `viewer` blocks `player`: the viewer's views hide that player's chat. */
@@ -47,7 +49,7 @@ export type SeatCache = {
 };
 
 export const SEATS_SQL =
-  "SELECT m.token_hash,m.player,m.host,m.expires,g.mode,ga.id AS grantor,s.account AS seat_account,a.id AS account_id,a.role,a.banned,a.google_email,a.email,a.muted_until FROM members m LEFT JOIN admin_table_grants g ON g.token=m.token_hash AND g.code=m.code LEFT JOIN accounts ga ON ga.id=g.admin AND ga.role='admin' AND ga.banned IS NULL LEFT JOIN account_seats s ON s.code=m.code AND s.player=m.player LEFT JOIN accounts a ON a.id=s.account WHERE m.code=?";
+  "SELECT m.token_hash,m.player,m.host,m.expires,g.mode,ga.id AS grantor,s.account AS seat_account,a.id AS account_id,a.role,a.banned,a.google_email,a.email,a.muted_until,t.granted AS tester FROM members m LEFT JOIN admin_table_grants g ON g.token=m.token_hash AND g.code=m.code LEFT JOIN accounts ga ON ga.id=g.admin AND ga.role='admin' AND ga.banned IS NULL LEFT JOIN account_seats s ON s.code=m.code AND s.player=m.player LEFT JOIN accounts a ON a.id=s.account LEFT JOIN claim_testers t ON t.account=a.id WHERE m.code=?";
 
 export const BLOCKS_SQL =
   "SELECT me.player AS viewer,b.player FROM account_seats me JOIN friendships f ON f.requester=me.account AND f.status='blocked' JOIN account_seats b ON b.account=f.addressee AND b.code=me.code WHERE me.code=?";
