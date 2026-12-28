@@ -360,7 +360,8 @@ export function tensionFor(g: Game, d: DirectorState): Tension | undefined {
 // ---------------------------------------------------------------- obligations
 
 const INTRODUCTIONS = ['minioninfo', 'demoninfo'];
-const SCORED = ['hoflibrarian', 'teacher'];
+/** The roles whose clue the scored policy chooses. */
+export const SCORED: readonly string[] = ['hoflibrarian', 'teacher'];
 /**
  * Standard tasks and the additional night slots with explicit Plus rulings.
  * A new Plus role needs its own ruling before it can run.
@@ -595,6 +596,54 @@ export function rankedClues(
   });
 }
 
+/** How a working role's clue is chosen now, and the clue chosen. */
+export type ClueChoice = {
+  options: ClueOptions;
+  /** Null under the neutral policy, or when ranking them threw. */
+  ranking: Ranking | null;
+  unranked?: { error: unknown };
+  neutral: string | null;
+  /** The story budget still lets the pick differ from the neutral one. */
+  budgetLeft: boolean;
+  /** Null when no clue is legal. */
+  picked: string | null;
+};
+/**
+ * The clue a working Librarian or Teacher is given now. Reading only. A pick
+ * that differs from the neutral one spends story budget; with none left the
+ * neutral pick is given instead.
+ */
+export function clueChoice(
+  g: Game,
+  d: DirectorState,
+  task: string,
+): ClueChoice {
+  const options = clueOptions(g, task);
+  const neutral = neutralPick(
+    options.candidates.map((c) => c.id),
+    d.seed,
+    task,
+  );
+  let ranking: Ranking | null = null;
+  let unranked: { error: unknown } | undefined;
+  if (d.policy !== NEUTRAL_POLICY && options.candidates.length)
+    try {
+      ranking = rankedClues(g, d, options);
+    } catch (error) {
+      unranked = { error };
+    }
+  const budgetLeft = !d.story || d.story.left > 0;
+  const best = ranking?.selected ?? neutral;
+  return {
+    options,
+    ranking,
+    ...(unranked && { unranked }),
+    neutral,
+    budgetLeft,
+    picked: best !== neutral && !budgetLeft ? neutral : best,
+  };
+}
+
 /** The neutral picks behind a step: what each was made from, and the pick. */
 export type Draws = { from: readonly string[]; picked: string | null }[];
 function drawn(
@@ -672,23 +721,8 @@ function planTask(
         },
       };
     }
-    const options = clueOptions(g, task.key);
-    if (!options.candidates.length) return { halt: 'unsupported-task' };
-    const ids = options.candidates.map((c) => c.id);
-    const neutral = neutralPick(ids, d.seed, task.key);
-    let ranking: Ranking | null = null;
-    let unranked: { error: unknown } | undefined;
-    if (d.policy !== NEUTRAL_POLICY)
-      try {
-        ranking = rankedClues(g, d, options);
-      } catch (error) {
-        unranked = { error };
-      }
-    // A pick that differs from the neutral one spends story budget; with
-    // none left the neutral pick is given instead.
-    const budgetLeft = !d.story || d.story.left > 0;
-    const best = ranking?.selected ?? neutral;
-    const picked = best !== neutral && !budgetLeft ? neutral : best;
+    const { options, neutral, ranking, unranked, budgetLeft, picked } =
+      clueChoice(g, d, task.key);
     const clue = options.candidates.find((c) => c.id === picked);
     if (!clue) return { halt: 'unsupported-task' };
     const fact = clueFact(g, clue);
@@ -699,14 +733,16 @@ function planTask(
     );
     const story = (id: string | null) => (id && links.get(id)) || '';
     const given = ranking.ranked.find((r) => r.id === picked);
-    const available = ids.some((id) => STORY_LINKS.includes(story(id)));
+    const available = options.candidates.some((c) =>
+      STORY_LINKS.includes(story(c.id)),
+    );
     return {
       step: step(clue.fields),
       fact,
       opportunity: {
         ...choice,
         available,
-        eligible: available && ids.length > 1 && budgetLeft,
+        eligible: available && options.candidates.length > 1 && budgetLeft,
         changed: picked !== neutral,
         delivered: STORY_LINKS.includes(story(picked)),
         link: story(picked),

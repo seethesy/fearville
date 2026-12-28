@@ -31,10 +31,12 @@ note, to the Storyteller or as a night choice is ever read.
 | `lib/admin/service/commands.ts` (`testers`, `tester`)         | Who is in the closed test (`claim_testers`)                                                                                                                                                                                                            |
 | `components/online/claims.tsx`                                | **Make a claim**, its sheet and **Take it back**                                                                                                                                                                                                       |
 | `components/online/listening.tsx`                             | The question in the lobby and the line that says whether it is on                                                                                                                                                                                      |
-| `lib/game/signals/`                                           | What was said as typed observations: `parse.ts` with `words.ts` and `grammar.ts` (the reader), `hearing.ts` (who could hear it, under which agreement), `observe.ts` (`Observation`, `SignalMemory`), `evaluate.ts` and `report.ts` (offline measures) |
+| `lib/game/signals/`                                           | What was said as typed observations: `parse.ts` with `words.ts` and `grammar.ts` (the reader), `hearing.ts` (who could hear it, under which agreement), `observe.ts` (`Observation`, `SignalMemory`), `graph.ts` (where the table is divided), `lean.ts` (what that would change), `evaluate.ts`, `report.ts`, `shadow.ts` and `influence-report.ts` (offline measures) |
 | `lib/game/table-object/signals.ts`                            | `hear`: takes in one kept Village Square message, or leaves it                                                                                                                                                                                         |
 | `scripts/generate-claims-report.mjs`                          | Writes [the public claims report](storyteller-public-claims.md)                                                                                                                                                                                        |
+| `scripts/generate-influence-report.mjs` | Writes [the public influence report](storyteller-public-influence.md) from games between CPU players (`tests/signals-trial.ts`, `tests/influence-report.ts`) |
 | `tests/public-signals.test.ts`, `tests/signals-table.test.ts` | The reader on its labeled messages (`tests/fixtures/public-claims/`), and what a live table takes in                                                                                                                                                   |
+| `tests/signals-graph.test.ts`, `signals-lean.test.ts`, `signals-shadow.test.ts` | The graph, the change it would make, and that listening changes no game |
 | `tests/public-claims.test.ts`, `tests/listening*.test.ts`     | Claims and the agreement, as rules and at a live table (`tests/reading-table.ts`)                                                                                                                                                                      |
 | `tests/components/claims.test.tsx`                            | The screens                                                                                                                                                                                                                                            |
 
@@ -154,6 +156,42 @@ they are erased when the agreement or the round ends.
 with: [storyteller-public-claims.md](storyteller-public-claims.md). Change
 `PARSER_VERSION` with any rule. A rule written after looking at the held-out
 messages needs a new held-out set, or its figures mean nothing.
+
+## Where the table is divided
+
+`project` (`lib/game/signals/graph.ts`) works out, for one night, who has
+publicly taken whose side. An edge is one player's side about another:
+support from a defense, opposition from an accusation. It says nothing of who
+is right, who lies or whom to trust, and it never looks at a role.
+
+| Rule                       | What it does                                                                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Only proven kinds          | `PROVEN_CLASSES`: the kinds of statement with enough precision in [the report](storyteller-public-claims.md); a test keeps the list and the report together      |
+| Only earlier days          | A night reads the days before it, so nothing said, sent again or changed later can move it. By day there is no graph                                             |
+| Only the same table        | What was said counts while exactly the players who could read it are still at the table                                                                          |
+| Once a day                 | A side counts 0.2 for each day it was taken, a day-old one seven tenths of that, and 0.25 at most for one player about another                                   |
+| One voice, one side        | A player's latest side is theirs. Taking it back leaves none and brings no older one back, so reading a retraction wrongly can only lower a count                |
+| No second witness          | Passing on what somebody said, and what players say about themselves, takes no side                                                                              |
+| Divided means both sides   | `heat` is twice the weaker side, from 0 to 1. Any number of accusations that nobody disputes is 0                                                                |
+| Like is compared with like | `comparisons` holds two players' statements that disagree about the same subject, predicate, players and day or night, once for each pair                        |
+| Ballots stay apart         | `acts` lists the last day's nominations and counts as everyone saw them. They add nothing to a side, and a vote plan does not stand for a vote                   |
+
+A controversy is named like a story thread
+([ai-storyteller.md](ai-storyteller.md)): `controversy:<seat>`. The graph is
+worked out when it is asked for and kept nowhere. Its `watermark` names the
+statements, the settings and the players it came from.
+
+**What it would change.** `lean` (`lib/game/signals/lean.ts`) weighs a clue
+choice with it: among the clues within 0.05 of the best, each gains a tenth of
+the heat of its most disputed player, 0.1 at most. It adds no clue, never
+reaches one that was not close, keeps the mechanical order on equal sums, and
+leaves a story thread that has had its share alone. `sceneOf`
+(`signals/shadow.ts`) applies it beside a game, offline, and
+[storyteller-public-influence.md](storyteller-public-influence.md) reports
+every choice and every change over games between CPU players. Regenerate it
+with `scripts/generate-influence-report.mjs` when CPU players, scoring or
+reading change; given a number of games, the script prints a larger report and
+writes nothing.
 
 ## Extension and verification
 
