@@ -28,6 +28,13 @@ export default function Privacy() {
           is shown to its participants, and signed-in players keep a record of
           results, XP, ratings and Storyteller feedback.
         </p>
+        <p>
+          At an Online Play table run by the AI Storyteller, the app may read
+          what is said to the whole table only if every player agreed to it in
+          the lobby of that game. This is a closed test for invited accounts. It
+          keeps no copy of what it reads, never reads houses, notes or night
+          choices, and stops for the whole game as soon as one player says so.
+        </p>
         <h2>How data is used</h2>
         <p>
           Player reports store the reason, an optional note and a snapshot of

@@ -38,6 +38,7 @@ import { actionMethod } from './actions.ts';
 import { directMethod } from './director.ts';
 import type { DirectorState } from '../storyteller/director.ts';
 import { liveSessions, sessionsEndedMethod } from './comms.ts';
+import { checkListening } from './listening.ts';
 import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
 import { handledThroughMethod } from './timer.ts';
@@ -339,10 +340,11 @@ export class GameTable extends DurableObject {
         const killed = enforceKills(next, await readFlags(), now);
         const ticked = tick(next, now);
         const ended = endSessions(next, liveSessions(this.ctx), now);
+        const unread = await checkListening.call(this.context(), next);
         await handledThroughMethod.call(
           this.context(),
           next,
-          ticked || killed || ended,
+          ticked || killed || ended || unread,
           due,
           now,
         );
@@ -425,7 +427,15 @@ export class GameTable extends DurableObject {
         // A switch change may kill a running feature.
         const now = Date.now(),
           next = structuredClone(this.game!);
-        if (enforceKills(next, await readFlags(undefined, true), now))
+        const killed = enforceKills(
+          next,
+          await readFlags(undefined, true),
+          now,
+        );
+        // The same news may end the reading of public claims: a player's
+        // account is gone, one blocked another, or the switch is off.
+        const unread = await checkListening.call(this.context(), next);
+        if (killed || unread)
           await this.commit(next, undefined, 'switches', now);
         else this.publish();
       } catch (e) {

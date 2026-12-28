@@ -6,7 +6,12 @@ import { enforceKills } from '@/lib/flags/game';
 import { errorResponse, logTableFault } from '@/lib/http';
 import { requireThat } from '../engine';
 import { channelAccess, requireAccess } from '../online.ts';
-import { keepSquareText, squarePage } from '../online/square-store.ts';
+import { CLAIM_GONE, claimText, requireClaim } from '../online/claims.ts';
+import {
+  keepSquareText,
+  openClaim,
+  squarePage,
+} from '../online/square-store.ts';
 import {
   keepsText,
   parseTextSend,
@@ -116,6 +121,35 @@ async function deliver(
   }
 }
 
+/**
+ * The words of a deliberate claim, written by the table from the game as it
+ * is now. Throws when this seat cannot claim that.
+ */
+async function claimWords(
+  g: Game,
+  actor: Actor,
+  request: TextRequest,
+): Promise<string> {
+  const claim = request.claim!;
+  requireClaim(g, actor, claim);
+  const earlier =
+    claim.kind === 'retract'
+      ? await openClaim(database(), {
+          transcript: request.transcript,
+          seat: actor.id,
+          of: claim.of,
+          retry: request.id,
+        })
+      : '';
+  requireThat(earlier !== null, CLAIM_GONE);
+  return claimText(
+    claim,
+    actor.id,
+    (seat) => g.players.find((p) => p.id === seat)?.name ?? 'A player',
+    earlier!,
+  );
+}
+
 async function say(
   this: TableContext,
   socket: WebSocket,
@@ -139,6 +173,9 @@ async function say(
   // A house keeps nothing: what is said there is passed on and not kept.
   if (!keepsText(request.channel))
     return relayHouseText.call(this, socket, seat, request, facts, now);
+  const text = request.claim
+    ? await claimWords(this.game!, seat.actor, request)
+    : request.text;
   // The author is the authenticated seat. Nothing the client sent names it.
   const { message, fresh } = await keepSquareText(database(), {
     transcript: request.transcript,
@@ -148,7 +185,8 @@ async function say(
     account:
       facts.rows.find((r) => r.token_hash === seat.actor.credentialHash)
         ?.account_id ?? null,
-    text: request.text,
+    text,
+    ...(request.claim && { claim: request.claim }),
     at: now,
   });
   // A retry is the message it repeats: acknowledged again, passed on once.

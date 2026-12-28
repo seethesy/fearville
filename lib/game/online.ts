@@ -30,6 +30,17 @@ export {
   REQUEST_COOLDOWN_MS,
   RESERVE_MS,
 } from './online/houses.ts';
+export {
+  beginListening,
+  closeListening,
+  enforceListening,
+  listens,
+  offerListening,
+  LISTENING_CLOSED,
+  LISTENING_TEST,
+  type ListeningView,
+  type Standing,
+} from './online/listening.ts';
 export { onlineView, type OnlineView } from './online/view.ts';
 export type {
   DirectoryHouse,

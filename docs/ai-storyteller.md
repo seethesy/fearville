@@ -580,8 +580,10 @@ setup stays a human table.
   The server reads a submitted choice field for field.
 - **The organizer** is one of the players
   ([The table and its organizer](#the-table-and-its-organizer)) and adds
-  only `ORGANIZER_ACTIONS` (`storyteller/table.ts`): `startAutomatic` in
-  the lobby ([The deal](#the-deal)), `returnLobby` after a finished game,
+  only `ORGANIZER_ACTIONS` (`storyteller/table.ts`): `automaticRite` and,
+  with Online Play, `automaticListening`
+  ([public-claims.md](public-claims.md#the-agreement)) and `startAutomatic`
+  in the lobby ([The deal](#the-deal)), `returnLobby` after a finished game,
   `directorRetry` after a stop the server may try again and `cancelRound`
   once a stop has no retry left (see [Stops](#stops)). Another seat asking for one is refused.
 - **A Storyteller's credential** is refused outright. Every Storyteller

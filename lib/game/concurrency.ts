@@ -62,6 +62,8 @@ const playerActions = new Set([
   'vote',
   'mvpVote',
   'returnLobby',
+  // Names the answer it leaves: asked or not asked, whoever is seated.
+  'automaticListening',
   'bodyguardAccept',
   'bodyguardDecline',
   'vigilanteDeclare',

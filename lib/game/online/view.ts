@@ -1,6 +1,8 @@
 import type { Actor, Game } from '../types.ts';
 import { channelAccess, participant, SQUARE } from './access.ts';
 import { discoveryWarning } from './settle.ts';
+import { claimsOpen } from './claims.ts';
+import { listeningView } from './listening.ts';
 import { houseDirectory, type HouseDirectory } from './directory.ts';
 
 /**
@@ -16,6 +18,7 @@ export function onlineView(g: Game, a: Actor, now: number) {
   const hold = member ? online.reserved?.[a.id] : undefined;
   const directory: HouseDirectory | undefined =
     member && g.phase === 'discovery' ? houseDirectory(g, a, now) : undefined;
+  const listening = member && !a.host ? listeningView(g, a.id) : undefined;
   return {
     /** The Village Square transcript of the game in progress. */
     transcript: online.transcript,
@@ -24,7 +27,12 @@ export function onlineView(g: Game, a: Actor, now: number) {
       | 'square'
       | 'house'
       | 'none',
-    square: { send: square.send, history: square.history },
+    square: {
+      send: square.send,
+      history: square.history,
+      /** The viewer can make a deliberate claim to everyone now. */
+      ...(square.send && claimsOpen(g, a) && { claims: true }),
+    },
     /** The viewer's visit and the connection it belongs to. */
     visit: visit
       ? { id: visit.id, house: visit.house, session: visit.session }
@@ -46,6 +54,11 @@ export function onlineView(g: Game, a: Actor, now: number) {
     warning: member && discoveryWarning(g, now),
     /** Discovery only: who is where, and the requests at the doors. */
     ...(directory && { directory }),
+    /**
+     * Whether the AI Storyteller may read what is said to everyone: the
+     * viewer's own answer, and in the lobby how many have agreed.
+     */
+    ...(listening && { listening }),
     /**
      * The Storyteller alone: the players whose chat is restricted for this
      * game, each with a way to lift it. No other seat is told who they are.

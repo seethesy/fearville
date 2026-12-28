@@ -29,6 +29,7 @@ const row = (over: Partial<SeatRow> = {}): SeatRow => ({
   google_email: null,
   email: 'p1@example.com',
   muted_until: null,
+  tester: null,
   ...over,
 });
 const actor = { id: 'p1', host: false, credentialHash: 'tok' };

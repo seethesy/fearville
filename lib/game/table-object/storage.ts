@@ -5,7 +5,12 @@ import { readD1 } from '../store';
 import { decidedOn } from '../concurrency';
 import { requireThat, nextDeadline } from '../engine';
 import { ObjectParts } from '../object-storage';
-import { directorAfterReload, directorWake } from '../storyteller/director.ts';
+import {
+  directorAfterReload,
+  directorWake,
+  withdrawConsent,
+} from '../storyteller/director.ts';
+import { closeListening } from '../online.ts';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
 import {
@@ -84,6 +89,10 @@ export async function importD1Method(
   this.d1PartsUnknown = false;
   if (reset) this.parts.reset();
   this.game = loaded.game;
+  // A copy from outside may be older than an answer a player took back, so
+  // no agreement to being read survives it: the game plays on unread, and a
+  // lobby asks everyone again.
+  const unread = reset && closeListening(loaded.game);
   // A refused background projection was already pushed, so sockets
   // can hold versions above D1's. Move on past them instead of back, so every
   // client takes the reloaded view, and write that version to D1 too.
@@ -91,6 +100,12 @@ export async function importD1Method(
   const version = ahead ? previous!.version + 1 : loaded.version;
   // Receipts of the discarded commits must not report them as applied.
   const discarded = previous?.projection?.version;
+  // The server's steps on revisions that were thrown away go with them.
+  const director = directorAfterReload(
+    loaded.game,
+    previous?.director,
+    reset ? discarded : undefined,
+  );
   this.meta = {
     code,
     version,
@@ -113,12 +128,7 @@ export async function importD1Method(
             ]),
           )
         : previous?.receipts,
-    // The server's steps on revisions that were thrown away go with them.
-    director: directorAfterReload(
-      loaded.game,
-      previous?.director,
-      reset ? discarded : undefined,
-    ),
+    director: unread && director ? withdrawConsent(director) : director,
     projection: ahead
       ? {
           id: crypto.randomUUID(),

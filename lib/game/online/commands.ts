@@ -26,6 +26,7 @@ import {
   seated,
   shutHouse,
 } from './houses.ts';
+import { answerListening } from './listening.ts';
 import { closeHouses } from './settle.ts';
 
 // Commands that change who is where in an Online Play table, and the
@@ -426,9 +427,23 @@ const CONTROLS: Record<string, Handler> = {
   },
 };
 
+/** A player's own answers about their conversations, in any phase. */
+const ANSWERS: Record<string, Handler> = {
+  // Whether the AI Storyteller may read what this player says to everyone.
+  // Agreeing counts for the game it was asked for, and the table object has
+  // checked the player's account. Taking it back is never refused as late:
+  // it always ends the reading.
+  agreeListening(g, actor, c) {
+    need(!actor.host && participant(g, actor), 'Only a player can answer.');
+    need(typeof c.agree === 'boolean', 'Choose yes or no.');
+    if (c.agree) need(c.transcript === g.online!.transcript, EARLIER_GAME);
+    return answerListening(g, actor.id, c.agree);
+  },
+};
+
 export const isOnlineAction = (action: unknown): action is string =>
   typeof action === 'string' &&
-  (Object.hasOwn(HANDLERS, action) || Object.hasOwn(CONTROLS, action));
+  [HANDLERS, CONTROLS, ANSWERS].some((map) => Object.hasOwn(map, action));
 
 /**
  * Run an Online Play command, or return undefined for any other. The
@@ -452,6 +467,8 @@ export function onlineCommand(
     need(c.transcript === g.online.transcript, EARLIER_GAME);
     return CONTROLS[c.action](g, actor, c, now, context);
   }
+  if (Object.hasOwn(ANSWERS, c.action))
+    return ANSWERS[c.action](g, actor, c, now, context);
   need(g.phase === 'discovery' && participant(g, actor), DISCOVERY_ONLY);
   need(!g.online.recalled, RECALLED);
   return HANDLERS[c.action](g, actor, c, now, context);

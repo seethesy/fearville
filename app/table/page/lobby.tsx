@@ -13,6 +13,7 @@ import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
 import { AiTableFacts } from '@/components/ai-table-facts';
+import { ListeningQuestion } from '@/components/online/listening';
 import { CodeChip } from './banner.tsx';
 import { lobbySeats } from './lobby-seats.ts';
 import { useRingAtFire } from './use-ring-at-fire.ts';
@@ -236,7 +237,7 @@ export function PlayerLobby({
         </button>
       </div>
 
-      {ai && <AiTable ai={ai} online={!!game.online} />}
+      {ai && <AiTable ai={ai} game={game} />}
 
       <Sheet
         open={sheet === 'seat'}
@@ -316,10 +317,10 @@ function Invite({ game }: { game: GameView }) {
 /** What a table the AI Storyteller runs is, and who starts its games. */
 function AiTable({
   ai,
-  online,
+  game,
 }: {
   ai: NonNullable<GameView['storyteller']>;
-  online: boolean;
+  game: GameView;
 }) {
   return (
     <section className="panel" aria-labelledby="lobby-ai-title">
@@ -330,7 +331,7 @@ function AiTable({
           casual: true,
           seats: ai.seats,
           minSeats: ai.minSeats,
-          online,
+          online: !!game.online,
           rite: ai.rite,
         }}
       />
@@ -341,6 +342,7 @@ function AiTable({
             : `${ai.organizerName} made this table and starts its games. They play like everyone else and see only their own character.`
           : 'The player who made this table has left, so no game can start here.'}
       </p>
+      <ListeningQuestion game={game} />
     </section>
   );
 }

@@ -78,6 +78,7 @@ export {
   type HouseRequest,
   type HouseCooldown,
   type OnlineState,
+  type Listening,
   type Game,
   type AutomaticTable,
   type DirectorMark,

@@ -1,0 +1,180 @@
+import { UserError } from '../../http/response.ts';
+import type { Game, Listening } from '../types.ts';
+
+// Whether the AI Storyteller may read what is said to everyone, kept apart
+// from sending text and from playing. The organizer may offer it in the
+// lobby; it is on for a game only when every player at the table agreed
+// before the game started, and it ends for the whole game as soon as one of
+// them takes that back or the table is no longer the one that agreed. A game
+// where it is off is played exactly as if it did not exist.
+//
+// This is the table's own part, worked out from the game alone. What the
+// table object knows beyond it (accounts, blocks, the switch) comes in as
+// `Standing`.
+
+/** What the table's records say about the seats behind the agreement. */
+export type Standing = {
+  /** The switch for it is on. Unknown counts as off. */
+  open: boolean;
+  /** Seats whose account may take part: signed in, and in the test. */
+  eligible: readonly string[];
+  /** A player at the table hides what another one says. */
+  blocked: boolean;
+};
+
+export const LISTENING_LOBBY =
+  'Letting the AI Storyteller read public claims is agreed in the lobby, before a game starts.';
+export const LISTENING_NOT_OFFERED =
+  'The organizer has not asked for that at this table.';
+export const LISTENING_CLOSED =
+  'The AI Storyteller cannot read public claims at this table right now.';
+export const LISTENING_TEST =
+  'This is a closed test for invited accounts, so there is nothing for you to agree to. The game plays the same without it.';
+
+const present = (g: Game) =>
+  g.players.filter((p) => !p.departed).map((p) => p.id);
+const same = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id));
+
+/** The AI Storyteller may read this game's public claims, as far as the game knows. */
+export function listens(g: Game): boolean {
+  const l = g.online?.listening;
+  return !!g.director && !!l?.seats && !l.closed;
+}
+
+/**
+ * The organizer offers it for the next game, or takes the offer away. Every
+ * agreement goes with the offer: asking again starts from nobody.
+ */
+export function offerListening(g: Game, offered: boolean): string {
+  if (!g.online)
+    throw new UserError('Public claims are read only in an Online Play game.');
+  if (g.phase !== 'lobby') throw new UserError(LISTENING_LOBBY);
+  if (offered) g.online.listening ??= { agreed: [] };
+  else delete g.online.listening;
+  return offered
+    ? 'Every player is asked. Nothing is read unless all of them agree.'
+    : 'The AI Storyteller will not read what is said in the next game.';
+}
+
+/**
+ * One player's own answer. They agree in the lobby alone, and take it back
+ * at any time; during a game that ends it for the whole game.
+ */
+export function answerListening(g: Game, seat: string, agree: boolean): string {
+  const l = g.online?.listening;
+  if (!l) throw new UserError(LISTENING_NOT_OFFERED);
+  if (agree) {
+    if (g.phase !== 'lobby') throw new UserError(LISTENING_LOBBY);
+    if (!l.agreed.includes(seat)) l.agreed.push(seat);
+    return 'You agreed. The AI Storyteller reads public claims only if everyone does.';
+  }
+  l.agreed = l.agreed.filter((id) => id !== seat);
+  if (g.phase !== 'lobby') l.closed = true;
+  return 'The AI Storyteller does not read what is said here. The game goes on as before.';
+}
+
+/** Whether the table's records still allow the agreement of these seats. */
+const stands = (seats: readonly string[], standing: Standing) =>
+  standing.open &&
+  !standing.blocked &&
+  seats.every((id) => standing.eligible.includes(id));
+
+/**
+ * At the start of a game: on when every player agreed and may take part,
+ * and otherwise off for the whole game. Nobody is told who was missing.
+ */
+export function beginListening(g: Game, standing: Standing) {
+  const l = g.online?.listening;
+  if (!l) return;
+  const seats = present(g);
+  if (
+    seats.length &&
+    same(
+      seats,
+      l.agreed.filter((id) => seats.includes(id)),
+    ) &&
+    stands(seats, standing)
+  )
+    g.online!.listening = { agreed: [...seats], seats };
+  else g.online!.listening = { agreed: [], closed: true };
+}
+
+/** End it for the rest of the game. In the lobby, ask everyone again. */
+export function closeListening(g: Game): boolean {
+  const l = g.online?.listening;
+  if (!l) return false;
+  if (g.phase === 'lobby') {
+    if (!l.agreed.length && !l.closed) return false;
+    g.online!.listening = { agreed: [] };
+    return true;
+  }
+  if (l.closed) return false;
+  g.online!.listening = { agreed: [], closed: true };
+  return true;
+}
+
+/**
+ * What the game alone can tell after any change: a seat that came or went
+ * is not the table that agreed, and in the lobby a player who left takes
+ * their agreement with them. Returns whether anything changed.
+ */
+export function settleListening(g: Game): boolean {
+  const l = g.online?.listening;
+  if (!l) return false;
+  if (g.phase === 'lobby') {
+    const here = present(g);
+    const agreed = l.agreed.filter((id) => here.includes(id));
+    if (agreed.length === l.agreed.length) return false;
+    l.agreed = agreed;
+    return true;
+  }
+  if (l.closed) return false;
+  // A seat keeps its agreement for the game; one missing took it back.
+  return l.seats &&
+    same(present(g), l.seats) &&
+    l.seats.every((id) => l.agreed.includes(id))
+    ? false
+    : closeListening(g);
+}
+
+/**
+ * What the table's records say about it now, during a game: an account that
+ * is gone or no longer in the test, a block between two players or the switch
+ * turned off ends it. Returns whether anything changed.
+ */
+export function enforceListening(g: Game, standing: Standing): boolean {
+  if (!listens(g)) return false;
+  return stands(g.online!.listening!.seats!, standing)
+    ? false
+    : closeListening(g);
+}
+
+/** What one player sees of it. Nobody is told who has not agreed, or why. */
+export type ListeningView = {
+  /** Lobby: being asked for the next game. In a game: on, or off for all of it. */
+  state: 'asking' | 'on' | 'off';
+  /** The viewer's own answer. */
+  agreed: boolean;
+  /** Lobby: how many of the players here have agreed. */
+  count?: number;
+  players?: number;
+};
+export function listeningView(
+  g: Game,
+  seat: string,
+): ListeningView | undefined {
+  const l: Listening | undefined = g.online?.listening;
+  if (!l || !g.automatic || g.phase === 'ended') return undefined;
+  if (g.phase !== 'lobby')
+    return listens(g)
+      ? { state: 'on', agreed: l.agreed.includes(seat) }
+      : { state: 'off', agreed: false };
+  const here = present(g);
+  return {
+    state: 'asking',
+    agreed: l.agreed.includes(seat),
+    count: l.agreed.filter((id) => here.includes(id)).length,
+    players: here.length,
+  };
+}

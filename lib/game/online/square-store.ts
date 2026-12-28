@@ -1,26 +1,39 @@
 import { UserError } from '../../http/response.ts';
+import { storedClaim, type PublicClaim } from './claims.ts';
 import { TEXT_PAGE, type TextMessage, type TextPage } from './text.ts';
 
 // The Village Square's own storage: `square_messages` in D1, one row per
 // public message, keyed by the game's transcript. It is not game state: no
 // row is ever read into a Game, a recap, a rewind snapshot or a log.
 
-type Row = { seq: number; id: string; seat: string; text: string; at: number };
-const message = (row: Row): TextMessage => ({
-  id: row.id,
-  seq: row.seq,
-  from: row.seat,
-  text: row.text,
-  at: row.at,
-});
+type Row = {
+  seq: number;
+  id: string;
+  seat: string;
+  text: string;
+  claim: string | null;
+  at: number;
+};
+const COLUMNS = 'seq,id,seat,text,claim,at';
+const message = (row: Row): TextMessage => {
+  const claim = storedClaim(row.claim);
+  return {
+    id: row.id,
+    seq: row.seq,
+    from: row.seat,
+    text: row.text,
+    at: row.at,
+    ...(claim && { claim }),
+  };
+};
 
 /** Thrown when a message id comes back with another author or other words. */
 export const TEXT_ID_USED = 'That message was already sent with other words.';
 
 /**
  * Keep one message. Sending the same id again with the same author and
- * words keeps nothing new and returns the first copy (`fresh: false`);
- * the same id with anything else fails.
+ * words, or the same claim, keeps nothing new and returns the first copy
+ * (`fresh: false`); the same id with anything else fails.
  */
 export async function keepSquareText(
   db: D1Database,
@@ -32,13 +45,16 @@ export async function keepSquareText(
     /** The author's account; null for a guest. */
     account: string | null;
     text: string;
+    /** What it claims, when it was made as a claim; `text` says it in words. */
+    claim?: PublicClaim;
     at: number;
   },
 ): Promise<{ message: TextMessage; fresh: boolean }> {
+  const claim = entry.claim ? JSON.stringify(entry.claim) : null;
   const [kept, read] = await db.batch<Row>([
     db
       .prepare(
-        'INSERT INTO square_messages (transcript,id,code,seat,account,text,at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(transcript,id) DO NOTHING',
+        'INSERT INTO square_messages (transcript,id,code,seat,account,text,claim,at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(transcript,id) DO NOTHING',
       )
       .bind(
         entry.transcript,
@@ -47,18 +63,44 @@ export async function keepSquareText(
         entry.seat,
         entry.account,
         entry.text,
+        claim,
         entry.at,
       ),
     db
       .prepare(
-        'SELECT seq,id,seat,text,at FROM square_messages WHERE transcript=? AND id=?',
+        `SELECT ${COLUMNS} FROM square_messages WHERE transcript=? AND id=?`,
       )
       .bind(entry.transcript, entry.id),
   ]);
   const row = read.results[0];
-  if (!row || row.seat !== entry.seat || row.text !== entry.text)
+  // The words of a claim name players, who may be renamed between two tries.
+  if (
+    !row ||
+    row.seat !== entry.seat ||
+    row.claim !== claim ||
+    (!claim && row.text !== entry.text)
+  )
     throw new UserError(TEXT_ID_USED);
   return { message: message(row), fresh: kept.meta.changes > 0 };
+}
+
+/**
+ * The words of the claim a seat may still take back: its own, in this
+ * transcript, not itself a taking back, and not taken back by any message
+ * but `retry`, which is the one asking. Null when there is none.
+ */
+export async function openClaim(
+  db: D1Database,
+  ask: { transcript: string; seat: string; of: string; retry: string },
+): Promise<string | null> {
+  const row = await db
+    .prepare(
+      "SELECT m.text,m.claim FROM square_messages m WHERE m.transcript=? AND m.id=? AND m.seat=? AND m.claim IS NOT NULL AND NOT EXISTS (SELECT 1 FROM square_messages r WHERE r.transcript=m.transcript AND r.seat=m.seat AND r.id<>? AND r.claim IS NOT NULL AND json_extract(r.claim,'$.of')=m.id)",
+    )
+    .bind(ask.transcript, ask.of, ask.seat, ask.retry)
+    .first<{ text: string; claim: string }>();
+  const claim = storedClaim(row?.claim ?? null);
+  return row && claim && claim.kind !== 'retract' ? row.text : null;
 }
 
 /** Whose text a reader does not get. Applied before a page is cut. */
@@ -131,7 +173,7 @@ export async function squarePage(
   const rows = (
     await db
       .prepare(
-        `SELECT seq,id,seat,text,at FROM square_messages WHERE ${where.join(' AND ')} ORDER BY seq DESC LIMIT ?`,
+        `SELECT ${COLUMNS} FROM square_messages WHERE ${where.join(' AND ')} ORDER BY seq DESC LIMIT ?`,
       )
       .bind(...bindings, limit + 1)
       .all<Row>()

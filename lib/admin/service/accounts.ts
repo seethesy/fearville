@@ -47,6 +47,15 @@ export function accountGuard(a: { id: string; admin_revision: number }) {
       .bind(a.id),
   ];
 }
+/** The tables an account sits at, which cache its seat until notified. */
+export async function seatedTables(account: string): Promise<string[]> {
+  return (
+    await db()
+      .prepare('SELECT DISTINCT code FROM account_seats WHERE account=?')
+      .bind(account)
+      .all<{ code: string }>()
+  ).results.map((r) => r.code);
+}
 export async function items(account: string) {
   return (
     await db()
@@ -71,12 +80,7 @@ export async function accountPlan(name: string, args: Args): Promise<Plan> {
   const plan: Plan = { target: a.id, before, statements: [], output: before };
   // Each seated table caches its seats until notified.
   if (['ban', 'signout', 'reset', 'mute', 'unmute', 'unban'].includes(name))
-    plan.tables = (
-      await db()
-        .prepare('SELECT DISTINCT code FROM account_seats WHERE account=?')
-        .bind(a.id)
-        .all<{ code: string }>()
-    ).results.map((r) => r.code);
+    plan.tables = await seatedTables(a.id);
   if (name === 'inspect') {
     plan.output = { id: a.id, name: a.name, ...before };
     return plan;

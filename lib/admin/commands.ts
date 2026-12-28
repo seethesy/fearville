@@ -117,6 +117,20 @@ export const COMMANDS: CommandSpec[] = [
         : 'Remove an account’s text editing rights.',
     args: [account],
   })),
+  // The closed test in which the AI Storyteller may read public claims.
+  {
+    name: 'testers',
+    description: 'List the accounts in the public claims test.',
+    args: [],
+  },
+  ...['grant', 'revoke'].map((verb) => ({
+    name: 'tester ' + verb,
+    description:
+      verb === 'grant'
+        ? 'Let an account agree to the AI Storyteller reading public claims.'
+        : 'Take an account out of the public claims test. A game it is in stops being read.',
+    args: [account],
+  })),
   {
     name: 'text history',
     description: 'Show immutable text versions.',

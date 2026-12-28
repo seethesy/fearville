@@ -11,7 +11,12 @@ import { message, tell } from '../../lib/game/engine/shared';
 import { deliverIntroduction } from '../../lib/game/introductions';
 import { messageCard } from '../../lib/game/message-card';
 import { characterParts } from '../../lib/game/rules/setup';
-import { newGame, newPlayer } from '../../lib/game/types';
+import {
+  organizedLanterns,
+  seatId,
+  standardLobby,
+} from '../../lib/game/storyteller/fixture';
+import { newGame, newOnline, newPlayer, type Game } from '../../lib/game/types';
 import { view, type GameView } from '../../lib/game/view';
 import { buildFixture, type FixtureId } from '../../lib/staging/fixtures';
 import { aiSettings, play } from '../ai-table';
@@ -168,7 +173,41 @@ function messageViews() {
   };
 }
 
+/**
+ * A table the AI Storyteller runs with Online Play: its lobby before and
+ * after the organizer (seat 1) asked who agrees to the reading of public
+ * claims, and its day with and without that agreement. Seat 2 is Bo.
+ */
+function claimViews() {
+  const name = (seat: number) =>
+    ['', 'Ana', 'Bo', 'Maximilian of the Northern Gate'][seat] ?? 'P' + seat;
+  const lobby = standardLobby(8, 1, name);
+  lobby.online = newOnline();
+  const seen = (g: Game, seat: number) =>
+    view(g, { id: seatId(seat), host: false }, 1, Date.now());
+  const unasked = [seen(lobby, 1), seen(lobby, 2)];
+  lobby.online.listening = { agreed: [seatId(1), seatId(3)] };
+  const day = organizedLanterns();
+  day.players.forEach((p) => (p.name = name(p.seat)));
+  day.phase = 'discussion';
+  day.director = { policy: 'clue-utility-2', round: 'r' };
+  day.day = 1;
+  day.online = { ...newOnline(), listening: { agreed: [], closed: true } };
+  const off = seen(day, 2);
+  const agreed = day.players.map((p) => p.id);
+  day.online.listening = { agreed, seats: agreed };
+  return {
+    organizer: unasked[0],
+    unasked: unasked[1],
+    organizerAsking: seen(lobby, 1),
+    asked: seen(lobby, 2),
+    dayOff: off,
+    dayOn: seen(day, 2),
+  };
+}
+
 const tables = () => ({
+  claims: claimViews(),
   messages: messageViews(),
   /** The Storyteller's lobby. */
   lobby: tableView('lobby'),

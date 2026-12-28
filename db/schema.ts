@@ -409,6 +409,8 @@ export const squareMessages = sqliteTable(
       onDelete: 'cascade',
     }),
     text: text('text').notNull(),
+    // A deliberate public claim (`PublicClaim` as JSON); null for plain words.
+    claim: text('claim'),
     at: integer('at').notNull(),
   },
   (t) => [
@@ -605,6 +607,15 @@ export const uiTextDrafts = sqliteTable('ui_text_drafts', {
 });
 // Trusted accounts that may edit and publish official text.
 export const textEditors = sqliteTable('text_editors', {
+  account: text('account')
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  granted: integer('granted').notNull(),
+  grantedBy: text('granted_by').notNull(),
+});
+// Accounts in the closed test in which the AI Storyteller may read public
+// claims. A table can ask its players only when every one of them is here.
+export const claimTesters = sqliteTable('claim_testers', {
   account: text('account')
     .primaryKey()
     .references(() => accounts.id, { onDelete: 'cascade' }),

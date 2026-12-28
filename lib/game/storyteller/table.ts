@@ -22,13 +22,14 @@ export const automaticScript = (g: Game) =>
 
 /**
  * Everything the organizer may ask for that another seat may not: turn the
- * Night Rite on or off for the next game, start a game from a ready lobby,
- * ask the server to try again after it stopped itself, cancel a round whose
+ * Night Rite on or off for the next game, ask the players whether the server
+ * may read public claims in it, start a game from a ready lobby, ask the server to try again after it stopped itself, cancel a round whose
  * missing choice never came, and take a finished group back to the lobby.
  * None of them reads or changes a role, a choice or a result.
  */
 export const ORGANIZER_ACTIONS: readonly string[] = [
   'automaticRite',
+  'automaticListening',
   'startAutomatic',
   'directorRetry',
   'cancelRound',
@@ -95,6 +96,8 @@ export type TableNotice = {
   online: boolean;
   /** The next game plays the Night Rite. */
   rite?: boolean;
+  /** Players are asked whether the server may read their public claims. */
+  asksToRead?: boolean;
 };
 
 /** The notice for a table the server runs; null at a table people run. */
@@ -107,6 +110,7 @@ export function tableNotice(g: Game): TableNotice | null {
         minSeats: minPlayers(automaticScript(g)),
         online: !!g.online,
         ...(g.rite?.config.enabled && { rite: true }),
+        ...(g.online?.listening && { asksToRead: true }),
       }
     : null;
 }

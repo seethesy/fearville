@@ -1,5 +1,6 @@
 import { UserError } from '../../http/response.ts';
 import { SQUARE } from './access.ts';
+import { readClaim, type PublicClaim } from './claims.ts';
 
 // Text in an Online Play conversation. A connection sends a `text` frame
 // that names its channel and the game's transcript; the table answers the
@@ -28,6 +29,11 @@ export type TextMessage = {
   text: string;
   at: number;
   /**
+   * What the author claimed on purpose, when the message is a claim: the
+   * table wrote `text` from it.
+   */
+  claim?: PublicClaim;
+  /**
    * In a house, on a copy the table passed on: the reader's own visit the
    * copy was made for. A copy for another visit is not for this reader.
    */
@@ -44,7 +50,10 @@ export type TextRequest = {
   channel: string;
   transcript: string;
   id: string;
+  /** The words to say; empty when the message is a claim. */
   text: string;
+  /** A deliberate claim, which the table puts into words itself. */
+  claim?: PublicClaim;
   /**
    * In a house: the sender's visit the message was written in. The table
    * refuses it once the seat's visit is another one.
@@ -106,14 +115,26 @@ export const textID = (value: unknown): value is string =>
 
 /**
  * Read a `text` frame a client sent. Anything the client adds beyond the
- * channel, transcript, id, words and the visit it wrote them in (a sender,
- * a time, an order) is dropped.
+ * channel, transcript, id, words or claim and the visit it wrote them in (a
+ * sender, a time, an order, words of its own beside a claim) is dropped.
  */
 export function parseTextSend(frame: unknown): TextRequest {
   const value = (frame ?? {}) as Record<string, unknown>;
   if (!textID(value.id)) throw new UserError('Invalid message identifier.');
   if (typeof value.channel !== 'string' || typeof value.transcript !== 'string')
     throw new UserError('Choose a conversation.');
+  if (value.claim !== undefined) {
+    const claim = readClaim(value.claim);
+    if (!claim || value.channel !== SQUARE)
+      throw new UserError('That claim cannot be made. Choose it again.');
+    return {
+      channel: value.channel,
+      transcript: value.transcript,
+      id: value.id,
+      text: '',
+      claim,
+    };
+  }
   const text = typeof value.text === 'string' ? value.text.trim() : '';
   if (!text) throw new UserError('Write a message.');
   if (text.length > TEXT_LIMIT)
@@ -138,6 +159,7 @@ function isMessage(value: unknown): value is TextMessage {
     typeof m.from === 'string' &&
     typeof m.text === 'string' &&
     Number.isFinite(m.at) &&
+    (m.claim === undefined || !!readClaim(m.claim)) &&
     (m.visit === undefined || typeof m.visit === 'string') &&
     (m.proof === undefined || typeof m.proof === 'string')
   );

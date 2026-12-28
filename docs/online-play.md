@@ -16,51 +16,52 @@ never state their own access.
 
 ## Implementation map
 
-| Path                                                                     | Responsibility                                                                                                                                                                                        |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/game/online.ts` → `online/access.ts`                                | `channelAccess` and `requireAccess`: join, receive, send, history and control for one seat in one channel                                                                                             |
-| `lib/game/online/settle.ts`                                              | `settleOnline` (what holds after every change, a recall included), `endSessions` (a lost connection), the Discovery warning, the alarm times                                                          |
-| `lib/game/online/commands.ts`                                            | Commands that change who is where, and the Storyteller's controls (recall, closing a house, restricting chat); run inside `execute()` without a rewind snapshot or a decision entry                   |
-| `lib/game/online/houses.ts`                                              | House rules as state: `place` (a move), `shutHouse` (one house ended), requests and cooldowns, `settleHouses` (one owner, held places, succession, closure)                                           |
-| `lib/game/online/directory.ts`                                           | `houseDirectory`: the `directory` of a seat's view during Discovery                                                                                                                                   |
-| `lib/game/online/view.ts`                                                | `onlineView`: the `online` field of a seat's view                                                                                                                                                     |
-| `lib/game/types/state.ts`                                                | `Game.online` (`OnlineState`), `House`, `HouseVisit`, `HouseReservation`, `newOnline()`; `SessionRecap.square`                                                                                        |
-| `lib/game/table-object/comms.ts`                                         | The table object's part: connection ids, the mute and blocks behind a request, ending visits whose connection is gone                                                                                 |
-| `lib/game/house-return.ts`                                               | `returnStep`: when a tab asks for its held place back after a lost connection, and when it reports the place gone                                                                                     |
-| `app/api/session/route.ts`                                               | `create` with `online: true` turns Online Play on (never for the sandbox)                                                                                                                             |
-| `lib/flags/` (`online` switch)                                           | Off refuses new Online Play tables; kill turns it off at running tables                                                                                                                               |
-| `components/online/`, `app/styles/online.css`                            | The Messages tab of an Online Play table (`online-messages.tsx`), the Village Square pane, the Discovery warning                                                                                      |
-| `lib/game/online/text.ts`                                                | The text protocol: `text` and `textAck` frames, message ids and limits, how a reader merges pages and deliveries                                                                                      |
-| `lib/game/online/square-store.ts`                                        | D1 `square_messages`: keep a message once, pages at the table and after play, the statements that remove an author's text                                                                             |
-| `lib/game/table-object/square.ts`                                        | The table object's part of text: authorize, keep, answer the sender, pass on; one page of what was said for a seat                                                                                    |
-| `app/api/table/square/route.ts`                                          | `GET /api/table/square`: a seat's page of the current game's Village Square                                                                                                                           |
-| `app/api/social/recap/square/route.ts`                                   | `GET /api/social/recap/square`: an account's page of a finished game's Village Square                                                                                                                 |
-| `lib/game/socket-client.ts`, `hooks/use-table-socket.ts`                 | `say` and the `text` listener on the table connection (`TextTransport`)                                                                                                                               |
-| `lib/game/online/house-text.ts`                                          | House text as decisions over who is where: the visit a message goes out on, who hears it, the ids a table remembers in memory                                                                         |
-| `lib/game/online/proof.ts`                                               | The proof on each delivered copy of a house message, and `verifyDelivery`                                                                                                                             |
-| `lib/game/table-object/house-text.ts`                                    | The table object's part of house text: pass a message to the connections inside, prove each copy, keep nothing                                                                                        |
-| `components/online/square-chat.tsx`, `text-feed.tsx`                     | The conversation in the Village Square pane, for the Square or for the house the seat is in: the feed, catch-up, the composer or the status line                                                      |
-| `components/online/square-transcript.tsx`                                | The Village Square of a finished game, read-only, under its recap in game history                                                                                                                     |
-| `components/online/houses.tsx`, `house-requests.tsx`, `house-actions.ts` | The house directory in the Village Square pane, the requests to answer on every tab, and the hook that sends house commands                                                                           |
-| `components/online/house-return.ts`                                      | `useHouseReturn`: the tab that was inside returns by itself on its next connection                                                                                                                    |
-| `lib/game/online/reports.ts`                                             | What a report from an Online Play table keeps: one Village Square message, one house message the table confirms, or a seat's conduct; one row per reporter and message                                |
-| `lib/game/table-object/reports.ts`, `app/api/reports/route.ts`           | `GameTable.report`: the seat's report at the table object; the route that authenticates the seat, limits the rate and passes it on                                                                    |
-| `components/online/report.tsx`, `components/social/report-dialog.tsx`    | **Report** on a message and **Report someone’s conduct**: the shared report dialog with the message, the reason, a note and what sending keeps                                                        |
-| `components/online/table-controls.tsx`                                   | The Storyteller's controls at the top of the Village Square pane: **Announce to the table**, **Call everyone to the Square** and **Open the houses again**, **Players’ chat** with Restrict and Lift  |
-| `tests/online-access.test.ts`                                            | The phase matrix for every script and identity, transitions, undo, the warning, lost connections                                                                                                      |
-| `tests/online-harness.ts`, `online-integration.ts`                     | A local Worker with table sockets: the creation setting, views, connection ids, the alarm-driven warning                                                                                              |
-| `tests/square-text.test.ts`                                              | Frames, merging, who may speak, one copy per id, paging, blocks, reading after play, lifetime, account deletion                                                                                       |
-| `tests/square-integration.ts`                                           | Village Square text at a local Worker: delivery, retries, forged requests, catch-up, two games at one code, deletion                                                                                  |
-| `tests/houses.test.ts`                                                   | Houses as interleavings of commands: a table of 20, refused and simultaneous moves, requests, blocks, removal, succession, held places around their 30 seconds                                        |
-| `tests/house-return.test.ts`                                             | A tab's decisions after a lost connection: asking once per new connection, a refresh, a place that was not kept                                                                                       |
-| `tests/houses-integration.ts`                                           | The same over real table sockets at a table of 20, with the alarm that expires a request and a held place                                                                                             |
-| `tests/house-text.test.ts`                                               | House text as interleavings: what each tab holds, late packets, blocks, retries, an undo, the proof against tampering                                                                                 |
-| `tests/house-text-integration.ts`                                       | The same over real table sockets, with searches of every view, frame, D1 table, table storage file and log line                                                                                       |
-| `tests/online-reports.test.ts`                                           | Reports as decisions: what proves a house message, which Square message a seat may report, what a row keeps, a repeat, account deletion                                                               |
-| `tests/online-reports-integration.ts`, `tests/online-table.ts`         | Reports over real table sockets and the report route: one of three house messages kept, forged copies, a report racing an exit, the queue, deletion                                                   |
-| `tests/online-controls.test.ts`                                          | The Storyteller's controls as decisions: an announcement outside every channel, one house closed, the recall and what ends it, a restricted seat that moves and reconnects, forged and stale controls |
-| `tests/controls-integration.ts`                                         | The same at a table of 20 over real table sockets: simultaneous houses, visible entry, a lost connection, an announcement, closure, recall, a vote, Night, dawn and a recap with no house text        |
-| `tests/browser/online-play.spec.ts`                                      | The screens in a browser, a Storyteller on a PC and a player on a phone: the Village Square, a report cancelled, an announcement, the controls, a house talked in and closed                          |
+| Path                                                                                         | Responsibility                                                                                                                                                                                        |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/game/online.ts` → `online/access.ts`                                                    | `channelAccess` and `requireAccess`: join, receive, send, history and control for one seat in one channel                                                                                             |
+| `lib/game/online/settle.ts`                                                                  | `settleOnline` (what holds after every change, a recall included), `endSessions` (a lost connection), the Discovery warning, the alarm times                                                          |
+| `lib/game/online/commands.ts`                                                                | Commands that change who is where, and the Storyteller's controls (recall, closing a house, restricting chat); run inside `execute()` without a rewind snapshot or a decision entry                   |
+| `lib/game/online/houses.ts`                                                                  | House rules as state: `place` (a move), `shutHouse` (one house ended), requests and cooldowns, `settleHouses` (one owner, held places, succession, closure)                                           |
+| `lib/game/online/directory.ts`                                                               | `houseDirectory`: the `directory` of a seat's view during Discovery                                                                                                                                   |
+| `lib/game/online/view.ts`                                                                    | `onlineView`: the `online` field of a seat's view                                                                                                                                                     |
+| `lib/game/types/state.ts`                                                                    | `Game.online` (`OnlineState`), `House`, `HouseVisit`, `HouseReservation`, `newOnline()`; `SessionRecap.square`                                                                                        |
+| `lib/game/table-object/comms.ts`                                                             | The table object's part: connection ids, the mute and blocks behind a request, ending visits whose connection is gone                                                                                 |
+| `lib/game/house-return.ts`                                                                   | `returnStep`: when a tab asks for its held place back after a lost connection, and when it reports the place gone                                                                                     |
+| `app/api/session/route.ts`                                                                   | `create` with `online: true` turns Online Play on (never for the sandbox)                                                                                                                             |
+| `lib/flags/` (`online` switch)                                                               | Off refuses new Online Play tables; kill turns it off at running tables                                                                                                                               |
+| `components/online/`, `app/styles/online.css`                                                | The Messages tab of an Online Play table (`online-messages.tsx`), the Village Square pane, the Discovery warning                                                                                      |
+| `lib/game/online/text.ts`                                                                    | The text protocol: `text` and `textAck` frames, message ids and limits, how a reader merges pages and deliveries                                                                                      |
+| `lib/game/online/claims.ts`, `listening.ts`, `components/online/claims.tsx`, `listening.tsx` | Deliberate claims in the Village Square of an AI Storyteller table, and the agreement to them being read ([public-claims.md](public-claims.md))                                                       |
+| `lib/game/online/square-store.ts`                                                            | D1 `square_messages`: keep a message once, pages at the table and after play, the statements that remove an author's text                                                                             |
+| `lib/game/table-object/square.ts`                                                            | The table object's part of text: authorize, keep, answer the sender, pass on; one page of what was said for a seat                                                                                    |
+| `app/api/table/square/route.ts`                                                              | `GET /api/table/square`: a seat's page of the current game's Village Square                                                                                                                           |
+| `app/api/social/recap/square/route.ts`                                                       | `GET /api/social/recap/square`: an account's page of a finished game's Village Square                                                                                                                 |
+| `lib/game/socket-client.ts`, `hooks/use-table-socket.ts`                                     | `say` and the `text` listener on the table connection (`TextTransport`)                                                                                                                               |
+| `lib/game/online/house-text.ts`                                                              | House text as decisions over who is where: the visit a message goes out on, who hears it, the ids a table remembers in memory                                                                         |
+| `lib/game/online/proof.ts`                                                                   | The proof on each delivered copy of a house message, and `verifyDelivery`                                                                                                                             |
+| `lib/game/table-object/house-text.ts`                                                        | The table object's part of house text: pass a message to the connections inside, prove each copy, keep nothing                                                                                        |
+| `components/online/square-chat.tsx`, `text-feed.tsx`                                         | The conversation in the Village Square pane, for the Square or for the house the seat is in: the feed, catch-up, the composer or the status line                                                      |
+| `components/online/square-transcript.tsx`                                                    | The Village Square of a finished game, read-only, under its recap in game history                                                                                                                     |
+| `components/online/houses.tsx`, `house-requests.tsx`, `house-actions.ts`                     | The house directory in the Village Square pane, the requests to answer on every tab, and the hook that sends house commands                                                                           |
+| `components/online/house-return.ts`                                                          | `useHouseReturn`: the tab that was inside returns by itself on its next connection                                                                                                                    |
+| `lib/game/online/reports.ts`                                                                 | What a report from an Online Play table keeps: one Village Square message, one house message the table confirms, or a seat's conduct; one row per reporter and message                                |
+| `lib/game/table-object/reports.ts`, `app/api/reports/route.ts`                               | `GameTable.report`: the seat's report at the table object; the route that authenticates the seat, limits the rate and passes it on                                                                    |
+| `components/online/report.tsx`, `components/social/report-dialog.tsx`                        | **Report** on a message and **Report someone’s conduct**: the shared report dialog with the message, the reason, a note and what sending keeps                                                        |
+| `components/online/table-controls.tsx`                                                       | The Storyteller's controls at the top of the Village Square pane: **Announce to the table**, **Call everyone to the Square** and **Open the houses again**, **Players’ chat** with Restrict and Lift  |
+| `tests/online-access.test.ts`                                                                | The phase matrix for every script and identity, transitions, undo, the warning, lost connections                                                                                                      |
+| `tests/online-harness.ts`, `online-integration.ts`                                           | A local Worker with table sockets: the creation setting, views, connection ids, the alarm-driven warning                                                                                              |
+| `tests/square-text.test.ts`                                                                  | Frames, merging, who may speak, one copy per id, paging, blocks, reading after play, lifetime, account deletion                                                                                       |
+| `tests/square-integration.ts`                                                                | Village Square text at a local Worker: delivery, retries, forged requests, catch-up, two games at one code, deletion                                                                                  |
+| `tests/houses.test.ts`                                                                       | Houses as interleavings of commands: a table of 20, refused and simultaneous moves, requests, blocks, removal, succession, held places around their 30 seconds                                        |
+| `tests/house-return.test.ts`                                                                 | A tab's decisions after a lost connection: asking once per new connection, a refresh, a place that was not kept                                                                                       |
+| `tests/houses-integration.ts`                                                                | The same over real table sockets at a table of 20, with the alarm that expires a request and a held place                                                                                             |
+| `tests/house-text.test.ts`                                                                   | House text as interleavings: what each tab holds, late packets, blocks, retries, an undo, the proof against tampering                                                                                 |
+| `tests/house-text-integration.ts`                                                            | The same over real table sockets, with searches of every view, frame, D1 table, table storage file and log line                                                                                       |
+| `tests/online-reports.test.ts`                                                               | Reports as decisions: what proves a house message, which Square message a seat may report, what a row keeps, a repeat, account deletion                                                               |
+| `tests/online-reports-integration.ts`, `tests/online-table.ts`                               | Reports over real table sockets and the report route: one of three house messages kept, forged copies, a report racing an exit, the queue, deletion                                                   |
+| `tests/online-controls.test.ts`                                                              | The Storyteller's controls as decisions: an announcement outside every channel, one house closed, the recall and what ends it, a restricted seat that moves and reconnects, forged and stale controls |
+| `tests/controls-integration.ts`                                                              | The same at a table of 20 over real table sockets: simultaneous houses, visible entry, a lost connection, an announcement, closure, recall, a vote, Night, dawn and a recap with no house text        |
+| `tests/browser/online-play.spec.ts`                                                          | The screens in a browser, a Storyteller on a PC and a player on a phone: the Village Square, a report cancelled, an announcement, the controls, a house talked in and closed                          |
 
 ## Behavior and invariants
 
@@ -171,7 +172,9 @@ a rewind snapshot, the log or a push, and no game command carries one. What
 is said in the Village Square is kept in D1 `square_messages`, one row per
 message under the game's `transcript` id: the author's seat, the author's
 account when the seat has one, the words (at most 1,000 characters), the
-time, and `seq`, the server's order. No name is kept: a reader names the
+time, and `seq`, the server's order. A message that is a deliberate claim
+([public-claims.md](public-claims.md)) also keeps the claim, and the table
+wrote its words. No name is kept: a reader names the
 seat from the game or from the recap's players. A house keeps nothing:
 text for a `house:` channel is passed on and never stored
 ([House text](#house-text)); `keepsText` says which channels are kept.
@@ -494,18 +497,19 @@ at any table, and never enter a house.
 
 ### Commands
 
-| Command         | Who                        | Result                                                                    |
-| --------------- | -------------------------- | ------------------------------------------------------------------------- |
-| `enterOwnHouse` | A player                   | Opens their house, locked, and moves them in                              |
-| `enterHouse`    | Anyone with `join`         | Moves them into `house`                                                   |
-| `leaveHouse`    | Anyone in a house, or held | Back to the Village Square                                                |
-| `returnToHouse` | A seat whose place is held | Another visit in the same house, on this connection (`was`: the lost one) |
-| `lockHouse`     | The owner (`control`)      | Sets `locked`                                                             |
-| `inviteToHouse` | The owner                  | One invitation per player in `players`                                    |
-| `answerInvite`  | The invitee                | `accept: true` moves them; otherwise declined, with a cooldown            |
-| `knockAtHouse`  | A player outside           | A knock for the owner of `house`                                          |
-| `answerKnock`   | The owner                  | Admits the knocker, asks them to confirm, or declines                     |
-| `sendToSquare`  | The owner                  | Ends the guest's visit and marks them                                     |
+| Command          | Who                                 | Result                                                                           |
+| ---------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
+| `enterOwnHouse`  | A player                            | Opens their house, locked, and moves them in                                     |
+| `enterHouse`     | Anyone with `join`                  | Moves them into `house`                                                          |
+| `leaveHouse`     | Anyone in a house, or held          | Back to the Village Square                                                       |
+| `returnToHouse`  | A seat whose place is held          | Another visit in the same house, on this connection (`was`: the lost one)        |
+| `lockHouse`      | The owner (`control`)               | Sets `locked`                                                                    |
+| `inviteToHouse`  | The owner                           | One invitation per player in `players`                                           |
+| `answerInvite`   | The invitee                         | `accept: true` moves them; otherwise declined, with a cooldown                   |
+| `knockAtHouse`   | A player outside                    | A knock for the owner of `house`                                                 |
+| `answerKnock`    | The owner                           | Admits the knocker, asks them to confirm, or declines                            |
+| `sendToSquare`   | The owner                           | Ends the guest's visit and marks them                                            |
+| `agreeListening` | A player at an AI Storyteller table | Records or takes back their own agreement ([public-claims.md](public-claims.md)) |
 
 ## The Storyteller's controls
 
@@ -675,17 +679,18 @@ nothing is recorded.
 
 `view().online` is `null` at a table in person, else:
 
-| Field         | Meaning                                                                                 |
-| ------------- | --------------------------------------------------------------------------------------- |
-| `transcript`  | The Village Square transcript of the current game                                       |
-| `place`       | `square`, `house` (inside, or held), or `none` (night, or not a participant)            |
-| `square`      | `{ send, history }` for this seat now                                                   |
-| `visit`       | This seat's own visit (`id`, `house`, `session`) or `null`                              |
-| `reservation` | This seat's held place (`house`, `session`, `until`), when it has one                   |
-| `restricted`  | The Storyteller restricted this seat's chat for the game                                |
-| `control`     | The Storyteller only: `restricted`, the players whose chat is restricted (`id`, `name`) |
-| `warning`     | The Discovery warning is showing                                                        |
-| `directory`   | Discovery only, for a participant: see below                                            |
+| Field         | Meaning                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `transcript`  | The Village Square transcript of the current game                                                                  |
+| `place`       | `square`, `house` (inside, or held), or `none` (night, or not a participant)                                       |
+| `square`      | `{ send, history }` for this seat now, and `claims` while it can make a claim                                      |
+| `visit`       | This seat's own visit (`id`, `house`, `session`) or `null`                                                         |
+| `reservation` | This seat's held place (`house`, `session`, `until`), when it has one                                              |
+| `restricted`  | The Storyteller restricted this seat's chat for the game                                                           |
+| `control`     | The Storyteller only: `restricted`, the players whose chat is restricted (`id`, `name`)                            |
+| `warning`     | The Discovery warning is showing                                                                                   |
+| `listening`   | A player only, where the organizer asked: whether public claims may be read ([public-claims.md](public-claims.md)) |
+| `directory`   | Discovery only, for a participant: see below                                                                       |
 
 `directory` is absent outside Discovery, so leaving Discovery clears it for
 every seat. It holds:
@@ -738,9 +743,9 @@ said.
   `GameTable.report`, which keeps only what `verifyDelivery` confirms
   with the table's own key. Nothing else may keep a house message.
 - `npm run test:unit -- tests/online-access.test.ts tests/houses.test.ts
-tests/house-return.test.ts tests/square-text.test.ts
-tests/house-text.test.ts tests/online-reports.test.ts
-tests/online-controls.test.ts`; the integration
+  tests/house-return.test.ts tests/square-text.test.ts
+  tests/house-text.test.ts tests/online-reports.test.ts
+  tests/online-controls.test.ts`; the integration
   suites run with the others in CI. One suite alone: `npx vinext build`,
   then `node --experimental-strip-types tests/square-integration.ts` (or
   `tests/houses-integration.ts`, `tests/house-text-integration.ts`,

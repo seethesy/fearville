@@ -11,6 +11,7 @@ import {
   type TextTransport,
   reportMark,
 } from '@/lib/game/online/text';
+import { MakeClaim, TakeBack, type SayClaim } from './claims.tsx';
 import type { ReportedMessage } from './report.tsx';
 import {
   announcements,
@@ -113,6 +114,9 @@ export function SquareChat({
   // A message sent and not yet answered keeps its id, so sending the same
   // words again is the same message.
   const unanswered = useRef<{ id: string; text: string } | null>(null);
+  // The same for a claim, by what it claims.
+  const unansweredClaim = useRef<{ id: string; claim: string } | null>(null);
+  const [takingBack, setTakingBack] = useState<TextMessage | null>(null);
   // Counts the newest pages loaded. An older page asked for before one of
   // them belongs to what the reader held then, and is dropped.
   const refreshes = useRef(0);
@@ -223,6 +227,24 @@ export function SquareChat({
     if (ack.muted) onMuted?.(true);
   }
 
+  const sayClaim: SayClaim = async (claim) => {
+    const key = JSON.stringify(claim);
+    const { id } = (unansweredClaim.current =
+      unansweredClaim.current?.claim === key
+        ? unansweredClaim.current
+        : { id: crypto.randomUUID(), claim: key });
+    const ack = await text.say({ channel, transcript, id, text: '', claim });
+    if (ack.muted) onMuted?.(true);
+    if (!ack.ok || !ack.message)
+      return ack.error || 'That was not said. Try again.';
+    const kept = ack.message;
+    unansweredClaim.current = null;
+    setItems((held) => mergeText(held, [kept]));
+    return '';
+  };
+  // Claims are made in the Village Square alone, and by day.
+  const claims = keeps && !status && !!game.online?.square.claims;
+
   // A seat the viewer blocked is not shown, whatever arrived.
   const shown = items.filter((m) => !game.blockedChatSenders?.includes(m.from));
   return (
@@ -242,6 +264,7 @@ export function SquareChat({
             ? undefined
             : { ...older, load: () => void loadOlder() }
         }
+        onTakeBack={claims ? setTakingBack : undefined}
         report={
           onReport && {
             done: reported,
@@ -321,6 +344,9 @@ export function SquareChat({
                 ? 'Enter to send · Shift+Enter for a new line'
                 : 'Reconnecting — your draft is kept.'}
             </small>
+            {claims && (
+              <MakeClaim game={game} say={sayClaim} disabled={!connected} />
+            )}
             <button
               className="primary"
               disabled={sending || !connected || !draft.trim()}
@@ -329,6 +355,14 @@ export function SquareChat({
             </button>
           </div>
         </form>
+      )}
+      {claims && takingBack && (
+        <TakeBack
+          message={takingBack}
+          say={sayClaim}
+          disabled={!connected}
+          onClose={() => setTakingBack(null)}
+        />
       )}
     </>
   );

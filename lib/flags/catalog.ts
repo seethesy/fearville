@@ -47,6 +47,8 @@ export type SwitchDef = {
   reserved?: boolean;
   /** The state with no stored row. Left out, a switch starts on. */
   initial?: 'off';
+  /** Every change is told to running tables at once, not only a kill. */
+  tells?: boolean;
 };
 
 export const SWITCHES: SwitchDef[] = [
@@ -87,6 +89,17 @@ export const SWITCHES: SwitchDef[] = [
     key: 'ai.scoring',
     label: 'AI Storyteller scored choices',
     group: 'AI Storyteller',
+  },
+  // Off until someone turns it on. On: at a table the AI Storyteller runs
+  // with Online Play, the organizer may ask the players whether it may read
+  // what they say to everyone. Off: nobody can be asked, and every game that
+  // was being read stops being read at once and plays on.
+  {
+    key: 'ai.text',
+    label: 'AI Storyteller reads public claims',
+    group: 'AI Storyteller',
+    initial: 'off',
+    tells: true,
   },
   { key: 'signups', label: 'New sign-ups', group: 'Accounts' },
   { key: 'guests', label: 'Guest play', group: 'Accounts' },
@@ -156,6 +169,9 @@ export const automaticEnabled = (f: Flags) => enabled(f, 'ai');
 /** The AI Storyteller may score its deals and clues, not only pick neutrally. */
 export const scoringEnabled = (f: Flags) =>
   automaticEnabled(f) && enabled(f, 'ai.scoring');
+/** The AI Storyteller may read public claims where every player agreed. */
+export const readingEnabled = (f: Flags) =>
+  automaticEnabled(f) && enabled(f, 'ai.text');
 export const newGamesAllowed = (f: Flags) => !f.maintenance?.newGamesDisabled;
 
 const integer = (v: unknown) =>

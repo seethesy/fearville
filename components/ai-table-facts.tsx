@@ -38,6 +38,14 @@ export function AiTableFacts({ notice }: { notice: AiTableNotice }) {
           </>
         )}
       </li>
+      {notice.asksToRead && (
+        <li>
+          <strong>Reading public claims.</strong> The organizer asks every
+          player whether the AI Storyteller may read what is said to the whole
+          table. It does only if all of them agree in the lobby, and you can
+          play without agreeing.
+        </li>
+      )}
       {notice.rite && (
         <li>
           <strong>Night Rite.</strong> From the second night everyone solves a

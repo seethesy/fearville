@@ -168,7 +168,10 @@ export async function setFlag(admin: Admin, body: Record<string, unknown>) {
     // write is audited as an error below.
     if (!local) await upsertFlag(environment, key, value, admin.id).run();
     forgetFlags(environment);
-    if (local && (value === 'kill' || key === 'maintenance'))
+    if (
+      local &&
+      (value === 'kill' || key === 'maintenance' || switchDef(key)?.tells)
+    )
       await notifyRunningTables();
     return result;
   } catch (e) {

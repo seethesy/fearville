@@ -71,8 +71,13 @@ export function returnToLobby(g: Game, now: number) {
   fresh.script = g.script;
   fresh.ranked = g.ranked;
   // Online Play stays on for the table; the next game's Village Square
-  // starts a transcript of its own, with no restrictions carried over.
-  if (g.online) fresh.online = newOnline();
+  // starts a transcript of its own, with no restrictions carried over. An
+  // offer to have public claims read stays, and every player is asked anew.
+  if (g.online)
+    fresh.online = {
+      ...newOnline(),
+      ...(g.online.listening && { listening: { agreed: [] } }),
+    };
   if (g.rite)
     fresh.rite = {
       ...structuredClone(g.rite),
