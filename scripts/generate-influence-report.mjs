@@ -7,11 +7,11 @@ import { writeFileSync } from 'node:fs';
 import { influenceReport } from '../tests/influence-report.ts';
 
 const games = Number(process.argv[2]);
-if (games) console.log(influenceReport(games));
+if (games) console.log(influenceReport(games).text);
 else {
   writeFileSync(
     new URL('../docs/storyteller-public-influence.md', import.meta.url),
-    influenceReport(),
+    influenceReport().text,
   );
   console.log('Wrote docs/storyteller-public-influence.md.');
 }

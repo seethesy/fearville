@@ -31,6 +31,19 @@ export const LISTENING_CLOSED =
 export const LISTENING_TEST =
   'This is a closed test for invited accounts, so there is nothing for you to agree to. The game plays the same without it.';
 
+/**
+ * Names what the notice (`LISTENING_NOTICE`) says reading may do: change
+ * nothing. Give it another name whenever the notice says something else.
+ * An offer keeps the name it was made under, so an agreement is never used
+ * for more than the players were told.
+ */
+export const LISTENING_TERMS = 'reads-1';
+/** Everybody is asked, and nobody has answered yet. */
+export const askListening = (): Listening => ({
+  agreed: [],
+  terms: LISTENING_TERMS,
+});
+
 const present = (g: Game) =>
   g.players.filter((p) => !p.departed).map((p) => p.id);
 const same = (a: readonly string[], b: readonly string[]) =>
@@ -50,7 +63,7 @@ export function offerListening(g: Game, offered: boolean): string {
   if (!g.online)
     throw new UserError('Public claims are read only in an Online Play game.');
   if (g.phase !== 'lobby') throw new UserError(LISTENING_LOBBY);
-  if (offered) g.online.listening ??= { agreed: [] };
+  if (offered) g.online.listening ??= askListening();
   else delete g.online.listening;
   return offered
     ? 'Every player is asked. Nothing is read unless all of them agree.'
@@ -96,7 +109,11 @@ export function beginListening(g: Game, standing: Standing) {
     ) &&
     stands(seats, standing)
   )
-    g.online!.listening = { agreed: [...seats], seats };
+    g.online!.listening = {
+      agreed: [...seats],
+      seats,
+      ...(l.terms && { terms: l.terms }),
+    };
   else g.online!.listening = { agreed: [], closed: true };
 }
 
@@ -106,7 +123,7 @@ export function closeListening(g: Game): boolean {
   if (!l) return false;
   if (g.phase === 'lobby') {
     if (!l.agreed.length && !l.closed) return false;
-    g.online!.listening = { agreed: [] };
+    g.online!.listening = askListening();
     return true;
   }
   if (l.closed) return false;

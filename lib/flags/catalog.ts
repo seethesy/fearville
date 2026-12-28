@@ -101,6 +101,16 @@ export const SWITCHES: SwitchDef[] = [
     initial: 'off',
     tells: true,
   },
+  // Off, and without effect until a release opens it (`INFLUENCE_RELEASED`
+  // in lib/game/signals/gate.ts). It then decides whether what was read may
+  // break a near tie between two clues; reading itself goes on without it.
+  {
+    key: 'ai.text.influence',
+    label: 'AI Storyteller lets public claims break near ties',
+    group: 'AI Storyteller',
+    initial: 'off',
+    reserved: true,
+  },
   { key: 'signups', label: 'New sign-ups', group: 'Accounts' },
   { key: 'guests', label: 'Guest play', group: 'Accounts' },
   {
@@ -172,6 +182,9 @@ export const scoringEnabled = (f: Flags) =>
 /** The AI Storyteller may read public claims where every player agreed. */
 export const readingEnabled = (f: Flags) =>
   automaticEnabled(f) && enabled(f, 'ai.text');
+/** What was read may break a near tie between clues, once that is released. */
+export const influenceEnabled = (f: Flags) =>
+  scoringEnabled(f) && readingEnabled(f) && enabled(f, 'ai.text.influence');
 export const newGamesAllowed = (f: Flags) => !f.maintenance?.newGamesDisabled;
 
 const integer = (v: unknown) =>

@@ -6,7 +6,7 @@ import { defaultSeat, type GameSettings } from '../lib/ai-games/settings.ts';
 import { startMatch, step } from '../lib/ai-games/match.ts';
 import type { MatchEvent } from '../lib/ai-games/events.ts';
 import { ENGINE, type Engine } from '../lib/ai-games/state.ts';
-import { project } from '../lib/game/signals/graph.ts';
+import { heatOf, project } from '../lib/game/signals/graph.ts';
 import { observe, type Observation } from '../lib/game/signals/observe.ts';
 import { sceneOf, type Scene } from '../lib/game/signals/shadow.ts';
 import { styleOf } from '../lib/game/storyteller/styles.ts';
@@ -18,9 +18,22 @@ export type Trial = {
   scenes: Scene[];
   observations: Observation[];
   events: MatchEvent[];
-  ending: string;
+  /** Who won: Good, or Evil. */
+  good: boolean;
   /** Milliseconds from the first night to the end, by the game's clock. */
   length: number;
+  /** Clues given after the first day that the mechanics alone chose or not. */
+  clues: TrialClue[];
+  /** Turns the server could not take as it should. */
+  faults: number;
+};
+export type TrialClue = {
+  /** True: the recipient's ability was working, and so is the clue. */
+  sound: boolean;
+  /** One of its players was disputed when it was given. */
+  disputed: boolean;
+  /** Evidence chose it over the mechanical pick. */
+  moved: boolean;
 };
 export type TrialOptions = {
   seed: string;
@@ -34,6 +47,12 @@ export type TrialOptions = {
   refresh?: boolean;
   /** False to play the game with nobody listening. */
   listen?: boolean;
+  /** True to let what is heard break near ties. */
+  influence?: boolean;
+  /** Which seats type what they say; the others say it where nobody reads. */
+  typing?: (seat: number) => boolean;
+  /** Takes the server's turns in place of the engine. */
+  turn?: Engine['turn'];
 };
 
 const settingsOf = (o: TrialOptions): GameSettings => ({
@@ -65,6 +84,8 @@ function rewarded(g: Game) {
 export function play(o: TrialOptions): Trial {
   const observations: Observation[] = [];
   const scenes: Scene[] = [];
+  const clues: TrialClue[] = [];
+  let faults = 0;
   const engine: Engine = {
     ...ENGINE,
     ...(o.refresh && {
@@ -80,11 +101,27 @@ export function play(o: TrialOptions): Trial {
       },
     }),
     turn(g, d, revision, now) {
-      if (o.listen !== false && d) {
-        const scene = sceneOf(g, d, project(g, observations), now);
-        if (scene) scenes.push(scene);
-      }
-      return ENGINE.turn(g, d, revision, now);
+      if (o.listen === false || !d) return ENGINE.turn(g, d, revision, now);
+      const evidence = project(g, observations);
+      const scene = sceneOf(g, d, evidence, now);
+      const turn = (o.turn ?? ENGINE.turn)(
+        g,
+        d,
+        revision,
+        now,
+        o.influence ? evidence : null,
+      );
+      if (turn?.faults || turn?.game.director?.pause) faults++;
+      if (!scene) return turn;
+      scenes.push(scene);
+      const fact = turn?.director.facts.at(-1);
+      if (fact && scene.category !== 'first-night')
+        clues.push({
+          sound: fact.sound,
+          disputed: fact.seats.some((s) => evidence && heatOf(evidence, s) > 0),
+          moved: !!o.influence && scene.lean.why === 'changed',
+        });
+      return turn;
     },
   };
   const m = startMatch(settingsOf(o));
@@ -94,6 +131,7 @@ export function play(o: TrialOptions): Trial {
     for (const e of step(m, engine)) {
       events.push(e);
       if (e.type !== 'say' || o.listen === false) continue;
+      if (o.typing && !o.typing(Number(e.seat.slice(1)))) continue;
       const audience = m.game.players
         .filter((p) => !p.departed)
         .map((p) => p.id);
@@ -116,7 +154,9 @@ export function play(o: TrialOptions): Trial {
     scenes,
     observations,
     events,
-    ending: JSON.stringify(m.ending),
+    good: m.ending!.kind === 'won' && m.ending!.winner === 'good',
     length: m.now - began,
+    clues,
+    faults,
   };
 }

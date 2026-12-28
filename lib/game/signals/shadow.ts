@@ -14,7 +14,7 @@ import {
 import { healthy } from '../engine.ts';
 import type { Game } from '../types.ts';
 import type { Projection } from './graph.ts';
-import { lean, type Lean } from './lean.ts';
+import type { Lean } from './lean.ts';
 
 /** One clue choice, as the mechanics make it and as evidence would. */
 export type Scene = {
@@ -55,21 +55,15 @@ export function sceneOf(
     contested: evidence?.controversies.length ?? 0,
   };
   if (impaired) return { ...scene, options: 0, lean: none };
-  const choice = clueChoice(g, d, task.key);
-  const about = new Map(
-    choice.options.candidates.map((c) => [c.id, c.proposition.seats]),
-  );
+  const choice = clueChoice(g, d, task.key, evidence);
   return {
     ...scene,
     options: choice.options.candidates.length,
-    lean: choice.ranking
-      ? lean(
-          choice.ranking,
-          choice.picked,
-          choice.budgetLeft,
-          (id) => about.get(id) ?? [],
-          evidence,
-        )
-      : { ...none, baseline: choice.picked, selected: choice.picked },
+    // The neutral policy ranks nothing, so nothing is weighed.
+    lean: choice.leaning ?? {
+      ...none,
+      baseline: choice.picked,
+      selected: choice.picked,
+    },
   };
 }

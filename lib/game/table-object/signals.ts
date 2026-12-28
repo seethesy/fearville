@@ -10,6 +10,7 @@ import type { TableContext } from './context.ts';
 // agreed to it and every one of them could read it. The observations live in
 // the object's memory alone. Nothing here writes, sends or changes the
 // game, so a message is said and heard the same with and without it.
+// The one way out of it is `evidenceNow` (`evidence.ts`).
 
 type Table = Pick<TableContext, 'game' | 'meta' | 'signals'>;
 

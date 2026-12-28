@@ -31,6 +31,8 @@ export {
   RESERVE_MS,
 } from './online/houses.ts';
 export {
+  askListening,
+  LISTENING_TERMS,
   beginListening,
   closeListening,
   enforceListening,

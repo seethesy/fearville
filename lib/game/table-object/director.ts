@@ -1,6 +1,7 @@
 import { logTableFault } from '../../http/response.ts';
 import { directorTurn, withoutScoring } from '../storyteller/director.ts';
 import type { TableContext } from './context.ts';
+import { evidenceNow } from './evidence.ts';
 
 /** Server steps taken in one wake before the alarm continues the rest. */
 export const DIRECTOR_STEPS_PER_WAKE = 12;
@@ -17,11 +18,15 @@ export const DIRECTOR_STEPS_PER_WAKE = 12;
  * game still played with them changes to neutral picks, in a commit of its
  * own, before any step is taken. Anything else leaves the game's policy as
  * it is, so switches that could not be read never change a game.
+ *
+ * `evidence` is true only when the switches were read and let public talk
+ * break a near tie between clues; see `evidenceNow`.
  */
 export async function directMethod(
   this: TableContext,
   now: number,
   scored?: boolean | null,
+  evidence?: boolean,
 ): Promise<boolean> {
   let moved = false;
   // Nobody waits on a reply to a server step, so its saved copy follows
@@ -44,13 +49,17 @@ export async function directMethod(
         undefined,
         neutral.director,
       );
-    moved = (await steps.call(this, now)) || !!neutral;
+    moved = (await steps.call(this, now, evidence)) || !!neutral;
   } finally {
     this.background = background;
   }
   return moved;
 }
-async function steps(this: TableContext, now: number): Promise<boolean> {
+async function steps(
+  this: TableContext,
+  now: number,
+  evidence?: boolean,
+): Promise<boolean> {
   let moved = false;
   for (let i = 0; i < DIRECTOR_STEPS_PER_WAKE; i++) {
     if (!this.game?.director || !this.meta) break;
@@ -59,6 +68,7 @@ async function steps(this: TableContext, now: number): Promise<boolean> {
       this.meta.director,
       this.meta.version,
       now,
+      evidenceNow.call(this, evidence),
     );
     if (!turn) break;
     // The turn is worked out by pure game code, which hands back what went

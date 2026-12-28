@@ -1,60 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { execute, nightChoiceTask } from '../lib/game/engine.ts';
-import type { Projection } from '../lib/game/signals/graph.ts';
+import { INFLUENCE_RELEASED } from '../lib/game/signals/gate.ts';
 import { sceneOf } from '../lib/game/signals/shadow.ts';
-import {
-  directorTurn,
-  enableAutomatic,
-  obligation,
-} from '../lib/game/storyteller/director.ts';
-import { organizedLanterns, seatId } from '../lib/game/storyteller/fixture.ts';
+import { obligation } from '../lib/game/storyteller/director.ts';
+import { seatId } from '../lib/game/storyteller/fixture.ts';
 import { influenceReport } from './influence-report.ts';
+import { DIVIDED, librarian, WINDOW } from './signals-scene.ts';
 import { play } from './signals-trial.ts';
-
-const DIVIDED: Projection = {
-  version: 'controversy-1',
-  night: 1,
-  watermark: 'w',
-  audience: [],
-  edges: [],
-  controversies: Array.from({ length: 8 }, (_, i) => ({
-    id: 'controversy:' + seatId(i + 1),
-    subject: seatId(i + 1),
-    support: 0.5,
-    oppose: 0.5,
-    heat: (i + 1) / 8,
-  })),
-  comparisons: [],
-  acts: [],
-};
-const WINDOW = 60_001;
-/** The example's Librarian, about to be told something. */
-function librarian() {
-  let g = organizedLanterns();
-  let d = enableAutomatic(g, 'shadow');
-  const detective = seatId(5);
-  execute(
-    g,
-    { id: detective, host: false },
-    {
-      action: 'nightChoice',
-      task: 'detective:' + detective,
-      round: nightChoiceTask(g, detective)!.round,
-      target: seatId(2),
-      target2: seatId(4),
-    },
-    10,
-  );
-  for (let i = 0; i < 20; i++) {
-    const o = obligation(g, WINDOW);
-    if (o.kind === 'step' && o.key.endsWith('hoflibrarian:' + seatId(1)))
-      return { g, d };
-    ({ game: g, director: d } = directorTurn(g, d, i, WINDOW)!);
-  }
-  throw new Error('The Librarian was never due.');
-}
 
 void test('a scene weighs what the server is about to give and touches nothing', () => {
   const { g, d } = librarian();
@@ -99,16 +52,22 @@ void test('a table that is listened to plays exactly as one that is not', () => 
   assert.ok(heard.scenes.length);
   assert.equal(deaf.scenes.length, 0);
   assert.deepEqual(heard.events, deaf.events);
-  assert.equal(heard.ending, deaf.ending);
+  assert.equal(heard.faults, 0);
 });
 
 void test('the committed influence report is what its games give now [slow]', () => {
+  const { text, gates } = influenceReport();
   assert.equal(
     readFileSync(
       new URL('../docs/storyteller-public-influence.md', import.meta.url),
       'utf8',
     ),
-    influenceReport(),
+    text,
     'Run node --experimental-strip-types scripts/generate-influence-report.mjs',
+  );
+  // Nothing said at a table may change a game before all of this is shown.
+  assert.equal(
+    INFLUENCE_RELEASED,
+    gates.every((g) => g.passed),
   );
 });

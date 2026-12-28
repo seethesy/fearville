@@ -11,6 +11,22 @@ games marked **won every day** play each night after the first as if the
 Night Rite had just been won: the most choices a real table could ever
 offer, not what one would.
 
+## Release gates
+
+Not every gate passes, so what is said changes no game: `INFLUENCE_RELEASED`
+(`lib/game/signals/gate.ts`) stays false.
+
+| Gate | Needed | Measured | Passes |
+| ---- | ------ | -------- | ------ |
+| Statements that take a side are read rightly | 95% of each kind | Accusation 24 of 24, Defense 18 of 18 | yes |
+| They were measured on messages people wrote | an approved set | no: an AI wrote the held-out set | **no** |
+| Added to one clue at most | 0.10 | 0.050 | yes |
+| Clue choices to weigh in a game without a won Night Rite | 1 or more on average | 0.00 | **no** |
+| Listening alone changes no game | every game | 48 of 48 | yes |
+| The server took every turn | no stop | 0 stops | yes |
+| Good wins as often with it | within 5.0 points, with 95% certainty | 0.0 points (-8.2 to 8.2) | **no** |
+| People played with it and it was reviewed | opt-in playtests | none held | **no** |
+
 ## What was said
 
 48 games between CPU players, 10396 messages to everyone. Their words are
@@ -64,3 +80,23 @@ Clues are named by the seats and the role they name.
 | Plus, won every day, trial-3 | `hoflibrarian:s4` | `s5+s9/carpenter` | 0.475 | 0.000 | `s2+s9/magistrate` | 0.475 | 0.050 | `controversy:s2` |
 | Plus, won every day, trial-3 | `hoflibrarian:s4` | `s1+s9/carpenter` | 0.675 | 0.000 | `s2+s9/carpenter` | 0.675 | 0.050 | `controversy:s2` |
 | Plus, won every day, trial-12 | `hoflibrarian:s7` | `s1+s4/watchman` | 0.490 | 0.000 | `s4+s6/watchman` | 0.490 | 0.040 | `controversy:s6` |
+
+## The same games with evidence
+
+Each game marked **won every day** was played a second time from the same
+seed, with evidence allowed to break near ties. Everything else is the
+same until the first clue that differs.
+
+| Games | Pairs | Went another way | Clues changed | Good won alone | Good won with it | Only with it | Only alone | Minutes alone | Minutes with it |
+| ----- | ----- | ---------------- | ------------- | -------------- | ---------------- | ------------ | ---------- | ------------- | --------------- |
+| Standard, won every day | 12 | 2 | 2 | 5 | 5 | 0 | 0 | 56.64 | 55.99 |
+| Plus, won every day | 12 | 2 | 3 | 5 | 5 | 0 | 0 | 60.63 | 60.52 |
+
+What it is for is to have clues speak to what the table argues about. Of
+the true clues given after the first day, this share named a disputed
+player:
+
+| Games | Alone | With evidence |
+| ----- | ----- | ------------- |
+| Standard, won every day | 0.23 | 0.26 |
+| Plus, won every day | 0.00 | 0.21 |

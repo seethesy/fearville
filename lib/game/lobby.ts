@@ -6,6 +6,7 @@ import {
   type SessionRecap,
 } from './types.ts';
 import { assignAvatars, hostPicture } from './avatars.ts';
+import { askListening } from './online/listening.ts';
 
 export function recapOf(g: Game, ended: number): SessionRecap {
   const endedAt =
@@ -76,7 +77,7 @@ export function returnToLobby(g: Game, now: number) {
   if (g.online)
     fresh.online = {
       ...newOnline(),
-      ...(g.online.listening && { listening: { agreed: [] } }),
+      ...(g.online.listening && { listening: askListening() }),
     };
   if (g.rite)
     fresh.rite = {

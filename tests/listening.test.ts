@@ -4,11 +4,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execute } from '../lib/game/engine.ts';
 import {
+  askListening,
   beginListening,
   closeListening,
   enforceListening,
   listens,
   resetOnline,
+  LISTENING_TERMS,
   settleOnline,
   type Standing,
 } from '../lib/game/online.ts';
@@ -185,7 +187,7 @@ void test('the next game asks everyone again', () => {
   delete g.director;
   assert.equal(mine(g, 2), undefined);
   returnToLobby(g, 40);
-  assert.deepEqual(g.online!.listening, { agreed: [] });
+  assert.deepEqual(g.online!.listening, askListening());
   assert.equal(tableNotice(g)?.asksToRead, true);
 });
 
@@ -197,7 +199,24 @@ void test('a restored copy of the table never brings an answer back', () => {
   offer(waiting);
   answer(waiting, 2);
   assert.ok(closeListening(waiting));
-  assert.deepEqual(waiting.online!.listening, { agreed: [] });
+  assert.deepEqual(waiting.online!.listening, askListening());
+});
+
+void test('an agreement keeps the name of the notice it was given under', () => {
+  assert.equal(started().online!.listening!.terms, LISTENING_TERMS);
+  // Asked before a release that says something else, or that names nothing.
+  for (const terms of ['reads-0', undefined]) {
+    const g = lobby();
+    offer(g);
+    if (terms) g.online!.listening!.terms = terms;
+    else delete g.online!.listening!.terms;
+    offer(g);
+    for (const n of SEATS) answer(g, n);
+    beginListening(g, everyone());
+    g.director = { policy: 'p', round: 'r' };
+    assert.ok(listens(g));
+    assert.equal(g.online!.listening!.terms, terms);
+  }
 });
 
 void test('no Storyteller, observer or table people run has any part in it', () => {

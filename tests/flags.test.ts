@@ -111,7 +111,13 @@ void test('switch values validate; unknown or broken rows never take features do
   ]);
   assert.deepEqual(f.switches, { 'rite.lab': 'off' });
   const p = publicFlags(flags({ rite: 'kill', guests: 'on' }));
-  assert.deepEqual(p.off, ['rite', 'rite.ritual', 'ai', 'ai.text']);
+  assert.deepEqual(p.off, [
+    'rite',
+    'rite.ritual',
+    'ai',
+    'ai.text',
+    'ai.text.influence',
+  ]);
   assert.equal(publicEnabled(p, 'rite.grid'), false);
   assert.equal(publicEnabled(p, 'guests'), true);
   assert.equal(publicEnabled(null, 'rite'), true);
@@ -125,7 +131,12 @@ void test('a switch that starts off is off until a row turns it on', () => {
   // A client that has not loaded its switches offers nothing that starts off.
   assert.equal(publicEnabled(null, 'ai'), false);
   assert.equal(publicEnabled(publicFlags(none), 'ai'), false);
-  const on = flags({ ai: 'on', 'rite.ritual': 'on', 'ai.text': 'on' });
+  const on = flags({
+    ai: 'on',
+    'rite.ritual': 'on',
+    'ai.text': 'on',
+    'ai.text.influence': 'on',
+  });
   assert.equal(automaticEnabled(on), true);
   assert.deepEqual(publicFlags(on).off, []);
   assert.equal(publicEnabled(publicFlags(on), 'ai'), true);
@@ -134,6 +145,7 @@ void test('a switch that starts off is off until a row turns it on', () => {
     'ai',
     'rite.ritual',
     'ai.text',
+    'ai.text.influence',
   ]);
   // It has no kill: a running game is never ended by it.
   assert.throws(() => parseValue('ai', 'kill'), /no kill/);
@@ -326,6 +338,7 @@ void test('scored choices have a switch of their own and never outlive the pilot
     'ai.scoring',
     'rite.ritual',
     'ai.text',
+    'ai.text.influence',
   ]);
 });
 

@@ -449,6 +449,11 @@ export type Listening = {
   seats?: string[];
   /** Off for the rest of this game: it ended, or it never began. */
   closed?: true;
+  /**
+   * What the notice the players agreed under says reading may do, by its
+   * name (`LISTENING_TERMS`). Absent: it may change nothing.
+   */
+  terms?: string;
 };
 /**
  * Online Play: who can talk where. Set when the Storyteller creates the

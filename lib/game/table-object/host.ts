@@ -18,7 +18,7 @@ import { adminAllowlist } from '../../admin/access';
 import { ActionLimiter } from './rate.ts';
 import { READ_MARK_LIMIT, TABLE_ACTION_LIMIT } from '../store';
 import { knownFlags, readFlags } from '../../flags/flags';
-import { scoringEnabled } from '../../flags/catalog';
+import { influenceEnabled, scoringEnabled } from '../../flags/catalog';
 import { enforceKills } from '../../flags/game';
 import {
   authenticateMethod,
@@ -45,6 +45,7 @@ import { handledThroughMethod } from './timer.ts';
 import { withReceipt } from './receipts.ts';
 import { reportMethod, type SeatReport } from './reports.ts';
 import { HouseRelay } from '../online/house-text.ts';
+import { INFLUENCE_RELEASED } from '../signals/gate.ts';
 import { SignalMemory } from '../signals/observe.ts';
 import { RunKeeper, type RunOrder } from '../../ai-games/keeper.ts';
 import type { RunSettings } from '../../ai-games/settings.ts';
@@ -67,6 +68,9 @@ export class GameTable extends DurableObject {
   // What was observed of public talk everyone agreed to have read. Never
   // stored: a table that restarts has observed nothing.
   private signals = new SignalMemory();
+  // Whether this release lets what was observed change anything. A test of
+  // a table that may opens it here.
+  private influence = INFLUENCE_RELEASED;
   private parts: ObjectParts;
   private game?: Game;
   private meta?: TableMeta;
@@ -165,6 +169,7 @@ export class GameTable extends DurableObject {
       this.context(),
       now,
       flags && scoringEnabled(flags),
+      !!flags && influenceEnabled(flags),
     );
   }
   read(code: string, actor?: Actor) {

@@ -129,7 +129,7 @@ void test('Feature switches', async (t) => {
           ),
           {
             maintenance: null,
-            off: ['rite.ritual', 'ai', 'ai.text'],
+            off: ['rite.ritual', 'ai', 'ai.text', 'ai.text.influence'],
             builds: {},
           },
         );

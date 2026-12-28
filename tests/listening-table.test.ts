@@ -2,7 +2,7 @@
 // real table object: accounts, blocks, the switch, storage and restarts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listens } from '../lib/game/online.ts';
+import { askListening, listens } from '../lib/game/online.ts';
 import { seatId } from '../lib/game/storyteller/fixture.ts';
 import { uuid } from '../lib/game/types.ts';
 import { accountOf, readingTable, type ReadingTable } from './reading-table.ts';
@@ -164,7 +164,7 @@ void test('a copy of the table taken from outside brings no agreement with it', 
   await lobby.settled();
   await lobby.run('UPDATE sessions SET version=version+5 WHERE code=?', t.code);
   await lobby.table.notify(lobby.code);
-  assert.deepEqual(lobby.game().online!.listening, { agreed: [] });
+  assert.deepEqual(lobby.game().online!.listening, askListening());
 });
 
 void test('the same answer sent twice is one answer', async () => {
