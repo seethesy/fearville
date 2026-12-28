@@ -5,7 +5,7 @@ import { claimRoles } from '../lib/game/online/claims.ts';
 import type { LabeledSet } from '../lib/game/signals/evaluate.ts';
 import { readingReport, reportHead } from '../lib/game/signals/report.ts';
 
-export const labeled = (name: 'dev' | 'held-out') =>
+export const labeled = (name: 'dev' | 'dev-loose' | 'held-out') =>
   JSON.parse(
     readFileSync(
       new URL(`fixtures/public-claims/${name}.json`, import.meta.url),

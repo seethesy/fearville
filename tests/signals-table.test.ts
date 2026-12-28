@@ -46,7 +46,7 @@ void test('words and claims are taken in with who said them, when and to whom', 
     polarity: 'affirm',
     modality: 'stated',
     confidence: 0.96,
-    parser: 'claims-rules-1',
+    parser: 'claims-rules-2',
   });
   assert.equal(accusation.modality, 'claimed');
   assert.equal(accusation.confidence, 1);
@@ -172,6 +172,78 @@ void test('a claim taken back no longer stands, in words or with the button', as
   assert.equal(taken(t).length, 0);
 });
 
+void test('what somebody takes back is gone even when not everybody could read that', async () => {
+  const t = await talking('discovery');
+  const id = uuid();
+  await t.say(3, { kind: 'accuse', about: seatId(2) }, id);
+  await t.say(4, 'Finn is evil');
+  assert.equal(taken(t).length, 2);
+  const transcript = t.game().online!.transcript;
+  assert.equal(await t.act(6, { action: 'enterOwnHouse', transcript }), '');
+  // Finn is in a house: nothing new is taken in, and what is withdrawn goes.
+  assert.ok((await t.say(3, { kind: 'retract', of: id })).ok);
+  assert.ok(
+    (await t.say(4, 'I take back what I said about Finn. Dana is evil')).ok,
+  );
+  assert.deepEqual(taken(t), []);
+  assert.deepEqual(
+    held(t)
+      .filter((o) => o.source !== id)
+      .map((o) => [o.class, o.audience.length]),
+    [
+      ['accusation', 8],
+      ['retraction', 7],
+      ['retraction', 7],
+    ],
+  );
+  assert.equal(await t.act(6, { action: 'leaveHouse', transcript }), '');
+  assert.ok((await t.say(1, 'Dana is evil')).ok);
+  assert.deepEqual(
+    taken(t).map((o) => o.speaker),
+    [seatId(1)],
+  );
+});
+
+void test('what is taken back while the day ends is still taken back', async () => {
+  const t = await talking();
+  await t.say(3, 'Bo is evil');
+  const batch = t.db.batch.bind(t.db) as (list: unknown) => Promise<never>;
+  let ended = false;
+  t.db.batch = async (list: unknown) => {
+    if (!ended) {
+      ended = true;
+      const next = structuredClone(t.game());
+      next.phase = 'night';
+      next.night = next.day + 1;
+      await t.inside.commit(next, undefined, 'test', Date.now());
+    }
+    return batch(list);
+  };
+  assert.ok((await t.say(3, 'I take that back')).ok);
+  t.db.batch = batch as typeof t.db.batch;
+  assert.ok(ended);
+  assert.deepEqual(taken(t), []);
+  assert.equal(held(t).length, 2);
+});
+
+void test('nothing is read once the records say no, before the table was told', async () => {
+  const t = await talking();
+  await t.say(1, 'Dana is evil');
+  await t.say(3, 'Dana is evil');
+  await t.run(
+    "INSERT INTO friendships (requester,addressee,status,created,updated) VALUES (?,?,'blocked',0,0)",
+    accountOf(2),
+    accountOf(7),
+  );
+  t.inside.dropSeats();
+  assert.ok((await t.say(1, 'Bo is evil')).ok);
+  // Those words might have taken something back, so seat 1 counts for nothing.
+  assert.deepEqual(
+    held(t).map((o) => o.speaker),
+    [seatId(3)],
+  );
+});
+
 void test('a message sent twice is taken in once', async () => {
   const t = await talking();
   const id = uuid();
@@ -246,6 +318,8 @@ void test('a table that restarts has heard nothing and goes on listening', async
 
 void test('switches that cannot be read let nothing be taken in, and the message is still said', async () => {
   const t = await talking();
+  await t.say(1, 'Dana is evil');
+  await t.say(2, 'Dana is evil');
   const { forgetFlags } = await import('../lib/flags/flags.ts');
   const prepare = t.db.prepare.bind(t.db);
   forgetFlags();
@@ -256,5 +330,9 @@ void test('switches that cannot be read let nothing be taken in, and the message
   const ack = await t.say(1, 'Bo is evil');
   t.db.prepare = prepare;
   assert.ok(ack.ok);
-  assert.equal(held(t).length, 0);
+  // It might have taken something back: seat 1's earlier words go as well.
+  assert.deepEqual(
+    held(t).map((o) => o.speaker),
+    [seatId(2)],
+  );
 });

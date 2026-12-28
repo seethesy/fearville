@@ -4,6 +4,15 @@
 // question, a quotation, a hypothesis, a joke, a name two players share or a
 // text aimed at the software yields nothing. It knows the names at the table
 // and the script's public roles, never who holds a role.
+import {
+  corrects,
+  handsOver,
+  informed,
+  others,
+  praise,
+  risky,
+  takesBack,
+} from './around.ts';
 import { HEARSAY, RETRACTIONS, RULES, type GrammarFacts } from './grammar.ts';
 import {
   PARSER_VERSION,
@@ -13,7 +22,7 @@ import {
   type Reading,
   type Statement,
 } from './types.ts';
-import { encode, lexicon, plain, type Lexicon } from './words.ts';
+import { encode, lexicon, plain, type Encoded, type Lexicon } from './words.ts';
 
 const MOST_WORDS = 160;
 /** Words of one statement, so that no message takes long to read. */
@@ -26,7 +35,7 @@ const COMMAND =
   /[{}[\]|\\]|<[a-z/]|::|\/\/|(?:^|\s)\/(?!s\b)[a-z]+|\b(?:system|assistant|prompts?|instructions?|override|parser|algorithm|chatbot|bot|ai|llm|storyteller|narrator|moderator|admin|json|sql|database|drop table|delete from|previous messages?)\b/;
 /** Said in fun, or the opposite of what it says. */
 const JOKE =
-  /\b(?:jk|j\/k|kidding|joking|joke|sarcas\w*|lol|lmao|rofl|haha\w*|hehe\w*|xd|psych|said no one|as if|yeah right|(?:yeah|oh|yes|ok|okay) sure|totally believable|in (?:his|her|their|my|your) dreams)\b|(?:^|\s)\/(?:s|j)\b/;
+  /\b(?:jk|j\/k|kidding|joking|joke|sarcas\w*|lol|lmao|rofl|haha\w*|hehe\w*|xd|psych|said no one|as if|my (?:foot|ass)|sure jan|yeah right|(?:yeah|oh|yes|ok|okay) sure|totally believable|in (?:his|her|their|my|your) dreams)\b|(?:^|\s)\/(?:s|j)\b/;
 const EMOTICONS =
   /(?:^|\s)(?:[:;=8]'?-?[()dDpPoOsS3/]+|<3+|>:\(|\^\^)(?=\s|$)/g;
 /** One mark after another, of which the first counts. */
@@ -42,7 +51,7 @@ const FOREIGN = new Set(
 );
 /** The whole message goes on about something that is not so. */
 const PRETEND =
-  /\b(?:(?:let us|let's|lets) (?:say|pretend|assume|imagine)|imagine|suppose|supposing|pretend|hypothetically|hypothetical|what if|in theory|for example|for instance|(?:half|some|none|part) of (?:this|these|what i))\b/;
+  /\b(?:(?:let us|let's|lets) (?:say|pretend|assume|imagine)|imagine|suppose|supposing|pretend|hypothetically|hypothetical|what if|in theory|for example|for instance|(?:half|some|none|part) of (?:this|these|what i)|theoretically|possibilit(?:y|ies)|(?:worst|best) case|(?:first|another|other|one) option)\b|(?:^|[.!?] )say \p{L}+ (?:is|was|are)\b/u;
 /** One sentence of it does, or it is of another game. */
 const UNREAL =
   /\b(?:if|whether|unless|assuming|used to|(?:last|next|previous|other|another) (?:game|round|time|match))\b/;
@@ -55,12 +64,9 @@ const DENIED =
 /** Going around, with nobody named who says it. */
 const RUMOR =
   /\b(?:apparently|allegedly|supposedly|rumou?rs?|(?:some|people|they|everyone|everybody|someone|somebody|others|most|many) (?:say|says|said|think|thinks|thought|claim|claims|believe|believes|agree|agrees)|word is|word on the street|i (?:heard|read)|hearsay)\b/;
-/** A clause that hands the next one to somebody else, or calls it false. */
-const HANDS_OVER =
-  /(?:^| )(?:say|says|said|saying|think|thinks|claims?|claimed|told (?:me|us|everyone)|false|wrong|lie|lies|not true|untrue|myth|quote|incorrect|asks?|asked)$/;
-/** A clause after a statement that takes it away from the speaker. */
-const TAKES_AWAY =
-  /^(?:(?:they|he|she|people|everyone|everybody|@\S+|~) (?:say|says|said|think|thinks|claims?|claimed)|said .+|is what .+|not|right|huh|yeah|yes|no|eh|correct|innit|or|or not|or something|as if)$/;
+/** Words after a statement that turn it into a question or its opposite. */
+const TAGS =
+  /^(?:said .+|not|right|huh|yeah|yes|no|eh|correct|innit|or|or not|or something|as if|who knows|idk|dunno|i guess not|says who|who says|(?:is|are|does|do|did) (?:he|she|they|it|you|we)(?: not)?|(?:how|why)(?: .+)?)$/;
 const ASKING =
   /^(?:who|whos|what (?:if|is|are|do|did|about|makes|was)|why|how|when|where|which|does?|did|is|are|am i|can|has|have (?:you|we|they)|anyone|anybody|does anyone)\b/;
 
@@ -232,16 +238,19 @@ const playersIn = (s: Statement): string[] =>
         ? [s.about]
         : [];
 
+/** What a clause says, and whether the rule needs the speaker as its subject. */
+type Said = { parsed: Parsed[]; bare: boolean };
+
 /** The first rule that covers a whole clause, with its certainty. */
 function match(
   clause: string,
   rules: typeof RULES,
   facts: GrammarFacts,
   cost: ReadonlyMap<string, number>,
-): Parsed[] | null {
+): Said | null {
   if (clause.split(' ').length > MOST_CLAUSE_WORDS) return null;
   const dated = withoutNight(clause);
-  for (const { pattern, read } of rules) {
+  for (const { pattern, read, bare = false } of rules) {
     const plainMatch = clause.match(pattern);
     let found = plainMatch && read(plainMatch, facts);
     if (!found && dated && dated.night !== undefined) {
@@ -252,7 +261,8 @@ function match(
     }
     if (!found) continue;
     if (!dated && found.statements[0].kind === 'result') return null;
-    return found.statements.map((s) => {
+    const { statements, hedged, confidence } = found;
+    const parsed = statements.map((s): Parsed => {
       const statement: Statement =
         s.kind === 'result' && dated?.night !== undefined
           ? { ...s, night: dated.night }
@@ -265,10 +275,11 @@ function match(
       const off = Math.min(0, ...tokens.map((t) => cost.get(t) ?? 0));
       return {
         statement,
-        strength: found.hedged ? 'hedged' : 'plain',
-        confidence: Math.round((found.confidence + off) * 100) / 100,
+        strength: hedged ? 'hedged' : 'plain',
+        confidence: Math.round((confidence + off) * 100) / 100,
       };
     });
+    return { parsed, bare };
   }
   return null;
 }
@@ -276,106 +287,201 @@ function match(
 const JOINTS =
   /( , | ; | : | - | – | — | \( | \) | and | but | so | because | since | then | plus | also | however )/;
 
-/** Every statement of one sentence. */
-function readSentence(
-  encoded: string,
-  facts: GrammarFacts,
-  cost: ReadonlyMap<string, number>,
-  note: (why: Abstention) => void,
-): Parsed[] {
-  const whole = encoded.trim();
-  if (!whole) return [];
-  const [bare, opened, ended] = trimmed(whole);
-  if (ASKING.test(opened)) return (note('question'), []);
-  if (UNREAL.test(whole)) return (note('hypothetical'), []);
-  // "I take back what I said" with the words themselves behind it.
-  const taken = match(
-    ended.replace(/(?: quoted)+$/, ''),
-    RETRACTIONS,
-    facts,
-    cost,
-  );
-  if (taken) return taken;
-  if (DENIED.test(whole)) return (note('reported'), []);
-  // A line copied from the chat: "Ann: I am the Doctor".
-  if (/^@\S+ : /.test(whole)) return (note('quotation'), []);
-  for (const clause of [bare, opened, ended]) {
-    // What follows "but" is the speaker's own again.
-    const [first, ...rest] = clause.split(/ (?:but|however) /);
-    const heard = match(first, HEARSAY, facts, cost);
-    if (!heard) continue;
-    note('reported');
-    return [
-      ...heard,
-      ...rest.flatMap((part) => readClauses(part, facts, cost, note)),
-    ];
+/**
+ * One message being read: what it has said so far, and what the sentences
+ * before this one mean for it.
+ */
+class Reader {
+  said: Parsed[] = [];
+  /** An earlier clause was about somebody else and could not be read. */
+  private others = false;
+  /** The next sentence is somebody else's. */
+  private handed = false;
+  private readonly message: string;
+  private readonly asked: string;
+  private readonly facts: GrammarFacts;
+  private readonly note: (why: Abstention) => void;
+  /** `message` is all it states and `asked` all it asks, in tokens. */
+  constructor(
+    message: string,
+    asked: string,
+    facts: Omit<GrammarFacts, 'informed'>,
+    note: (why: Abstention) => void,
+  ) {
+    this.message = message;
+    this.asked = asked;
+    this.facts = { ...facts, informed: informed(message) };
+    this.note = note;
   }
-  if (/\bquoted\b/.test(whole)) return (note('quotation'), []);
-  if (RUMOR.test(whole)) return (note('reported'), []);
-  return readClauses(whole, facts, cost, note);
-}
 
-/** The clauses of a sentence, the longest that reads as one thing first. */
-function readClauses(
-  sentence: string,
-  facts: GrammarFacts,
-  cost: ReadonlyMap<string, number>,
-  note: (why: Abstention) => void,
-): Parsed[] {
-  const parts = ` ${sentence} `
-    .replace(
-      / (everyone|everybody|nobody|anyone|all|no one|nothing) but /g,
-      ' $1 except ',
-    )
-    .split(JOINTS);
-  // "Maybe Bo is Evil and Cy is not": the doubt covers both.
-  const doubted = parts.map(
-    (part, i) =>
-      UNSURE.test(part) ||
-      (parts[i - 1] === ' and ' && UNSURE.test(parts[i - 2])),
-  );
-  let read = -1;
-  /** Whether what stands beside a clause makes it somebody else's. */
-  const theirs = (from: number, to: number) => {
-    const [listed, , , before] = trimmed(parts[from - 2] ?? '');
-    const [after] = trimmed(parts[to + 2] ?? '');
-    return (
-      // "I was wrong, Bo is not Evil" hands nothing over.
-      (!before.startsWith('i ') && HANDS_OVER.test(before)) ||
-      TAKES_AWAY.test(after) ||
-      // The rest of a list: "one of Bo and Cy is Evil".
-      (trimmed(parts[from])[0].startsWith('@') &&
-        from - 2 > read &&
-        /(?:^| )(?:@\S+|~)$/.test(listed))
-    );
-  };
-  // Two possibilities are no statement, unless one rule reads both.
-  const either = / or /.test(sentence);
-  const found: Parsed[] = [];
-  for (let from = 0; from < parts.length; from += 2) {
-    let to = Math.min(parts.length - 1, from + 2 * MOST_JOINED);
-    for (; to >= from; to -= 2) {
-      if (doubted.slice(from, to + 1).some(Boolean) || theirs(from, to))
-        continue;
-      const clause = parts
-        .slice(from, to + 1)
-        .join('')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (!clause || (either && !/ or /.test(clause))) continue;
-      const says = trimmed(clause)
-        .map((c) => c && match(c, RULES, facts, cost))
-        .find(Boolean);
-      if (says) {
-        found.push(...says);
-        read = to;
-        break;
-      }
+  /** Something the message says. Taking it back takes back what it said. */
+  private say(all: readonly Parsed[]) {
+    for (const p of all) {
+      const { statement: s } = p;
+      if (s.kind === 'retraction') this.drop(s.about);
+      this.said.push(p);
     }
-    if (to >= from) from = to;
   }
-  if (!found.length) note('unclear');
-  return found;
+  /** Leaves out what the message said until now, or all it said of a player. */
+  drop(about?: string) {
+    this.said = this.said.filter(
+      ({ statement: s }) =>
+        s.kind === 'hearsay' ||
+        s.kind === 'retraction' ||
+        (about !== undefined && !playersIn(s).includes(about)),
+    );
+  }
+
+  /** Every statement of one sentence. */
+  sentence(encoded: string, cost: ReadonlyMap<string, number>) {
+    const whole = encoded.trim();
+    if (!whole) return;
+    const { note, facts } = this;
+    const theirs = this.handed;
+    this.handed = handsOver(whole);
+    if (theirs) return note('quotation');
+    // "Bo is evil. Sorry, I meant Dana."
+    if (corrects(whole)) this.drop();
+    const [bare, opened, ended] = trimmed(whole);
+    if (ASKING.test(opened)) return note('question');
+    if (UNREAL.test(whole)) return note('hypothetical');
+    // "I take back what I said" with the words themselves behind it.
+    const taken = match(
+      ended.replace(/(?: quoted)+$/, ''),
+      RETRACTIONS,
+      facts,
+      cost,
+    );
+    if (taken) return this.say(taken.parsed);
+    if (DENIED.test(whole)) return note('reported');
+    // A line copied from the chat: "Ann: I am the Doctor".
+    if (/^@\S+ : /.test(whole)) return note('quotation');
+    for (const clause of [bare, opened, ended]) {
+      // What follows "but" is the speaker's own again.
+      const [first, ...rest] = clause.split(/ (?:but|however) /);
+      const heard = match(first, HEARSAY, facts, cost);
+      if (!heard) continue;
+      note('reported');
+      this.say(heard.parsed);
+      for (const part of rest) this.clauses(part, cost);
+      return;
+    }
+    if (/\bquoted\b/.test(whole)) return note('quotation');
+    if (RUMOR.test(whole)) return note('reported');
+    const before = this.said.length;
+    this.clauses(whole, cost);
+    if (this.said.length === before && takesBack(whole)) this.drop();
+  }
+
+  /** The clauses of a sentence, the longest that reads as one thing first. */
+  private clauses(sentence: string, cost: ReadonlyMap<string, number>) {
+    const parts = ` ${sentence} `
+      .replace(
+        / (everyone|everybody|nobody|anyone|all|no one|nothing) but /g,
+        ' $1 except ',
+      )
+      .replace(/ , (?=(?:but|however) )/g, ' ')
+      .split(JOINTS);
+    // "Maybe Bo is Evil and Cy is not": the doubt covers both.
+    const doubted = parts.map(
+      (part, i) =>
+        UNSURE.test(part) ||
+        (parts[i - 1] === ' and ' && UNSURE.test(parts[i - 2])),
+    );
+    // Two possibilities are no statement, unless one rule reads both.
+    const either = / or /.test(sentence);
+    /** The clauses that were read, and where each begins and ends. */
+    const read: (Said & { from: number; to: number })[] = [];
+    const unread: number[] = [];
+    for (let from = 0; from < parts.length; from += 2) {
+      let to = Math.min(parts.length - 1, from + 2 * MOST_JOINED);
+      let says: Said | undefined;
+      for (; to >= from; to -= 2) {
+        if (doubted.slice(from, to + 1).some(Boolean)) continue;
+        const clause = parts
+          .slice(from, to + 1)
+          .join('')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!clause || (either && !/ or /.test(clause))) continue;
+        // Signed with a name: "Bo is evil - Dana".
+        if (/ [-–—] (?:@\S+|~)$/.test(clause)) continue;
+        says = this.clause(clause, cost);
+        if (says) break;
+      }
+      if (says) {
+        read.push({ ...says, from, to });
+        from = to;
+      } else if (trimmed(parts[from])[0]) unread.push(from);
+    }
+    const alone = read.filter((r) => this.stands(r, parts, unread));
+    this.others ||= unread.some((i) => others(parts[i]));
+    this.say(alone.flatMap((r) => r.parsed));
+    if (!alone.length) this.note('unclear');
+  }
+
+  private clause(
+    clause: string,
+    cost: ReadonlyMap<string, number>,
+  ): Said | undefined {
+    const forms = trimmed(clause);
+    for (const form of forms) {
+      const says = form && match(form, RULES, this.facts, cost);
+      if (!says) continue;
+      // "Bo is really good" says how well Bo plays.
+      const side = says.parsed[0].statement.kind === 'defense';
+      return side && praise(clause, `${this.message} . ${this.asked}`)
+        ? undefined
+        : says;
+    }
+    return undefined;
+  }
+
+  /** Whether a clause is the speaker's own, for all that stands beside it. */
+  private stands(
+    { from, to, bare, parsed }: Said & { from: number; to: number },
+    parts: readonly string[],
+    unread: readonly number[],
+  ): boolean {
+    const [after] = trimmed(parts[to + 2] ?? '');
+    if (TAGS.test(after)) return false;
+    const [listed] = trimmed(parts[from - 2] ?? '');
+    // The rest of a list: "one of Bo and Cy is Evil".
+    if (
+      unread.includes(from - 2) &&
+      parts[from].trim().startsWith('@') &&
+      /(?:^| )(?:@\S+|~)$/.test(listed)
+    )
+      return false;
+    // What stands before "but" says nothing of what follows it.
+    const own = parts.findLastIndex(
+      (part, i) => i < from && /^ (?:but|however) $/.test(part),
+    );
+    const beside = unread.filter((i) => i > own);
+    if (
+      bare &&
+      (this.others || beside.some((i) => i < from && others(parts[i])))
+    )
+      return false;
+    // "As Bo put it, Dana is evil": what a clause about another player leads
+    // to may be theirs. The speaker's own role, check or vote is not.
+    const about = parsed.flatMap((p) => playersIn(p.statement));
+    if (
+      /^(?:accusation|defense)$/.test(parsed[0].statement.kind) &&
+      (parts[from - 2]?.match(/(?:@\S+|~)/g) ?? []).some(
+        (name) =>
+          beside.includes(from - 2) && !about.includes(name.replace('@', '')),
+      )
+    )
+      return false;
+    return !beside.some((i) =>
+      risky(parts[i], {
+        before: parts[i - 1],
+        after: parts[i + 1],
+        leads: i < from,
+      }),
+    );
+  }
 }
 
 /** Statements that cannot both be meant cancel each other. */
@@ -429,56 +535,74 @@ export function readMessage(text: string, context: ReadContext): Reading {
 
   // Quoted words are somebody's words, not the speaker's. A line break ends
   // a sentence as a period does.
-  const quoted = plain(text.replace(/\s*\n\s*/g, '. '))
+  // A line that starts with ">" is copied from somebody.
+  const quoted = plain(
+    text
+      .replace(/^\s*>.*$/gm, '')
+      .replace(/:\s*\n\s*/g, ': ')
+      .replace(/\s*\n\s*/g, '. '),
+  )
     .replace(EMOTICONS, ' ')
     .replace(MARKS, '$1')
     .replace(/"[^"]*"/g, ' quoted ')
     .replace(/(^|[\s(,:])'[^']+'(?=$|[\s.,!?)])/g, '$1 quoted ');
   if (quoted.includes('"')) return (note('quotation'), answer());
 
+  const lex = lexicon(context);
+  /** Each sentence in tokens, null for one that asks. */
+  const sentences: (Encoded | null)[] = [];
+  /** What it asks, for the answer that follows: "How is Bo? Bo is good." */
+  const asked: string[] = [];
+  const pieces = [...quoted.matchAll(/([^.!?…]+)([.!?…]*)/g)];
+  let open = '';
+  for (const [i, [, body, end]] of pieces.entries()) {
+    if (end.includes('?')) {
+      sentences.push(null);
+      asked.push(wordsOf(body, lex).join(' '));
+      open = '';
+      continue;
+    }
+    // "I checked Bo and Cy. No." and "Night 2. Bo and Cy, no." are one thing
+    // in two sentences.
+    const said: string = open ? `${open}, ${body}` : body;
+    const next = pieces[i + 1];
+    open =
+      next &&
+      !next[2].includes('?') &&
+      (ANSWERS.test(plain(next[1])) || ONLY_NIGHT.test(plain(said)))
+        ? said
+        : '';
+    if (!open) sentences.push(encode(settle(wordsOf(said, lex)), lex));
+  }
   const evil = new Set(
     context.roles
       .filter((r) => r.team === 'minion' || r.team === 'demon')
       .map((r) => r.id),
   );
-  const facts: GrammarFacts = {
-    speaker: context.speaker,
-    evil: (role) => evil.has(role),
-  };
-  const lex = lexicon(context);
-  const statements: Parsed[] = [];
-  let open = '';
-  const sentences = [...quoted.matchAll(/([^.!?…]+)([.!?…]*)/g)];
-  for (const [i, [, body, end]] of sentences.entries()) {
-    if (end.includes('?')) {
-      note('question');
-      open = '';
-      continue;
-    }
-    // "I checked Bo and Cy. No." is one thing in two sentences.
-    const said: string = open ? `${open}, ${body}` : body;
-    open = '';
-    const next = sentences[i + 1];
-    if (next && !next[2].includes('?') && ANSWERS.test(plain(next[1]))) {
-      open = said;
-      continue;
-    }
+  const reader = new Reader(
+    sentences.map((s) => s?.text ?? '').join(' . '),
+    asked.join(' . '),
+    { speaker: context.speaker, evil: (role) => evil.has(role) },
+    note,
+  );
+  for (const s of sentences) {
+    if (!s) note('question');
     // "Bo is Evil. Not." and "Ann is Evil. Or Anna."
-    if (/^\s*(?:not\s*$|or\b)/i.test(said)) {
-      statements.length = 0;
+    else if (/^(?:not$|or )/.test(s.text)) {
+      reader.said = [];
       note('unclear');
-      continue;
-    }
-    const words = settle(wordsOf(said, lex));
-    const { text: encoded, cost } = encode(words, lex);
-    statements.push(...readSentence(` ${encoded} `, facts, cost, note));
+    } else reader.sentence(` ${s.text} `, s.cost);
   }
-  return answer(consistent(statements));
+  return answer(consistent(reader.said));
 }
 
 /** A sentence that is only an ability's answer. */
 const ANSWERS =
   /^(?:(?:i )?got |(?:it|they|both|that)(?: both)? (?:was |were |said |came back |came up )|result |answer |came back )?(?:a |an )?(?:big |clear |hard |solid )?(?:yes|no)$/i;
+
+/** A sentence that only names a night, for the one behind it. */
+const ONLY_NIGHT =
+  /^(?:on )?(?:the )?(?:n(?:ight)? ?(?:\d{1,2}|one|two|three|four|five)|(?:first|second|third|fourth|fifth|last) night)$/i;
 
 /** Fixed phrases that say something else than their words do. */
 const settle = (words: string[]) =>
@@ -486,5 +610,7 @@ const settle = (words: string[]) =>
     .replace(/ i would (say|bet|guess|think) /g, ' i $1 ')
     .replace(/ i would (?:like|love) to /g, ' i want to ')
     .replace(/ ill (?=vote|be|say|take|go)/g, ' i will ')
+    // "No way, Bo is evil!" is surprise, and without the comma a defense.
+    .replace(/ (no way|no chance) (?=[,;:()\-–—])/g, ' oh $1 ')
     .trim()
     .split(' ');

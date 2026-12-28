@@ -138,9 +138,13 @@ export function lexicon(context: ReadContext): Lexicon {
   return { names, unclear, marked, roles };
 }
 
-/** One letter wrong, missing, added or swapped with its neighbor. */
+/**
+ * One letter wrong, missing, added or swapped with its neighbor, between the
+ * first and the last: "hunted" and "trackers" are words of their own.
+ */
 function slip(a: string, b: string) {
   if (Math.abs(a.length - b.length) > 1 || a === b) return false;
+  if (a[0] !== b[0] || a.at(-1) !== b.at(-1)) return false;
   let i = 0;
   while (i < a.length && a[i] === b[i]) i++;
   const rest = (x: string, n: number) => x.slice(i + n);

@@ -12,11 +12,18 @@ type Found = {
 export type Rule = {
   pattern: RegExp;
   read: (m: RegExpMatchArray, facts: GrammarFacts) => Found | null;
+  /**
+   * The clause names no subject ("claiming Doctor"), so it is the speaker's
+   * only where nobody else was talked about just before.
+   */
+  bare?: boolean;
 };
 export type GrammarFacts = {
   speaker: string;
   /** Whether a role is on the Evil side, as the public role list says. */
   evil: (role: string) => boolean;
+  /** The message says that the speaker's own ability told them something. */
+  informed: boolean;
 };
 
 const N = '@(\\S+)';
@@ -33,7 +40,9 @@ const EVIL =
   '(?:(?:an? |the |one of the )?evil(?: (?:one|ones|player|person|guy|role))?|(?:on|with|for) (?:the |team )?evil(?: (?:team|side))?|team evil|(?:a|the|one of the) haunts?)';
 const HORROR = '(?:(?:the|our) (?:real |actual )?horror)';
 const ROLE = '(?:(?:the|a|an|our) )?#(\\S+)';
-const BAD = `(?:(${EVIL})|(${HORROR})|${ROLE})`;
+/** The same, except what is only an insult: "a monster". */
+const BAD_ROLE = '(?!an? #monster)' + ROLE;
+const BAD = `(?:(${EVIL})|(${HORROR})|${BAD_ROLE})`;
 const GOOD =
   '(?:(?:a |one of the )?good(?: (?:guy|guys|one|ones|person|player|role))?|(?:on|with|for) (?:the |team )?good(?: (?:team|side))?|innocent|on (?:our|your|the village) (?:side|team)|(?:a |just a |with the )?(?:villager|village|town|townie))';
 const IS = "(?:is|'s|has to be|(?:has |'s )?got to be|must be|have to be)";
@@ -43,6 +52,10 @@ const VOTE_LEAD =
 const rule = (pattern: string, read: Rule['read']): Rule => ({
   pattern: new RegExp(`^${pattern}$`),
   read,
+});
+const bare = (pattern: string, read: Rule['read']): Rule => ({
+  ...rule(pattern, read),
+  bare: true,
 });
 const one = (
   statement: Statement | null,
@@ -119,6 +132,14 @@ const ACCUSATIONS: Rule[] = [
       true,
     ),
   ),
+  rule(`i ${ADV}suspect (?:both )?${N} and ${N}`, (m, facts) =>
+    both(
+      accuse(m[1], ['evil'], facts),
+      accuse(m[2], ['evil'], facts),
+      0.9,
+      true,
+    ),
+  ),
   rule(`i ${ADV}(?:accuse|am accusing) ${N} of being ${BAD}`, (m, facts) =>
     one(accuse(m[1], m.slice(2, 5), facts), 0.95),
   ),
@@ -131,8 +152,10 @@ const ACCUSATIONS: Rule[] = [
   ),
 ];
 
+/** After "not", where "really" or "completely" would leave a little of it. */
+const EVEN = '(?:(?:actually|even|also|at all) )*';
 const DEFENSES: Rule[] = [
-  rule(`${LEAD}${N} (?:is|'s) ${ADV}not ${ADV}(?:${EVIL}|(${HORROR}))`, (m) =>
+  rule(`${LEAD}${N} (?:is|'s) ${ADV}not ${EVEN}(?:${EVIL}|(${HORROR}))`, (m) =>
     one(clear(m[2], m[3]), 0.95, !!m[1]),
   ),
   rule(
@@ -155,7 +178,7 @@ const DEFENSES: Rule[] = [
   rule(`${N} you are ${ADV}(?:not evil|${GOOD})`, (m) =>
     one(clear(m[1]), 0.88),
   ),
-  rule(`i am ${ADV}not ${ADV}(?:${EVIL}|(${HORROR}))`, (m, facts) =>
+  rule(`i am ${ADV}not ${EVEN}(?:${EVIL}|(${HORROR}))`, (m, facts) =>
     one(clear(facts.speaker, m[1]), 0.95),
   ),
   // "I'm good" is also how people decline, so alone it is not enough.
@@ -181,12 +204,12 @@ const SELF: Rule[] = [
     `i (?:${ADV}claim|am ${ADV}claiming|hard claim|am hard claiming)(?: to be)?(?: (?:the|a|an))? #(\\S+)`,
     (m) => claim(m[1], 0.95),
   ),
-  rule(`(?:hard )?claiming(?: the| a| an)? #(\\S+)`, (m) => claim(m[1], 0.92)),
+  bare(`(?:hard )?claiming(?: the| a| an)? #(\\S+)`, (m) => claim(m[1], 0.92)),
   rule(
-    `i (?:got|have|drew|was dealt|was given|got dealt|pulled) (?:(?:the|a) )?#(\\S+)(?: (?:role|card))?`,
-    (m) => claim(m[1], 0.9),
+    `i (?:(?:got|drew|was dealt|was given|got dealt|pulled) (?:(?:the|a) )?#(\\S+)(?: (?:role|card))?|have (?:#(\\S+)|the #(\\S+) (?:role|card)))`,
+    (m) => claim(m[1] ?? m[2] ?? m[3], 0.9),
   ),
-  rule(`#(\\S+) here`, (m) => claim(m[1], 0.92)),
+  bare(`#(\\S+) here`, (m) => claim(m[1], 0.92)),
   rule(`as (?:the|a|an|your) #(\\S+) i .+`, (m) => claim(m[1], 0.88)),
 ];
 
@@ -221,7 +244,7 @@ const RESULTS: Rule[] = [
   rule(`i (?:have )?${CHECK} ${PAIR} ${ANSWER}`, (m) =>
     checked(m[1], m[2], answered(m[3], m[4], m[5]), 0.95),
   ),
-  rule(`${CHECK} ${PAIR} ${ANSWER}`, (m) =>
+  bare(`(?!check )${CHECK} ${PAIR} ${ANSWER}`, (m) =>
     checked(m[1], m[2], answered(m[3], m[4], m[5]), 0.92),
   ),
   rule(
@@ -229,26 +252,31 @@ const RESULTS: Rule[] = [
     (m) => checked(m[1], m[2], answered(m[3], m[4], m[5]), 0.94),
   ),
   rule(
-    `(?:i )?(?:got|have|had|received) (?:a )?(yes|no) (?:on|for|from|about) ${PAIR}`,
+    `(?:i )?(?:got|have|had|received) (?:a )?(yes|no) (?:on|for|about) ${PAIR}`,
     (m) => checked(m[2], m[3], answered(m[1]), 0.94),
   ),
   rule(
-    `${PAIR} (?:(?:was|were|is|are|came back|came up|gave me|got me|=) )?(?:a )?(yes|no)`,
-    (m) => checked(m[1], m[2], answered(m[3]), 0.9),
+    `${PAIR} (?:(?:(was|were|(came back|came up|gave me|got me|=)) )?(?:a )?(?:(?:big|clear|hard|solid|firm) )?(yes|no)(?: (?:(one of them is the horror)|(neither(?: of them)? is the horror)))?)`,
+    (m, facts) =>
+      facts.informed || m[4]
+        ? checked(m[1], m[2], answered(m[5], m[6], m[7]), 0.9)
+        : null,
   ),
   rule(
-    `${KNOW}(?:one of|either|one of either)(?: my neighbors| my neighbours)? ${PAIR} (?:is|has to be|must be) (?:(${HORROR})|${ROLE})`,
-    (m) =>
-      m[1] === m[2]
+    `${KNOW}(?:one of|either|one of either)(?: my neighbors| my neighbours)? ${PAIR} (?:(is)|has to be|must be) (?:(${HORROR})|${ROLE})`,
+    (m, facts) =>
+      // Without a word of where it is from, "one of them is the Judge" is
+      // what a Librarian says, and anything about the Horror a deduction.
+      m[1] === m[2] || !(facts.informed || (m[3] && m[5]))
         ? null
-        : m[3]
+        : m[4]
           ? checked(m[1], m[2], 'yes', 0.93)
-          : one({ kind: 'result', targets: [m[1], m[2]], role: m[4] }, 0.94),
+          : one({ kind: 'result', targets: [m[1], m[2]], role: m[5] }, 0.94),
   ),
   rule(
     `${KNOW}(?:(${HORROR})|${ROLE}) (?:is|has to be|must be) (?:either|one of|between) ${PAIR}`,
-    (m) =>
-      m[3] === m[4]
+    (m, facts) =>
+      m[3] === m[4] || !facts.informed
         ? null
         : m[1]
           ? checked(m[3], m[4], 'yes', 0.9)
@@ -259,9 +287,11 @@ const RESULTS: Rule[] = [
 const vote = (about: string, yes: boolean, confidence: number) =>
   one({ kind: 'vote-intent', about, vote: yes ? 'yes' : 'no' }, confidence);
 const VOTES: Rule[] = [
-  rule(
-    `(?:${VOTE_LEAD} )?${ADV}(?:be )?voting (yes|no) (?:on|for|to) ${N}`,
-    (m) => vote(m[2], m[1] === 'yes', 0.95),
+  rule(`${VOTE_LEAD} ${ADV}(?:be )?voting (yes|no) (?:on|for|to) ${N}`, (m) =>
+    vote(m[2], m[1] === 'yes', 0.95),
+  ),
+  bare(`${ADV}voting (yes|no) (?:on|for|to) ${N}`, (m) =>
+    vote(m[2], m[1] === 'yes', 0.95),
   ),
   rule(
     `(?:${VOTE_LEAD}|i) ${ADV}vote (?:a )?(yes|no) (?:on|for|to) ${N}`,
@@ -270,6 +300,9 @@ const VOTES: Rule[] = [
   rule(
     `i (?:am|will be) ${ADV}(?:a )?(?:(?:hard|firm|solid|strong|big) )?(yes|no) on ${N}`,
     (m) => vote(m[2], m[1] === 'yes', 0.92),
+  ),
+  bare(`(?:a )?(?:(?:hard|firm|solid|strong|big) )?(yes|no) on ${N}`, (m) =>
+    vote(m[2], m[1] === 'yes', 0.88),
   ),
   rule(
     `my vote (?:(?:on|for) ${N} (?:is|will be) (?:a )?(yes|no)|(?:is|will be) (?:a )?(yes|no) (?:on|for) ${N})`,
@@ -299,7 +332,7 @@ const VOTES: Rule[] = [
 
 const take = (about: string | undefined, confidence: number) =>
   one({ kind: 'retraction', ...(about && { about }) }, confidence);
-const ABOUT = `(?: (?:about|on|against|for) ${N}(?: being .+)?)?`;
+const ABOUT = `(?: (?:about|on|against|for) ${N}(?: being (?:.+ )?(?:${EVIL}|${HORROR}|good|innocent|town|#\\S+))?)?`;
 const MINE =
   '(?:what i (?:just )?said(?: earlier| before)?|everything(?: i said)?|it all|my (?:last |earlier )?(?:claim|words|statement|accusation|message|vote))';
 export const RETRACTIONS: Rule[] = [
@@ -331,8 +364,11 @@ export const RETRACTIONS: Rule[] = [
   ),
   rule(`(?:take|taking) back ${MINE}${ABOUT}`, (m) => take(m[1], 0.92)),
   rule(
-    `i (?:was mistaken|made a mistake|misspoke|was bluffing|made (?:it|that|this|it all|that one) up|was not telling the truth)(?: about being .+|${ABOUT})`,
+    `i (?:misspoke|was bluffing|made (?:it|that|this|it all|that one) up|was not telling the truth)(?: about being .+|${ABOUT})`,
     (m) => take(m[1], 0.88),
+  ),
+  rule(`i (?:was mistaken|made a mistake) (?:about|on) ${N}(?: .+)?`, (m) =>
+    take(m[1], 0.88),
   ),
   rule(
     `i was (?:(?:so|totally|completely|just|dead) )*wrong(?: before| earlier)?${ABOUT}`,
@@ -358,26 +394,31 @@ export const RETRACTIONS: Rule[] = [
 ];
 
 const SPEECH =
-  "(?:says|said|claims|claimed|thinks|thought|believes|believed|swears|swore|insists|insisted|reckons|announced|admitted(?: to)?|wrote|suspects|suspected|accused|accuses|told (?:me|us|everyone|everybody|people|the table)|(?:is|was|'s) (?:saying|claiming|accusing|telling (?:me|us|everyone|people))|keeps saying|kept saying|has (?:said|claimed)|called|calls)";
+  "(?:says|said|claims|claimed|thinks|thought|believes|believed|swears|swore|insists|insisted|reckons|announced|admitted(?: to)?|wrote|suspects|suspected|accused|accuses|told (?:me|us|everyone|everybody|people|the table)|(?:is|was|'s) (?:saying|claiming|accusing|telling (?:me|us|everyone|people))|keeps saying|kept saying|has (?:said|claimed))";
 /**
  * Somebody else's words: the whole clause is theirs. The report has to have
- * something in it: a player, a role, a side or their own words.
+ * something of the game in it: a player, a role, a side or a vote. "Bo said
+ * hi to Dana" reports nothing.
  */
 const REPORTED =
-  '(?!to |nothing|hi |hello|good (?:morning|night|evening|luck|game))(?=.*(?:@|#|quoted|evil|good|innocent|horror|haunt|\\bhe\\b|\\bshe\\b|\\bthey\\b)).+';
+  "(?!to |hi |hello |hey |bye|thanks|thank |sorry|nothing|something|anything|(?:yes|no) to |good (?:morning|night|evening|luck|game|job)|(?:(?:some|a|the|very|really|such|so|many) )*(?:nice|mean|weird|funny|odd|strange|bad|random|dumb|stupid|stuff|things?|lots?|enough|more|less|plenty) )(?=.*(?:@|#|quoted|evil|innocent|horror|haunt|(?:is|are|am|was|were|be|being|'s) (?:\\S+ )?good|\\bvot(?:e|es|ing|ed)\\b|\\bcheck(?:s|ed)?\\b)).+";
 export const HEARSAY: Rule[] = [
   rule(
     `${N} (?:(?:also|already|just|literally|even|now|still|clearly) )*${SPEECH} ${REPORTED}`,
     (m) => one({ kind: 'hearsay', by: m[1] }, 0.93),
   ),
-  rule(`(?:.+ )?(?:according to|per) ${N}(?: .+)?`, (m) =>
+  rule(`${N} (?:called|calls|is calling) ${N} ${BAD}`, (m) =>
+    one({ kind: 'hearsay', by: m[1] }, 0.92),
+  ),
+  rule(`(?:.+ )?(?:according to|per) ${N}(?: (?!'s ).+)?`, (m) =>
     one({ kind: 'hearsay', by: m[1] }, 0.93),
   ),
   rule(`i heard ${N} (?:say|saying|claim|claiming) ${REPORTED}`, (m) =>
     one({ kind: 'hearsay', by: m[1] }, 0.92),
   ),
-  rule(`${N} 's (?:claim|story|info|theory|read) (?:is|was) ${REPORTED}`, (m) =>
-    one({ kind: 'hearsay', by: m[1] }, 0.88),
+  rule(
+    `${N} 's (?:claim|story|info|theory|read|words) (?:(?:is|are|was|were) )?(?:that )?(?=(?:he|she|they|i|the|one|@\\S+|#\\S+)(?: |$))${REPORTED}`,
+    (m) => one({ kind: 'hearsay', by: m[1] }, 0.88),
   ),
 ];
 

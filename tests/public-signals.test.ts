@@ -223,6 +223,15 @@ void test('the development examples are read without a wrong statement', () => {
     assert.equal(right, found, c);
     assert.ok(right / of >= 0.9, `${c}: ${right} of ${of}`);
   }
+  // Longer, looser messages with slips and slang: most are left alone, and
+  // what is read is right. "Scratch that, it was R2, not Duke" takes back
+  // one of two names, and is read as taking back everything.
+  const loose = evaluate(labeled('dev-loose'), roles);
+  assert.equal(loose.invented, 0);
+  assert.deepEqual(
+    loose.errors.flatMap((x) => x.wrong),
+    ['retraction|||||||'],
+  );
 });
 
 void test('the committed report is what the parser scores on the sealed messages', () => {

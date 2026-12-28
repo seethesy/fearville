@@ -18,29 +18,29 @@ note, to the Storyteller or as a night choice is ever read.
 
 ## Implementation map
 
-| Path                                                          | Responsibility                                                                                                                                                                                                                                         |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `lib/game/online/claims.ts`                                   | `PublicClaim`: who can make one and when, the roles and players it can name, the sentence the table writes, what is taken back                                                                                                                         |
-| `lib/game/online/text.ts`, `online/square-store.ts`           | The `claim` of a `text` frame and of a `square_messages` row; `openClaim`, the speaker's own claim that is not taken back yet                                                                                                                          |
-| `lib/game/table-object/square.ts`                             | `claimWords`: the claim checked and put into words before the message is kept                                                                                                                                                                          |
-| `lib/game/online/listening.ts`                                | The agreement as rules on the game: asked, answered, begun with the game, ended, seen                                                                                                                                                                  |
-| `lib/game/table-object/listening.ts`                          | What the table's records say about it: the switch, the accounts in the test, blocks                                                                                                                                                                    |
-| `lib/game/online/commands.ts` (`ANSWERS`)                     | `agreeListening`: a player's own answer                                                                                                                                                                                                                |
-| `lib/game/engine/execute.ts`, `storyteller/table.ts`          | `automaticListening`: the organizer asks, or stops asking                                                                                                                                                                                              |
-| `lib/flags/catalog.ts` (`ai.text`, `ai.text.influence`) | The switches, off until they are turned on; `readingEnabled`, `influenceEnabled` |
-| `lib/admin/service/commands.ts` (`testers`, `tester`)         | Who is in the closed test (`claim_testers`)                                                                                                                                                                                                            |
-| `components/online/claims.tsx`                                | **Make a claim**, its sheet and **Take it back**                                                                                                                                                                                                       |
-| `components/online/listening.tsx`                             | The question in the lobby and the line that says whether it is on                                                                                                                                                                                      |
-| `lib/game/signals/`                                           | What was said as typed observations: `parse.ts` with `words.ts` and `grammar.ts` (the reader), `hearing.ts` (who could hear it, under which agreement), `observe.ts` (`Observation`, `SignalMemory`), `graph.ts` (where the table is divided), `lean.ts` (what that would change), `gate.ts` (whether it may), `evaluate.ts`, `report.ts`, `shadow.ts` and `influence-report.ts` (offline measures) |
-| `lib/game/table-object/signals.ts`                            | `hear`: takes in one kept Village Square message, or leaves it                                                                                                                                                                                         |
-| `lib/game/table-object/evidence.ts` | `evidenceNow`: what a clue choice may use of it, null in this release |
-| `scripts/generate-claims-report.mjs`                          | Writes [the public claims report](storyteller-public-claims.md)                                                                                                                                                                                        |
-| `scripts/generate-influence-report.mjs` | Writes [the public influence report](storyteller-public-influence.md) from games between CPU players (`tests/signals-trial.ts`, `tests/influence-report.ts`) |
-| `tests/public-signals.test.ts`, `tests/signals-table.test.ts` | The reader on its labeled messages (`tests/fixtures/public-claims/`), and what a live table takes in                                                                                                                                                   |
-| `tests/signals-graph.test.ts`, `signals-lean.test.ts`, `signals-shadow.test.ts` | The graph, the change it would make, and that listening changes no game |
-| `tests/signals-influence.test.ts`, `signals-influence-table.test.ts` | The path behind the gate, as rules and at a live table |
-| `tests/public-claims.test.ts`, `tests/listening*.test.ts`     | Claims and the agreement, as rules and at a live table (`tests/reading-table.ts`)                                                                                                                                                                      |
-| `tests/components/claims.test.tsx`                            | The screens                                                                                                                                                                                                                                            |
+| Path                                                                                                 | Responsibility                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/game/online/claims.ts`                                                                          | `PublicClaim`: who can make one and when, the roles and players it can name, the sentence the table writes, what is taken back                                                                                                                                                                                                                                                                                   |
+| `lib/game/online/text.ts`, `online/square-store.ts`                                                  | The `claim` of a `text` frame and of a `square_messages` row; `openClaim`, the speaker's own claim that is not taken back yet                                                                                                                                                                                                                                                                                    |
+| `lib/game/table-object/square.ts`                                                                    | `claimWords`: the claim checked and put into words before the message is kept                                                                                                                                                                                                                                                                                                                                    |
+| `lib/game/online/listening.ts`                                                                       | The agreement as rules on the game: asked, answered, begun with the game, ended, seen                                                                                                                                                                                                                                                                                                                            |
+| `lib/game/table-object/listening.ts`                                                                 | What the table's records say about it: the switch, the accounts in the test, blocks                                                                                                                                                                                                                                                                                                                              |
+| `lib/game/online/commands.ts` (`ANSWERS`)                                                            | `agreeListening`: a player's own answer                                                                                                                                                                                                                                                                                                                                                                          |
+| `lib/game/engine/execute.ts`, `storyteller/table.ts`                                                 | `automaticListening`: the organizer asks, or stops asking                                                                                                                                                                                                                                                                                                                                                        |
+| `lib/flags/catalog.ts` (`ai.text`, `ai.text.influence`)                                              | The switches, off until they are turned on; `readingEnabled`, `influenceEnabled`                                                                                                                                                                                                                                                                                                                                 |
+| `lib/admin/service/commands.ts` (`testers`, `tester`)                                                | Who is in the closed test (`claim_testers`)                                                                                                                                                                                                                                                                                                                                                                      |
+| `components/online/claims.tsx`                                                                       | **Make a claim**, its sheet and **Take it back**                                                                                                                                                                                                                                                                                                                                                                 |
+| `components/online/listening.tsx`                                                                    | The question in the lobby and the line that says whether it is on                                                                                                                                                                                                                                                                                                                                                |
+| `lib/game/signals/`                                                                                  | What was said as typed observations: `parse.ts` with `words.ts`, `grammar.ts` and `around.ts` (the reader), `hearing.ts` (who could hear it, under which agreement), `observe.ts` (`Observation`, `SignalMemory`), `graph.ts` (where the table is divided), `lean.ts` (what that would change), `gate.ts` (whether it may), `evaluate.ts`, `report.ts`, `shadow.ts` and `influence-report.ts` (offline measures) |
+| `lib/game/table-object/signals.ts`                                                                   | `hear`: takes in one kept Village Square message, or leaves it                                                                                                                                                                                                                                                                                                                                                   |
+| `lib/game/table-object/evidence.ts`                                                                  | `evidenceNow`: what a clue choice may use of it, null in this release                                                                                                                                                                                                                                                                                                                                            |
+| `scripts/generate-claims-report.mjs`                                                                 | Writes [the public claims report](storyteller-public-claims.md)                                                                                                                                                                                                                                                                                                                                                  |
+| `scripts/generate-influence-report.mjs`                                                              | Writes [the public influence report](storyteller-public-influence.md) from games between CPU players (`tests/signals-trial.ts`, `tests/influence-report.ts`)                                                                                                                                                                                                                                                     |
+| `tests/public-signals.test.ts`, `tests/public-signals-around.test.ts`, `tests/signals-table.test.ts` | The reader on its labeled messages (`tests/fixtures/public-claims/`), and what a live table takes in                                                                                                                                                                                                                                                                                                             |
+| `tests/signals-graph.test.ts`, `signals-lean.test.ts`, `signals-shadow.test.ts`                      | The graph, the change it would make, and that listening changes no game                                                                                                                                                                                                                                                                                                                                          |
+| `tests/signals-influence.test.ts`, `signals-influence-table.test.ts`                                 | The path behind the gate, as rules and at a live table                                                                                                                                                                                                                                                                                                                                                           |
+| `tests/public-claims.test.ts`, `tests/listening*.test.ts`                                            | Claims and the agreement, as rules and at a live table (`tests/reading-table.ts`)                                                                                                                                                                                                                                                                                                                                |
+| `tests/components/claims.test.tsx`                                                                   | The screens                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ## Claims
 
@@ -86,10 +86,15 @@ the AI Storyteller: in this release nothing that decides a clue uses it.
    for the whole game. The start itself never waits for it.
 4. **Ended.** It ends for the rest of the game, and cannot be turned on again
    in it, when a player presses **Stop it for this game**; a seat leaves, is
-   removed or joins; an account is deleted, signed out of its seat or taken
-   out of the test; a player blocks another; or the switch is turned off. A
-   restore from outside the table object ends it too: the copy may be older
-   than an answer somebody took back.
+   removed or joins; an account is deleted or taken out of the test; a player
+   signs out of their seat, also when they are still signed in on another
+   device; a player blocks another; or the switch is turned off. A restore
+   from outside the table object ends it too: the copy may be older than an
+   answer somebody took back. The game keeps no trace of who ended it.
+
+The table checks its records (`endReading`) when it is told of a change, at
+every alarm and at every action, after whatever was due is saved. When they
+cannot be read, that is logged and ends nothing, and the game goes on.
 
 Going back to the lobby keeps the question and drops every answer.
 
@@ -115,9 +120,15 @@ the game, its state and every view are the same with and without it.
 **Which messages.** A message is taken in after it was kept in the Village
 Square, if the agreement is on, the switch is known to be on, it is day, and
 every player at the table can read the Square at that moment. While one of
-them is in a house nothing said is taken in for anybody. The moment it was
+them is in a house nothing new is taken in for anybody. The moment it was
 said in (round, agreement, phase, day, players) is noted before it is kept
 and compared afterwards: when any of it has changed, the message is left out.
+
+**Taking something back always counts.** A message that is left out only
+because somebody was away, or because the day moved on, still takes back what
+it says it does. One that may not be read at all, because the switches cannot
+be read or the table's records no longer allow it, could have done so, and
+everything its author said before is forgotten.
 
 **A claim made with the button** is exactly what it says. Its sentence is not
 read as text as well.
@@ -141,6 +152,12 @@ public roles, never who holds one.
   languages, a name or shortened name that fits two players, a name that is
   also a word (unless written with an @), a result without its answer or with
   two nights, and two statements that cannot both be meant.
+- **Whose words they are** is judged from what stands beside a statement
+  (`around.ts`). “Dana goes: Bo is evil”, “nobody buys it, Bo is evil” and
+  “Bo is evil. Not anymore.” say nothing of what the speaker holds. Neither
+  does “Bo is a good player” or “Bo is good, he's back online”. In doubt a
+  statement is left alone: a missed one costs little, and one put in a
+  player's mouth is wrong.
 - **Certainty** says how sure the reading is, never how likely the statement
   is. Below 0.85 it is dropped. Doubt in the player's own words (“I think”)
   is a separate field.
@@ -166,17 +183,17 @@ publicly taken whose side. An edge is one player's side about another:
 support from a defense, opposition from an accusation. It says nothing of who
 is right, who lies or whom to trust, and it never looks at a role.
 
-| Rule                       | What it does                                                                                                                                                     |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Only proven kinds          | `PROVEN_CLASSES`: the kinds of statement with enough precision in [the report](storyteller-public-claims.md); a test keeps the list and the report together      |
-| Only earlier days          | A night reads the days before it, so nothing said, sent again or changed later can move it. By day there is no graph                                             |
-| Only the same table        | What was said counts while exactly the players who could read it are still at the table                                                                          |
-| Once a day                 | A side counts 0.2 for each day it was taken, a day-old one seven tenths of that, and 0.25 at most for one player about another                                   |
-| One voice, one side        | A player's latest side is theirs. Taking it back leaves none and brings no older one back, so reading a retraction wrongly can only lower a count                |
-| No second witness          | Passing on what somebody said, and what players say about themselves, takes no side                                                                              |
-| Divided means both sides   | `heat` is twice the weaker side, from 0 to 1. Any number of accusations that nobody disputes is 0                                                                |
-| Like is compared with like | `comparisons` holds two players' statements that disagree about the same subject, predicate, players and day or night, once for each pair                        |
-| Ballots stay apart         | `acts` lists the last day's nominations and counts as everyone saw them. They add nothing to a side, and a vote plan does not stand for a vote                   |
+| Rule                       | What it does                                                                                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Only proven kinds          | `PROVEN_CLASSES`: the kinds of statement with enough precision in [the report](storyteller-public-claims.md); a test keeps the list and the report together |
+| Only earlier days          | A night reads the days before it, so nothing said, sent again or changed later can move it. By day there is no graph                                        |
+| Only the same table        | What was said counts while exactly the players who could read it are still at the table. Taking it back counts whoever could read that                      |
+| Once a day                 | A side counts 0.2 for each day it was taken, a day-old one seven tenths of that, and 0.25 at most for one player about another                              |
+| One voice, one side        | A player's latest side is theirs. Taking it back leaves none and brings no older one back, so reading a retraction wrongly can only lower a count           |
+| No second witness          | Passing on what somebody said, and what players say about themselves, takes no side                                                                         |
+| Divided means both sides   | `heat` is twice the weaker side, from 0 to 1. Any number of accusations that nobody disputes is 0                                                           |
+| Like is compared with like | `comparisons` holds two players' statements that disagree about the same subject, predicate, players and day or night, once for each pair                   |
+| Ballots stay apart         | `acts` lists the last day's nominations and counts as everyone saw them. They add nothing to a side, and a vote plan does not stand for a vote              |
 
 A controversy is named like a story thread
 ([ai-storyteller.md](ai-storyteller.md)): `controversy:<seat>`. The graph is
@@ -208,13 +225,13 @@ The path behind the gate is complete and tested with the gate opened by hand.
 All of this has to hold at the moment a clue is given (`evidenceNow`,
 `mayInfluence`):
 
-| Condition                              | Otherwise                                                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| The release is open                    | The table never works the graph out                                                                          |
-| `ai`, `ai.scoring`, `ai.text`, `ai.text.influence` are all known to be on | Unread switches count as off here                                         |
-| A casual game the server runs, under the current scored policy | Neutral and older policies give their own pick                                       |
+| Condition                                                                                               | Otherwise                                                                                                              |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| The release is open                                                                                     | The table never works the graph out                                                                                    |
+| `ai`, `ai.scoring`, `ai.text`, `ai.text.influence` are all known to be on                               | Unread switches count as off here                                                                                      |
+| A casual game the server runs, under the current scored policy                                          | Neutral and older policies give their own pick                                                                         |
 | Every player's agreement stands, under a notice that says what they say may do this (`INFLUENCE_TERMS`) | An agreement keeps the name of the notice it was given under (`terms`), so one given for reading alone never covers it |
-| It is night, and the clue is a working Librarian's or Teacher's | Impaired answers, kills, curses and every other step are never given it                |
+| It is night, and the clue is a working Librarian's or Teacher's                                         | Impaired answers, kills, curses and every other step are never given it                                                |
 
 - **At the commit** the proposal carries the graph's `watermark`. When what it
   was worked out from no longer stands, it is refused (`stale-evidence`), as
