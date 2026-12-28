@@ -1,5 +1,7 @@
 # Fearville
 
+All rights are reserved
+
 Own-account Cloudflare configuration and durable-data transfer: [Deploy](docs/cloudflare-deploy.md). Deployments run through CI only.
 
 A text-only, in-person game companion: a web app, shared Cloudflare Worker/D1 backend, and Capacitor iPhone shell. The shell loads the hosted web UI, so features use the same server-authoritative rules and action forms everywhere. There is no Android shell yet.
