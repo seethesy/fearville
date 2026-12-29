@@ -28,6 +28,7 @@ export const READS = {
     '.github/workflows/appearance.yml',
     'package.json',
   ],
+  'tests/avatars.test.ts': ['public/avatars/backdrops/'],
   'tests/brand-images.test.ts': ['app/', 'components/', 'lib/', 'public/'],
   'tests/browser-waits.test.ts': ['tests/browser/'],
   'tests/bubble-picker.test.ts': [
