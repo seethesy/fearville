@@ -28,11 +28,11 @@ import {
   rememberGame,
   rememberLevel,
 } from './device';
+import { Leaderboard } from './leaderboard';
 import { useOfferedGames } from './offered';
 import { PlayingScreen } from './playing';
 import { CampaignTab } from './campaign-tab';
 import { ChallengeList } from './challenges';
-import { Ranks } from './ranks';
 import { ResultPanels } from './results';
 import { ContinueButton, PlayTab } from './play-tab';
 import { PuzzleRoom, type RoomTab } from './room';
@@ -46,6 +46,12 @@ const TAB_OF = {
   free: 'play',
   campaign: 'campaign',
   saved: 'saved',
+} as const;
+/** The tabs an address can open with `tab=`, by every name in use for them. */
+const LINKED_TABS = {
+  saved: 'saved',
+  leaderboard: 'leaderboard',
+  ranks: 'leaderboard',
 } as const;
 /** Marks a history entry that the Puzzle Room added when it opened a puzzle. */
 const FROM_CHOOSER = 'fearvillePuzzleFromChooser';
@@ -169,7 +175,9 @@ export function PuzzleArcade() {
           1,
       );
       setWantedGame(gameFrom(query.get('pattern')) ?? rememberedGame());
-      if (query.get('tab') === 'saved') setTab('saved');
+      const linked = query.get('tab') ?? '';
+      if (Object.hasOwn(LINKED_TABS, linked))
+        setTab(LINKED_TABS[linked as keyof typeof LINKED_TABS]);
       setRemembered(true);
       follow();
     }, 0);
@@ -376,7 +384,18 @@ export function PuzzleArcade() {
         />
       ),
     },
-    { id: 'ranks', label: 'Ranks', content: () => <Ranks initial={game} /> },
+    {
+      id: 'leaderboard',
+      label: 'Leaderboard',
+      content: () => (
+        <Leaderboard
+          games={campaigns.length ? campaigns : CAMPAIGNS}
+          game={game}
+          onGame={chooseGame}
+          signedIn={shelf?.signedIn}
+        />
+      ),
+    },
   ];
   return (
     <PuzzleRoom

@@ -1,8 +1,9 @@
 import type { Pattern } from '@/lib/rite/types';
-import type { Level } from '@/lib/rite/levels';
+import { isLevel, type Level } from '@/lib/rite/levels';
 import { gameFrom, levelFrom } from './address';
 
-// What the Puzzle Room keeps on this device: the last game and level chosen.
+// What the Puzzle Room keeps on this device: the last game and level chosen,
+// and whom, which score and which level the Leaderboard shows.
 // Private browsing may refuse it; the puzzles still work.
 const LEVEL_KEY = 'fearville-puzzles-level-v1';
 /** Where one of the three old level names was remembered. */
@@ -29,6 +30,25 @@ export const rememberedLevel = () =>
 export const rememberLevel = (level: Level) => keep(LEVEL_KEY, String(level));
 export const rememberedGame = () => gameFrom(read(GAME_KEY));
 export const rememberGame = (game: Pattern) => keep(GAME_KEY, game);
+
+const BOARD_KEY = 'fearville-puzzles-leaderboard-v1';
+export type BoardChoice = {
+  players: 'friends' | 'everyone';
+  score: 'best' | 'fastest' | 'total';
+  /** 0 is all levels. */
+  level: number;
+};
+/** The Leaderboard's last choices; each one it cannot read is the first. */
+export function rememberedBoard(): BoardChoice {
+  const [players, score, level] = (read(BOARD_KEY) ?? '').split(' ');
+  return {
+    players: players === 'everyone' ? players : 'friends',
+    score: score === 'fastest' || score === 'total' ? score : 'best',
+    level: isLevel(Number(level)) ? Number(level) : 0,
+  };
+}
+export const rememberBoard = ({ players, score, level }: BoardChoice) =>
+  keep(BOARD_KEY, [players, score, level].join(' '));
 
 // The puzzle a guest asked to save, by its attempt, while this tab is away to
 // sign in.
