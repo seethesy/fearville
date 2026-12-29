@@ -130,3 +130,28 @@ test('nothing can be changed while the table is out of reach', async () => {
   });
   await expect.element(tile('Doctor')).toBeDisabled();
 });
+
+test('the Detective’s minus shows on its card and in Good’s Utility total', async () => {
+  await page.viewport(1280, 900);
+  await open(() => Response.json({}), {
+    roleSet: { preset: null, roles: ['detective'], curses: ['drunk'] },
+  });
+  await tile('Detective').hover();
+  const card = page.getByRole('note', { name: 'Detective card' });
+  const row = (name: string) =>
+    card.getByRole('listitem').filter({ hasText: name }).element();
+  expect(row('Investigation').textContent).toBe('Investigation 5');
+  // What the eye reads, and the words a screen reader says instead.
+  const minus = row('Utility');
+  expect(minus.querySelector('b [aria-hidden]')?.textContent).toBe('−3');
+  expect(minus.querySelector('b .sr-only')?.textContent).toBe('minus 3');
+  const total = (name: string) =>
+    page
+      .getByRole('list', { name: 'Good totals' })
+      .getByRole('listitem')
+      .filter({ hasText: name })
+      .element()
+      .querySelector('b [aria-hidden]')?.textContent;
+  expect(total('Utility')).toBe('−3');
+  expect(total('Curses')).toBe('−4');
+});
