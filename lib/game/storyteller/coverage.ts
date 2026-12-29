@@ -118,7 +118,7 @@ export function coverageFor(
         continue;
       }
       if (step.kind === 'declaration') {
-        if (step.action === 'vigilante') events.kills++;
+        if (step.role === 'vigilante') events.kills++;
         continue;
       }
       if (step.kind !== 'night-task') continue;

@@ -829,15 +829,19 @@ void test('the Vigilante declares once by day; the Storyteller rules', () => {
     { action: 'vigilanteDeclare', target: P(g, 5).id, confirm: true },
     later(),
   );
-  assert.match(g.messages.at(-1)!.text, /I am the Vigilante and I declare/);
+  assert.equal(
+    g.messages.at(-1)!.text,
+    'P1 declares: I am the Vigilante, and I kill P5.',
+  );
   assert.ok(P(g, 1).used);
-  execute(g, host, { action: 'vigilante' }, later());
+  execute(g, host, { action: 'ruleClaim' }, later());
   settle(g);
   assert.equal(P(g, 5).alive, false);
-  assert.ok(
-    !view(g, as(g, 1), 1, clock).controls.some(
+  assert.equal(
+    view(g, as(g, 1), 1, clock).controls.find(
       (c) => c.action === 'vigilanteDeclare',
-    ),
+    )?.reason,
+    'You have already declared this.',
   );
 });
 
@@ -862,7 +866,7 @@ void test('a declaration kills whatever side its target is on, and only its make
   );
   assert.deepEqual(own(1), { what: 'kill', target: target.name });
   assert.equal(own(2), null);
-  execute(g, host, { action: 'vigilante' }, later());
+  execute(g, host, { action: 'ruleClaim' }, later());
   settle(g);
   assert.equal(target.alive, false, 'an Evil target dies too');
   assert.deepEqual(own(1), { what: 'kill', target: target.name });

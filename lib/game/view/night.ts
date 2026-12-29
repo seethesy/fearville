@@ -9,6 +9,7 @@ import { rulesFor } from '../engine/script.ts';
 import { dawnPlan } from '../engine/announce.ts';
 import { NO_CHOICES } from '../dawn-plan.ts';
 import { nightAnswer } from '../rules/night-answer.ts';
+import { isAmnesiac } from '../rules/identity.ts';
 import { mayPass, mayPickFewer } from '../rules/shared.ts';
 /** The night choice open for a viewer (`nightChoiceTask`). */
 export type ChoiceTask = ReturnType<typeof nightChoiceTask>;
@@ -96,6 +97,9 @@ function ownNightChoice(
     flag: 'flag' in choiceTask ? (choiceTask.flag ?? null) : null,
     // A list to pick one value from (Voodoo Doctor: the curse).
     pick: 'pick' in choiceTask ? (choiceTask.pick ?? null) : null,
+    // An ability this choice spends for the rest of the game. An Amnesiac is
+    // never told that theirs is one.
+    ...(choiceTask.once && knowsAbility(me) && { once: choiceTask.once }),
     label: 'label' in choiceTask ? (choiceTask.label ?? '') : '',
     options: choiceTask.options.map((p) => ({
       ...p,
@@ -107,6 +111,10 @@ function ownNightChoice(
     fearOptions: null as { target: string; neighbors: string[] }[] | null,
   };
 }
+// Whether a player knows which ability they use tonight: not an Amnesiac, nor
+// a Lost Soul (retired).
+const knowsAbility = (me: Player | undefined) =>
+  !!me && !isAmnesiac(me) && me.role !== 'lostsoul';
 // The Horror knows its Haunts, so its options name theirs. Nobody else's do.
 function knownHaunt(g: Game, me: Player | undefined, id: string) {
   const target = role(g.players.find((q) => q.id === id)?.role ?? '');

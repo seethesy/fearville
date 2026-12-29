@@ -49,6 +49,10 @@ void test('preferences normalize partial input without accepting invalid volumes
   );
   assert.equal(normalizePreferences({ showOnline: false }).showOnline, false);
   assert.equal(defaultPreferences.showOnline, true);
+  // Settings saved without it ask before a one-time ability.
+  assert.equal(normalizePreferences({ showTips: false }).askOnce, true);
+  assert.equal(normalizePreferences({ askOnce: false }).askOnce, false);
+  assert.throws(() => normalizePreferences({ askOnce: 1 }), /settings/);
 });
 void test('a save of the volumes and mutes names only those, checked', () => {
   assert.deepEqual(

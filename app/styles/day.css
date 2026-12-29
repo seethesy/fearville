@@ -126,6 +126,26 @@
   display: grid;
   gap: 10px;
 }
+.deed-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.deed-claim {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  height: auto;
+}
+.deed-claim span {
+  font-family: var(--font-geist-sans);
+  font-weight: 400;
+}
+/* What a player's own character can do in private. */
+.deed-own {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
 .deed-text {
   margin: 0;
   color: var(--soft);

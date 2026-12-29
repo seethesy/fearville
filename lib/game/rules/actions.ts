@@ -3,6 +3,7 @@ import { role, scriptRoles, type Game, type Command } from '../types.ts';
 import { executePlayer } from '../engine/ruling.ts';
 import { requireThat, log, tell } from '../engine/shared.ts';
 import { team, roleName } from './shared.ts';
+import { ruleClaim } from './claims.ts';
 import { resolveDeath } from './death.ts';
 import { messageCard, words } from '../message-card.ts';
 // Day and anytime actions. Returns null when the action is not an HMS one.
@@ -15,6 +16,9 @@ export function hmsAction(
   const result = rulesFor(g).action(g, actor, c, now);
   if (result !== null) return result;
   switch (c.action) {
+    case 'ruleClaim':
+      requireThat(actor.host, 'Only the Storyteller can do that.');
+      return ruleClaim(g, c, now);
     case 'resolveDeath':
       requireThat(actor.host, 'Only the Storyteller can do that.');
       return resolveDeath(g, c, now);

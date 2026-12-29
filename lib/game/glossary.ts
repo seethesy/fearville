@@ -42,8 +42,8 @@ export const GLOSSARY: GlossaryTerm[] = [
     id: 'declare',
     term: 'Declare',
     definition:
-      'An official public statement made during the day. If you are asked to declare at night, wait until morning to make your declaration.',
-    example: '“I am the Vigilante and I declare that I want to kill Player A.”',
+      'Tell everyone during the day with the declaration button. Anyone can declare any of its roles, so it may be a lie.',
+    example: '“I am the Vigilante, and I kill Player A.”',
   },
   {
     id: 'neighbor',

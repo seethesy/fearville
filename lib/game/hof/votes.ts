@@ -1,7 +1,7 @@
 // Horrors of Fearville roles that turn on votes and executions:
-// the Succubus takes a player's votes, the Magistrate pardons the player
-// about to be executed, and the Juror wins by voting players out. The Revenant's
-// second kill reads g.execution (see targetCount in rules/shared.ts).
+// the Succubus takes a player's votes and the Juror wins by voting players
+// out. The Revenant's second kill reads g.execution (see targetCount in
+// rules/shared.ts).
 import {
   type Game,
   type Player,
@@ -11,16 +11,14 @@ import {
 import {
   nameOf,
   log,
-  message,
   tell,
   candidate,
   eligibleVoters,
-  healthy,
 } from '../engine/shared.ts';
 import { answerPart, messageCard, playersPart } from '../message-card.ts';
 import { ruledToday } from '../engine/ruling.ts';
-import { hms, actsAs } from '../rules/shared.ts';
-import { isHof, isDay, roleName, isWoken } from './shared.ts';
+import { hms } from '../rules/shared.ts';
+import { isHof, isDay, roleName } from './shared.ts';
 import { winTraveler } from './traveler.ts';
 // ---------------------------------------------------------------- Succubus
 
@@ -82,24 +80,14 @@ export function succubusVote(
 }
 // ---------------------------------------------------------------- Magistrate
 
-// Whether a player can still pardon: the Magistrate's alive and once-per-game
-// checks live here only.
-// A dead Magistrate the Medium woke may pardon too.
-export const canPardon = (g: Game, p: Player) =>
-  actsAs(p) === 'magistrate' &&
-  (p.alive || isWoken(g, p)) &&
-  !p.departed &&
-  !p.used;
 // A working pardon today: nobody is executed for the rest of the day.
 export const pardonedToday = (g: Game) =>
   isHof(g) && g.hms?.pardon?.day === g.day;
-// A pardon declared but not yet ruled on holds the day's execution.
-export const pardonPending = (g: Game) => isHof(g) && !!g.hms?.magistrate;
 // The player about to be executed: today's ballot leader, once no ballot is
 // open and nobody has been executed or pardoned.
 export function aboutToBeExecuted(g: Game) {
   if (!isHof(g) || !isDay(g) || g.active || ruledToday(g)) return '';
-  if (pardonedToday(g) || pardonPending(g)) return '';
+  if (pardonedToday(g)) return '';
   const target = candidate(g).target;
   if (
     g.director &&
@@ -111,49 +99,6 @@ export function aboutToBeExecuted(g: Game) {
     return '';
   return target;
 }
-// The public words of a pardon. An Amnesiac never names their role.
-export const pardonWords = (p: Player, target: string) =>
-  `${p.name}: “${p.curse === 'amnesiac' ? 'I' : 'I am the Magistrate and I'} pardon ${target}.”`;
-// Rules on a pardon. A feared or Drunk Magistrate's pardon does nothing and
-// the execution goes ahead; the ability is spent either way.
-export function rulePardon(
-  g: Game,
-  p: Player,
-  target: string,
-  pardon: boolean,
-  now: number,
-) {
-  const s = hms(g);
-  p.used = true;
-  delete s.magistrate;
-  if (pardon) {
-    s.pardon = { player: p.id, target, day: g.day };
-    log(
-      g,
-      `${nameOf(g, target)} is pardoned and is not executed today. Nobody else is executed today.`,
-      now,
-      true,
-    );
-    message(
-      g,
-      'all',
-      `${nameOf(g, target)} is pardoned. Nobody is executed today.`,
-      now,
-    );
-    return `${nameOf(g, target)} is pardoned: nobody is executed today.`;
-  }
-  log(
-    g,
-    `The pardon of ${nameOf(g, target)} has no effect. The execution goes ahead.`,
-    now,
-    true,
-  );
-  message(g, 'all', `The pardon of ${nameOf(g, target)} has no effect.`, now);
-  return 'No effect: the execution goes ahead.';
-}
-// Whether a Magistrate's pardon would work now.
-export const pardonWorks = (p: Player | undefined) =>
-  !!p && actsAs(p) === 'magistrate' && healthy(p);
 // ---------------------------------------------------------------- Juror
 
 // After an execution, each Juror who voted yes on the executed player's

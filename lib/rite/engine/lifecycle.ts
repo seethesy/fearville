@@ -202,6 +202,8 @@ export function resolveRite(g: Game, now: number, force = false) {
     g.players.forEach((p) => (p.used = false));
     if (g.hms?.nightmare) g.hms.nightmare.used = false;
     if (g.hms) g.hms.stUsed = false;
+    // Everybody learns of the reward, so everybody may declare again.
+    delete g.hms?.claimed;
     r.infoNight = g.night + 1;
     r.refreshPlayers = g.players.filter((p) => !p.departed).map((p) => p.id);
     r.rewardApplied = true;

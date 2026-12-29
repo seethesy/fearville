@@ -7,7 +7,11 @@ import {
   pendingDeath,
   requireNoPendingDeath,
 } from '../rules/night.ts';
-import { hms, polestarShielded } from '../rules/shared.ts';
+import {
+  hms,
+  polestarShielded,
+  requireNoWaitingClaim,
+} from '../rules/shared.ts';
 import {
   candidate,
   clean,
@@ -67,10 +71,7 @@ function requireOpenRuling(g: Game) {
  */
 export function executePlayer(g: Game, c: Command, now: number): string {
   requireOpenRuling(g);
-  requireThat(
-    !rulesFor(g).pardonPending?.(g),
-    'Resolve the Magistrate’s pardon before executing.',
-  );
+  requireNoWaitingClaim(g);
   enforce(
     !rulesFor(g).pardoned?.(g),
     'The Magistrate pardoned today’s execution: nobody is executed today.',
@@ -94,14 +95,15 @@ export function executePlayer(g: Game, c: Command, now: number): string {
   return [
     `Execute ${p.name}.`,
     ...(voted ? [] : ['The votes did not decide it.']),
-    ...settle(g, death, p, c, now),
+    ...settleDeath(g, death, p, c, now),
   ].join(' ');
 }
 /**
- * Resolves the executed player's death, then every death that follows from
- * it and asks for nothing. One that needs a pick of its own waits for it.
+ * Resolves a death by day (an execution's, or a declared kill's), then every
+ * death that follows from it and asks for nothing. One that needs a pick of
+ * its own waits for it.
  */
-function settle(
+export function settleDeath(
   g: Game,
   death: DeathItem,
   victim: Player,
@@ -142,10 +144,7 @@ function asksForPicks(g: Game, d: DeathItem) {
  * only the Storyteller, and the recap, know whom they spared. */
 export function noExecution(g: Game, now: number): string {
   requireOpenRuling(g);
-  requireThat(
-    !rulesFor(g).pardonPending?.(g),
-    'Resolve the Magistrate’s pardon before confirming the day outcome.',
-  );
+  requireNoWaitingClaim(g);
   const { leader } = dayLeader(g);
   g.noExecution = { day: g.day, ...(leader && { spared: leader }) };
   log(g, 'No one was executed today.', now, true);

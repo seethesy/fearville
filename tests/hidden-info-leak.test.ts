@@ -1059,20 +1059,13 @@ void test('a Vigilante’s announced kill carries only what its public declarati
       { action: 'vigilanteDeclare', target: target.id, confirm: true },
       NOW + 1,
     );
-    execute(g, HOST, { action: 'vigilante' }, NOW + 2);
-    // Before the death is resolved nobody's view announces it.
+    // Before the ruling nobody's view announces it.
     for (const p of g.players)
       assert.equal(
         view(g, { id: p.id, host: false }, 1, NOW).declaredDeath,
         null,
       );
-    const death = g.hms!.deathQueue.find((d) => d.player === target.id)!;
-    execute(
-      g,
-      HOST,
-      { action: 'resolveDeath', death: death.id, outcome: 'kill' },
-      NOW + 3,
-    );
+    execute(g, HOST, { action: 'ruleClaim' }, NOW + 2);
     const seen = g.players.map(
       (p) => view(g, { id: p.id, host: false }, 1, NOW).declaredDeath,
     );
@@ -1085,12 +1078,16 @@ void test('a Vigilante’s announced kill carries only what its public declarati
       'role',
       'target',
     ]);
-    assert.equal(seen[0]!.role, amnesiac ? null : 'Vigilante');
-    // The public declaration already names the acting player and the role
-    // (no role for an Amnesiac).
-    const said = g.messages.find((m) => m.to === 'all' && m.from === 'host')!;
-    assert.ok(said.text.startsWith(`${vigilante.name}:`));
-    assert.equal(said.text.includes('Vigilante'), !amnesiac);
+    // The declaration named the acting player and the role, whoever made it.
+    assert.equal(seen[0]!.role, 'Vigilante');
+    assert.ok(
+      g.messages.some(
+        (m) =>
+          m.to === 'all' &&
+          m.text ===
+            `${vigilante.name} declares: I am the Vigilante, and I kill ${target.name}.`,
+      ),
+    );
   }
 });
 

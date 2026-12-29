@@ -1,12 +1,14 @@
 'use client';
 import { ChevronRight, MessageSquare } from 'lucide-react';
+import { ActionLabel } from '@/components/action-label';
 import { useMessagePreferences } from '@/components/message-preferences';
 import type { Control } from '@/lib/game/types';
 import { type TableContext } from './display.tsx';
+import { controlValues } from './pending.ts';
 
 /**
  * What the table wants from the Storyteller now, above the town:
- * declarations waiting for a ruling and unread private messages first, then
+ * a declaration waiting for its ruling and unread private messages first, then
  * the day abilities they can record, and the day's reminders as text. Null
  * when there is nothing.
  */
@@ -17,7 +19,19 @@ export function DayNeeds({
   open,
   setChatPlayer,
   setActiveTab,
-}: Pick<TableContext, 'game' | 'open' | 'setChatPlayer' | 'setActiveTab'> & {
+  submit,
+  controlPending,
+  socket,
+}: Pick<
+  TableContext,
+  | 'game'
+  | 'open'
+  | 'setChatPlayer'
+  | 'setActiveTab'
+  | 'submit'
+  | 'controlPending'
+  | 'socket'
+> & {
   /** Declarations and day abilities. */
   controls: Control[];
   hints: string[];
@@ -31,12 +45,20 @@ export function DayNeeds({
       ).length,
     }))
     .filter((p) => p.unread);
-  const waiting = controls.filter((c) => c.waiting);
+  const rule = controls.find((c) => c.action === 'ruleClaim');
+  const waiting = controls.filter((c) => c.waiting && c !== rule);
   const abilities = controls.filter((c) => !c.waiting);
   if (!controls.length && !unread.length && !hints.length) return null;
   return (
     <section className="panel day-needs" aria-labelledby="day-needs-title">
       <h2 id="day-needs-title">For you now</h2>
+      {rule && (
+        <WaitingClaim
+          key={game.waitingClaim?.id}
+          control={rule}
+          {...{ game, open, submit, controlPending, socket }}
+        />
+      )}
       {(waiting.length > 0 || unread.length > 0) && (
         <ul className="need-rows">
           {waiting.map((c) => (
@@ -93,5 +115,52 @@ export function DayNeeds({
         </div>
       )}
     </section>
+  );
+}
+
+/** What was declared, whether it is true, and one button that carries out what
+ * follows. Everybody else only ever hears the outcome. */
+function WaitingClaim({
+  game,
+  control,
+  open,
+  submit,
+  controlPending,
+  socket,
+}: Pick<
+  TableContext,
+  'game' | 'open' | 'submit' | 'controlPending' | 'socket'
+> & { control: Control }) {
+  const claim = game.waitingClaim;
+  if (!claim) return null;
+  const pending = controlPending(control);
+  const off = !socket.connected || pending !== 'idle' || !!control.reason;
+  return (
+    <div className="need-claim" data-verdict={claim.verdict}>
+      <p>{claim.said}</p>
+      <p>
+        <strong>{claim.text}</strong>
+        {claim.count > 1 && ` ${claim.count - 1} more to rule on after this.`}
+      </p>
+      {control.reason && <p className="hint">{control.reason}</p>}
+      <button
+        type="button"
+        className={claim.verdict === 'true' ? 'danger full' : 'secondary full'}
+        disabled={off}
+        onClick={() => void submit(control, controlValues(control))}
+      >
+        <ActionLabel state={pending}>
+          {claim.result.replace(/\.$/, '')}
+        </ActionLabel>
+      </button>
+      <button
+        type="button"
+        className="quiet-link"
+        disabled={off}
+        onClick={() => open(control)}
+      >
+        Overrule
+      </button>
+    </div>
   );
 }

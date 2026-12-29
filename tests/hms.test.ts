@@ -1564,11 +1564,16 @@ void test('the Polestar’s declaration is public, and its player leading the vo
   );
   for (const p of g.players)
     assert.ok(
-      view(g, { id: p.id, host: false }, 1, clock).messages.some((m) =>
-        /Polestar declares that P5 can’t be executed today/.test(m.text),
+      view(g, { id: p.id, host: false }, 1, clock).messages.some(
+        (m) =>
+          m.text ===
+          'P4 declares: I am the Polestar, and P5 can’t be executed today.',
       ),
       p.name,
     );
+  assert.equal(g.hms!.polestar, undefined, 'nothing before the ruling');
+  execute(g, host, { action: 'ruleClaim' }, later());
+  assert.equal(g.messages.at(-1)!.text, 'P5 is not executed today.');
   // P5 leads the vote: finishing the day executes nobody.
   execute(
     g,
@@ -1595,7 +1600,7 @@ void test('the Polestar’s declaration is public, and its player leading the vo
         { action: 'polestar', target: P(g, 6).id, confirm: true },
         later(),
       ),
-    /cannot declare/,
+    /during the day/,
   );
 });
 // --------------------------------------------- Sunspot, Black Hole and Ill
@@ -2117,6 +2122,8 @@ void test('the Polestar declares another player; a Drunk Polestar’s declaratio
     later(),
   );
   assert.equal(P(g, 4).used, true);
+  execute(g, host, { action: 'ruleClaim' }, later());
+  assert.equal(g.messages.at(-1)!.text, 'Nothing happens.');
   assert.equal(g.hms!.polestar, undefined, 'no shield');
 });
 void test('a living neighbor is an adjacent seat; dead seats are not skipped', () => {
@@ -2309,30 +2316,30 @@ void test('an Amnesiac Gravedigger adopts an ability without learning a role’s
   assert.ok(!text.includes(role('halo')!.description));
 });
 
-void test('an Amnesiac Polestar’s control and declaration never name the Polestar', () => {
+void test('an Amnesiac who declares that they are the Polestar uses the ability, and their control says no more than anybody’s', () => {
   const g = game(KEEPERS, { 3: 'amnesiac' }, '', (g) => {
     P(g, 1).charge = P(g, 2).id;
   });
   finishNight(g);
   const star = { id: P(g, 4).id, host: false };
-  const control = view(g, star, 1, clock).controls.find(
-    (c) => c.action === 'polestar',
-  );
-  assert.ok(control, 'the Amnesiac keeps the ability');
-  assert.doesNotMatch(
-    `${control.title} ${control.description ?? ''}`,
-    /Polestar/,
-  );
+  const control = (n: number) => {
+    const { title, description, reason } = view(
+      g,
+      { id: P(g, n).id, host: false },
+      1,
+      clock,
+    ).controls.find((c) => c.action === 'polestar')!;
+    return { title, description, reason };
+  };
+  assert.deepEqual(control(4), control(5));
   execute(
     g,
     star,
     { action: 'polestar', target: P(g, 5).id, confirm: true },
     later(),
   );
+  execute(g, host, { action: 'ruleClaim' }, later());
   assert.equal(g.hms!.polestar?.target, P(g, 5).id);
-  const seen = view(g, star, 1, clock).messages.map((m) => m.text);
-  assert.ok(seen.includes('P4 declares that P5 can’t be executed today.'));
-  assert.ok(!seen.some((text) => text.includes('Polestar')));
 });
 
 // The Medium reaches the dead Villager in seat 4 of an afterlife table with

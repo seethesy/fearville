@@ -276,16 +276,16 @@ for (const [label, size] of [
       // The rules hold the step back: the server's reason shows on the card.
       table.reason = {
         action: 'noExecution',
-        text: 'Resolve the Magistrate’s pardon first.',
+        text: 'Rule on the waiting declaration first.',
       };
       await open(page, 'day-review');
       await expect(step(page)).toHaveAccessibleName('Execute Player 2');
       await expect(step(page)).toBeDisabled();
       await expect(step(page)).toHaveAccessibleDescription(
-        'Resolve the Magistrate’s pardon first.',
+        'Rule on the waiting declaration first.',
       );
       await expect(card(page)).toContainText(
-        'Resolve the Magistrate’s pardon first.',
+        'Rule on the waiting declaration first.',
       );
       await expect(
         card(page).getByRole('button', { name: 'No execution' }),

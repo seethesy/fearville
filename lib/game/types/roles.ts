@@ -421,7 +421,7 @@ export const HOF_ROLES: RoleDef[] = [
     'magistrate',
     'Magistrate',
     'townsfolk',
-    'Once per game, during the day, you may pardon the player about to be executed. They are not executed today.',
+    'Once per game, during the day, you may declare a pardon for the player about to be executed. They are not executed today.',
   ],
   [
     'exorcist',

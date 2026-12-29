@@ -211,9 +211,9 @@ void test('a Vigilante’s kill by day is announced to every seat with the Vigil
     { action: 'vigilanteDeclare', target: target.id, confirm: true },
     NOW + 1,
   );
-  execute(g, host, { action: 'vigilante' }, NOW + 2);
-  // Ruled, but the death is the Storyteller's to resolve: nothing yet.
+  // Declared, and still to be ruled on: nothing yet.
   assert.equal(look()?.key, before);
+  execute(g, host, { action: 'ruleClaim' }, NOW + 2);
   settle(g, NOW + 3);
   assert.equal(target.alive, false);
   const moment = look();
@@ -231,7 +231,7 @@ void test('a Vigilante’s kill by day is announced to every seat with the Vigil
   assert.equal(look()?.key, moment?.key);
 });
 
-void test('an Amnesiac’s kill names only the acting player, and a kill that fails announces nothing', () => {
+void test('an Amnesiac’s kill names the role they declared, and a kill that fails announces nothing', () => {
   const amnesiac = vigilanteDay('amnesiac');
   execute(
     amnesiac.g,
@@ -239,12 +239,15 @@ void test('an Amnesiac’s kill names only the acting player, and a kill that fa
     { action: 'vigilanteDeclare', target: amnesiac.target.id, confirm: true },
     NOW + 1,
   );
-  execute(amnesiac.g, host, { action: 'vigilante' }, NOW + 2);
+  execute(amnesiac.g, host, { action: 'ruleClaim' }, NOW + 2);
   settle(amnesiac.g, NOW + 3);
   const seen = deathMoment(
     view(amnesiac.g, { id: amnesiac.target.id, host: false }, 1, NOW),
   );
-  assert.deepEqual(seen?.by, { name: amnesiac.vigilante.name, role: null });
+  assert.deepEqual(seen?.by, {
+    name: amnesiac.vigilante.name,
+    role: 'Vigilante',
+  });
 
   // A Drunk Vigilante's declaration has no effect: no announcement.
   const drunk = vigilanteDay('drunk');
@@ -257,7 +260,7 @@ void test('an Amnesiac’s kill names only the acting player, and a kill that fa
     { action: 'vigilanteDeclare', target: drunk.target.id, confirm: true },
     NOW + 1,
   );
-  execute(drunk.g, host, { action: 'vigilante' }, NOW + 2);
+  execute(drunk.g, host, { action: 'ruleClaim' }, NOW + 2);
   settle(drunk.g, NOW + 3);
   assert.equal(drunk.target.alive, true);
   assert.equal(look()?.key, before);

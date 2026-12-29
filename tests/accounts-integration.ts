@@ -216,6 +216,23 @@ void test('Accounts and saved seats', async (t) => {
   );
 
   await step(
+    "the question before one-time abilities is shared by the account's sessions",
+    async () => {
+      const asks = async (token: string) =>
+        (await call('/api/accounts', token)).data.profile.settings.askOnce;
+      assert.equal(await asks(tokenA2), true);
+      for (const askOnce of [false, true]) {
+        const saved = await call('/api/accounts', tokenA2, {
+          action: 'settings',
+          settings: { askOnce },
+        });
+        assert.equal(saved.status, 200);
+        assert.equal(await asks(tokenA), askOnce);
+      }
+    },
+  );
+
+  await step(
     'the volumes and mutes are saved apart from the other settings',
     async () => {
       const save = (body: Body) => call('/api/accounts', tokenB, body);

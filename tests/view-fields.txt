@@ -60,6 +60,9 @@ code: string
 controls: array
 controls[]: object
 controls[].action: string
+controls[].claim: object
+controls[].claim.does: string
+controls[].claim.role: string
 controls[].danger: boolean
 controls[].description: string
 controls[].fields: array
@@ -181,6 +184,9 @@ nightChoice.kind: null | string
 nightChoice.label: string
 nightChoice.members: array
 nightChoice.min: null | number
+nightChoice.once: object
+nightChoice.once.ask: string
+nightChoice.once.from: number
 nightChoice.optional: boolean
 nightChoice.options: array
 nightChoice.options[]: object
@@ -617,7 +623,9 @@ controls[].fields[].type: string
 controls[].fields[].value: boolean | number | string
 controls[].notes: array
 controls[].notes[]: string
+controls[].reason: string
 controls[].title: string
+controls[].waiting: boolean
 cursedCount: number
 customRoleDistribution: boolean
 dawnAnnouncement: null | object
@@ -1205,4 +1213,12 @@ tasks[].role: string
 tasks[].sent: string
 timerLength: number
 version: number
+waitingClaim: null | object
+waitingClaim.count: number
+waitingClaim.id: string
+waitingClaim.player: string
+waitingClaim.result: string
+waitingClaim.said: string
+waitingClaim.text: string
+waitingClaim.verdict: string
 winner: string

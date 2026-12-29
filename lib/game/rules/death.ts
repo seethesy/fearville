@@ -5,7 +5,14 @@ import {
   type Command,
   type DeathItem,
 } from '../types.ts';
-import { requireThat, person, log, tell, healthy } from '../engine/shared.ts';
+import {
+  requireThat,
+  person,
+  log,
+  message,
+  tell,
+  healthy,
+} from '../engine/shared.ts';
 import { messageCard, playersPart, words } from '../message-card.ts';
 import { winnerSentence } from '../winner.ts';
 import { livingNeighbors, hms, clean, enforce } from './shared.ts';
@@ -36,6 +43,7 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
     (s.deathQueue = s.deathQueue.filter((x) => x.id !== d.id));
   if (!v.alive) {
     remove();
+    if (d.claim) message(g, 'all', 'Nothing happens.', now);
     return `${v.name} is already dead.`;
   }
   const reason = preventedBy(g, d);
@@ -59,6 +67,7 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
       `${v.name} survives (${d.cause}; ${reason || 'Storyteller ruling'}).`,
       now,
     );
+    if (d.claim) message(g, 'all', 'Nothing happens.', now);
     return `${v.name} does not die.`;
   }
   // Horrors of Fearville: the Guardian dies in place of their ward.
@@ -72,7 +81,12 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
       g,
       guardian.id,
       `${d.cause}, the Guardian took ${v.name}’s place`,
-      { ready: true, night: d.night, redirected: true },
+      {
+        ready: true,
+        night: d.night,
+        redirected: true,
+        ...(d.claim && { claim: true }),
+      },
       true,
     );
     log(g, `Guardian ${guardian.name} dies in place of ${v.name}.`, now);
@@ -155,6 +169,8 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
   if (weaver) weaver.used = true;
   remove();
   kill(g, v, d, c, now);
+  // A declaration ends in one public line that gives no reason.
+  if (d.claim) message(g, 'all', `${v.name} dies.`, now);
   // The Vigilante's declared target died of the declaration itself.
   const declared = s.declaredKill;
   if (declared?.target === v.id && !d.redirected && !d.night)
@@ -175,6 +191,13 @@ export function kill(
   v.nightDeath = g.phase === 'night' ? g.night : 0;
   if (g.phase !== 'night') v.publicAlive = false;
   if (d.cause === 'execution') v.executed = true;
-  log(g, `${v.name} died (${d.cause}).`, now, g.phase !== 'night');
+  // Who took whose place at a declared kill is the Storyteller's to know.
+  if (d.claim && d.redirected) log(g, `${v.name} died.`, now, true);
+  log(
+    g,
+    `${v.name} died (${d.cause}).`,
+    now,
+    g.phase !== 'night' && !(d.claim && d.redirected),
+  );
   rulesFor(g).afterKill(g, v, d, c, now);
 }
