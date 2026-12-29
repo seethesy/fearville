@@ -91,23 +91,24 @@ export function NightRite({ game }: { game: GameView }) {
       serverNow: game.serverNow,
     });
   }, [game.rite, game.version, game.serverNow, apply]);
-  // A refusal is announced in the alert below, with the error cue and
-  // vibration; the board shows which piece and what blocked it. A failed
+  // A refusal comes with the error cue and vibration, and is announced in the
+  // alert below, but for a blocked slide: its board shows which piece and what
+  // blocked it, and tells a screen reader. A failed
   // attempt (a ruined brew, a faltering ritual) and a ruined lab another
   // member caused have their own sounds on the same error path.
   const failedAt = useRef(0);
+  const buzz = useCallback((event: SoundEvent = 'rite.illegal') => {
+    if (event !== 'rite.timeout' || Date.now() - failedAt.current > OWN_FAILURE)
+      playSound(event, undefined, { fallback: 'error' });
+    if (event !== 'rite.timeout') failedAt.current = Date.now();
+    haptic('error');
+  }, []);
   const fail = useCallback(
-    (message: string, event: SoundEvent = 'rite.illegal') => {
+    (message: string, event?: SoundEvent) => {
       setError(message);
-      if (
-        event !== 'rite.timeout' ||
-        Date.now() - failedAt.current > OWN_FAILURE
-      )
-        playSound(event, undefined, { fallback: 'error' });
-      if (event !== 'rite.timeout') failedAt.current = Date.now();
-      haptic('error');
+      buzz(event);
     },
-    [],
+    [buzz],
   );
   const send: Send = async (action, payload = {}) => {
     if (sending.current || !online) return false;
@@ -318,7 +319,7 @@ export function NightRite({ game }: { game: GameView }) {
                       puzzle={own}
                       send={send}
                       busy={busy || !online}
-                      onBlocked={() => fail(REFUSED)}
+                      onBlocked={buzz}
                       // Another member's board can be older than the solve:
                       // the scene shows only what this one holds.
                       ending={

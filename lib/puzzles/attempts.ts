@@ -17,6 +17,7 @@ import {
   stopped,
   type Clock,
 } from './clock.ts';
+import { playable, playableSource } from './gate.ts';
 import { boardKey } from './key.ts';
 import {
   answers,
@@ -193,7 +194,7 @@ type Opened = { ref: string | null; puzzle: () => Promise<StandalonePuzzle> };
 async function opened(
   db: D1Database,
   owner: Owner,
-  wanted: PuzzleSource,
+  wanted: PuzzleSource<Pattern>,
   now: number,
   generation: (revision?: number) => Promise<GenerationSnapshot>,
 ): Promise<Opened & { pattern: Pattern }> {
@@ -324,12 +325,15 @@ export async function startAttempt(
     now: number;
   },
 ): Promise<AttemptView> {
-  const target = await opened(db, owner, wanted, now, generation);
+  const asked = playableSource(flags, wanted);
+  const target = await opened(db, owner, asked, now, generation);
   if (!puzzleGameOn(flags, target.pattern))
     throw new UserError(PUZZLE_GAME_OFF);
   const left = await unfinished(db, owner, wanted, target, now);
   if (left) return reopenAttempt(db, owner, left.id, holder, now);
   const puzzle = await target.puzzle();
+  // A challenge or a saved puzzle brings its own game and level.
+  playable(flags, puzzle.pattern, puzzle.level);
   const key = await boardKey(puzzle);
   if (wanted.source === 'free')
     await settleFree(db, owner, target.pattern, now);

@@ -3,18 +3,26 @@
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { Clock, Lock, Play } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
-import { PATTERNS, type Pattern } from '@/lib/rite/types';
+import { GAME_NAMES, gameLevels, type RoomGame } from '@/lib/puzzles/games';
 import type { Level } from '@/lib/rite/levels';
 import { clockText } from '@/lib/puzzles/clock';
 import { LevelSlider } from './level-slider';
 
-/** Each game's big picture (`<game>.webp` in public/puzzle-room/), whole. */
-const PICTURE: Record<Pattern, readonly [width: number, height: number]> = {
+/**
+ * Each game's big picture (`<game>.webp` in public/puzzle-room/), whole. A
+ * game without one is shown by its name.
+ */
+const PICTURE: Partial<
+  Record<RoomGame, readonly [width: number, height: number]>
+> = {
   board: [800, 800],
   lab: [780, 672],
   grid: [960, 622],
   ritual: [840, 472],
 };
+
+/** Small pictures side by side: one row of three or four, then rows of three. */
+const columns = (games: number) => (games === 4 ? 4 : 3);
 
 /** Under a game's name: the puzzle left unfinished, with its time. */
 export function ContinueButton({
@@ -55,18 +63,18 @@ export function PlayTab({
   stats,
 }: {
   /** The games that are on; none when every one is off. */
-  games: readonly Pattern[];
+  games: readonly RoomGame[];
   /** The chosen game. */
-  game: Pattern | undefined;
+  game: RoomGame | undefined;
   /** False while the last choice is still being looked up: the tab keeps its
       place, and shows nothing that would change a moment later. */
   ready?: boolean;
-  onGame: (game: Pattern) => void;
+  onGame: (game: RoomGame) => void;
   level: Level;
   onLevel: (level: Level) => void;
   /** The levels the chosen game has; undefined for all of them. */
   levels: readonly Level[] | undefined;
-  onPlay: (game: Pattern) => void;
+  onPlay: (game: RoomGame) => void;
   /** A puzzle is on its way. */
   pending: boolean;
   error: string;
@@ -85,31 +93,32 @@ export function PlayTab({
         <p className="panel">No puzzles are available right now.</p>
       </>
     );
-  const locked = !!levels && !levels.includes(level);
-  const [width, height] = PICTURE[game];
+  const open = levels ?? gameLevels(game);
+  const locked = !open.includes(level);
+  const picture = PICTURE[game];
   return (
     <div className="puzzle-choice" data-waiting={!ready || undefined}>
       <div className="puzzle-picture">
-        {ready && (
+        {ready && picture && (
           <img
             key={game}
             src={`/puzzle-room/${game}.webp`}
             alt=""
-            width={width}
-            height={height}
+            width={picture[0]}
+            height={picture[1]}
             draggable={false}
           />
         )}
       </div>
       <div className="puzzle-choice-controls">
         <div className="puzzle-choice-name">
-          <h2>{PATTERNS[game]}</h2>
+          <h2>{GAME_NAMES[game]}</h2>
           {continued}
         </div>
         <fieldset
           className="puzzle-games"
           aria-label="Games"
-          style={{ '--games': Math.max(3, games.length) } as CSSProperties}
+          style={{ '--games': columns(games.length) } as CSSProperties}
         >
           {games.map((kind) => (
             <button
@@ -117,22 +126,31 @@ export function PlayTab({
               key={kind}
               ref={kind === game ? chosen : undefined}
               className="puzzle-game"
-              aria-label={PATTERNS[kind]}
+              aria-label={GAME_NAMES[kind]}
               aria-pressed={kind === game}
               disabled={pending}
               onClick={() => onGame(kind)}
             >
-              <img
-                src={`/puzzle-room/${kind}-small.webp`}
-                alt=""
-                width={330}
-                height={220}
-                draggable={false}
-              />
+              {PICTURE[kind] ? (
+                <img
+                  src={`/puzzle-room/${kind}-small.webp`}
+                  alt=""
+                  width={330}
+                  height={220}
+                  draggable={false}
+                />
+              ) : (
+                <span className="puzzle-game-name">{GAME_NAMES[kind]}</span>
+              )}
             </button>
           ))}
         </fieldset>
-        <LevelSlider level={level} onChange={onLevel} disabled={pending} />
+        <LevelSlider
+          level={level}
+          onChange={onLevel}
+          disabled={pending}
+          highest={gameLevels(game).at(-1)}
+        />
         {challenges}
         <button
           type="button"
@@ -143,7 +161,7 @@ export function PlayTab({
           {locked ? (
             <>
               <Lock size={20} aria-hidden="true" />
-              Levels {levels[0]} to {levels.at(-1)} for now
+              Levels {open[0]} to {open.at(-1)} for now
             </>
           ) : (
             <ActionLabel state={pending ? 'sending' : 'idle'} sending="Play">
@@ -155,7 +173,7 @@ export function PlayTab({
         {/* The slider says its level; this says that Play is locked there. */}
         <output className="sr-only">
           {locked &&
-            `${PATTERNS[game]} has levels ${levels[0]} to ${levels.at(-1)} for now.`}
+            `${GAME_NAMES[game]} has levels ${open[0]} to ${open.at(-1)} for now.`}
         </output>
         {error && (
           <p className="error" role="alert">

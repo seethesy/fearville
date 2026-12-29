@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { Pattern } from '@/lib/rite/types';
+import type { RoomGame } from '@/lib/puzzles/games';
 import type { Level } from '@/lib/rite/levels';
-import { puzzleGamesOn } from '@/lib/flags/catalog';
+import { roomGamesOn } from '@/lib/flags/catalog';
 
 /** The games in the order the Puzzle Room shows them. */
-const ORDER: Pattern[] = ['board', 'lab', 'grid', 'ritual'];
-type Offered = Partial<Record<Pattern, readonly Level[]>>;
+const ORDER: RoomGame[] = ['board', 'lab', 'grid', 'ritual', 'souls', 'seal'];
+type Offered = Partial<Record<RoomGame, readonly Level[]>>;
 
 /**
  * The games that are on, and the levels the server offers of each, so a level
@@ -23,7 +23,7 @@ export function useOfferedGames() {
         });
         if (!response.ok) return;
         const { games } = (await response.json()) as {
-          games: { pattern: Pattern; levels: Level[] }[];
+          games: { pattern: RoomGame; levels: Level[] }[];
         };
         setOffered(
           Object.fromEntries(
@@ -38,13 +38,11 @@ export function useOfferedGames() {
     })();
     return () => controller.abort();
   }, []);
-  const on = offered
-    ? (Object.keys(offered) as Pattern[])
-    : puzzleGamesOn(null);
+  const on = offered ? (Object.keys(offered) as RoomGame[]) : roomGamesOn(null);
   return {
     games: ORDER.filter((game) => on.includes(game)),
     answered,
     /** The levels of a game; undefined when every level can be asked for. */
-    levels: (game: Pattern | undefined) => game && offered?.[game],
+    levels: (game: RoomGame | undefined) => game && offered?.[game],
   };
 }
