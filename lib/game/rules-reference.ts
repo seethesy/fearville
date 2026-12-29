@@ -125,7 +125,7 @@ export const SCRIPT_RULES: Record<ReferenceScript, RuleArticle[]> = {
     {
       id: 'hof-rule-travelers',
       title: 'Travelers',
-      body: 'Executioner, Drifter, Guardian and Juror are neutral. They register as neither good nor evil and win in addition to whichever team wins.',
+      body: 'Executioner, Guardian, Juror and Jester are neutral and register as neither good nor evil. The first three win in addition to whichever team wins. The Jester wins by being executed: the game ends at once, and they are the only winner.',
     },
     {
       id: 'hof-rule-death',

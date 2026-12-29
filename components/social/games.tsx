@@ -9,6 +9,7 @@ import { RoleIcon } from '@/components/role-icon';
 import { showNotice } from '@/components/short-notice';
 import { Sheet } from '@/components/ui/sheet';
 import { SCRIPTS } from '@/lib/game/types';
+import { winnerSentence } from '@/lib/game/winner';
 import { gameOutcome } from '@/lib/social/derive';
 import type { RecentGame } from '@/lib/social/stats';
 import { countOf } from '@/lib/utils';
@@ -60,8 +61,14 @@ function GameFacts({ game: g }: { game: RecentGame }) {
   return (
     <ul className="game-facts">
       <li>
-        {g.winner === 'good' ? 'Good' : 'Evil'} won
-        {g.reason && ` · ${g.reason}`}
+        {g.winner === 'jester' ? (
+          winnerSentence(g.reason)
+        ) : (
+          <>
+            {g.winner === 'good' ? 'Good' : 'Evil'} won
+            {g.reason && ` · ${g.reason}`}
+          </>
+        )}
       </li>
       <li>
         {scriptOf(g)} · {g.ranked ? 'Ranked' : 'Casual'} ·{' '}

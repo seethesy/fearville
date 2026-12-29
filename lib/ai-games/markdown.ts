@@ -35,7 +35,7 @@ const of = (n: number, all: number) => (all ? `${n} of ${all}` : '–');
 /** The result in one line: "Evil wins on night 4". */
 export function headline({ result }: GameLog): string {
   if (result.state === 'won')
-    return `${capital(result.winner!)} wins on ${result.when}`;
+    return `${result.winner === 'jester' ? 'The Jester' : capital(result.winner!)} wins on ${result.when}`;
   return result.state === 'stuck'
     ? 'it stopped moving'
     : 'stopped before its end';

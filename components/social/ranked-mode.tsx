@@ -2,19 +2,26 @@
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { useState } from 'react';
 import type { GameView } from '@/lib/game/view';
+import { shownRating } from '@/lib/social/progression';
 
 export function RankedMode({
   game,
   refresh,
+  cardTurned,
 }: {
   game: GameView;
   refresh: () => Promise<void>;
+  /** The viewer has turned over their own card. */
+  cardTurned: boolean;
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
   const [pendingAction, setBusy] = useState(false),
     [error, setError] = useState('');
   const busy = pendingAction || !online;
+  const rating =
+    game.ratingPreview &&
+    shownRating(game.ratingPreview, game.character?.id, cardTurned);
   async function choose(ranked: boolean) {
     setBusy(true);
     setError('');
@@ -69,11 +76,10 @@ export function RankedMode({
           </button>
         </div>
       )}
-      {game.ratingPreview && (
+      {rating && (
         <p className="rating-preview">
-          Your Elo: <strong>{game.ratingPreview.rating}</strong> · Win{' '}
-          <strong>+{game.ratingPreview.win}</strong> · Loss{' '}
-          <strong>{game.ratingPreview.loss}</strong>
+          Your Elo: <strong>{rating.rating}</strong> · Win{' '}
+          <strong>+{rating.win}</strong> · Loss <strong>{rating.loss}</strong>
         </p>
       )}
       {error && (

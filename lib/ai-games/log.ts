@@ -3,6 +3,7 @@
 // are two ways of writing this one record.
 import { role as roleOf } from '../game/types.ts';
 import type { StyleWeights } from '../game/storyteller/styles.ts';
+import type { WinningSide } from '../game/winner.ts';
 import type { LogSeat, Side } from './entries.ts';
 import type { MatchEvent } from './events.ts';
 import type { GameSettings, Speed } from './settings.ts';
@@ -54,8 +55,8 @@ export type GameLog = {
   events: MatchEvent[];
   result: {
     state: GameState;
-    winner: 'good' | 'evil' | null;
-    /** The Neutral seats that won too. */
+    winner: WinningSide | null;
+    /** The Neutral seats that won too, or the Jester's alone. */
     neutral: string[];
     /** How many days were played. */
     day: number;

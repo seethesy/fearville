@@ -151,7 +151,7 @@ void test('role picks are grouped by team, with None first', () => {
       { value: '', label: 'None' },
       { value: 'monster', label: 'Monster' },
       { value: 'doctor', label: 'Doctor' },
-      { value: 'drifter', label: 'Drifter' },
+      { value: 'jester', label: 'Jester' },
       { value: 'basilisk', label: 'Basilisk' },
       { value: 'vengeful', label: 'Vengeful' },
     ],
@@ -165,7 +165,7 @@ void test('role picks are grouped by team, with None first', () => {
     [
       ['', ['None']],
       ['Villagers', ['Doctor']],
-      ['Travelers', ['Drifter']],
+      ['Travelers', ['Jester']],
       ['Haunts', ['Basilisk']],
       ['Horrors', ['Monster']],
       ['Curses', ['Vengeful']],

@@ -875,7 +875,7 @@ void test('a declaration kills whatever side its target is on, and only its make
 
 void test('Drifter and Executioner wins are added to the team result', () => {
   const g = game([
-    'drifter',
+    'jester',
     'executioner',
     'doctor',
     'watchman',
@@ -883,7 +883,8 @@ void test('Drifter and Executioner wins are added to the team result', () => {
     'monster',
     'judge',
   ]);
-  assert.equal(g.script, 'horrors', 'the Drifter is a Standard role');
+  // The Drifter is retired; a table saved mid-game with one still plays.
+  P(g, 1).role = P(g, 1).shown = 'drifter';
   const exec = P(g, 2);
   exec.charge = P(g, 4).id;
   dawn(g);
@@ -914,7 +915,8 @@ void test('a living Drifter wins whichever team wins; a dead Drifter does not', 
     ['good', true],
     ['evil', false],
   ] as const) {
-    const g = game(['drifter', 'doctor', 'watchman', 'basilisk', 'monster']);
+    const g = game(['jester', 'doctor', 'watchman', 'basilisk', 'monster']);
+    P(g, 1).role = P(g, 1).shown = 'drifter';
     P(g, 1).alive = alive;
     execute(g, host, { action: 'end', winner }, later());
     assert.equal(
@@ -1503,9 +1505,9 @@ void test('the Tracker learns whom their target visited, except a hidden Wraith'
   assert.equal(lastTo(g, 1), 'P4 visited P6 tonight.');
 });
 
-void test('the Carpenter, Lamplighter and Drifter are dealt in both versions, the Tracker only in Plus and the retired four never', () => {
-  const added = ['carpenter', 'apothecary', 'tracker', 'drifter'];
-  const retired = ['bodyguard', 'psychic', 'sheriff', 'researcher'];
+void test('the Carpenter, Lamplighter and Jester are dealt in both versions, the Tracker only in Plus and the retired ones never', () => {
+  const added = ['carpenter', 'apothecary', 'tracker', 'jester'];
+  const retired = ['bodyguard', 'psychic', 'sheriff', 'researcher', 'drifter'];
   for (const script of ['horrors', 'horrorsPlus'] as const) {
     const n = script === 'horrors' ? 10 : 18;
     const dealt = new Set<string>();
@@ -1545,7 +1547,7 @@ void test('the Carpenter, Lamplighter and Drifter are dealt in both versions, th
     'carpenter',
     'apothecary',
     'tracker',
-    'drifter',
+    'jester',
     'basilisk',
     'monster',
   ]);

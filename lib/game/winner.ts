@@ -2,7 +2,8 @@
 // `g.winner` (and each stored recap's `winner`) holds a label: the team
 // ("Good"), optionally followed by " · " and a note. Horrors of Fearville
 // appends the Traveler result ("Good · Travelers: Sam (Executioner) also win"
-// or "Good · Travelers: none won"). Every screen that shows the winner
+// or "Good · Travelers: none won"). A Jester wins alone, on no team:
+// "Jester · Sam". Every screen that shows the winner
 // renders `winnerSentence(label)`, so saved recaps read the same way; the
 // game-end popup splits it into a short verdict and a line under it
 // (`winnerVerdict`).
@@ -20,6 +21,17 @@ const SEPARATOR = ' · ';
 const TRAVELERS = 'Travelers: ';
 const NONE = 'none won';
 const ALSO = / also wins?$/;
+const JESTER = 'Jester';
+
+/** Who a finished game went to: a team, or a Jester alone. */
+export type WinningSide = 'good' | 'evil' | 'jester';
+/** The side a winner label starts with; null when nobody won. */
+export function winningSide(label: string): WinningSide | null {
+  const side = /^(good|evil|jester)\b/i.exec(label.trim())?.[1];
+  return (side?.toLowerCase() as WinningSide | undefined) ?? null;
+}
+/** The label of a game the Jester `name` won. */
+export const jesterLabel = (name: string) => `${JESTER}${SEPARATOR}${name}`;
 
 /** The suffix Horrors of Fearville appends to the team when the game ends. */
 export function travelerSuffix(won: TravelerWinner[]) {
@@ -60,13 +72,17 @@ function joinNames(names: string[]) {
 
 /**
  * The winner as a sentence without a final full stop, e.g. "Good wins",
- * "Good wins and the Traveler Sam (Guardian) also wins" or
- * "Evil wins and no Traveler wins". Labels that do not start with a team
- * (e.g. "Canceled by administration") are returned unchanged.
+ * "Good wins and the Traveler Sam (Guardian) also wins",
+ * "Evil wins and no Traveler wins" or "The Jester Sam wins alone". Labels
+ * that name no winner (e.g. "Canceled by administration") are returned
+ * unchanged.
  */
 export function winnerSentence(label: string) {
   const { team, travelers, note } = parseWinner(label);
-  if (!/^(good|evil)\b/i.test(team)) return label.trim();
+  const side = winningSide(label);
+  if (!side) return label.trim();
+  if (side === 'jester')
+    return `The Jester${note ? ` ${note}` : ''} wins alone`;
   const base = `${team} wins`;
   if (note) return `${base}${SEPARATOR}${note}`;
   if (!travelers) return base;
@@ -84,8 +100,9 @@ export function winnerSentence(label: string) {
 /** The game-end popup's verdict: a short headline and the line under it. */
 export type WinnerVerdict = {
   /** The winning side when the label names one; null for other endings. */
-  side: 'good' | 'evil' | null;
-  /** "Good Wins", "Evil Wins", or the label as a sentence for other endings. */
+  side: WinningSide | null;
+  /** "Good Wins", "Evil Wins", "Jester Wins", or the label as a sentence
+   * for other endings. */
   headline: string;
   /** The Traveler result or another note, as a sentence; null when none. */
   detail: string | null;
@@ -106,22 +123,24 @@ function travelerLine(travelers: TravelerWinner[] | null) {
 
 /**
  * The winner label as a short headline ("Good Wins") and, on its own line,
- * any Traveler result ("The Traveler Sam (Guardian) also wins.") or other
- * note. Labels that do not start with a team (e.g. "Canceled by
+ * any Traveler result ("The Traveler Sam (Guardian) also wins."), the
+ * Jester's name or other note. Labels that name no winner (e.g. "Canceled by
  * administration") become the headline unchanged, with a full stop.
  */
 export function winnerVerdict(label: string): WinnerVerdict {
-  const { team, travelers, note } = parseWinner(label);
-  const side = /^good\b/i.test(team)
-    ? 'good'
-    : /^evil\b/i.test(team)
-      ? 'evil'
-      : null;
+  const { travelers, note } = parseWinner(label);
+  const side = winningSide(label);
   if (!side)
     return {
       side,
       headline: label.trim() ? sentence(label.trim()) : 'The game is over.',
       detail: null,
+    };
+  if (side === 'jester')
+    return {
+      side,
+      headline: 'Jester Wins',
+      detail: note ? `${note} is the only winner.` : null,
     };
   return {
     side,

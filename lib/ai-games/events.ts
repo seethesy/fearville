@@ -3,6 +3,7 @@
 import type { Claim, Decision } from '../game/cpu/types.ts';
 import type { Feature } from '../game/storyteller/score.ts';
 import type { Phase } from '../game/types.ts';
+import type { WinningSide } from '../game/winner.ts';
 
 /** How a CPU came to a choice. */
 export type Weighed = {
@@ -202,8 +203,9 @@ export type EventBody =
       why: string;
     };
 export type Ending =
-  /** `neutral` names the Neutral players who won too. */
-  | { kind: 'won'; winner: 'good' | 'evil'; neutral: string[] }
+  /** `neutral` names the Neutral players who won too, or the Jester who won
+   * alone. */
+  | { kind: 'won'; winner: WinningSide; neutral: string[] }
   /** The game stopped moving. `last` says after what. */
   | { kind: 'stuck'; reason: string; last: string };
 export type MatchEvent = {

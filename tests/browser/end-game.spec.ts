@@ -16,6 +16,7 @@ import {
   openSeat,
   openSizedFixture,
   PHONE,
+  saveSeat,
   skipTutorials,
   viewAs,
   openTab,
@@ -219,6 +220,53 @@ for (const [width, viewport] of [
       ).toBeVisible();
       await expect(ending.getByText('You lost', { exact: true })).toBeVisible();
       await expect(winnersOf(page)).toHaveCount(3);
+    });
+
+    test('executing the Jester ends the game for everyone, with the Jester as the only winner', async ({
+      page,
+    }) => {
+      await skipTutorials(page);
+      await closeNightPopups(page);
+      // `day-review`: the votes chose Player 2.
+      await openFixture(page, 'day-review');
+      const sheet = await openSeat(page, 'Player 2');
+      await sheet.getByRole('button', { name: /^Role: / }).click();
+      await page.getByRole('radio', { name: 'Jester', exact: true }).click();
+      await saveSeat(page, sheet, true);
+
+      // The Storyteller alone reads what the execution would do.
+      const note = 'The game ends at once, and the Jester is the only winner.';
+      await viewAs(page, 'Player 3');
+      await expect(page.locator('main')).not.toContainText(/jester/i);
+      await viewAs(page, 'Storyteller');
+      await openTab(page, 'Game');
+      await expect(page.getByText(note)).toBeVisible();
+      await page.getByRole('button', { name: 'Execute Player 2' }).click();
+
+      const ending = endingOf(page);
+      for (const [who, result] of [
+        ['Player 2', 'You won'],
+        ['Player 3', 'You lost'],
+      ]) {
+        await viewAs(page, who);
+        await expect(
+          ending.getByRole('heading', { level: 1, name: 'Jester Wins' }),
+        ).toBeVisible();
+        await expect(ending.getByText(result, { exact: true })).toBeVisible();
+        await expect(
+          ending
+            .getByRole('region', { name: 'The only winner' })
+            .getByRole('listitem'),
+        ).toHaveCount(1);
+        await expect(page.locator('.scene').first()).toHaveAttribute(
+          'data-place',
+          'jester',
+        );
+        await expectNoSidewaysScroll(page);
+        await ending
+          .getByRole('button', { name: 'Close and see the recap' })
+          .click();
+      }
     });
 
     test('a player votes, moves and takes back their MVP vote, closes the ending onto the recap and opens it again', async ({

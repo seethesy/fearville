@@ -229,7 +229,7 @@ void test('a Sinful Villager’s visit is redirected; a Traveler’s is not', ()
   assert.match(lastTo(g, 6), /^P5 and P7 are /);
   assert.match(lastTo(g, 2), /Visitors to P1 tonight: .*P6/);
   // A Traveler (Neutral) or a Good visitor reaches the real target.
-  const traveler = { ...P(g, 8), id: 'x', role: 'drifter' };
+  const traveler = { ...P(g, 8), id: 'x', role: 'jester' };
   assert.equal(bodyDoubleFor(g, traveler, 'apothecary', P(g, 5).id), undefined);
   assert.equal(bodyDoubleFor(g, P(g, 7), 'tracker', P(g, 5).id), undefined);
   // The Sinful Judge or a Haunt would be redirected (the Body Double is

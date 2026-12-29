@@ -263,7 +263,9 @@ export type HmsState = {
   executed?: string[]; // everyone executed this game (Executioner)
   // the dead player the Medium woke on this night
   woken?: { medium: string; target: string; night: number };
-  travelerWins?: string[]; // Travelers who met their win condition
+  travelerWins?: string[]; // Travelers who have won, or have met their goal while the game runs
+  // The goals met before a Jester won alone: `travelerWins` holds only the Jester then.
+  goalsMet?: string[];
   // The Succubus's working visit: on that day the target's vote on
   // each nomination is replaced by the Succubus's at the tally.
   succubus?: { player: string; target: string; day: number };

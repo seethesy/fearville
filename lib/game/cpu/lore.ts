@@ -91,7 +91,7 @@ export const WORTH: Record<string, number> = {
   executioner: 0.15,
   juror: 0.15,
   guardian: 0.1,
-  drifter: 0.1,
+  jester: 0.1,
 };
 /** The worth of a seat nobody knows the role of. */
 export const UNKNOWN_WORTH = 0.45;
@@ -122,7 +122,7 @@ export const OPENS: Record<string, [wait: number, why: string]> = {
   carpenter: [0, 'What I know is told, so I have nothing left to protect.'],
   mayor: [0, 'The three roles I know help to place others.'],
   hunter: [-1, 'If the Horror kills me, a Haunt dies too.'],
-  drifter: [0, 'I only want to live to the end.'],
+  jester: [3, 'I am neither Good nor Evil.'],
   guardian: [1, 'I protect somebody, and I am no danger to anybody.'],
   executioner: [3, 'I am neither Good nor Evil.'],
   juror: [3, 'I am neither Good nor Evil.'],

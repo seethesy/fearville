@@ -172,6 +172,15 @@ function neutralWants(c: Ctx, id: string): Scored {
         why: `I need ${2 - jurorDone(c)} more execution${jurorDone(c) ? '' : 's'} I voted for.`,
       };
     }
+    case 'jester':
+      // Whoever names themselves at once is found out, so an able one waits
+      // until the town does it.
+      if (own)
+        return {
+          score: atLeast(mind.cpu.skill, 'Skilled') ? 0.48 : 0.9,
+          why: 'If they execute me, I win.',
+        };
+      return { ...usual, score: usual.score - 0.1 };
     default:
       return own
         ? { score: 0, why: 'I win if I live.' }

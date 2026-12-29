@@ -720,7 +720,7 @@ void test('reward refreshes all alignments once, respects death restrictions and
   const roles = [
     'vigilante',
     'mortician',
-    'drifter',
+    'jester',
     'executioner',
     'guardian',
     'monster',
@@ -764,7 +764,7 @@ void test('both scripts queue refreshed first-night information only on the next
   for (const [script, roles, refreshed] of [
     [
       'horrors',
-      ['hoflibrarian', 'teacher', 'carpenter', 'mayor', 'drifter', 'monster'],
+      ['hoflibrarian', 'teacher', 'carpenter', 'mayor', 'jester', 'monster'],
       4,
     ],
     [

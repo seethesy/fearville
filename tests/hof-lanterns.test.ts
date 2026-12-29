@@ -11,7 +11,7 @@ const roles = [
   'hoflibrarian',
   'watchman',
   'teacher',
-  'drifter',
+  'jester',
   'detective',
   'carpenter',
   'succubus',

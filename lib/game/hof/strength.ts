@@ -197,7 +197,7 @@ export const ROLE_RATINGS: Readonly<Record<string, RoleRating>> = {
   exorcist: villager(4, 'Support', [0, 2, 0, 5], true),
   // Travelers: a lean, no subcategory ratings
   executioner: traveler(3, 'Leans Evil'),
-  drifter: traveler(1, 'Neutral'),
+  jester: traveler(3, 'Neutral'),
   guardian: traveler(3, 'Leans Good', true),
   juror: traveler(3, 'Leans Evil', true),
   // Haunts

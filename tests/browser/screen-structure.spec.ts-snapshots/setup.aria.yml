@@ -98,8 +98,8 @@
           - text: ""
           - button "Executioner": Leans Evil
           - button "About Executioner"
-          - button "Drifter": Neutral
-          - button "About Drifter"
+          - button "Jester": Neutral
+          - button "About Jester"
           - button "Guardian": Leans Good
           - button "About Guardian"
           - button "Juror": Leans Evil

@@ -51,6 +51,9 @@
 .ending-page [data-side='evil'] h1 {
   color: var(--evil-text);
 }
+.ending-page [data-side='jester'] h1 {
+  color: var(--traveler-text);
+}
 .ending-page:not([data-side]) h1 {
   font-size: 2rem;
 }
@@ -435,7 +438,8 @@
 }
 .winner-sides {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 10px;
   min-width: 0;
   margin: 0;
@@ -464,6 +468,12 @@
     url('/scenes/evil-front.webp') 50% 30% / cover,
     url('/scenes/evil-town.webp') 50% 30% / cover,
     url('/scenes/evil-sky.webp') 50% 30% / cover;
+}
+.winner-side[data-side='jester'] {
+  background:
+    linear-gradient(transparent 40%, var(--night)),
+    url('/scenes/jester-cap.svg') 50% 26% / 62% auto no-repeat,
+    url('/scenes/court.webp') 50% 40% / cover;
 }
 .winner-side strong {
   font-family: var(--font-heading);

@@ -47,6 +47,6 @@ Reading more of what is said needs more rules, and a new held-out set to
 measure them on.
 
 The rules were written with two other sets, which say only that they do what
-they were written to do. On 200 short messages, 133 of 133 readings are right
-and 134 were labeled. On 320 longer and looser ones it is 113 of 114, with
+they were written to do. On 200 short messages, 132 of 132 readings are right
+and 134 were labeled. On 320 longer and looser ones it is 112 of 113, with
 266 labeled.

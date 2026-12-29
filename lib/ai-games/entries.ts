@@ -464,7 +464,7 @@ function one(e: MatchEvent, t: Telling): Omit<Entry, 'n' | 'at'> | null {
         who: '',
         did:
           e.ending.kind === 'won'
-            ? `${e.ending.winner === 'good' ? 'Good' : 'Evil'} wins.`
+            ? `${e.ending.winner === 'jester' ? 'The Jester' : capital(e.ending.winner)} wins.`
             : 'The game stopped moving.',
         said:
           e.ending.kind === 'won'

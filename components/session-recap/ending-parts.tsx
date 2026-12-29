@@ -36,12 +36,17 @@ export function WinnersBox({
   children?: ReactNode;
 }) {
   const winners = winnersOf(recap);
-  const { detail } = winnerVerdict(recap.winner);
+  const { side, detail } = winnerVerdict(recap.winner);
+  const alone = side === 'jester';
   return (
     <section className="panel ending-winners" aria-labelledby="winners">
       <div className="section-heading">
         <h2 id="winners">
-          {winners.length ? 'Winners' : 'Nobody won this game'}
+          {alone
+            ? 'The only winner'
+            : winners.length
+              ? 'Winners'
+              : 'Nobody won this game'}
         </h2>
         <span className="muted">
           {recap.started === undefined
@@ -50,7 +55,9 @@ export function WinnersBox({
         </span>
       </div>
       {/* A note beside the winner that names no Traveler. */}
-      {detail && !winners.some(isTraveler) && <p className="muted">{detail}</p>}
+      {detail && !alone && !winners.some(isTraveler) && (
+        <p className="muted">{detail}</p>
+      )}
       <WinnerList {...{ winners, me, arrives }} />
       {children}
     </section>

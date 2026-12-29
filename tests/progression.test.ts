@@ -4,6 +4,8 @@ import {
   calibration,
   expectedWin,
   volatility,
+  eloChange,
+  shownRating,
   ratingChanges,
   snapshotRatings,
   mvpShares,
@@ -90,6 +92,24 @@ void test('Travelers are rated against every other seat; guests count as 1000 bu
   assert.equal(good.teamRating, 1000);
   assert.equal(evil.opponentRating, (1600 + 1000) / 2);
   assert.deepEqual([guest.rated, guest.win, guest.loss], [false, 0, 0]);
+});
+void test('a Jester’s win doubles their gain and takes a quarter of each other seat’s loss; no other ending changes the formula', () => {
+  const even = { win: 125, loss: -125 };
+  assert.equal(eloChange(even, 'jester', true), 250);
+  assert.equal(eloChange(even, 'jester', false), -31);
+  for (const side of ['good', 'evil', null] as const) {
+    assert.equal(eloChange(even, side, true), 125);
+    assert.equal(eloChange(even, side, false), -125);
+  }
+  assert.equal(eloChange({ win: 0, loss: 0 }, 'jester', false), 0);
+  assert.ok(Object.is(eloChange({ win: 1, loss: -1 }, 'jester', false), 0));
+});
+void test('the Jester’s own Win figure is doubled, and only once their card is turned over', () => {
+  const preview = { rating: 1000, win: 125, loss: -125 };
+  assert.equal(shownRating(preview, 'jester', true).win, 250);
+  assert.equal(shownRating(preview, 'jester', false).win, 125);
+  assert.equal(shownRating(preview, 'executioner', true).win, 125);
+  assert.equal(shownRating(preview, 'jester', true).loss, -125);
 });
 void test('unrated seats and one-alignment tables change nobody', () => {
   const blocked = snapshotRatings(

@@ -148,7 +148,8 @@ the filter an admin chose (`library.ts`). There is no running total to drift.
 
 - **Games** and **failed rule checks** count every finished game, the stopped
   and stuck ones too. Win rates, days, enjoyment and each line of the win rate
-  table count only games with a winner.
+  table count only games with a winner: Good, Evil or the Jester, who wins
+  alone.
 - **A win rate from fewer than 20 games** shows how many it is from.
 - **Enjoyment** is an estimate, since nobody played: five parts of equal
   weight (`ENJOYMENT` in `stats.ts`), each out of 10.

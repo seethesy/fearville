@@ -19,7 +19,7 @@ const STARTED = 1000;
  * and a Monster, then an Executioner who met their goal and a Drifter who has
  * died. Every command goes through the result records like a commit does.
  */
-function table(ranked: boolean) {
+function table(ranked: boolean, seventh: 'drifter' | 'jester' = 'drifter') {
   const { db, sqlite } = migratedD1();
   const g = newGame('ENDING', 'Host');
   g.players = [
@@ -29,7 +29,7 @@ function table(ranked: boolean) {
     'basilisk',
     'monster',
     'executioner',
-    'drifter',
+    'jester',
   ].map((role, i) => ({
     ...newPlayer(`Seat ${i + 1}`, i + 1),
     id: `p${i + 1}`,
@@ -43,7 +43,9 @@ function table(ranked: boolean) {
     { action: 'start', override: true, charge_p6: 'p1' },
     STARTED,
   );
-  g.players[6].alive = false;
+  // The Drifter is retired: a table saved with one still plays.
+  g.players[6].role = g.players[6].shown = seventh;
+  g.players[6].alive = seventh === 'jester';
   g.hms!.travelerWins = ['p6'];
   g.ranked = ranked;
   g.progression = {
@@ -207,6 +209,55 @@ for (const ranked of [true, false])
     assert.deepEqual(t.records().players, wrong.players);
     assert.equal(t.records().games.length, 1);
   });
+
+void test('correcting from the Jester to Good and back writes the records and the Elo of each ending', async () => {
+  const good = table(true, 'jester');
+  await good.run({ action: 'end', winner: 'good' });
+  const asGood = good.records();
+
+  const t = table(true, 'jester');
+  const seats = t.g.progression!.seats;
+  await t.run({ action: 'overridePhase', phase: 'dayReview' });
+  await t.run({ action: 'execute', target: 'p7', resolve: true });
+  assert.equal(t.g.phase, 'ended');
+  const asJester = t.records();
+  assert.equal(asJester.games[0].winner, 'jester');
+  // One winner: the Executioner who had met their goal has lost too.
+  assert.deepEqual(
+    asJester.players.map((p) => p.won),
+    [0, 0, 0, 0, 0, 0, 1],
+  );
+  assert.deepEqual(
+    asJester.players.map((p) => p.elo_delta),
+    seats.map((s, i) => (i === 6 ? 2 * s.win : Math.round(s.loss / 4))),
+  );
+  assert.equal(field(t.g, 'winner')?.value, 'jester');
+  assert.equal(field(t.g, 'traveler_p6')?.value, true, 'their goal is kept');
+
+  await t.run({ action: 'end', winner: 'good' });
+  assert.equal(t.g.winner, 'Good · Travelers: Seat 6 (Executioner) also win');
+  assert.deepEqual(t.records().players, asGood.players);
+  await t.run({ action: 'end', winner: 'jester' });
+  assert.equal(t.g.winner, 'Jester · Seat 7');
+  assert.deepEqual(t.records().players, asJester.players);
+  assert.equal(t.records().games.length, 1);
+  const { told } = t.records().recap[0];
+  assert.equal(told.filter((x: string) => /wins alone/.test(x)).length, 1);
+  assert.ok(!told.some((x: string) => /Good wins/.test(x)));
+
+  // Undoing back to before the execution takes the game out of the records.
+  for (let i = 0; i < 3; i++) await t.run({ action: 'undo' });
+  assert.equal(t.g.phase, 'dayReview');
+  assert.equal(t.records().games.length, 0);
+});
+
+void test('without a Jester in play nobody can name one the winner', () => {
+  const { g } = table(false);
+  assert.throws(
+    () => execute(g, host, { action: 'end', winner: 'jester' }, 2000),
+    /Choose a winning team/,
+  );
+});
 
 void test('MVP votes stay through a correction, and through taking it back', async () => {
   const t = table(true);

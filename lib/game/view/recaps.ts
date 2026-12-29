@@ -8,7 +8,12 @@ import {
 } from '../types.ts';
 import { namedNow, openVote, recapOf } from '../lobby.ts';
 import { alignmentOf, winnerOf } from '../../social/derive.ts';
-import { BASE_XP, isRated, mvpShares } from '../../social/progression.ts';
+import {
+  BASE_XP,
+  eloChange,
+  isRated,
+  mvpShares,
+} from '../../social/progression.ts';
 /** Every finished game of the session, this one included once it has ended. */
 export function recapFields(
   g: Game,
@@ -91,9 +96,7 @@ function ownReward(g: Game, a: Actor, recap: SessionRecap) {
     xp: base + bonus,
     eloDelta:
       !a.host && progression.ranked && seat && isRated(seat)
-        ? won
-          ? seat.win
-          : seat.loss
+        ? eloChange(seat, winnerOf(recap.winner), won)
         : null,
     saved: a.host ? !!progression.hostAccount : !!seat?.account,
   };

@@ -97,10 +97,13 @@ export function useEntrance(game: GameView, ending: Ending, players: number) {
     const occurrence = `${game.code}:${entering}`;
     if (speaker && side)
       playSound(
-        side === 'good' ? 'game.end.good' : 'game.end.evil',
+        `game.end.${side}`,
         occurrence,
+        side === 'jester' ? { standIn: 'game.end.traveler' } : {},
       );
-    else if (!speaker && traveler) playSound('game.end.traveler', occurrence);
+    // Everyone has lost to a Jester, so no Traveler has a result of their own.
+    else if (!speaker && traveler && side !== 'jester')
+      playSound('game.end.traveler', occurrence);
   }, [entering, speaker, side, traveler, game.code]);
   useEffect(() => {
     if (!entering) return;

@@ -425,8 +425,12 @@ void test('a hundred friends take no more queries than one', async () => {
 });
 
 void test('a finished game ended in its own word for each way it can end', () => {
-  const word = (won: number | null, team: string | null, storyteller = false) =>
-    gameOutcome({ won, team, storyteller }).word;
+  const word = (
+    won: number | null,
+    team: string | null,
+    storyteller = false,
+    winner = 'good',
+  ) => gameOutcome({ won, team, storyteller, winner }).word;
   assert.deepEqual(
     [
       word(1, 'good'),
@@ -434,8 +438,12 @@ void test('a finished game ended in its own word for each way it can end', () =>
       word(1, 'neutral'),
       word(0, 'neutral'),
       word(null, null, true),
+      // Nobody else has a part in a Jester's win.
+      word(1, 'neutral', false, 'jester'),
+      word(0, 'neutral', false, 'jester'),
+      word(0, 'good', false, 'jester'),
     ],
-    ['Won', 'Lost', 'Won', 'Neutral', 'Ran'],
+    ['Won', 'Lost', 'Won', 'Neutral', 'Ran', 'Won', 'Lost', 'Lost'],
   );
 });
 

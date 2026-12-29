@@ -6,6 +6,7 @@ import { role, type Game } from '../game/types.ts';
 import { alignmentOf, deriveResult, gameID } from './derive.ts';
 import {
   BASE_XP,
+  eloChange,
   mvpShares,
   snapshotRatings,
   STARTING_ELO,
@@ -148,7 +149,7 @@ export async function recordResult(
           rating?.rating ?? null,
           rating?.opponentRating ?? null,
           rating?.teamRating ?? null,
-          record.ranked && rating ? (s.won ? rating.win : rating.loss) : 0,
+          record.ranked && rating ? eloChange(rating, record.winner, s.won) : 0,
           ...guarded,
         ),
     );

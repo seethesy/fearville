@@ -24,6 +24,7 @@ import {
   validateHofTriggers,
   hofPrevented,
 } from './death.ts';
+import { crownJester, jesterOf } from './jester.ts';
 import {
   succubusSway,
   succubusVote,
@@ -73,6 +74,8 @@ export const horrors: ScriptRules = {
   pardonPending,
   finish: hofFinish,
   travelerGoals,
+  jester: jesterOf,
+  crownJester,
   winHints: hofWinHints,
   winner: automaticWinner,
   roles: HOF_ROLES,

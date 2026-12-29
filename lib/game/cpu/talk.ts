@@ -211,8 +211,10 @@ function defending(c: Ctx): Say[] {
         s.claim.target === target,
     );
   // If a Banshee is executed every Villager is feared, so an able one lets
-  // the town have its way.
-  const willing = mind.role === 'banshee' && atLeast(mind.cpu.skill, 'Skilled');
+  // the town have its way. So does an able Jester, who wins by it.
+  const willing =
+    ['banshee', 'jester'].includes(mind.role) &&
+    atLeast(mind.cpu.skill, 'Skilled');
   if (c.accused && !said(mind.seat) && !willing)
     list.push(
       say(

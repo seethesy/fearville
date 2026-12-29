@@ -190,6 +190,11 @@ function afterResult(
     : { ...next, label, reason: 'The vote is still being counted.' };
 }
 
+const OVER: Record<NonNullable<GameView['rulesWinner']>, string> = {
+  Good: 'The Horror is dead',
+  Evil: 'Two players are left',
+  Jester: 'The Jester was executed',
+};
 /**
  * The rules say a side has won. It is the Storyteller's to announce, now or
  * later: the day goes on below it. No player is told.
@@ -205,7 +210,7 @@ function WinnersPrompt({
   const end = game.controls.find((c) => c.action === 'end');
   return (
     <section className="panel frame-gold winners-prompt">
-      <h2>{won === 'Good' ? 'The Horror is dead' : 'Two players are left'}</h2>
+      <h2>{OVER[won]}</h2>
       <button
         type="button"
         className="primary full"

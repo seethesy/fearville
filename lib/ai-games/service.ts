@@ -212,6 +212,8 @@ export function readFilters(params: URLSearchParams): Filters {
   const winner = params.get('winner');
   return {
     ...((script === 'horrors' || script === 'horrorsPlus') && { script }),
-    ...((winner === 'good' || winner === 'evil') && { winner }),
+    ...((winner === 'good' || winner === 'evil' || winner === 'jester') && {
+      winner,
+    }),
   };
 }
