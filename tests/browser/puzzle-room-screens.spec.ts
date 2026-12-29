@@ -540,6 +540,31 @@ test.describe('a game switched off', () => {
     await setSwitch(test.info().project.use.baseURL!, 'rite.ritual', 'on');
   });
 
+  test('on a phone a link to Lost Souls opens no other game’s board', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await skipTutorials(page);
+    await ownRateLimit(page);
+    await page.goto('/puzzles?pattern=souls&level=2&seed=browser-1');
+    await expect(
+      page.getByRole('heading', { name: 'Lost Souls' }),
+    ).toBeVisible();
+    await expect(page.locator('.puzzle-unopened')).toContainText(
+      'This puzzle is not available right now.',
+    );
+    await expectNoSidewaysScroll(page);
+    await page.getByRole('button', { name: 'Go to the Puzzle Room' }).click();
+    await expect(playButton(page)).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Lost Souls' })).toHaveCount(
+      0,
+    );
+    await expect(gamePicture(page, 'board')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   test('has no picture, and a link to it says it is unavailable and offers the Puzzle Room', async ({
     page,
   }) => {

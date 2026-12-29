@@ -142,6 +142,14 @@
   object-fit: cover;
   filter: brightness(0.62) saturate(0.8);
 }
+.puzzle-game-name {
+  display: block;
+  padding: 0 4px;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
 .puzzle-game[aria-pressed='true'] {
   border-color: var(--gold);
   box-shadow:
@@ -255,6 +263,24 @@
 }
 .level-slider-mark[data-lit] {
   background: var(--night);
+}
+/* A locked position: a padlock in place of its mark. */
+.level-slider-lock {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  background: var(--well);
+  color: var(--mute);
+}
+.level-slider-note {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 0.8125rem;
 }
 .level-slider-bar input {
   position: absolute;
