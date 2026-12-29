@@ -157,7 +157,7 @@ const NOW_PLUS: Record<string, string> = {
   watchman: 'tracker',
   teacher: 'hunter',
 };
-/** Puts the Gargoyle, Tracker and Hunter into a game that has begun. */
+/** Puts the Nightstalker, Tracker and Hunter into a game that has begun. */
 function asDealtBefore(g: Game) {
   for (const p of g.players)
     if (NOW_PLUS[p.role]) p.role = p.shown = NOW_PLUS[p.role];
@@ -175,7 +175,7 @@ async function runningBefore(): Promise<{ p: Pilot; now: number }> {
   throw Error('Every deal gave the curse to one of the three.');
 }
 
-void test('a running Standard game with a Gargoyle, a Hunter and a Tracker opens, and only their own player is shown them', async () => {
+void test('a running Standard game with a Nightstalker, a Hunter and a Tracker opens, and only their own player is shown them', async () => {
   const { p, now } = await runningBefore();
   const g = p.table.game;
   assert.equal(g.script, 'horrors');
@@ -219,7 +219,7 @@ void test('a running Standard game with a Gargoyle, a Hunter and a Tracker opens
   );
 });
 
-void test('the AI Storyteller plays a running Standard game with a Gargoyle, a Hunter and a Tracker on to its end', async () => {
+void test('the AI Storyteller plays a running Standard game with a Nightstalker, a Hunter and a Tracker on to its end', async () => {
   const { p, now } = await runningBefore();
   const roles = p.table.game.players.map((x) => x.role);
   await playOut(p, now, { execute: 'others' });

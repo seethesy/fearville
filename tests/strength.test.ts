@@ -440,7 +440,7 @@ void test('a Horrors score is 2.5 times the total over the typical total', () =>
   };
   const typical = TYPICAL_TOTALS.horrors[9];
   const good =
-    // Investigation: Detective, Apothecary, Judge, Mortician.
+    // Investigation: Detective, Lamplighter, Judge, Mortician.
     4 * 1.2 + 4.48 * 0.9 + 3.6 * 0.8 + 2.4 * 0.7 + 4 * 1.2 + 4 * 0.8 - 3;
   const evil = 4 + 3;
   const totals = horrorsTotals(input.roles, input.curses);

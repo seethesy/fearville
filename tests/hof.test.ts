@@ -1503,7 +1503,7 @@ void test('the Tracker learns whom their target visited, except a hidden Wraith'
   assert.equal(lastTo(g, 1), 'P4 visited P6 tonight.');
 });
 
-void test('the Carpenter, Apothecary and Drifter are dealt in both versions, the Tracker only in Plus and the retired four never', () => {
+void test('the Carpenter, Lamplighter and Drifter are dealt in both versions, the Tracker only in Plus and the retired four never', () => {
   const added = ['carpenter', 'apothecary', 'tracker', 'drifter'];
   const retired = ['bodyguard', 'psychic', 'sheriff', 'researcher'];
   for (const script of ['horrors', 'horrorsPlus'] as const) {

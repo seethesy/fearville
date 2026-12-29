@@ -378,7 +378,7 @@ function lived(g: Game) {
 /** Played tables, with timers, ratings and what their people wrote. */
 function played(show: Show) {
   show(lived(fixture('night-1')));
-  // A Gargoyle while the night's timer stands still: the glimpse has no end.
+  // A Nightstalker while the night's timer stands still: the glimpse has no end.
   const still = fixture('night-1');
   still.players[0].role = still.players[0].shown = 'sphinx';
   show(still);

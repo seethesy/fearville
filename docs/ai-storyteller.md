@@ -680,7 +680,7 @@ the players said:
 - **Monster's fear:** one of the engine's living neighbors of the victim.
   A prevented death frightens nobody.
 - **Hunter's Haunt:** one of the living Haunts, when a working Hunter dies
-  at night. A prevented death takes nobody. The Hunter, Tracker and Gargoyle
+  at night. A prevented death takes nobody. The Hunter, Tracker and Nightstalker
   are Plus roles: a Standard game holds one only if it was dealt it before,
   and the server then plays it on to its end.
 - **Fractured:** the dealt role or the second role, each night.
@@ -949,7 +949,7 @@ director code. They may ask for what a real table cannot:
 | `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound                                                                                                                                                        |
 | `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery                                                                                                                                                         |
 | `tests/storyteller-standard.test.ts`  | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list                                                                                           |
-| `tests/standard-roles.test.ts`        | The Vigilante, Pastor and Succubus at Standard AI tables to their end, a declared kill included; a running Standard game that holds a Hunter, Tracker and Gargoyle                                                                                               |
+| `tests/standard-roles.test.ts`        | The Vigilante, Pastor and Succubus at Standard AI tables to their end, a declared kill included; a running Standard game that holds a Hunter, Tracker and Nightstalker                                                                                           |
 | `tests/storyteller-setups.test.ts`    | The positive list: complete, Balanced, no two sets of either version the same, every Standard role and curse covered, nothing Plus-only; the coverage, opportunity and lookahead reports are current and the lookahead replays the clues given                   |
 | `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event                                                                                                                                                                     |
 | `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                                                                                                                                                                        |
