@@ -19,7 +19,7 @@ import { useAccount } from '@/components/hub/account-context';
 import { HubShell } from '@/components/hub/shell';
 import type { AttemptLine } from '@/lib/puzzles/line';
 import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
-import { PATTERNS } from '@/lib/rite/types';
+import { GAME_NAMES, isPattern } from '@/lib/puzzles/games';
 import { addressOf, puzzleUrl, type PuzzleAddress } from './address';
 import { useLeaving, useLine, type OpenAttempt } from './attempt';
 import { ConcedeButton } from './concede';
@@ -76,11 +76,13 @@ export function PlayingScreen(props: PlayingProps) {
           </button>
           <div className="puzzle-play-title">
             <h1 ref={title} tabIndex={-1}>
-              {named ? PATTERNS[named.pattern] : 'Saved puzzle'}
+              {named ? GAME_NAMES[named.pattern] : 'Saved puzzle'}
             </h1>
             <p className="puzzle-level">{level && `Level ${level}`}</p>
           </div>
-          {named && <HowToPlayButton pattern={named.pattern} />}
+          {named && isPattern(named.pattern) && (
+            <HowToPlayButton pattern={named.pattern} />
+          )}
           {attempt?.view.source === 'free' && (
             <CopyReplayLink
               address={addressOf(attempt.view)}

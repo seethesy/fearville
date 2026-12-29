@@ -1,5 +1,5 @@
 import { UserError } from '../http/response.ts';
-import { PATTERNS, type BoardSize, type Pattern } from './types.ts';
+import type { BoardSize, Pattern } from './types.ts';
 
 /** The Puzzle Room's difficulty scale, easiest first. */
 export const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
@@ -78,8 +78,8 @@ export function requestedLevel(value: {
 }
 
 export const notOffered = (
-  pattern: Pattern,
+  game: string,
   level: Level,
   offered: readonly Level[],
 ) =>
-  `${PATTERNS[pattern]} has no level ${level} yet. Choose a level from ${offered[0]} to ${offered.at(-1)}.`;
+  `${game} has no level ${level} yet. Choose a level from ${offered[0]} to ${offered.at(-1)}.`;

@@ -1,6 +1,7 @@
 import type { Level } from '../rite/levels.ts';
 import type { PuzzleRequest } from '../rite/puzzle.ts';
 import type { Pattern } from '../rite/types.ts';
+import type { RoomGame } from './games.ts';
 import type { OpenPuzzle } from './run.ts';
 
 /** The games with a campaign. */
@@ -10,11 +11,15 @@ export const CAMPAIGN_GAMES = [
   'grid',
 ] as const satisfies Pattern[];
 
-/** Which puzzle to open: a new or named one, a campaign level, a saved one. */
-export type PuzzleSource =
+/**
+ * Which puzzle to open: a new or named one, a campaign level, a saved one. A
+ * campaign's `stage` is its place in the campaign and says nothing of how
+ * difficult it is.
+ */
+export type PuzzleSource<Game = RoomGame> =
   | {
       source: 'free';
-      pattern: Pattern;
+      pattern: Game;
       level: Level;
       practice?: boolean;
       replayOf?: string;
@@ -22,7 +27,7 @@ export type PuzzleSource =
       revision?: number;
       edition?: PuzzleRequest['edition'];
     }
-  | { source: 'campaign'; pattern: Pattern; stage: number }
+  | { source: 'campaign'; pattern: Game; stage: number }
   | { source: 'challenge'; challenge: string }
   | { source: 'saved'; save: string };
 

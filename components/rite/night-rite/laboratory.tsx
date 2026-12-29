@@ -3,9 +3,10 @@ import { useRef, useState } from 'react';
 import type { RitePuzzleView } from '@/lib/rite/view';
 import type { Vial } from '@/lib/rite/types';
 import { LaboratoryShelves } from '../art/laboratory/shelves';
+import { Spoken } from '../spoken';
 import { type Send } from './shell.tsx';
 import { refuse } from '@/hooks/use-glide';
-import { useLockNotice, useVialTaps } from '@/hooks/use-vials';
+import { useShelfNotice, useVialTaps } from '@/hooks/use-vials';
 export function Laboratory({
   puzzle,
   send,
@@ -28,24 +29,27 @@ export function Laboratory({
     vials = puzzle.vials ?? [];
   const [sheet, setSheet] = useState(false),
     active = puzzle.phase === 'turn' && !busy;
+  const { said, own } = useShelfNotice(vials, busy);
   // A pour that only the server refuses nudges the source in place.
   const { from, takePour, clear, tap } = useVialTaps({
     vials,
     shelves: lab,
     onPicked,
     onRefused,
-    onPour: (pour) =>
+    onPour: (pour) => {
+      own(pour);
       void send('riteLabPour', { ...pour, turn: puzzle.turn }).then((ok) => {
         if (ok) return;
+        own(null);
         takePour();
         refuse({
           piece: lab.current?.querySelector(
             `[data-vial="${CSS.escape(pour.from)}"]`,
           ),
         });
-      }),
+      });
+    },
   });
-  const locked = useLockNotice(vials, busy);
   // A new turn, vote or phase drops a half-made pour and closes the vote
   // sheet. The board itself stays mounted, so a pour can play to its end.
   const round = String(puzzle.turn ?? puzzle.vote?.id ?? puzzle.phase);
@@ -70,7 +74,7 @@ export function Laboratory({
         watching
         onRest={onRest}
       />
-      <output className="sr-only">{locked}</output>
+      <Spoken said={said} />
       <p className="hint">
         Gather each liquid into a vial of its own. Tap a vial, then tap where to
         pour it. Match color and substance. Each vial holds four units, and a

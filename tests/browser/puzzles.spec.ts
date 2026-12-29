@@ -105,7 +105,7 @@ const PUZZLES: Puzzle[] = [
       expect(move, 'no legal pour on these shelves').not.toBeNull();
       const { from, to } = move!;
       await play.getByRole('button', { name: from.name, exact: true }).click();
-      await expect(play.getByRole('status')).toContainText('selected');
+      await expect(play.locator('.puzzle-selection')).toContainText('selected');
       await play.getByRole('button', { name: to.name, exact: true }).click();
       // Both vials now hold something different.
       await expect(

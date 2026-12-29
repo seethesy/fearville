@@ -173,7 +173,8 @@ index on that column.
   `readFlags()` in [lib/flags/flags.ts](../lib/flags/flags.ts) caches rows for
   30 seconds per environment and answers with the defaults when they were
   never read; `knownFlags()` answers null then, for a caller that must not
-  act on a default; `puzzleGameOn` and `puzzleGamesOn` say which puzzle games
+  act on a default; `puzzleGameOn`, `puzzleGamesOn` (the Night Rite's) and
+  `roomGamesOn` (all the Puzzle Room shows) say which puzzle games
   are on, on the server and in the client, and ignore the Night Rite's own
   switch, which the Puzzle Room does not depend on; game effects in
   [lib/flags/game.ts](../lib/flags/game.ts). Clients read
