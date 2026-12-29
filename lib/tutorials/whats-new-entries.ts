@@ -7,6 +7,40 @@ import type { WhatsNewEntry } from './types.ts';
 // was built. See docs/features.md#whats-new.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-29',
+    id: '2026-12-29-c',
+    points: [
+      'Fearville is black and orange again: a harvest sky and a deep orange moon behind the gate, and every page, scene and ending to match.',
+      'Choose the background behind your character: ten to pick from, each in all eight colors. Your picture stays as it was, now with a moonrise behind it until you pick another.',
+      'The Alchemist’s Laboratory has new liquids in rounder glass. Eyes, threads, spirals and stars swirl in them, and they are easier to tell apart if you are color blind.',
+    ],
+  },
+  {
+    date: '2026-12-29',
+    id: '2026-12-29-b',
+    points: [
+      'Anyone can declare any declared role by day, so a declaration may be a lie. Everyone hears it, and only the Storyteller sees whether it is true.',
+      'The app asks once more before you use an ability you have only once. You can turn that off in Settings.',
+      'The Storyteller decides when each part of the day ends. At 0:00 the table waits, and a vote can change until the Storyteller closes it.',
+      'When you play in person, every player’s phone rings when time is up. Your phone also buzzes while a night choice waits off your screen.',
+      'At night everyone chooses at the same time, Fractured players and players woken by the Medium included.',
+      'In games without the Night Rite, tap Puzzle in the bar at any time. It tells you when your night choice, a vote or the end of the game is waiting, and your board is still there when you come back.',
+      'For Storytellers: the app finishes every night task that needs no decision from you, and stops at the ones that do.',
+    ],
+  },
+  {
+    date: '2026-12-29',
+    id: '2026-12-29-a',
+    points: [
+      'The Jester replaces the Drifter. Get executed and the game ends at once, with you as the only winner.',
+      'Four roles have new names: the Apothecary is the Lamplighter, the Gargoyle is the Nightstalker, the Hexer is the Voodoo Doctor and the Ghoul is the Revenant.',
+      'The Lamplighter now learns only whether a player is feared that night. Curses no longer show.',
+      'The Vigilante, the Pastor and the Succubus are now in the Standard version. The Hunter, the Tracker and the Nightstalker are in Plus. Games being played keep their roles.',
+      'Ten roles have new icons, and roles are listed by what they do. A role’s card names that too: Knowledge, Defense, Killing and so on.',
+      'For Storytellers: every role and curse has a new strength, 2.5 against 2.5 is a fair game at every table size, and each curse shows whether its holder knows about it.',
+    ],
+  },
+  {
     date: '2026-12-26',
     id: '2026-12-26-f',
     points: [
