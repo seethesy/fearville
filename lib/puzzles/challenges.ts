@@ -4,8 +4,10 @@ import { shownName, withProfile } from '../social/names.ts';
 import type { Challenge } from './types.ts';
 import type { Pattern } from '../rite/types.ts';
 
+/** When a recipient's attempt ended: solved, or given up. */
+const done = (row: string) => `COALESCE(${row}.solved,${row}.conceded)`;
 const visible = `NOT EXISTS (SELECT 1 FROM friendships b WHERE b.status='blocked' AND ((b.requester=c.sender AND b.addressee=c.recipient) OR (b.requester=c.recipient AND b.addressee=c.sender)))`;
-const pending = `c.dismissed IS NULL AND c.expires>?2 AND ${visible} AND NOT EXISTS (SELECT 1 FROM puzzle_attempts r WHERE r.ref=c.id AND r.source='challenge' AND r.account=c.recipient AND r.solved<c.expires)`;
+const pending = `c.dismissed IS NULL AND c.expires>?2 AND ${visible} AND NOT EXISTS (SELECT 1 FROM puzzle_attempts r WHERE r.ref=c.id AND r.source='challenge' AND r.account=c.recipient AND ${done('r')}<c.expires)`;
 const refused = () => new UserError('That challenge is not available.', 403);
 export async function sendChallenges(
   db: D1Database,
@@ -78,15 +80,21 @@ export async function challenges(
   flags: AnyFlags,
 ): Promise<Challenge[]> {
   const { results } = await db
-    .prepare(`SELECT c.id,${shownName()} AS name,t.pattern,t.level,t.total AS target,r.total AS result,c.recipient=?1 AS incoming
+    .prepare(`SELECT c.id,${shownName()} AS name,t.pattern,t.level,t.total AS target,r.total AS result,r.conceded,c.recipient=?1 AS incoming
 FROM puzzle_challenges c JOIN puzzle_attempts t ON t.id=c.attempt JOIN accounts a ON a.id=CASE WHEN c.sender=?1 THEN c.recipient ELSE c.sender END ${withProfile()}
-LEFT JOIN puzzle_attempts r ON r.id=(SELECT x.id FROM puzzle_attempts x WHERE x.ref=c.id AND x.source='challenge' AND x.account=c.recipient AND x.solved<c.expires ORDER BY x.solved,x.id LIMIT 1)
-WHERE (c.sender=?1 OR c.recipient=?1) AND c.dismissed IS NULL AND (r.total IS NOT NULL OR (c.expires>?2 AND c.recipient=?1)) AND ${visible}
-ORDER BY r.total IS NULL DESC,c.created DESC`)
+LEFT JOIN puzzle_attempts r ON r.id=(SELECT x.id FROM puzzle_attempts x WHERE x.ref=c.id AND x.source='challenge' AND x.account=c.recipient AND ${done('x')}<c.expires ORDER BY ${done('x')},x.id LIMIT 1)
+WHERE (c.sender=?1 OR c.recipient=?1) AND c.dismissed IS NULL AND (r.id IS NOT NULL OR (c.expires>?2 AND c.recipient=?1)) AND ${visible}
+ORDER BY r.id IS NULL DESC,r.conceded IS NOT NULL,c.created DESC`)
     .bind(me, now)
-    .all<Omit<Challenge, 'available' | 'incoming'> & { incoming: number }>();
-  return results.map((row) => ({
+    .all<
+      Omit<Challenge, 'available' | 'incoming' | 'conceded'> & {
+        incoming: number;
+        conceded: number | null;
+      }
+    >();
+  return results.map(({ conceded, ...row }) => ({
     ...row,
+    ...(conceded === null ? {} : { conceded: true }),
     incoming: !!row.incoming,
     available: puzzleGameOn(flags, row.pattern),
   }));

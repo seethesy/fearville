@@ -69,6 +69,12 @@ export type AttemptState = {
   /** Given up: the player has seen the answer, and the attempt is over. */
   conceded?: boolean;
 };
+/**
+ * How a conceded puzzle is solved, as only the answer to conceding it says:
+ * the steps since the last reset as the server has them, and those that go on
+ * from there to the end (lib/puzzles/solution.ts).
+ */
+export type ConcededAnswer = { steps: string[]; solution: string[] };
 /** An attempt as the player's browser opens it: never its answer. */
 export type AttemptView = AttemptState & {
   id: string;

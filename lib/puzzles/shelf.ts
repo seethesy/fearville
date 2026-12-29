@@ -6,7 +6,7 @@ import {
 import { challenges } from './challenges.ts';
 import type { Level } from '../rite/levels.ts';
 import type { Pattern } from '../rite/types.ts';
-import { EDITION, OWNED, SHOWN, type Owner } from './attempts.ts';
+import { EDITION, OWNED, SHOWN, UNFINISHED, type Owner } from './attempts.ts';
 import { campaignLength } from './campaign.ts';
 import type { PuzzleShelf, Results, PuzzleScore } from './types.ts';
 
@@ -27,7 +27,7 @@ export async function puzzleShelf(
   const [left, saved, stages, waiting, stats] = await Promise.all([
     db
       .prepare(
-        `SELECT pattern,level,seed,revision,ref,${EDITION} AS edition,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
+        `SELECT pattern,level,seed,revision,ref,${EDITION} AS edition,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND ${UNFINISHED} AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
       )
       .bind(...mine, now)
       .all<
@@ -44,7 +44,7 @@ export async function puzzleShelf(
       .all<{ id: string; pattern: Pattern; level: Level; solved: number }>(),
     db
       .prepare(
-        `SELECT pattern,ref,score,solved,active FROM puzzle_attempts WHERE ${OWNED} AND source='campaign' AND (expires IS NULL OR expires>?3) ORDER BY updated DESC`,
+        `SELECT pattern,ref,score,solved,conceded,active FROM puzzle_attempts WHERE ${OWNED} AND source='campaign' AND (expires IS NULL OR expires>?3) ORDER BY updated DESC`,
       )
       .bind(...mine, now)
       .all<{
@@ -52,6 +52,7 @@ export async function puzzleShelf(
         ref: string;
         score: string | null;
         solved: number | null;
+        conceded: number | null;
         active: number;
       }>(),
     owner.account && guest
@@ -112,7 +113,7 @@ export async function puzzleShelf(
             (a, b) => a - b,
           ),
           unfinished: rows
-            .filter((row) => row.solved === null)
+            .filter((row) => row.solved === null && row.conceded === null)
             .map((row) => ({ stage: Number(row.ref), active: row.active })),
         };
       }),

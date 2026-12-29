@@ -12,6 +12,7 @@ import {
 } from '@/lib/http';
 import { readFlags } from '@/lib/flags/flags';
 import {
+  concedeAttempt,
   playAttempt,
   reopenAttempt,
   startAttempt,
@@ -25,8 +26,10 @@ import { readGeneration } from '@/lib/rite/generation-store';
 // POST /api/puzzles/attempts   { action: 'start', holder, source, ... }
 //                               { action: 'open', holder, id }
 //                               { action: 'play', holder, id, from, steps, ... }
+//                               { action: 'concede', holder, id }
 //                               { action: 'claim' }
-// `start` and `open` answer { attempt }, `play` answers { state }.
+// `start` and `open` answer { attempt }, `play` answers { state }, `concede`
+// answers { state, answer }: the solution, once the puzzle is given up.
 
 export async function GET(request: Request) {
   try {
@@ -93,6 +96,14 @@ export async function POST(request: Request) {
         200,
         headers,
       );
+    if (body.action === 'concede') {
+      await limited(request, 'puzzle-concede', 20);
+      return json(
+        await concedeAttempt(db, owner, { id: idFrom(body.id), holder }, now),
+        200,
+        headers,
+      );
+    }
     if (body.action !== 'start') throw new UserError('Unknown puzzle action.');
     const attempt = await startAttempt(db, owner, sourceFrom(body), {
       holder,
