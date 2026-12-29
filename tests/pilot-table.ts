@@ -154,7 +154,8 @@ export function pilot(
 }
 
 export type Plan = {
-  /** Whom the group executes each day: the Monster, or anybody else. */
+  /** Whom the group executes each day: the Monster, or anybody else but the
+   * Jester, whose execution ends the game. */
   execute: 'monster' | 'others';
   /** Seats whose devices are closed: they answer nothing. */
   away?: number[];
@@ -247,7 +248,9 @@ export async function playOut(pilot: Pilot, from: number, plan: Plan) {
         const target =
           control &&
           optionsOf(control, 'target').find(
-            (id) => isMonster(g, id) === (plan.execute === 'monster'),
+            (id) =>
+              isMonster(g, id) === (plan.execute === 'monster') &&
+              g.players.find((p) => p.id === id)?.role !== 'jester',
           );
         if (!target) continue;
         now += 1_000;

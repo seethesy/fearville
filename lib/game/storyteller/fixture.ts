@@ -12,7 +12,7 @@ export const LANTERNS_ROLES = [
   'hoflibrarian',
   'watchman',
   'teacher',
-  'drifter',
+  'jester',
   'detective',
   'carpenter',
   'sphinx',

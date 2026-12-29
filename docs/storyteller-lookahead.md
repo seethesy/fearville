@@ -57,7 +57,7 @@ with a Librarian or Teacher.
 | ------ | ------- | ------------------ | ------------------- | ----------------- | -------------- |
 | lab | 14 | 14 | 5 | 0 | 9 |
 | rehearsal | 164 | 164 | 43 | 0 | 121 |
-| rite | 15 | 15 | 5 | 6 | 4 |
+| rite | 16 | 16 | 7 | 6 | 3 |
 
 ## Results
 
@@ -68,9 +68,9 @@ the chance that the next clue names a seat this one named.
 
 | Personality | Looked past | Changed | Worth, live → lookahead | Story links per pair, live → lookahead | Same seat twice, live → lookahead | Own score given up | Rankings per choice (mean, most) | Candidates scored (mean, most) | Budget ran out |
 | ----------- | ----------- | ------- | ----------------------- | -------------------------------------- | --------------------------------- | ------------------ | -------------------------------- | ------------------------------ | -------------- |
-| `measured-1` | 59 | 34 (58%) | 0.864 → 0.891 | 0.251 → 0.503 | 0.432 → 0.673 | 0.002 | 3.5, 15 | 24.5, 444 | 0 |
-| `mystery-1` | 59 | 34 (58%) | 0.776 → 0.816 | 0.299 → 0.551 | 0.432 → 0.673 | 0.004 | 3.5, 15 | 24.5, 444 | 0 |
-| `plain-1` | 59 | 32 (54%) | 0.954 → 0.970 | 0.251 → 0.492 | 0.432 → 0.672 | 0.000 | 3.5, 15 | 24.5, 444 | 0 |
+| `measured-1` | 61 | 30 (49%) | 0.873 → 0.895 | 0.311 → 0.503 | 0.404 → 0.618 | 0.002 | 3.6, 15 | 24.4, 444 | 0 |
+| `mystery-1` | 61 | 30 (49%) | 0.791 → 0.821 | 0.358 → 0.549 | 0.404 → 0.618 | 0.003 | 3.6, 15 | 24.4, 444 | 0 |
+| `plain-1` | 61 | 29 (48%) | 0.959 → 0.972 | 0.311 → 0.497 | 0.404 → 0.611 | 0.000 | 3.6, 15 | 24.4, 444 | 0 |
 
 The live policy runs one ranking per choice. Worth and story links are
 read from the same features the lookahead weighs, under fixed priors:
@@ -84,20 +84,20 @@ Why each pick connects, for every choice with a clue.
 | Connection | `measured-1` live | `measured-1` lookahead | `mystery-1` live | `mystery-1` lookahead | `plain-1` live | `plain-1` lookahead |
 | ---------- | --- | --- | --- | --- | --- | --- |
 | `no-prior-evidence` | 130 | 130 | 130 | 130 | 130 | 130 |
-| `unrelated` | 45 | 45 | 44 | 44 | 45 | 45 |
-| `opens-comparison` | 14 | 14 | 14 | 14 | 14 | 14 |
-| `develops-thread` | 2 | 2 | 2 | 2 | 2 | 2 |
-| `repeats-pair` | 1 | 1 | 2 | 2 | 1 | 1 |
+| `unrelated` | 42 | 42 | 41 | 41 | 42 | 42 |
+| `opens-comparison` | 16 | 16 | 16 | 16 | 16 | 16 |
+| `develops-thread` | 3 | 3 | 3 | 3 | 3 | 3 |
+| `repeats-pair` | 2 | 2 | 3 | 3 | 2 | 2 |
 | `reveals-thread` | 1 | 1 | 1 | 1 | 1 | 1 |
 
 The kind of role each pick names.
 
 | Role named | `measured-1` live | `measured-1` lookahead | `mystery-1` live | `mystery-1` lookahead | `plain-1` live | `plain-1` lookahead |
 | ---------- | --- | --- | --- | --- | --- | --- |
-| Villagers | 162 | 166 | 163 | 167 | 162 | 164 |
+| Villagers | 159 | 162 | 160 | 163 | 159 | 161 |
 | Fools | 0 | 0 | 0 | 0 | 0 | 0 |
-| Haunts | 12 | 9 | 12 | 9 | 12 | 10 |
-| Horrors | 13 | 12 | 13 | 12 | 13 | 13 |
+| Haunts | 11 | 9 | 11 | 9 | 11 | 9 |
+| Horrors | 9 | 9 | 9 | 9 | 9 | 9 |
 
 ## Where the branches end
 
@@ -105,9 +105,9 @@ For `measured-1`’s lookahead picks: how many branches end each way and their s
 
 | End | Branches | Weight |
 | --- | -------- | ------ |
-| next choice ranked | 184 | 93.7% |
-| no-follow-up | 15 | 6.1% |
-| terminal | 2 | 0.2% |
+| next choice ranked | 186 | 93.6% |
+| no-follow-up | 20 | 6.3% |
+| terminal | 1 | 0.1% |
 
 ## Failure cases
 
@@ -116,7 +116,7 @@ For `measured-1`’s lookahead picks: how many branches end each way and their s
 | search budget ran out; the live pick stood | 0 | 0 | 0 |
 | gave up more than 0.05 of its own score | 0 | 0 | 0 |
 | fewer story-linked clues than the live pick | 0 | 0 | 0 |
-| both clues name the same seat more often than the live pick | 23 | 23 | 22 |
+| both clues name the same seat more often than the live pick | 22 | 22 | 21 |
 
 The first 10 for `measured-1`, in case order:
 
@@ -135,7 +135,7 @@ The first 10 for `measured-1`, in case order:
 
 ## Verdict
 
-Keep the live policy (`clue-utility-2`). For `measured-1`, the chance that both clues name the same seat rose by 0.241, from 0.432 to 0.673 (at most 0.05 is allowed): the gain in story links comes from aiming both clues at one player.
+Keep the live policy (`clue-utility-2`). For `measured-1`, the chance that both clues name the same seat rose by 0.214, from 0.404 to 0.618 (at most 0.05 is allowed): the gain in story links comes from aiming both clues at one player.
 
 Personality variants and live search each need an independent release
 decision. No weight or prior here is learned from players.

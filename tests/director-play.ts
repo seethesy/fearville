@@ -38,7 +38,7 @@ export type PlayScript = {
   days: Record<number, Nomination[]>;
 };
 // The first day ends in a tie, the Monster kills seat 1 on the second
-// night and is executed on the second day. The Drifter lives.
+// night and is executed on the second day. The Jester lives.
 export const GOOD: PlayScript = {
   nights: { 1: { 5: [2, 4] }, 2: { 8: [1], 5: [7, 8], 2: [1] } },
   days: {
@@ -49,17 +49,17 @@ export const GOOD: PlayScript = {
     2: [{ by: 3, target: 8, yes: [2, 3, 4, 5] }],
   },
 };
-// A Villager or the Drifter is executed every day and the Monster kills
-// every night, until two players are left at the fourth dawn.
+// A Villager is executed every day and the Monster kills every night, the
+// Jester first, until two players are left at the fourth dawn.
 export const EVIL: PlayScript = {
   nights: {
     1: { 5: [2, 4] },
-    2: { 8: [3], 5: [3, 8], 2: [3] },
+    2: { 8: [4], 5: [4, 8], 2: [4] },
     3: { 8: [5], 5: [6, 7], 2: [5] },
     4: { 8: [1], 2: [1] },
   },
   days: {
-    1: [{ by: 1, target: 4, yes: [1, 2, 3, 8] }],
+    1: [{ by: 1, target: 3, yes: [1, 2, 4, 8] }],
     2: [{ by: 1, target: 6, yes: [1, 2, 5, 8] }],
     3: [{ by: 1, target: 7, yes: [1, 2, 8] }],
   },

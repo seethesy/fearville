@@ -216,10 +216,10 @@ void test('a deal the setup rules refuse is never dealt and never overridden', (
       curses: [{ ...lanterns.curses[0], seat: at(lanterns, 'monster') }],
     },
     'a Sinful Haunt': { ...lanterns, sinfulSeat: at(lanterns, 'sphinx') },
-    'a Sinful Traveler': { ...lanterns, sinfulSeat: at(lanterns, 'drifter') },
+    'a Sinful Traveler': { ...lanterns, sinfulSeat: at(lanterns, 'jester') },
     'two Horrors': {
       ...lanterns,
-      roles: lanterns.roles.map((id) => (id === 'drifter' ? 'monster' : id)),
+      roles: lanterns.roles.map((id) => (id === 'jester' ? 'monster' : id)),
     },
     'seven roles': { ...lanterns, roles: lanterns.roles.slice(1) },
     'a setup not on the list': { ...lanterns, setup: 'horrors-8-nope' },

@@ -41,7 +41,7 @@ const build = (name: string): LabCase => {
 };
 const ranked = (name: string) => labRanking(build(name));
 const WATCHMAN = `${TEACHER}/s2+s4/watchman`;
-const DRIFTER = `${TEACHER}/s2+s4/drifter`;
+const JESTER = `${TEACHER}/s2+s4/jester`;
 const scoreOf = (name: string, id: string) =>
   ranked(name).ranked.find((c) => c.id === id)!.score;
 const reasonOf = (name: string, id: string, feature: keyof typeof WEIGHTS) =>
@@ -85,9 +85,9 @@ void test('the weights and the worked example give the published scores', () => 
   const sum = Object.values(WEIGHTS).reduce((a, b) => a + b, 0);
   assert.ok(Math.abs(sum - 1) < 1e-9);
   assert.equal(scoreOf('overlap', WATCHMAN), 0.685);
-  assert.equal(scoreOf('overlap', DRIFTER), 0.495);
+  assert.equal(scoreOf('overlap', JESTER), 0.495);
   assert.equal(scoreOf('disjoint', WATCHMAN), 0.475);
-  assert.equal(scoreOf('disjoint', DRIFTER), 0.495);
+  assert.equal(scoreOf('disjoint', JESTER), 0.495);
   for (const r of LAB_FIXTURES.map((f) => labRanking(f.build())))
     for (const c of r.ranked) {
       assert.ok(c.score >= 0 && c.score <= 1);
@@ -102,7 +102,7 @@ void test('the Teacher ranking reverses when the earlier Librarian clue changes,
   const a = ranked('overlap');
   const b = ranked('disjoint');
   assert.equal(a.selected, WATCHMAN);
-  assert.equal(b.selected, DRIFTER);
+  assert.equal(b.selected, JESTER);
   assert.equal(reasonOf('overlap', WATCHMAN, 'connection'), 'opens-comparison');
   assert.equal(reasonOf('disjoint', WATCHMAN, 'connection'), 'unrelated');
   // The neutral pick sees the same legal options and ignores the story.
@@ -112,12 +112,12 @@ void test('the Teacher ranking reverses when the earlier Librarian clue changes,
     b.ranked.map((c) => c.id).sort(),
   );
   assert.equal(a.neutral, b.neutral);
-  assert.equal(a.neutral, neutralPick([DRIFTER, WATCHMAN], LAB_SEED, TEACHER));
+  assert.equal(a.neutral, neutralPick([JESTER, WATCHMAN], LAB_SEED, TEACHER));
   // Another seed can pick the other option: the seed alone decides.
   const picks = Array.from({ length: 20 }, (_, i) =>
-    neutralPick([DRIFTER, WATCHMAN], 'seed-' + i, TEACHER),
+    neutralPick([JESTER, WATCHMAN], 'seed-' + i, TEACHER),
   );
-  assert.deepEqual(new Set(picks), new Set([DRIFTER, WATCHMAN]));
+  assert.deepEqual(new Set(picks), new Set([JESTER, WATCHMAN]));
   // Private notebooks and Storyteller notes are not inputs.
   const notes = ranked('changed-private-notes');
   assert.deepEqual(notes, a);
@@ -219,7 +219,7 @@ void test('a clue another player kept private is still new to its recipient', ()
     reasonOf('shared-clue', WATCHMAN, 'deduction'),
     'already-public',
   );
-  assert.equal(ranked('shared-clue').selected, DRIFTER);
+  assert.equal(ranked('shared-clue').selected, JESTER);
   // A clue given to an impaired role is not evidence for a connection.
   assert.equal(
     reasonOf('impaired-source', WATCHMAN, 'connection'),
@@ -315,7 +315,7 @@ void test('the committed comparison report is what the replays produce', () => {
   assert.equal(page, labReport());
   assert.match(
     page,
-    /`overlap` picks `s2\+s4\/watchman`, `disjoint` picks `s2\+s4\/drifter`/,
+    /`overlap` picks `s2\+s4\/watchman`, `disjoint` picks `s2\+s4\/jester`/,
   );
   // Made-up seat ids only: no names of the replay's seats appear.
   assert.doesNotMatch(page, /Seat \d|Guest \d/);

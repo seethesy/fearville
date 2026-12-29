@@ -188,7 +188,7 @@ void test('the Hexer supplies the curse, the Exorcist lifts it before informatio
       'teacher',
       'doctor',
       'vigilante',
-      'drifter',
+      'jester',
       'hexer',
       'monster',
     ],

@@ -2,6 +2,7 @@
 // near ties is given, and nothing else.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import { ENGINE } from '../lib/ai-games/state.ts';
 import {
   INFLUENCE_RELEASED,
@@ -163,9 +164,22 @@ void test('evidence moves nothing but a working Librarian’s or Teacher’s clu
 });
 
 void test('a table where few or none type is played by its mechanics', () => {
-  const o = { seed: 'trial-20', seats: 10, refresh: true } as const;
-  const alone = play({ ...o, listen: false });
-  assert.notDeepEqual(play({ ...o, influence: true }).events, alone.events);
+  // A game with a near tie: what is said there changes what happens.
+  const found = ['trial-15', 'trial-20', 'trial-2', 'trial-5', 'trial-8']
+    .values()
+    .map((seed) => {
+      const o = { seed, seats: 10, refresh: true } as const;
+      return { o, alone: play({ ...o, listen: false }) };
+    })
+    .find(
+      ({ o, alone }) =>
+        !isDeepStrictEqual(
+          play({ ...o, influence: true }).events,
+          alone.events,
+        ),
+    );
+  assert.ok(found, 'no game had a near tie to move');
+  const { o, alone } = found;
   // Everything is said elsewhere: there is no evidence at all.
   const silent = play({ ...o, influence: true, typing: () => false });
   assert.equal(silent.observations.length, 0);

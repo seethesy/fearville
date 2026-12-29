@@ -121,7 +121,7 @@ void test('the pinned scorer runs in the table’s queue: a different first clue
   assert.equal(clue(overlap, LIBRARIAN), 's2+s6/watchman');
   assert.equal(clue(disjoint, LIBRARIAN), 's5+s6/detective');
   assert.equal(clue(overlap, TEACHER), 'watchman');
-  assert.equal(clue(disjoint, TEACHER), 'drifter');
+  assert.equal(clue(disjoint, TEACHER), 'jester');
   for (const [table, seed, first, second] of [
     [overlap, OVERLAP, '0.685', '0.495'],
     [disjoint, DISJOINT, '0.495', '0.475'],
@@ -135,7 +135,7 @@ void test('the pinned scorer runs in the table’s queue: a different first clue
       [first, second],
     );
     assert.deepEqual(r.ranked.map((x) => x.id).sort(), [
-      `${TEACHER}/s2+s4/drifter`,
+      `${TEACHER}/s2+s4/jester`,
       `${TEACHER}/s2+s4/watchman`,
     ]);
     // Not the neutral pick: a queue stuck on neutral would have told the
@@ -166,11 +166,11 @@ void test('the pinned scorer runs in the table’s queue: a different first clue
   assert.notEqual(told(overlap.game, 3)[0], told(disjoint.game, 3)[0]);
 });
 
-void test('a scripted game the Good team wins: a tied vote executes nobody and the Drifter survives', async () => {
+void test('a scripted game the Good team wins: a tied vote executes nobody and the Jester survives', async () => {
   const table = await played(GOOD);
   const g = table.game;
   assert.equal(g.phase, 'ended');
-  assert.equal(g.winner, 'Good · Travelers: Seat 4 (Drifter) also win');
+  assert.equal(g.winner, 'Good · Travelers: none won');
   assert.equal(player(g, 4).alive, true);
   assert.equal(player(g, 8).alive, false);
   assert.deepEqual(keys(table), [
@@ -217,7 +217,7 @@ void test('a scripted game the Good team wins: a tied vote executes nobody and t
   assert.deepEqual(outcome(replayByHand(table.events)), outcome(g));
 });
 
-void test('a scripted game the Evil team wins at dawn, with the Drifter dead', async () => {
+void test('a scripted game the Evil team wins at dawn, with the Jester killed at night', async () => {
   const table = await played(EVIL);
   const g = table.game;
   assert.equal(g.phase, 'ended');
@@ -538,15 +538,15 @@ void test('the Watchman, the Carpenter, the Gargoyle and the introductions get w
     until: (t) => t.game.night === 2 && t.game.phase !== 'night',
     from: now,
   });
-  // Second night: the Monster and the Detective both visited seat 3, and
+  // Second night: the Monster and the Detective both visited seat 4, and
   // the Watchman on lookout there is told exactly those two.
   const watch = taskStep(table, 'watchman:s2', 2);
-  const visitors = seenVisitors(watch.before, seatId(3), seatId(2));
+  const visitors = seenVisitors(watch.before, seatId(4), seatId(2));
   assert.deepEqual([...visitors].sort(), [seatId(5), seatId(8)]);
   assert.equal(fieldsOf(watch).info, undefined);
   assert.equal(
     told(table.game, 2).at(-1),
-    `Visitors to Seat 3 tonight: ${visitors.map((id) => 'Seat ' + id.slice(1)).join(', ')}.`,
+    `Visitors to Seat 4 tonight: ${visitors.map((id) => 'Seat ' + id.slice(1)).join(', ')}.`,
   );
 });
 
@@ -663,10 +663,7 @@ void test('after a reload the organizer’s retry continues from the committed g
   await table.act(organizer, { action: 'directorRetry' }, now + 2);
   assert.equal(table.game.director?.pause, undefined);
   await play(table, GOOD, { from: now + 2 });
-  assert.equal(
-    table.game.winner,
-    'Good · Travelers: Seat 4 (Drifter) also win',
-  );
+  assert.equal(table.game.winner, 'Good · Travelers: none won');
   assert.deepEqual(keys(table).slice(0, before.length), before);
   assert.equal(new Set(keys(table)).size, keys(table).length);
 
