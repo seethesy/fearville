@@ -139,7 +139,10 @@ function Ran({ game, recap }: { game: GameView; recap: Recap }) {
   if (!reward) return null;
   return (
     <section className="frame-gold ending-you" aria-label="Your game">
-      <StorytellerPicture avatar={game.hostAvatar} />
+      <StorytellerPicture
+        avatar={game.hostAvatar}
+        backdrop={game.hostBackdrop}
+      />
       <div>
         <strong>{game.hostName}</strong>
         <span className="ending-role">Storyteller</span>

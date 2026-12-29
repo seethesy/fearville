@@ -14,6 +14,7 @@ type Rating = {
   storyteller: { name: string; handle: string | null } | null;
   hostName: string;
   hostAvatar: string;
+  hostBackdrop?: string;
   host: boolean;
   played: boolean;
   canRate: boolean;
@@ -141,7 +142,11 @@ export function RecapRating({
       ) : (
         <>
           <h3>Rate your Storyteller</h3>
-          <StorytellerFace name={rating.hostName} avatar={rating.hostAvatar} />
+          <StorytellerFace
+            name={rating.hostName}
+            avatar={rating.hostAvatar}
+            backdrop={rating.hostBackdrop}
+          />
         </>
       )}
       <fieldset className="star-row">

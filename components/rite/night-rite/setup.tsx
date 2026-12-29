@@ -256,7 +256,11 @@ function Vigils({
           else setHeld(mine ? null : { id, from });
         }}
       >
-        <PlayerAvatar id={id} avatar={player?.avatar} />
+        <PlayerAvatar
+          id={id}
+          avatar={player?.avatar}
+          backdrop={player?.backdrop}
+        />
         <span>{nameOf(id)}</span>
       </button>
     );

@@ -1,5 +1,5 @@
 import { database } from '@/db';
-import { hostPicture } from '@/lib/game/avatars';
+import { hostBackdrop, hostPicture } from '@/lib/game/avatars';
 import { requireThat } from '@/lib/game/engine';
 import {
   validStars,
@@ -27,12 +27,13 @@ type GameRow = {
   ended: number;
   /** The Storyteller's picture at the table; null in an older game. */
   host_avatar: string | null;
+  host_backdrop: string | null;
   /** 1 when the AI Storyteller ran the game. */
   ai: number;
 };
 // The columns of a `GameRow`, for a `games` row named `g`.
 const GAME_COLUMNS =
-  "g.id,g.code,g.host_account,g.host_name,g.ended,json_extract(g.recap,'$.hostAvatar') AS host_avatar,json_extract(g.recap,'$.storyteller') IS 'ai' AS ai";
+  "g.id,g.code,g.host_account,g.host_name,g.ended,json_extract(g.recap,'$.hostAvatar') AS host_avatar,json_extract(g.recap,'$.hostBackdrop') AS host_backdrop,json_extract(g.recap,'$.storyteller') IS 'ai' AS ai";
 
 // Everything a player needs to decide whether they can rate this table.
 export async function ratingContext(me: string, code: string, now: number) {
@@ -99,6 +100,9 @@ async function ratingFor(me: string, game: GameRow, now: number) {
       : null,
     hostName: game.host_name,
     hostAvatar: hostPicture({ hostAvatar: game.host_avatar ?? undefined }),
+    hostBackdrop: hostBackdrop({
+      hostBackdrop: game.host_backdrop ?? undefined,
+    }),
     host: game.host_account === me,
     played,
     canRate: !reason,

@@ -61,7 +61,12 @@ export function HostRing({
     const at = seated.find((p) => p.seat === i + 1);
     return {
       seat: i + 1,
-      player: at && { id: at.id, name: at.name, avatar: at.avatar },
+      player: at && {
+        id: at.id,
+        name: at.name,
+        avatar: at.avatar,
+        backdrop: at.backdrop,
+      },
     };
   });
 
@@ -128,7 +133,15 @@ export function HostRing({
           if (!open) setShown('');
         }}
         title={player?.name}
-        lead={player && <PlayerAvatar avatar={player.avatar} id={player.id} />}
+        lead={
+          player && (
+            <PlayerAvatar
+              avatar={player.avatar}
+              backdrop={player.backdrop}
+              id={player.id}
+            />
+          )
+        }
         footer={
           player && (
             <>

@@ -35,7 +35,11 @@ function Rank({
   return (
     <div className="rank-player" data-mine={row.mine || undefined}>
       {podium && row.place === 1 && <Crown aria-hidden="true" />}
-      <PlayerAvatar avatar={row.avatar ?? undefined} id={row.name} />
+      <PlayerAvatar
+        avatar={row.avatar ?? undefined}
+        backdrop={row.backdrop}
+        id={row.name}
+      />
       <span>
         {row.name}
         {!!row.mine && ' (you)'}

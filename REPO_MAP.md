@@ -134,6 +134,8 @@ linked files. Behaviour and rationale live in the linked docs, not here.
 - Generated files (do not hand-edit): `lib/rite/bank-data.ts`
   (`scripts/generate-rite-bank.mjs`), `lib/rite/art-assets.ts`
   (`scripts/import-rite-art.mjs`; [night-rite-art](docs/night-rite-art.md#regenerating-exports)),
+  `public/avatars/backdrops/` (`scripts/generate-avatar-backdrops.mjs`, from
+  the drawings in `scripts/avatar-backdrops.mjs`),
   [docs/content-review/ui-text-audit.md](docs/content-review/ui-text-audit.md)
   (`scripts/audit-ui-text.mjs`).
 - `tests/view-fields.txt`: every field the table views send. New fields are

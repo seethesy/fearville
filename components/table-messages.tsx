@@ -53,9 +53,18 @@ function SeatDuo({ player }: { player: GameView['players'][number] }) {
 function Face({ game, id }: { game: GameView; id: string }) {
   const seat = game.players.find((p) => p.id === id);
   return seat ? (
-    <PlayerAvatar avatar={seat.avatar} id={seat.id} dead={!seat.alive} />
+    <PlayerAvatar
+      avatar={seat.avatar}
+      backdrop={seat.backdrop}
+      id={seat.id}
+      dead={!seat.alive}
+    />
   ) : (
-    <PlayerAvatar avatar={game.hostAvatar} id="host" />
+    <PlayerAvatar
+      avatar={game.hostAvatar}
+      backdrop={game.hostBackdrop}
+      id="host"
+    />
   );
 }
 
@@ -234,7 +243,10 @@ export function TableMessages({
     </span>
   );
   const storytellerPicture = (
-    <StorytellerPicture avatar={game.hostAvatar ?? ''} />
+    <StorytellerPicture
+      avatar={game.hostAvatar ?? ''}
+      backdrop={game.hostBackdrop}
+    />
   );
   const channelSeat = game.players.find((p) => p.name === game.channel?.with);
   const letters = {
@@ -265,6 +277,7 @@ export function TableMessages({
       picture: channelSeat && (
         <PlayerAvatar
           avatar={channelSeat.avatar}
+          backdrop={channelSeat.backdrop}
           id={channelSeat.id}
           dead={!channelSeat.alive}
         />
@@ -298,6 +311,7 @@ export function TableMessages({
                   r.seat ? (
                     <PlayerAvatar
                       avatar={r.seat.avatar}
+                      backdrop={r.seat.backdrop}
                       id={r.seat.id}
                       dead={!r.seat.alive}
                     />
@@ -354,6 +368,7 @@ export function TableMessages({
             (player ? (
               <PlayerAvatar
                 avatar={player.avatar}
+                backdrop={player.backdrop}
                 id={player.id}
                 dead={!player.alive}
               />

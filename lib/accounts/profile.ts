@@ -2,7 +2,10 @@ import { UserError } from '../http/response.ts';
 import { database } from '@/db';
 import {
   DEFAULT_AVATAR,
+  nextBackdrop,
   normalizeAvatar,
+  readPicture,
+  savedPicture,
   validAvatar,
 } from '@/lib/game/avatars';
 import { validDeathEffect } from '@/lib/game/cosmetics';
@@ -38,7 +41,7 @@ export async function profileDefaults(
     ? {
         ...row,
         // Retired presets read as their mapped avatar and color.
-        avatar: normalizeAvatar(row.avatar) ?? DEFAULT_AVATAR,
+        ...readPicture(row.avatar),
         deathEffect: validDeathEffect(row.deathEffect)
           ? row.deathEffect
           : 'spirit',
@@ -61,13 +64,20 @@ export async function saveProfile(
   if (!name || name.length > 32)
     throw new UserError('Use a lobby name between 1 and 32 characters.');
   if (!validAvatar(value.avatar)) throw new UserError('Choose a valid avatar.');
+  const avatar = normalizeAvatar(value.avatar)!;
+  const backdrop = nextBackdrop(
+    value.backdrop,
+    (await profileDefaults(account)).backdrop,
+  );
+  if (backdrop === null)
+    throw new UserError('Choose one of the backgrounds shown.');
   // Death animations were removed. A `deathEffect` from an older
   // client is ignored and the stored column keeps its value.
   await database()
     .prepare(
       'INSERT INTO account_profiles(account,lobby_name,avatar) VALUES (?,?,?) ON CONFLICT(account) DO UPDATE SET lobby_name=excluded.lobby_name,avatar=excluded.avatar',
     )
-    .bind(account, name, normalizeAvatar(value.avatar)!)
+    .bind(account, name, savedPicture({ avatar, backdrop }))
     .run();
   return profileDefaults(account);
 }

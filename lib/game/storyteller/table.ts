@@ -68,13 +68,14 @@ export function newAutomaticGame(
   code: string,
   name: string,
   account: string,
-  defaults?: { avatar: string; deathEffect: string },
+  defaults?: { avatar: string; backdrop?: string; deathEffect: string },
 ) {
   const game = newGame(code, AUTOMATIC_HOST_NAME);
   game.script = AUTOMATIC_SCRIPT;
   const player = newPlayer(name, 0);
   if (defaults) {
     player.avatar = availableAvatar(defaults.avatar, game.players);
+    if (defaults.backdrop) player.backdrop = defaults.backdrop;
     player.deathEffect = defaults.deathEffect as DeathEffectId;
   }
   game.players.push(player);

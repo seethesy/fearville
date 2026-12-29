@@ -12,6 +12,7 @@ export type RingSeat = {
     id: string;
     name: string;
     avatar?: string;
+    backdrop?: string;
     dead?: boolean;
   };
   /** The viewer's own seat: lit. */
@@ -95,6 +96,7 @@ export function SeatRing({
                   <PlayerAvatar
                     id={player.id}
                     avatar={player.avatar}
+                    backdrop={player.backdrop}
                     dead={player.dead}
                   />
                 ) : (

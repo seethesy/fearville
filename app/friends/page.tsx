@@ -102,7 +102,11 @@ export default function Friends() {
       {account && (
         <>
           <Campfire
-            me={{ id: account.id, avatar: state.profile?.avatar }}
+            me={{
+              id: account.id,
+              avatar: state.profile?.avatar,
+              backdrop: state.profile?.backdrop,
+            }}
             friends={view?.friends ?? []}
             now={now}
             onOpen={({ id }) => setOpen(id)}

@@ -1,5 +1,6 @@
 import {
   validAvatar,
+  nextBackdrop,
   normalizeAvatar,
   isPresetAvatar,
   resolvedAvatars,
@@ -118,12 +119,19 @@ export function executeSeatCommand(
       validAvatar(c.avatar),
       'Choose a preset or a small JPEG portrait.',
     );
+    const backdropFor = (current?: string) => {
+      const backdrop = nextBackdrop(c.backdrop, current);
+      requireThat(backdrop !== null, 'Choose one of the backgrounds shown.');
+      return backdrop;
+    };
     // The Storyteller has no seat, so their picture is held against nobody's.
     if (actor.host) {
       requireThat(
         g.phase === 'lobby',
         'Your picture can only be changed in the lobby.',
       );
+      const backdrop = backdropFor(g.hostBackdrop);
+      if (backdrop) g.hostBackdrop = backdrop;
       g.hostAvatar = normalizeAvatar(c.avatar)!;
       return 'Avatar updated.';
     }
@@ -143,8 +151,10 @@ export function executeSeatCommand(
         ),
       'That avatar and color are already taken. Choose another color or upload a photo.',
     );
+    const backdrop = backdropFor(player.backdrop);
     assignAvatars(g.players);
     player.avatar = avatar;
+    if (backdrop) player.backdrop = backdrop;
     if (validDeathEffect(c.deathEffect)) player.deathEffect = c.deathEffect;
     return 'Avatar updated.';
   }
@@ -244,11 +254,13 @@ export function executeSeatCommand(
     // stored separately from the live table before a member changed theirs.
     state.hostName = g.hostName;
     if (g.hostAvatar) state.hostAvatar = g.hostAvatar;
+    if (g.hostBackdrop) state.hostBackdrop = g.hostBackdrop;
     for (const player of state.players) {
       const current = g.players.find((p) => p.id === player.id);
       if (!current) continue;
       player.name = current.name;
       if (current.avatar) player.avatar = current.avatar;
+      if (current.backdrop) player.backdrop = current.backdrop;
     }
     requireThat(
       g.players.every((p) => state.players.some((q: Player) => q.id === p.id)),

@@ -57,6 +57,7 @@ function Voters({
             <PlayerAvatar
               id={id}
               avatar={player?.avatar}
+              backdrop={player?.backdrop}
               dead={player ? !player.alive : false}
             />
             <span className="voter-name">{calledBy({ game, name }, id)}</span>

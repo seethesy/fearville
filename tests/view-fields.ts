@@ -199,11 +199,12 @@ const CHOICE: NightChoice = {
 function nights(show: Show, script: FixtureScript, offset: number) {
   let now = NOW;
   const run = (command: Command) => execute(g, HOST, command, now);
-  const g = newGame('FIELDS', 'Host');
+  const g = newGame('FIELDS', 'Host', { backdrop: 'lake' });
   g.script = script;
-  g.players = Array.from({ length: 12 }, (_, i) =>
-    newPlayer(`Player ${i + 1}`, i + 1),
-  );
+  g.players = Array.from({ length: 12 }, (_, i) => ({
+    ...newPlayer(`Player ${i + 1}`, i + 1),
+    backdrop: 'lake',
+  }));
   dealRoles(g, now, offset);
   show(g, now, 'storyteller');
   run({ ...storytellerPicks(g), action: 'start' });

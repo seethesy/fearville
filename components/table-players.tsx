@@ -135,7 +135,7 @@ export function TablePlayers({
         data-drag-item={drag ? '' : undefined}
       >
         {handle(p)}
-        <PlayerAvatar avatar={p.avatar} id={p.id} />
+        <PlayerAvatar avatar={p.avatar} backdrop={p.backdrop} id={p.id} />
         <span className="player-row-name">{p.name}</span>
         {target ? (
           <button

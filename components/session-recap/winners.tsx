@@ -8,6 +8,7 @@ export type Winner = {
   id: string;
   name: string;
   avatar?: string;
+  backdrop?: string;
   alive?: boolean;
   /** The role's name. */
   role?: string;
@@ -54,7 +55,12 @@ export function WinnerList({
               : undefined
           }
         >
-          <PlayerAvatar avatar={p.avatar} id={p.id} dead={p.alive === false} />
+          <PlayerAvatar
+            avatar={p.avatar}
+            backdrop={p.backdrop}
+            id={p.id}
+            dead={p.alive === false}
+          />
           <strong>
             {p.id === me ? 'You' : p.name}
             {p.alive === false && <span className="sr-only">, dead</span>}

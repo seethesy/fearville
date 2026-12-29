@@ -68,7 +68,7 @@ export function Campfire({
   now,
   onOpen,
 }: {
-  me: { id: string; avatar?: string };
+  me: { id: string; avatar?: string; backdrop?: string };
   /** In the order of the list: the first ones get the seats. */
   friends: Friend[];
   now: number;
@@ -82,7 +82,7 @@ export function Campfire({
         style={place(circle.you)}
         aria-hidden="true"
       >
-        <PlayerAvatar avatar={me.avatar} id={me.id} />
+        <PlayerAvatar avatar={me.avatar} backdrop={me.backdrop} id={me.id} />
         <b>You</b>
       </span>
       {circle.friends.map((seat, at) => {
@@ -101,7 +101,11 @@ export function Campfire({
             aria-label={friend.name + (seen && `, ${seen}`)}
             onClick={() => onOpen(friend)}
           >
-            <PlayerAvatar avatar={friend.avatar} id={friend.id} />
+            <PlayerAvatar
+              avatar={friend.avatar}
+              backdrop={friend.backdrop}
+              id={friend.id}
+            />
             <b>{friend.name}</b>
           </button>
         );

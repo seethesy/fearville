@@ -51,7 +51,12 @@ export function TellerTown({
               }}
             >
               <span className="teller-town-picture">
-                <PlayerAvatar avatar={p.avatar} id={p.id} dead={!p.alive} />
+                <PlayerAvatar
+                  avatar={p.avatar}
+                  backdrop={p.backdrop}
+                  id={p.id}
+                  dead={!p.alive}
+                />
                 {p.role && (
                   <span className="teller-town-role">
                     <RoleIcon role={p.role} />

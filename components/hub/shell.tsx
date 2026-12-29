@@ -124,7 +124,11 @@ export function HubShell({
       user={
         account && (
           <>
-            <PlayerAvatar avatar={state?.profile?.avatar} id={account.id} />
+            <PlayerAvatar
+              avatar={state?.profile?.avatar}
+              backdrop={state?.profile?.backdrop}
+              id={account.id}
+            />
             <span className="shell-user-name">
               {account.handle ? '@' + account.handle : account.name}
             </span>

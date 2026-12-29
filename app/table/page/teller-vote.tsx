@@ -151,6 +151,7 @@ function VoteRow({
     >
       <PlayerAvatar
         avatar={player.avatar}
+        backdrop={player.backdrop}
         id={player.id}
         dead={!player.alive}
       />

@@ -87,7 +87,7 @@ export default function Account() {
       place={tab === 'profile' ? 'lake' : 'far-hills'}
       sailor={
         account
-          ? sailorOf(state.profile?.avatar, account.id, view?.stats)
+          ? sailorOf(state.profile ?? {}, account.id, view?.stats)
           : undefined
       }
     >

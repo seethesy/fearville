@@ -99,6 +99,7 @@ export function MvpVote({
               <span className="mvp-picture">
                 <PlayerAvatar
                   avatar={p.avatar}
+                  backdrop={p.backdrop}
                   id={p.id}
                   dead={p.alive === false}
                 />

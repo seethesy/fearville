@@ -80,7 +80,11 @@ export function TableDawn({
                 key={announcement.playerIds?.[i] ?? i}
               >
                 <CrossedPicture
-                  player={{ id: player?.id ?? name, avatar: player?.avatar }}
+                  player={{
+                    id: player?.id ?? name,
+                    avatar: player?.avatar,
+                    backdrop: player?.backdrop,
+                  }}
                 />
                 <h2>{name}</h2>
               </div>

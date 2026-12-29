@@ -7,7 +7,7 @@ type Message = GameView['messages'][number];
 type Seat = Pick<
   GameView['players'][number],
   'id' | 'name' | 'avatar' | 'departed' | 'alive'
-> & { role?: string };
+> & { backdrop?: string } & { role?: string };
 
 export type Conversation = {
   /** `all` for Everyone, otherwise the player's id. */

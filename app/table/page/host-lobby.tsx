@@ -191,7 +191,11 @@ function HostSeat({ game, refresh }: Pick<TableContext, 'game' | 'refresh'>) {
   const [open, setOpen] = useState(false);
   return (
     <section className="panel host-seat" aria-label="Storyteller">
-      <StorytellerFace name={game.hostName} avatar={game.hostAvatar} />
+      <StorytellerFace
+        name={game.hostName}
+        avatar={game.hostAvatar}
+        backdrop={game.hostBackdrop}
+      />
       <button
         type="button"
         className="icon-button"

@@ -38,7 +38,13 @@ export function PlayerTile({
   note,
   onChoose,
 }: {
-  player: { id: string; name: string; avatar?: string; dead?: boolean };
+  player: {
+    id: string;
+    name: string;
+    avatar?: string;
+    backdrop?: string;
+    dead?: boolean;
+  };
   chosen?: boolean;
   /** Why this player cannot be chosen, in a few words. */
   unavailable?: string;
@@ -55,7 +61,12 @@ export function PlayerTile({
       data-dead={player.dead || undefined}
       onClick={onChoose}
     >
-      <PlayerAvatar id={player.id} avatar={player.avatar} dead={player.dead} />
+      <PlayerAvatar
+        id={player.id}
+        avatar={player.avatar}
+        backdrop={player.backdrop}
+        dead={player.dead}
+      />
       <strong>{player.name}</strong>
       {player.dead && unavailable !== 'Dead' && <small>Dead</small>}
       {unavailable ? <small>{unavailable}</small> : note}

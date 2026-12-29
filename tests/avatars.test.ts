@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
@@ -10,7 +11,14 @@ import {
   validAvatar,
   defaultAvatar,
   AVATARS,
+  AVATAR_BACKDROPS,
   AVATAR_COLORS,
+  backdropImage,
+  hostBackdrop,
+  parsePreset,
+  readPicture,
+  samePicture,
+  savedPicture,
   LEGACY_AVATARS,
   availableAvatar,
   isPresetAvatar,
@@ -19,6 +27,7 @@ import {
   assignAvatars,
   avatarChoices,
 } from '../lib/game/avatars.ts';
+import { backdropSvg } from '../scripts/avatar-backdrops.mjs';
 import { ITEM_CATALOG, RETIRED_ITEMS } from '../lib/admin/catalog.ts';
 
 import { DEATH_EFFECTS } from '../lib/game/cosmetics.ts';
@@ -214,16 +223,16 @@ void test('the stored avatar and color ids stay the same under their display nam
     ],
   );
   assert.deepEqual(
-    AVATAR_COLORS.map((c) => [c.id, c.name, c.pattern]),
+    AVATAR_COLORS.map((c) => [c.id, c.name]),
     [
-      ['gold', 'Amber', 'stars'],
-      ['ember', 'Ember', 'embers'],
-      ['rose', 'Garnet', 'runes'],
-      ['lilac', 'Amethyst', 'moons'],
-      ['periwinkle', 'Sapphire', 'constellations'],
-      ['sky', 'Ash', 'bats'],
-      ['sea', 'Teal', 'waves'],
-      ['moss', 'Moss', 'leaves'],
+      ['gold', 'Amber'],
+      ['ember', 'Ember'],
+      ['rose', 'Garnet'],
+      ['lilac', 'Amethyst'],
+      ['periwinkle', 'Sapphire'],
+      ['sky', 'Ash'],
+      ['sea', 'Teal'],
+      ['moss', 'Moss'],
     ],
   );
   for (const c of AVATAR_COLORS)
@@ -448,4 +457,123 @@ void test('Sandbox joins reserve unique avatars without changing existing seats'
       g.players.length,
     );
   }
+});
+
+void test('an account saves a picture in one value, with and without a scene', () => {
+  for (const avatar of AVATARS)
+    for (const color of AVATAR_COLORS)
+      for (const backdrop of AVATAR_BACKDROPS) {
+        const picture = { avatar: `${avatar.id}:${color.id}`, backdrop };
+        const read = readPicture(savedPicture(picture));
+        assert.equal(read.avatar, picture.avatar);
+        assert.ok(samePicture(read, picture));
+        // What clients get beside the scene is the form every page can read.
+        assert.ok(parsePreset(read.avatar));
+      }
+  assert.equal(
+    savedPicture({ avatar: 'witch:gold', backdrop: 'lake' }),
+    'witch:gold:lake',
+  );
+  // The first scene, or none, keeps the two-part value as it is.
+  assert.equal(
+    savedPicture({ avatar: 'witch:gold', backdrop: 'moonrise' }),
+    'witch:gold',
+  );
+  assert.deepEqual(readPicture('witch:gold'), { avatar: 'witch:gold' });
+  assert.deepEqual(readPicture('witch:gold:lake'), {
+    avatar: 'witch:gold',
+    backdrop: 'lake',
+  });
+  assert.deepEqual(readPicture('raven'), { avatar: 'scarf:periwinkle' });
+  const photo = 'data:image/jpeg;base64,/9j/AA==';
+  assert.equal(savedPicture({ avatar: photo, backdrop: 'lake' }), photo);
+  assert.deepEqual(readPicture(photo), { avatar: photo });
+  // A scene this build doesn't know leaves the character and color.
+  assert.deepEqual(readPicture('witch:gold:sea'), { avatar: 'witch:gold' });
+  for (const value of [null, '', 'lake', 'witch:gold:lake:x'])
+    assert.deepEqual(readPicture(value), { avatar: 'scarf:sea' });
+});
+
+void test('a scene goes with its seat to every view, the recap and the next lobby', () => {
+  const g = newGame('TEST', 'Host', {
+    avatar: 'scarf:gold',
+    backdrop: 'gate',
+  });
+  g.players = [
+    { ...newPlayer('Ada', 1), avatar: 'wizard:gold' },
+    { ...newPlayer('Bea', 2), avatar: 'witch:rose' },
+  ];
+  const ada = { id: g.players[0].id, host: false };
+  const bea = { id: g.players[1].id, host: false };
+  const seen = () => {
+    const { avatar, backdrop } = view(g, bea, 1, 1).players[0];
+    return { avatar, backdrop };
+  };
+  assert.deepEqual(seen(), { avatar: 'wizard:gold', backdrop: undefined });
+  const pick = (part: Record<string, unknown>) =>
+    execute(g, ada, { action: 'setAvatar', ...part } as never, 1);
+  pick({ avatar: 'wizard:gold', backdrop: 'library' });
+  assert.deepEqual(seen(), { avatar: 'wizard:gold', backdrop: 'library' });
+  // A page that knows no scenes changes the color and keeps the scene.
+  pick({ avatar: 'wizard:sea' });
+  assert.deepEqual(seen(), { avatar: 'wizard:sea', backdrop: 'library' });
+  const before = structuredClone(g);
+  assert.throws(
+    () => pick({ avatar: 'wizard:moss', backdrop: 'beach' }),
+    /backgrounds shown/,
+  );
+  assert.deepEqual(g, before);
+  // Only the two-part value is an avatar on its own.
+  assert.equal(validAvatar('wizard:sea:library'), false);
+  assert.equal(recapOf(g, 5).players[0].backdrop, 'library');
+  assert.equal(recapOf(g, 5).hostBackdrop, 'gate');
+  assert.deepEqual(savedGame(JSON.stringify(g)).players, g.players);
+  returnToLobby(g, 6);
+  assert.deepEqual(seen(), { avatar: 'wizard:sea', backdrop: 'library' });
+  assert.equal(view(g, bea, 1, 1).hostBackdrop, 'gate');
+  pick({ avatar: 'wizard:sea', backdrop: 'moonrise' });
+  assert.equal(seen().backdrop, 'moonrise');
+  assert.equal(
+    hostBackdrop({ hostBackdrop: 'gate', automatic: {} }),
+    undefined,
+  );
+});
+
+void test('a character and color is taken whatever the scenes', () => {
+  const g = newGame('TEST', 'Host');
+  g.players = [
+    { ...newPlayer('Ada', 1), avatar: 'wizard:gold', backdrop: 'lake' },
+    { ...newPlayer('Bea', 2), avatar: 'witch:rose', backdrop: 'pines' },
+  ];
+  assert.throws(
+    () =>
+      execute(
+        g,
+        { id: g.players[1].id, host: false },
+        { action: 'setAvatar', avatar: 'wizard:gold', backdrop: 'gate' },
+        1,
+      ),
+    /already taken/,
+  );
+  assert.equal(availableAvatar('wizard:gold', g.players), 'wizard:ember');
+  // Two seats saved with one pair and two scenes: one of them moves.
+  g.players[1].avatar = 'wizard:gold';
+  assert.equal(new Set(resolvedAvatars(g.players).values()).size, 2);
+});
+
+void test('the drawings on disk are every scene in every color', () => {
+  const files = readdirSync('public/avatars/backdrops').sort();
+  const expected = AVATAR_BACKDROPS.flatMap((backdrop) =>
+    AVATAR_COLORS.map((color) => {
+      const path = `public${backdropImage(backdrop, color.id)}`;
+      // Regenerate with scripts/generate-avatar-backdrops.mjs.
+      assert.equal(
+        readFileSync(path, 'utf8'),
+        backdropSvg(backdrop, color),
+        path,
+      );
+      return path.split('/').at(-1)!;
+    }),
+  ).sort();
+  assert.deepEqual(files, expected);
 });

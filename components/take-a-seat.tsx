@@ -113,7 +113,10 @@ export function TakeASeat({
         </DialogHeader>
         {table ? (
           <div className="seat-table">
-            <StorytellerPicture avatar={table.hostAvatar} />
+            <StorytellerPicture
+              avatar={table.hostAvatar}
+              backdrop={table.hostBackdrop}
+            />
             <p>
               <strong>{table.scriptName}</strong>
               <span>

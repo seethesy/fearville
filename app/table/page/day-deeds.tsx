@@ -234,7 +234,11 @@ function Deed({
     >
       {asking && target && (
         <span className="deed-target">
-          <PlayerAvatar id={target.id} avatar={target.avatar} />
+          <PlayerAvatar
+            id={target.id}
+            avatar={target.avatar}
+            backdrop={target.backdrop}
+          />
         </span>
       )}
       <p className="deed-text">

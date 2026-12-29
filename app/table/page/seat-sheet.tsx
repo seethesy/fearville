@@ -112,6 +112,7 @@ function SeatForm({
         <PlayerAvatar
           id={player.id}
           avatar={player.avatar}
+          backdrop={player.backdrop}
           dead={!values.alive}
         />
       }

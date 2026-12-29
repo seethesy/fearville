@@ -385,7 +385,12 @@ function QuietNight({
     <div className="panel quiet-night">
       {dead ? (
         <span className="quiet-night-face">
-          <PlayerAvatar id={me.id} avatar={me.avatar} dead />
+          <PlayerAvatar
+            id={me.id}
+            avatar={me.avatar}
+            backdrop={me.backdrop}
+            dead
+          />
         </span>
       ) : (
         <Moon aria-hidden="true" />
@@ -461,7 +466,11 @@ function VigilRow({
         <span className="vigil-members">
           {members.map((m) => (
             <span key={m.id} className="vigil-member">
-              <PlayerAvatar id={m.id} avatar={seats.get(m.id)?.avatar} />
+              <PlayerAvatar
+                id={m.id}
+                avatar={seats.get(m.id)?.avatar}
+                backdrop={seats.get(m.id)?.backdrop}
+              />
             </span>
           ))}
           <span className="sr-only">
