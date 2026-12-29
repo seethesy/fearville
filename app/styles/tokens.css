@@ -126,8 +126,8 @@
      (app/styles/parts.css). An ink line sits outside the colored one. */
   --frame-quiet: linear-gradient(var(--slate-top), var(--slate-end));
   --frame-quiet-line:
-    inset 0 1px #ffffff12, inset 0 0 0 1px var(--frame-edge), 0 0 0 1.5px var(--ink),
-    0 5px 12px #0006;
+    inset 0 1px #ffffff12, inset 0 0 0 1px var(--frame-edge),
+    0 0 0 1.5px var(--ink), 0 5px 12px #0006;
   --frame-gold: linear-gradient(var(--plate-top), var(--plate-end));
   --frame-gold-line:
     inset 0 0 0 2px var(--gold-line), 0 0 0 2px var(--ink), 0 6px 14px #0008;

@@ -32,8 +32,7 @@
 .scene-sky {
   position: absolute;
   inset: 0;
-  background: var(--sky) 0 0 / 100% calc(330 * var(--u)) no-repeat
-    var(--night);
+  background: var(--sky) 0 0 / 100% calc(330 * var(--u)) no-repeat var(--night);
 }
 /* Behind the gate the sky is lighter, down to an orange horizon. It fades in
    and out as the moon travels. */
@@ -86,11 +85,7 @@
   height: calc(276 * var(--u));
   border-radius: 50%;
   /* A plain disc until its picture is here. */
-  background: radial-gradient(
-    closest-side,
-    var(--moon) 96%,
-    transparent 98%
-  );
+  background: radial-gradient(closest-side, var(--moon) 96%, transparent 98%);
 }
 .scene-moon::before {
   content: '';
@@ -355,7 +350,7 @@
   background:
     radial-gradient(
       circle,
-      color-mix(in srgb, var(--gold-top) 55%, var(--bright)) 20.4%,
+      color-mix(in srgb, var(--gold-top) 85%, var(--bright)) 20.4%,
       transparent 21%
     ),
     radial-gradient(
