@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { Crown } from 'lucide-react';
 import AppLink from '@/components/app-link';
+import { LoadError, LoadingList } from '@/components/loading';
 import { PlayerAvatar } from '@/components/player-avatar';
 import type { RankList, RankRow } from '@/lib/puzzles/types';
 import { clockText } from '@/lib/puzzles/clock';
@@ -161,23 +162,15 @@ export function Standings({
   if (!list)
     return failed
       ? note(
-          <>
-            <p role="alert">
-              The Leaderboard could not be loaded. Check your connection.
-            </p>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setFailed(false);
-                setTurn(turn + 1);
-              }}
-            >
-              Try again
-            </button>
-          </>,
+          <LoadError
+            message="The Leaderboard could not be loaded. Check your connection."
+            retry={() => {
+              setFailed(false);
+              setTurn(turn + 1);
+            }}
+          />,
         )
-      : note(<output>Loading the Leaderboard…</output>);
+      : note(<LoadingList />);
 
   const { rows, more, own: mine, hidden } = list;
   const unlisted = hidden && (

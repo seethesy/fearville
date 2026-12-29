@@ -93,12 +93,6 @@ h2,
 .hub .panel > p + .primary {
   margin-top: 16px;
 }
-.hub-loading {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 24px;
-}
 .skip-link {
   position: absolute;
   left: 20px;

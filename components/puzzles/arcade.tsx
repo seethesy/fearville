@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LoadError, LoadingList } from '@/components/loading';
 import { useDone } from '@/hooks/use-tap';
 import { useDeeperPage } from '@/hooks/use-page-motion';
 import { addAddress, changingPage, keepAddress } from '@/lib/page-change';
@@ -89,7 +90,9 @@ const CAMPAIGNS: readonly Pattern[] = CAMPAIGN_GAMES;
  */
 export function PuzzleArcade() {
   /** The puzzle on the playing screen; null is the choosing screen. */
-  const [view, setView] = useState<PuzzleAddress | null>(null);
+  const [view, setView] = useState<PuzzleSource | null>(null);
+  // A choice has no replay URL until the server has dealt the puzzle.
+  const [dealing, setDealing] = useState(false);
   const [tab, setTab] = useState('play');
   const [wantedGame, setWantedGame] = useState<RoomGame>();
   /** This device's last game and level have been read. */
@@ -144,6 +147,7 @@ export function PuzzleArcade() {
     if (window.location.pathname !== '/puzzles') return;
     const wanted = readAddress(window.location.search);
     setAttempt(null);
+    setDealing(false);
     if (!wanted) {
       cancel();
       setView((current) => {
@@ -220,9 +224,13 @@ export function PuzzleArcade() {
   };
   /** Opens a puzzle from the Puzzle Room, a step back away from it. */
   const play = async (wanted: PuzzleSource) => {
+    focusNext.current = 'title';
+    setDealing(true);
+    setView(wanted);
     const next = await open(wanted, 'play');
     // The viewer has pressed on to another page meanwhile.
     if (!next || changingPage()) return;
+    setDealing(false);
     show(next);
     addAddress(puzzleUrl(addressOf(next.view)), { [FROM_CHOOSER]: true });
   };
@@ -241,6 +249,13 @@ export function PuzzleArcade() {
     });
   };
   const back = () => {
+    if (dealing) {
+      cancel();
+      focusNext.current = 'game';
+      setDealing(false);
+      setView(null);
+      return;
+    }
     if (window.history.state?.[FROM_CHOOSER]) {
       window.history.back();
       return;
@@ -260,10 +275,18 @@ export function PuzzleArcade() {
   });
   const unfinished = shelf?.unfinished.find((row) => row.pattern === game);
 
-  if (view)
+  if (view) {
+    const hint =
+      view.source === 'saved'
+        ? shelf?.saved.find((row) => row.id === view.save)
+        : view.source === 'challenge'
+          ? shelf?.challenges?.find((row) => row.id === view.challenge)
+          : undefined;
     return (
       <PlayingScreen
         address={view}
+        hint={hint}
+        onRetry={() => (dealing ? void play(view) : follow())}
         attempt={attempt}
         busy={!!pending}
         next={pending === 'next' ? 'sending' : nextDone ? 'done' : 'idle'}
@@ -290,7 +313,7 @@ export function PuzzleArcade() {
         onLeave={onLeave}
       />
     );
-
+  }
   const campaigns = CAMPAIGNS.filter((kind) => games.includes(kind));
   const scored = games.filter(isScored);
   const campaign =
@@ -384,22 +407,29 @@ export function PuzzleArcade() {
     {
       id: 'saved',
       label: 'Saved',
-      content: () => (
-        <SavedTab
-          saved={shelf?.saved}
-          busy={!!pending}
-          error={error || removeError || unsaved || trouble}
-          left={left?.source === 'saved' ? left.save : undefined}
-          back={chosen}
-          onPlay={(save) => void play({ source: 'saved', save })}
-          onRemove={async (save) => {
-            const said = await askToSave({ action: 'remove', save });
-            setRemoveError(said.error ?? '');
-            await refresh();
-            return !said.error;
-          }}
-        />
-      ),
+      content: () =>
+        !shelf ? (
+          failed ? (
+            <LoadError message={NO_SHELF} retry={refresh} />
+          ) : (
+            <LoadingList />
+          )
+        ) : (
+          <SavedTab
+            saved={shelf?.saved}
+            busy={!!pending}
+            error={error || removeError || unsaved || trouble}
+            left={left?.source === 'saved' ? left.save : undefined}
+            back={chosen}
+            onPlay={(save) => void play({ source: 'saved', save })}
+            onRemove={async (save) => {
+              const said = await askToSave({ action: 'remove', save });
+              setRemoveError(said.error ?? '');
+              await refresh();
+              return !said.error;
+            }}
+          />
+        ),
     },
     {
       id: 'leaderboard',

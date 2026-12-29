@@ -4,7 +4,11 @@
 import AppLink from '@/components/app-link';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { LobbyExit } from '@/components/hub/lobby-exit';
-import { SettingsGroup, SettingsPanel } from '@/components/hub/settings';
+import {
+  SettingsGroup,
+  SettingsPanel,
+  SignOutButton,
+} from '@/components/hub/settings';
 import { RulesReference } from '@/components/rules-reference';
 import { TableMembership } from '@/components/table-membership';
 import {
@@ -115,6 +119,7 @@ export function TableSettings({
             )}
           </SettingsGroup>
         )}
+        <SignOutButton />
       </DialogContent>
     </Dialog>
   );

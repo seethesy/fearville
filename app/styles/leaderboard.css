@@ -292,6 +292,10 @@
   color: var(--soft);
   text-align: center;
 }
+.board-note .loading-view {
+  width: 100%;
+  text-align: start;
+}
 .board-note p {
   margin: 0;
 }

@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useId, useState } from 'react';
-import { useAccount } from './account-context';
+import { LogOut } from 'lucide-react';
+import { ActionLabel } from '@/components/action-label';
+import { accountAction, useAccount } from './account-context';
 import { SettingSwitch, SwitchRow, useSaving } from './setting-switch';
 import { BubblePicker } from '@/components/bubble-picker';
 import { KeepAwakeToggle } from '@/components/keep-awake-toggle';
@@ -68,6 +70,44 @@ export function SettingsPanel() {
         </p>
       )}
     </>
+  );
+}
+
+export function SignOutButton({ disabled = false }: { disabled?: boolean }) {
+  const { state } = useAccount();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (!state?.account) return null;
+  async function signOut() {
+    setBusy(true);
+    setError('');
+    try {
+      await accountAction({ action: 'signout' });
+      location.replace('/');
+    } catch (e) {
+      setBusy(false);
+      setError(e instanceof Error ? e.message : 'Unable to sign out.');
+    }
+  }
+  return (
+    <div className="setting-row setting-actions">
+      <button
+        type="button"
+        className={busy ? 'secondary action-pending' : 'secondary'}
+        disabled={disabled || busy}
+        onClick={() => void signOut()}
+      >
+        <ActionLabel state={busy ? 'sending' : 'idle'} sending="Signing out…">
+          <LogOut size={18} aria-hidden="true" />
+          Sign out
+        </ActionLabel>
+      </button>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

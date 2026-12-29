@@ -86,6 +86,94 @@ function boardParts(page: Page, pattern: PuzzlePattern): Locator[] {
   ];
 }
 
+for (const viewport of [PHONE, DESKTOP]) {
+  test.describe(`first answer at ${viewport.width}px`, () => {
+    test.use({ viewport, reducedMotion: 'reduce' });
+    for (const pattern of PATTERNS)
+      test(`${pattern} reserves the board and tools until the deal arrives`, async ({
+        page,
+      }) => {
+        await skipTutorials(page);
+        await ownRateLimit(page);
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await page.route('**/api/puzzles/attempts', async (route) => {
+          const request = route.request();
+          if (
+            request.method() === 'POST' &&
+            request.postDataJSON().action === 'start'
+          )
+            await held;
+          await route.continue();
+        });
+        if (viewport === PHONE) {
+          await page.goto('/puzzles');
+          await gamePicture(page, pattern).click();
+          await playButton(page).click();
+        } else {
+          await page.goto(
+            `/puzzles?pattern=${pattern}&level=2&seed=browser-1${pattern === 'grid' ? '&edition=2' : ''}`,
+          );
+        }
+        const shapes = page.locator(
+          `.puzzle-loading [data-pattern="${pattern}"]`,
+        );
+        await expect(
+          shapes.locator('.puzzle-board .loading-fill').first(),
+        ).toBeVisible();
+        await expect(shapes.locator('.puzzle-tools')).toBeVisible();
+        await expect(page.locator('.puzzle-loading output')).toHaveText(
+          'Loading',
+        );
+        await expectNoSidewaysScroll(page);
+        const top = await box(back(page));
+        const frame = await box(page.locator('.puzzle-play'));
+        release();
+        await expectPlaying(page, pattern);
+        await expect(page.locator('.puzzle-loading')).toHaveCount(0);
+        expect(await box(back(page))).toEqual(top);
+        const ready = await box(page.locator('.puzzle-play'));
+        expect(ready.top).toBeCloseTo(frame.top, 0);
+        expect(ready.width).toBeCloseTo(frame.width, 0);
+      });
+  });
+}
+
+test('an unavailable deal replaces its outline with a retry and a way back', async ({
+  page,
+}) => {
+  await openChooser(page);
+  let refused = false;
+  await page.route('**/api/puzzles/attempts', async (route) => {
+    const request = route.request();
+    if (
+      !refused &&
+      request.method() === 'POST' &&
+      request.postDataJSON().action === 'start'
+    ) {
+      refused = true;
+      return route.fulfill({
+        status: 503,
+        json: { error: 'No answer from the dealer.' },
+      });
+    }
+    return route.continue();
+  });
+  await gamePicture(page, 'board').click();
+  await playButton(page).click();
+  await expect(page.locator('.puzzle-unopened [role=alert]')).toHaveText(
+    'No answer from the dealer.',
+  );
+  await expect(back(page)).toBeVisible();
+  await expect(page.locator('.puzzle-loading')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expectPlaying(page, 'board');
+  await back(page).click();
+  await expectChoosing(page, 'board', 1);
+});
+
 const LEVELS = [2, 4, 6];
 
 /** The element lies wholly between two heights of the viewport. */

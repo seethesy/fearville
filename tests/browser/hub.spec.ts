@@ -9,7 +9,7 @@ import {
   skipTutorials,
 } from './support';
 
-test('Rules: each script lists its roles and curses, Plus roles badged', async ({
+test('Rules: each script lists its roles and curses, Plus roles grouped', async ({
   page,
 }) => {
   await skipTutorials(page);
@@ -18,23 +18,28 @@ test('Rules: each script lists its roles and curses, Plus roles badged', async (
     await page.goto('/rules');
     for (const name of [
       'How to Play',
-      'Using Fearville',
+      'Read to new players',
       'Glossary',
       'Puzzle guides',
     ])
       await expect(page.getByRole('region', { name })).toHaveCount(1);
     await page.getByRole('radio', { name: 'Horrors of Fearville' }).click();
-    await expect(page.getByText(/Standard is for 5–10 players/)).toBeVisible();
-
-    // Plus-only roles carry the Plus badge; Standard roles don't.
-    const badge = (role: string) => page.locator(`#role-${role} .plus-badge`);
-    await expect(badge('mayor')).toHaveText('Plus');
-    await expect(badge('doctor')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
+      'Rules',
+    );
+    const plus = page.getByRole('region', { name: 'Plus roles' });
+    await expect(plus.locator('.role-tile')).toHaveCount(12);
+    await expect(plus.locator('#role-mayor')).toBeVisible();
+    await expect(plus.locator('#role-doctor')).toHaveCount(0);
+    await expect(page.locator('.role-tile .plus-badge')).toHaveCount(0);
+    await expect(page.locator('.rules-reference')).not.toContainText(
+      /Fool|Using Fearville|Quick reference|Night order|Role counts|Script rules/,
+    );
     await expectNoSidewaysScroll(page);
 
     // Divine Celestials shows its own roles and none of Horrors'.
     await page.getByRole('radio', { name: 'Divine Celestials' }).click();
-    await expect(badge('prophet')).toBeVisible();
+    await expect(plus.locator('#role-prophet')).toBeVisible();
     await expect(page.locator('#role-mayor')).toHaveCount(0);
     await expectNoSidewaysScroll(page);
   }

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, Swords, UserPlus, Users } from 'lucide-react';
 import { ActionLabel, type ActionState } from '@/components/action-label';
 import AppLink from '@/components/app-link';
+import { LoadingList } from '@/components/loading';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { act, readRivals, type Rival } from './challenge-api';
 
@@ -143,7 +144,7 @@ export function DuelCard({
             Could not load your friends.
           </p>
         ) : (
-          <p className="duel-empty">Loading friends…</p>
+          <LoadingList />
         )}
       </div>
       <div className="duel-foot">

@@ -8,6 +8,7 @@ import {
   expectFocusTrapped,
   expectNoSidewaysScroll,
   openFixture,
+  openSizedFixture,
   openTab,
   skipTutorials,
 } from './support';
@@ -16,6 +17,7 @@ import {
   curseAnchor,
   referenceRoles,
   referenceSides,
+  scriptSections,
   type ReferenceScript,
 } from '../../lib/game/rules-reference.ts';
 import { roleTips } from '../../lib/game/role-tips.ts';
@@ -37,7 +39,7 @@ const side = (page: Page, name: string) =>
 
 /** Every side of a script shows as many tiles as its count says. */
 async function expectSides(page: Page, script: ReferenceScript) {
-  const sides = referenceSides(script);
+  const sides = referenceSides(scriptSections(script));
   await expect(
     page.getByRole('radiogroup', { name: 'Side' }).getByRole('radio'),
   ).toHaveCount(sides.length);
@@ -134,14 +136,14 @@ test('Rules: previous and next stay in the side, and closing goes back to the ti
     await entry('Executioner')
       .getByRole('button', { name: 'Previous' })
       .click();
-    await expect(entry('Juror Plus')).toContainText('4 of 4');
-    await entry('Juror Plus').getByRole('button', { name: 'Next' }).click();
+    await expect(entry('Drifter')).toContainText('2 of 2');
+    await entry('Drifter').getByRole('button', { name: 'Next' }).click();
     await entry('Executioner').getByRole('button', { name: 'Next' }).click();
-    await expect(entry('Drifter')).toContainText('2 of 4');
+    await expect(entry('Drifter')).toContainText('2 of 2');
     await page.keyboard.press('Escape');
     await expect(popup(page)).toHaveCount(0);
     await expect(page.locator('#role-drifter')).toBeFocused();
-    await expect(tiles(page)).toHaveCount(4);
+    await expect(tiles(page)).toHaveCount(2);
   }
 });
 
@@ -169,7 +171,7 @@ test('Rules: a search narrows the tiles and says how many are left', async ({
   await expect(page.getByText('No role or curse matches here.')).toBeVisible();
   await search.fill('');
   await expect(side(page, 'Haunts')).toBeChecked();
-  await expect(tiles(page)).toHaveCount(5);
+  await expect(tiles(page)).toHaveCount(3);
 });
 
 test('Rules: three tiles fit across a narrow phone, with every name whole', async ({
@@ -227,4 +229,40 @@ test('Rules tab in a game: the same tiles, filter and popup', async ({
   await expect(popup(page)).toContainText('2 of 35');
   await popup(page).getByRole('button', { name: 'Close' }).click();
   await expect(page.locator('#role-detective')).toBeFocused();
+});
+
+test('Standard rules omit Plus roles from both scripts, search, popups and links', async ({
+  page,
+}) => {
+  await skipTutorials(page);
+  await page.setViewportSize(PHONE);
+  await openSizedFixture(page, 'discussion', { script: 'horrors', seats: 9 });
+  await openTab(page, 'Rules');
+  await expect(tiles(page)).toHaveCount(23);
+  await expect(side(page, 'Plus')).toHaveCount(0);
+  await expect(page.locator('.rules-reference')).not.toContainText(
+    /Vigilante|Mayor|Plus/,
+  );
+  await page.locator('#curse-vengeful').click();
+  await expect(popup(page)).toBeVisible();
+  await expect(popup(page)).not.toContainText(/Vigilante|Magistrate/);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    window.location.hash = 'role-mayor';
+  });
+  const search = page
+    .getByRole('searchbox', { name: 'Search the rules' })
+    .filter({ visible: true });
+  for (const role of ['Mayor', 'Prophet']) {
+    await search.fill(role);
+    await expect(tiles(page)).toHaveCount(0);
+    await expect(
+      page.getByText(`No matches for “${role}”.`).filter({ visible: true }),
+    ).toBeVisible();
+  }
+  await search.fill('');
+  await chooseScript(page, 'Divine Celestials');
+  await expect(tiles(page)).toHaveCount(23);
+  await expect(side(page, 'Plus')).toHaveCount(0);
+  await expect(page.locator('#role-prophet')).toHaveCount(0);
 });

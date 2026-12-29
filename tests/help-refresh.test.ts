@@ -6,7 +6,7 @@ import { HOST_TOUR } from '../lib/tutorials/content/host.ts';
 import { TUTORIALS } from '../lib/tutorials/content.ts';
 import { WHATS_NEW } from '../lib/tutorials/whats-new-entries.ts';
 import { hasUnread, seenId } from '../lib/tutorials/whats-new.ts';
-import { usingFearville } from '../lib/game/rules-reference.ts';
+import { HOW_TO_PLAY } from '../lib/game/rules-reference.ts';
 
 const step = (id: string, title: string) => {
   const tutorial = [...HOST_TOUR, ...TUTORIALS].find((t) => t.id === id);
@@ -41,17 +41,16 @@ void test('section guides mention the avatars and the rating every game uses', (
   assert.match(record, /Elo rating/);
 });
 
-void test('Using Fearville covers setup picks, Abstain, night choices and saved seats', () => {
-  const section = usingFearville()
-    .map((step) => `${step.title} ${step.body}`)
-    .join(' ');
-  assert.match(section, /choose every setup pick themselves/);
-  assert.match(section, /Yes, No or Abstain/);
-  assert.match(section, /the vote dialog starts on Abstain/);
-  assert.match(section, /appears in the Tonight card on your Game tab/);
-  assert.match(section, /iPhone app, the Storyteller asks in Messages/);
-  assert.doesNotMatch(section, /Save your Sign in/);
-  assert.doesNotMatch(section, /Submit Yes or No/);
+void test('How to Play explains winning, voting and death in six parts', () => {
+  assert.equal(HOW_TO_PLAY.length, 6);
+  const section = HOW_TO_PLAY.map(({ title, body }) => title + ' ' + body).join(
+    ' ',
+  );
+  assert.match(section, /Good vs. Evil/);
+  assert.match(section, /Good wins by killing the Horror/);
+  assert.match(section, /at least half the living players/);
+  assert.match(section, /A tie executes nobody/);
+  assert.match(section, /one yes vote left/);
 });
 
 void test('no tutorial mentions a Fools team', () => {

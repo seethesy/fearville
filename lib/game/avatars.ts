@@ -256,29 +256,39 @@ type TakenBy = (preset: string) => string | undefined;
  * What the avatar picker offers for the current choice. Each character keeps
  * the chosen color unless another seat holds that pair, then moves to the
  * first free color; `pair` is undefined when all eight colors are taken.
- * Swatches and `taken` cover the chosen character only.
+ * Each character's caption also sets the space the picker needs on a phone.
  */
 export function avatarChoices(value: string, takenBy: TakenBy) {
   const current = parsePreset(value);
-  const characters = AVATARS.map((avatar) => ({
-    avatar,
-    pair: [...(current ? [current.color] : []), ...AVATAR_COLORS]
-      .map((c) => presetAvatar(avatar.id, c.id))
-      .find((preset) => !takenBy(preset)),
-  }));
-  const swatches = AVATAR_COLORS.map((color) => {
-    const pair = current && presetAvatar(current.avatar.id, color.id);
-    return { color, pair, holder: pair ? takenBy(pair) : undefined };
+  const characters = AVATARS.map((avatar) => {
+    const swatches = AVATAR_COLORS.map((color) => {
+      const pair = presetAvatar(avatar.id, color.id);
+      return { color, pair, holder: takenBy(pair) };
+    });
+    const taken = swatches.filter((s) => s.holder);
+    const preferred = swatches.find(
+      (s) => s.color.id === current?.color.id && !s.holder,
+    );
+    return {
+      avatar,
+      pair: (preferred ?? swatches.find((s) => !s.holder))?.pair,
+      swatches,
+      takenLine: taken.length
+        ? `Taken with ${avatar.name}: ${taken.map((s) => `${s.color.name} (${s.holder})`).join(', ')}.`
+        : '',
+    };
   });
-  const taken = swatches.filter((s) => s.holder);
+  const selected = characters.find((c) => c.avatar.id === current?.avatar.id);
   return {
     current,
     characters,
-    swatches,
-    takenLine: !current
-      ? ''
-      : taken.length
-        ? `Taken with ${current.avatar.name}: ${taken.map((s) => `${s.color.name} (${s.holder})`).join(', ')}.`
-        : `Every color is free for ${current.avatar.name}.`,
+    swatches:
+      selected?.swatches ??
+      AVATAR_COLORS.map((color) => ({
+        color,
+        pair: undefined,
+        holder: undefined,
+      })),
+    takenLine: selected?.takenLine ?? '',
   };
 }

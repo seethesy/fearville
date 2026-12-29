@@ -1,10 +1,19 @@
 'use client';
+import { Loading, Line, LoadError } from '@/components/loading';
 import { useEffect, useState } from 'react';
 import AppLink from '@/components/app-link';
 import { useText } from '@/components/ui-text';
 import { useAccount } from '@/components/hub/account-context';
-export function TrustBalance({ accountId }: { accountId?: string | null }) {
-  const { state } = useAccount();
+export function TrustBalance({
+  accountId,
+  announce = true,
+}: {
+  accountId?: string | null;
+  announce?: boolean;
+}) {
+  const { state, error, refresh: retryAccount } = useAccount();
+  const [failed, setFailed] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
   const id = accountId === undefined ? state?.account?.id : accountId;
   const text = useText();
   const [wallet, setWallet] = useState<{
@@ -18,12 +27,16 @@ export function TrustBalance({ accountId }: { accountId?: string | null }) {
       if (document.hidden) return;
       void fetch('/api/wallet', { cache: 'no-store' })
         .then(async (r) => {
-          if (r.ok) {
-            const data = (await r.json()) as { balance: number };
-            if (live) setWallet({ account: id, balance: data.balance });
+          if (!r.ok) throw Error();
+          const data = (await r.json()) as { balance: number };
+          if (live) {
+            setWallet({ account: id, balance: data.balance });
+            setFailed(undefined);
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (live) setFailed(id);
+        });
     };
     refresh();
     const timer = setInterval(refresh, 15000);
@@ -35,13 +48,30 @@ export function TrustBalance({ accountId }: { accountId?: string | null }) {
       window.removeEventListener('trust-changed', refresh);
       window.removeEventListener('focus', refresh);
     };
-  }, [id]);
+  }, [id, attempt]);
+  const waiting = (
+    <Loading className="loading-balance" announce={announce}>
+      <Line />
+    </Loading>
+  );
+  if (accountId === undefined && !state)
+    return error ? <LoadError message={error} retry={retryAccount} /> : waiting;
   if (!id) return <p className="hint">{text('wallet.guest')}</p>;
+  if (wallet?.account !== id)
+    return failed === id ? (
+      <LoadError
+        message={text('wallet.error')}
+        retry={() => {
+          setFailed(undefined);
+          setAttempt((n) => n + 1);
+        }}
+      />
+    ) : (
+      waiting
+    );
   return (
     <AppLink href="/wallet" className="quiet-link" aria-live="polite">
-      {wallet?.account === id
-        ? text('wallet.balance', { amount: wallet.balance })
-        : text('wallet.title')}
+      {text('wallet.balance', { amount: wallet.balance })}
     </AppLink>
   );
 }
