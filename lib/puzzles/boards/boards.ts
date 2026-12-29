@@ -151,10 +151,16 @@ export function readBoard(raw: unknown): { board: RoomBoard; grid: Grid } {
 }
 
 /** One text for a shape however it is turned or mirrored. */
-const shapeText = (mask: Mask) =>
+export const shapeText = (mask: Mask) =>
   positions(mask)
     .map((rows) => rows.join('/'))
     .sort()[0];
+/** Shapes in one fixed order, each one way up, whoever listed them. */
+export const inOrder = (shapes: readonly Mask[]): Mask[] =>
+  shapes
+    .map(shapeText)
+    .sort()
+    .map((shape) => shape.split('/'));
 
 /**
  * Text that is equal for two boards exactly when they ask the same of a
