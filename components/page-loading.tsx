@@ -3,7 +3,6 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Brand } from './hub/shell';
 import { NavShell } from './nav-shell';
-import { Scene } from './scene';
 import {
   Loading,
   Line,
@@ -31,7 +30,8 @@ export function LoadingTable() {
 }
 
 /** The account decides whether the page or the admin console may mount.
- * Until that read succeeds, the address alone determines the outline. */
+ * Until that read succeeds, the address alone determines the outline.
+ * Only the destination mounts Scene, which remembers where the moon lands. */
 export function PageLoading() {
   const path = usePathname();
   const [tab, setTab] = useState<string | null>(null);
@@ -45,12 +45,7 @@ export function PageLoading() {
   if (path === '/table') return <LoadingTable />;
   if (path === '/')
     return (
-      <NavShell
-        className="hub play-shell"
-        brand={<Brand />}
-        nav={null}
-        backdrop={<Scene place="gate" />}
-      >
+      <NavShell className="hub play-shell" brand={<Brand />} nav={null}>
         <div className="play">
           <Loading>
             <LoadingCard>
@@ -73,14 +68,7 @@ export function PageLoading() {
     (path === '/account' && tab !== 'history' && tab !== 'settings');
   const friends = path === '/friends';
   return (
-    <NavShell
-      className="hub"
-      brand={<Brand />}
-      nav={null}
-      backdrop={
-        <Scene place={profile ? 'lake' : friends ? 'campfire' : 'far-hills'} />
-      }
-    >
+    <NavShell className="hub" brand={<Brand />} nav={null}>
       {(profile || path === '/account') && <div className="account-head" />}
       {profile ? (
         <LoadingProfile />
