@@ -569,7 +569,7 @@ export const ALL_ROLES: RoleDef[] = [
 ];
 // Horrors of Fearville curses: afflictions the Storyteller places on
 // Villagers at setup. A cursed Villager keeps their role, team and win
-// condition. Only the Storyteller ever sees a hidden curse; a shown curse is
+// condition. Only the Storyteller ever sees a hidden curse; a known curse is
 // told to the player who carries it.
 export type Curse = 'drunk' | 'vengeful' | 'sinful' | 'fractured' | 'amnesiac';
 export type CurseDef = {

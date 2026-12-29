@@ -1,9 +1,13 @@
+import '../../app/styles/signpost.css';
+import '../../app/styles/night.css';
+import '../../app/styles/notes.css';
 import { useState } from 'react';
 import { expect, inject, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { NotesPlayers } from '@/components/player-notes/players';
-import type { Notebook } from '@/lib/game/types';
+import { NotesRoles } from '@/components/player-notes/roles';
+import { role, type Notebook } from '@/lib/game/types';
 
 const empty: Notebook = { text: '', roles: {}, players: {} };
 
@@ -153,4 +157,72 @@ test('nothing can be edited until the notes have loaded', async () => {
     .element(page.getByRole('textbox', { name: 'Note about Player 2' }))
     .toBeDisabled();
   expect(update).not.toHaveBeenCalled();
+});
+
+/** Player 1's Roles tab, with these marks. */
+async function openRoles(roles: Notebook['roles'] = {}) {
+  const game = inject('tables').secondNight;
+  function Tab() {
+    const [notes, setNotes] = useState<Notebook>({ ...empty, roles });
+    return <NotesRoles game={game} notes={notes} ready update={setNotes} />;
+  }
+  await render(<Tab />);
+}
+const roleTile = (name: string) =>
+  page.getByRole('button', { name: new RegExp(`^${name}: `) });
+
+test('a role’s mark is its tile alone, with no check and no slash on it', async () => {
+  await openRoles({ doctor: 2, judge: 0 });
+  const style = (name: string, part = '') => {
+    const tile = roleTile(name).element();
+    return getComputedStyle(part ? tile.querySelector(part)! : tile);
+  };
+  await expect
+    .element(roleTile('Doctor'))
+    .toHaveAccessibleName('Doctor: In play. Change status');
+  await expect
+    .element(roleTile('Judge'))
+    .toHaveAccessibleName('Judge: Ruled out. Change status');
+  await expect
+    .element(roleTile('Tracker'))
+    .toHaveAccessibleName('Tracker: Possible. Change status');
+  const frames = ['Doctor', 'Judge', 'Tracker'].map(
+    (name) => style(name).borderImageSource,
+  );
+  expect(new Set(frames).size).toBe(3);
+  expect(style('Judge', '.role-tile-name').textDecorationLine).toBe(
+    'line-through',
+  );
+  expect(Number(style('Judge', '.role-icon').opacity)).toBeLessThan(1);
+  for (const name of ['Doctor', 'Judge', 'Tracker']) {
+    const tile = roleTile(name).element();
+    // The role's drawing and its name, and nothing over them.
+    expect(tile.children).toHaveLength(2);
+    for (const part of ['::before', '::after'])
+      expect(getComputedStyle(tile, part).content).toBe('none');
+  }
+});
+
+test('the roles stand in each team by what they do, weakest first', async () => {
+  await openRoles();
+  const names = [
+    ...document.querySelectorAll('[data-team="townsfolk"] .role-tile-name'),
+  ].map((el) => el.textContent);
+  const place = (id: string) => names.indexOf(role(id)!.name);
+  const order = ['carpenter', 'teacher', 'judge', 'watchman', 'doctor'];
+  expect(order.map(place)).toEqual(order.map(place).toSorted((a, b) => a - b));
+  expect(place('carpenter')).toBe(0);
+});
+
+test('a role opens with its type line, its ability and its tips', async () => {
+  await openRoles();
+  await roleTile('Teacher').click();
+  await page.getByRole('button', { name: 'Read ability' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Teacher' });
+  await expect
+    .element(sheet.getByText('Villager · Good · Knowledge'))
+    .toBeVisible();
+  await expect
+    .element(sheet.getByRole('heading', { name: 'Tips' }))
+    .toBeVisible();
 });

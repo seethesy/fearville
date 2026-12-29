@@ -18,9 +18,10 @@ import {
 import { curseRating, hasStrength, roleRating } from '@/lib/game/hof/strength';
 import { curseDef, role } from '@/lib/game/types';
 import { toneOf } from './bubble-picker-model';
+import { CurseMark, curseLabel } from './curse-mark';
+import { FitName } from './fit-name';
 import { RoleCard } from './role-card';
 import { CurseIcon, RoleIcon } from './role-icon';
-import { SplitName } from './split-name';
 import { StrengthPips } from './strength-pips';
 import { useLiveText } from './text-context';
 
@@ -105,7 +106,11 @@ export function RoleButton({
   const name = r ? live(`role.${id}.name`, r.name) : k!.name;
   const team = curse ? 'curse' : toneOf(r!.team);
   const rated = hasStrength(script);
-  const rating = !rated ? undefined : curse ? curseRating(id) : roleRating(id);
+  const rating = !rated
+    ? undefined
+    : curse
+      ? curseRating(id, script)
+      : roleRating(id);
   const lean = rating && 'lean' in rating ? rating.lean : undefined;
   const meta = lean
     ? lean
@@ -153,10 +158,10 @@ export function RoleButton({
     >
       <button
         type="button"
-        className="role-button notched"
+        className="role-button fit-box notched"
         data-team={team}
         data-blocked={blocked || undefined}
-        aria-label={name}
+        aria-label={k ? curseLabel(k) : name}
         aria-describedby={
           [meta && metaId, open && cardId].filter(Boolean).join(' ') ||
           undefined
@@ -190,9 +195,9 @@ export function RoleButton({
         ) : (
           <CurseIcon curse={id} tone="team" />
         )}
-        <span className="role-button-name" aria-hidden="true">
-          <SplitName name={name} />
-        </span>
+        <FitName name={name} className="role-button-name" hidden />
+        {/* The button's own name says it to a screen reader. */}
+        {k && <CurseMark curse={k} />}
         <span className="role-button-meta" aria-hidden="true">
           {lean ??
             (rating && (

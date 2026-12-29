@@ -9,6 +9,7 @@
 // (`saveSetup`, `curse_<id>`). The seat order changes here as on the Lobby
 // tab; nobody is removed here.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { curseLabel } from '@/components/curse-mark';
 import {
   PlaceChip,
   ToPlace,
@@ -26,7 +27,7 @@ import { useDragPlace } from '@/hooks/use-drag-place';
 import { useSeatOrder } from '@/hooks/use-seat-order';
 import { postAction } from '@/hooks/use-live-save';
 import { useTableActions } from '@/hooks/use-table-actions';
-import { CURSES } from '@/lib/game/types';
+import { CURSES, curseDef } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { type TableContext } from './display.tsx';
 import { landOnSeat, mayLand } from './host-ring.tsx';
@@ -220,7 +221,8 @@ export function LobbySeatGrid({
         : null;
     const block = onto && p ? blockOf(onto, p) : '';
     const name = placeName(item);
-    const what = item.kind === 'curse' ? `${name} curse` : name;
+    const curse = item.kind === 'curse' ? curseDef(item.id) : undefined;
+    const what = curse ? curseLabel(curse) : name;
     return (
       <PlaceChip
         key={`${item.kind}:${item.id}`}

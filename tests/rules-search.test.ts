@@ -86,3 +86,15 @@ void test('a query with no match finds nothing', () => {
   assert.equal(found.sections.size, 0);
   assert.ok(!isShown(horrors, found, 'role-mayor'));
 });
+
+void test('a word that only stands in a script rule finds no role and no curse', () => {
+  const abilities = horrors
+    .filter((s) => s.side)
+    .flatMap((s) => s.items.map((i) => normalizeSearch(i.text)));
+  // The rule about declarations names three of them.
+  const word = 'publicly';
+  assert.ok(!abilities.some((text) => text.includes(word)));
+  const found = searchReference(horrors, word);
+  for (const s of horrors)
+    if (s.side) assert.ok(!found?.sections.has(s.id), s.id);
+});

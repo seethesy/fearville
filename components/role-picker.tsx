@@ -13,9 +13,12 @@ import {
   TEAM_ORDER,
   TEAM_NAMES,
 } from '@/lib/game/types';
+import { inRoleOrder } from '@/lib/game/role-order';
 import type { GameView } from '@/lib/game/view';
 import { toneOf } from './bubble-picker-model';
+import { tileRoom } from './fit-name';
 import { RoleButton } from './role-button';
+import { useRoleName } from './role-text';
 import { RoleCounts, type RoleCount } from './role-counts';
 import { BalanceCard } from './balance-card';
 
@@ -33,6 +36,7 @@ export function RolePicker({
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
+  const nameOf = useRoleName();
   const { value, save, error } = useLiveSave<RoleSet>({
     saved: {
       roles:
@@ -50,7 +54,7 @@ export function RolePicker({
   });
   const { roles, curses } = value;
   const needed = game.roleDistribution;
-  const all = scriptRoles(game.script);
+  const all = inRoleOrder(scriptRoles(game.script), (r) => r.id);
   const teams = TEAM_ORDER.filter((t) => all.some((r) => r.team === t));
   const counts: RoleCount[] = [
     ...teams.map((team) => ({
@@ -71,7 +75,14 @@ export function RolePicker({
   const title = ({ name, chosen, needed: want }: RoleCount) =>
     `${name} · ${chosen}${want === null ? '' : ` / ${want}`}`;
   return (
-    <section className="role-picker" aria-label="Role set">
+    <section
+      className="role-picker"
+      aria-label="Role set"
+      style={tileRoom([
+        ...all.map((r) => nameOf(r.id, r.name)),
+        ...CURSES.map((k) => k.name),
+      ])}
+    >
       <BalanceCard
         script={game.script}
         players={game.players.length}
@@ -92,7 +103,7 @@ export function RolePicker({
       {teams.map((team, i) => (
         <section key={team} className="panel role-side">
           <h3>{title(counts[i])}</h3>
-          <fieldset className="role-grid">
+          <fieldset className="role-grid fit-tiles">
             <legend className="sr-only">{TEAM_NAMES[team]}</legend>
             {all
               .filter((r) => r.team === team)
@@ -111,7 +122,7 @@ export function RolePicker({
       ))}
       <section className="panel role-side">
         <h3>{title(counts.at(-1)!)}</h3>
-        <fieldset className="role-grid">
+        <fieldset className="role-grid fit-tiles">
           <legend className="sr-only">Curses</legend>
           {CURSES.map((k) => (
             <RoleButton

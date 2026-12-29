@@ -3,6 +3,7 @@ import vinext from 'vinext';
 import { defineConfig } from 'vite';
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
+import { rankedRoles } from './lib/game/hof/role-ranks.ts';
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === 'seatbelt';
@@ -22,6 +23,8 @@ function soundFiles() {
 export const appSettings = {
   define: {
     __FEARVILLE_SOUND_FILES__: JSON.stringify(soundFiles()),
+    // Worked out here so that the ratings behind it stay out of the pages.
+    __FEARVILLE_ROLE_ORDER__: JSON.stringify(rankedRoles()),
     __FEARVILLE_BUILD_ID__: JSON.stringify(
       process.env.GITHUB_SHA ||
         execFileSync('git', ['rev-parse', 'HEAD'], {

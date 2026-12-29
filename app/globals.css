@@ -1843,7 +1843,7 @@ h3,
   padding: 0 0 14px;
 }
 /* The role guess, Maybe and Confirmed always share one row: the role name
-   gives way first, ending in an ellipsis. */
+   gives way first, in smaller letters. */
 .notes-guess-row {
   display: flex;
   align-items: center;
@@ -1851,6 +1851,7 @@ h3,
   min-width: 0;
 }
 .notes-role-trigger {
+  --beside: 58px;
   flex: 1;
   display: flex;
   align-items: center;
@@ -1878,9 +1879,7 @@ h3,
 .notes-role-name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.15;
 }
 .notes-guess-row .note-confidence {
   flex: none;
@@ -1925,6 +1924,7 @@ h3,
     font-size: 0.875rem;
   }
   .notes-role-trigger {
+    --beside: 22px;
     gap: 4px;
     padding: 0 8px;
   }

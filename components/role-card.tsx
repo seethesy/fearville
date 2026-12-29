@@ -9,10 +9,12 @@ import {
   roleRating,
   subcategoryRatings,
 } from '@/lib/game/hof/strength';
+import { roleCategory } from '@/lib/game/role-order';
 import { curseDef, role } from '@/lib/game/types';
 import { teamName, toneOf } from './bubble-picker-model';
+import { CurseMark, curseTold } from './curse-mark';
 import { CurseIcon, RoleIcon } from './role-icon';
-import { StrengthPips } from './strength-pips';
+import { SignedFigure, StrengthPips } from './strength-pips';
 import { useLiveText } from './text-context';
 
 export type RoleCardProps = {
@@ -39,7 +41,7 @@ export function RoleCard({
   if (curse) {
     const k = curseDef(id);
     if (!k) return null;
-    const rating = rated ? curseRating(id) : undefined;
+    const rating = rated ? curseRating(id, script) : undefined;
     return (
       <div
         id={cardId}
@@ -52,6 +54,7 @@ export function RoleCard({
           <CurseIcon curse={id} tone="team" />
           <strong>{k.name}</strong>
           <span className="role-card-team">Curse</span>
+          <CurseMark curse={k} />
           {rating && (
             <span className="role-card-strength">
               <StrengthPips
@@ -64,7 +67,7 @@ export function RoleCard({
           )}
         </div>
         <p className="role-card-text">{k.description}</p>
-        <p className="role-card-note">Counts against Good.</p>
+        <p className="role-card-note">{curseTold(k)}</p>
         {reason && <p className="role-card-reason">{reason}</p>}
       </div>
     );
@@ -85,7 +88,9 @@ export function RoleCard({
       <div className="role-card-head">
         <RoleIcon role={id} tone="team" />
         <strong>{name}</strong>
-        <span className="role-card-team">{teamName(r.team)}</span>
+        <span className="role-card-team">
+          {[teamName(r.team), roleCategory(id)].filter(Boolean).join(' · ')}
+        </span>
         {rating?.lean ? (
           <span className="role-card-strength">
             <b>{rating.lean}</b>
@@ -110,7 +115,10 @@ export function RoleCard({
         <ul className="role-card-ratings" aria-label="Ratings">
           {subs.map((s) => (
             <li key={s.key} data-zero={s.rating === 0 || undefined}>
-              <span>{s.label}</span> <b>{s.rating}</b>
+              <span>{s.label}</span>{' '}
+              <b>
+                <SignedFigure value={s.rating} />
+              </b>
             </li>
           ))}
         </ul>

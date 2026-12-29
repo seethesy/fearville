@@ -23,6 +23,7 @@ import {
   type RoleDef,
 } from './types.ts';
 import { GLOSSARY } from './glossary.ts';
+import { inRoleOrder } from './role-order.ts';
 import { tutorial } from '../tutorials/content.ts';
 
 /** A script's catalog: Standard and Plus share one, with Plus roles marked. */
@@ -240,44 +241,6 @@ export function nightOrder(script: ReferenceScript) {
   return { first: first.map(stepName), other: other.map(stepName) };
 }
 
-// Whose steps the ones not named after a role are: roles, teams or a curse.
-const STEP_OWNERS: Record<string, string[]> = {
-  fractured: ['fractured'],
-  minioninfo: ['minion'],
-  demoninfo: ['demon'],
-  plague: ['miasma'],
-  nightmare: ['nightmare'],
-  nightmarediscovery: ['nightmare'],
-  fear: ['banshee', 'monster'],
-};
-export type NightPlace = {
-  night: 'First night' | 'Other nights';
-  /** The step's number, and how many that night has. */
-  step: number;
-  of: number;
-  /** What happens then, where it is not simply the role's turn. */
-  text?: string;
-};
-/** Where a role or a curse stands in the script's night order. */
-export function nightPlaces(script: ReferenceScript, id: string): NightPlace[] {
-  const { first, other } = nightSteps(script);
-  const team = role(id)?.team;
-  const places = (night: NightPlace['night'], steps: readonly string[]) =>
-    steps.flatMap((step, i) => {
-      const owners = STEP_OWNERS[step] ?? [step];
-      if (!owners.includes(id) && !(team && owners.includes(team))) return [];
-      const text = STEP_NAMES[step];
-      return [{ night, step: i + 1, of: steps.length, ...(text && { text }) }];
-    });
-  return [...places('First night', first), ...places('Other nights', other)];
-}
-
-/** The script's rules that name a role or a curse. */
-export const rulingsOn = (script: ReferenceScript, name: string) =>
-  SCRIPT_RULES[script].filter((rule) =>
-    new RegExp(`\\b${name}s?\\b`).test(`${rule.title} ${rule.body}`),
-  );
-
 /** Role counts per table size. Cursed Villagers count among the Villagers. */
 export function roleCounts(script: ReferenceScript) {
   if (script === 'holyMoonStars')
@@ -413,7 +376,7 @@ export function scriptSections(
 ): ReferenceSection[] {
   const ids = scriptSectionIds(script);
   const order = nightOrder(script);
-  const roles = referenceRoles(script);
+  const roles = inRoleOrder(referenceRoles(script), (r) => r.id);
   return [
     ...referenceTeams(script).map((team) => ({
       id: teamAnchor(script, team.id),

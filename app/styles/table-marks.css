@@ -101,19 +101,18 @@ button.ring-seat {
 }
 
 .player-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+  --across: 3;
+  --tile-gap: 9px;
 }
 .player-tiles[data-across='4'] {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  --across: 4;
+  --tile-gap: 6px;
 }
 @media (min-width: 801px) {
   .player-tiles,
   .player-tiles[data-across='4'] {
-    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-    gap: 9px;
+    --tile-least: 112px;
+    --tile-gap: 9px;
   }
 }
 .player-tile {
@@ -124,7 +123,7 @@ button.ring-seat {
   justify-content: center;
   gap: 4px;
   min-height: 112px;
-  padding: 12px 6px 9px;
+  padding: 12px 5px 9px;
   color: var(--bright);
   font-size: 0.875rem;
   line-height: 1.15;

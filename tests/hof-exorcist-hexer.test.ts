@@ -401,7 +401,7 @@ void test('both are Plus only, with the tips from the issue', () => {
   ]);
   assert.deepEqual(roleTips('horrorsPlus', 'hexer'), [
     'Curse an uncursed Villager whose ability hurts your team; a Drunk curse silently ruins their results.',
-    'You aren’t told if the curse fails, and a shown curse tells its target, so a hidden curse is the quieter choice.',
+    'You aren’t told if the curse fails, and a known curse tells its target, so a hidden curse is the quieter choice.',
   ]);
   // The player sees their own tips (the Game Flow tips list).
   const g = game();
