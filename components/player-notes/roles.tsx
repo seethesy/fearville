@@ -40,10 +40,7 @@ export function NotesRoles({
   // A role of their own or one they marked stays listed, also when a Standard
   // table was dealt a Plus role.
   const roles = inRoleOrder(
-    rolesWith(game.script, [
-      game.character?.id,
-      ...Object.keys(notes.roles),
-    ]),
+    rolesWith(game.script, [game.character?.id, ...Object.keys(notes.roles)]),
     (r) => r.id,
   );
   const nameOf = useRoleName();

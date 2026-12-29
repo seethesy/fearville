@@ -165,7 +165,14 @@ void test('evidence moves nothing but a working Librarian’s or Teacher’s clu
 
 void test('a table where few or none type is played by its mechanics', () => {
   // A game with a near tie: what is said there changes what happens.
-  const found = ['trial-10', 'trial-15', 'trial-20', 'trial-2', 'trial-5', 'trial-8']
+  const found = [
+    'trial-10',
+    'trial-15',
+    'trial-20',
+    'trial-2',
+    'trial-5',
+    'trial-8',
+  ]
     .values()
     .map((seed) => {
       const o = { seed, seats: 10, refresh: true } as const;
