@@ -61,6 +61,7 @@ export const SOUND_EVENTS = {
   'rite.complete': DEFAULT_GAP,
   'game.end.good': DEFAULT_GAP,
   'game.end.evil': DEFAULT_GAP,
+  'game.end.jester': DEFAULT_GAP,
   'game.end.traveler': DEFAULT_GAP,
   'mvp.vote': DEFAULT_GAP,
   'tutorial.open': 400,
@@ -109,6 +110,7 @@ export const OVER_MUSIC: ReadonlySet<SoundEvent> = new Set<SoundEvent>([
   'rite.complete',
   'game.end.good',
   'game.end.evil',
+  'game.end.jester',
   'game.end.traveler',
 ]);
 

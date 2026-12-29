@@ -7,6 +7,7 @@ import {
 } from '../types.ts';
 import { requireThat, person, log, tell, healthy } from '../engine/shared.ts';
 import { messageCard, playersPart, words } from '../message-card.ts';
+import { winnerSentence } from '../winner.ts';
 import { livingNeighbors, hms, clean, enforce } from './shared.ts';
 import { pendingDeath, enqueueDeath } from './night.ts';
 // ---------------------------------------------------------------- deaths
@@ -158,6 +159,8 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
   const declared = s.declaredKill;
   if (declared?.target === v.id && !d.redirected && !d.night)
     declared.died = ['Vigilante', 'a declaration'].includes(d.cause);
+  if (g.phase === 'ended')
+    return `${v.name} dies (${d.cause}). ${winnerSentence(g.winner)}.`;
   return `${v.name} dies (${d.cause}).${d.night ? ' Night deaths stay private until dawn.' : ''}`;
 }
 export function kill(

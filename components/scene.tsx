@@ -228,6 +228,49 @@ function Fire() {
   );
 }
 
+/** Confetti over the stage: where a piece hangs when nothing moves, how far
+    it drifts as it falls, its turn and how far along it starts. */
+const CONFETTI = [
+  [30, 196, 14, 24, 0.4],
+  [58, 118, -10, -38, 2.6],
+  [84, 236, 16, 62, 4.1],
+  [112, 142, -14, 12, 1.3],
+  [138, 92, 12, -64, 5.2],
+  [150, 262, -10, 40, 3.4],
+  [186, 108, 16, 80, 0.9],
+  [226, 128, -12, -20, 4.7],
+  [246, 246, 14, 52, 2.1],
+  [270, 100, -16, 30, 3.8],
+  [296, 212, 10, -50, 0.2],
+  [322, 134, -12, 70, 5.6],
+  [352, 226, 12, -14, 1.7],
+  [366, 158, -10, 44, 2.9],
+] as const;
+
+function Confetti() {
+  return (
+    <div className="scene-confetti">
+      {CONFETTI.map(([x, y, drift, turn, late]) => (
+        <span
+          key={x}
+          className="scene-at"
+          style={style({
+            '--x': x,
+            '--y': y,
+            '--w': 5,
+            '--h': 9,
+            '--drift': drift,
+            '--turn': `${turn}deg`,
+            '--late': `${-late}s`,
+          })}
+        >
+          <i />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /** The parts of the gate's picture that move as it opens. */
 export const GATE = {
   scene: '.scene[data-place="gate"]',
@@ -444,6 +487,26 @@ const PICTURES: Record<Place, (sailor?: Sailor) => ReactNode> = {
       <Crow />
       <Fog top={300} height={90} />
       <Fog top={370} height={80} slow />
+    </>
+  ),
+  // The Jester won: their cap and bells lies on the stage of the execution,
+  // under flags and falling confetti.
+  jester: () => (
+    <>
+      <Art src="court.webp" at={[0, 0, 390, 400]} />
+      <Ground y={400} />
+      <i
+        className="scene-at scene-sunglow"
+        style={style({ '--x': 65, '--y': 90, '--w': 260, '--h': 220 })}
+      />
+      <Art src="jester-flags.svg" at={[0, 100, 390, 78]} />
+      <Art
+        className="scene-cap"
+        src="jester-cap.svg"
+        at={[138, 146, 114, 104]}
+      />
+      <Confetti />
+      <Fog top={270} height={80} />
     </>
   ),
 };

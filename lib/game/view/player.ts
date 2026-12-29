@@ -39,6 +39,7 @@ import { nightOrder } from './host.ts';
 import { aftermathFields, nightFields, type ChoiceTask } from './night.ts';
 import { recapFields } from './recaps.ts';
 import { rulingFields } from './ruling.ts';
+import { executedJester } from '../hof/jester.ts';
 import { voteFields } from './votes.ts';
 import { onlineView } from '../online.ts';
 import {
@@ -174,6 +175,7 @@ function seatFields(g: Game, a: Actor) {
     }));
 }
 const rulesWinner = (g: Game) => {
+  if (executedJester(g)) return 'Jester';
   const side = automaticWinner(g);
   return side === 'Good' || side === 'Evil' ? side : null;
 };

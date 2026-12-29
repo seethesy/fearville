@@ -206,7 +206,31 @@ function claimViews() {
   };
 }
 
+/** A game the Jester won by dying at the execution, for each who looks. */
+function jesterViews() {
+  const g = buildFixture('day-review', Date.now());
+  const jester = g.players[1];
+  jester.name = 'Maximilian';
+  jester.role = jester.shown = 'jester';
+  const now = Date.now();
+  const before = view(g, host, 1, now);
+  execute(
+    g,
+    host,
+    { action: 'execute', target: jester.id, resolve: true, override: true },
+    now,
+  );
+  const seen = (id: string) => view(g, { id, host: false }, 2, now);
+  return {
+    before,
+    teller: view(g, host, 2, now),
+    jester: seen(jester.id),
+    other: seen(g.players[0].id),
+  };
+}
+
 const tables = () => ({
+  jester: jesterViews(),
   claims: claimViews(),
   messages: messageViews(),
   /** The Storyteller's lobby. */

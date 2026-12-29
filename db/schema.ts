@@ -340,7 +340,7 @@ export const games = sqliteTable(
       onDelete: 'set null',
     }),
     hostName: text('host_name').notNull(),
-    winner: text('winner').notNull(), // good | evil
+    winner: text('winner').notNull(), // good | evil | jester
     reason: text('reason').notNull(), // the Storyteller-facing label
     players: integer('players').notNull(),
     days: integer('days').notNull(),

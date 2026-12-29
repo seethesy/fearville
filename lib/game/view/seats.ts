@@ -361,8 +361,9 @@ export function hostSeatControls(
 
 /**
  * Announces the winners, or corrects them once the game has ended. No side is
- * filled in while the game runs. Each Traveler has a yes or no of their own,
- * at first what the rules say.
+ * filled in while the game runs. The Jester in play is a third choice, and
+ * wins alone. Each other Traveler has a yes or no of their own, at first what
+ * the rules say.
  */
 function endControl(g: Game, add: AddControl) {
   const ended = g.phase === 'ended';
@@ -381,17 +382,25 @@ function endControl(g: Game, add: AddControl) {
         [
           { value: 'good', label: 'Good' },
           { value: 'evil', label: 'Evil' },
+          ...(rulesFor(g).jester?.(g)
+            ? [{ value: 'jester', label: 'Jester' }]
+            : []),
         ],
         (ended && side) || '',
         true,
       ),
-      ...(rulesFor(g).travelerGoals?.(g) ?? []).map((t) =>
-        check(
-          travelerKey(t.id),
-          `${t.name} (${t.role}) also wins`,
-          ended ? !!g.hms?.travelerWins?.includes(t.id) : t.won,
+      ...(rulesFor(g).travelerGoals?.(g) ?? [])
+        .filter((t) => !t.alone)
+        .map((t) =>
+          check(
+            travelerKey(t.id),
+            `${t.name} (${t.role}) also wins`,
+            // After a Jester's win: who would win beside a team.
+            ended && side !== 'jester'
+              ? !!g.hms?.travelerWins?.includes(t.id)
+              : t.won,
+          ),
         ),
-      ),
     ],
     true,
   );

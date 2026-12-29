@@ -277,7 +277,7 @@ void test('hints: at most two glossary terms, by role', () => {
   assert.deepEqual(abilityHints('doctor'), ['visit', 'save']);
   assert.deepEqual(abilityHints('sunspot'), ['visit', 'fear']);
   assert.deepEqual(abilityHints('mayor'), ['fear', 'mask']);
-  assert.deepEqual(abilityHints('drifter'), []);
+  assert.deepEqual(abilityHints('jester'), []);
   assert.deepEqual(abilityHints('fractured'), []);
 });
 

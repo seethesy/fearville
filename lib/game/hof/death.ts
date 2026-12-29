@@ -21,7 +21,7 @@ import {
   type Command,
   type DeathItem,
 } from '../types.ts';
-import { travelerSuffix } from '../winner.ts';
+import { travelerSuffix, winningSide } from '../winner.ts';
 import type { TravelerGoal } from '../engine/script.ts';
 import {
   requireThat,
@@ -41,6 +41,7 @@ import { winTraveler } from './traveler.ts';
 import { vengefulDied } from '../rules/vengeful.ts';
 export { vengefulDied } from '../rules/vengeful.ts';
 import { jurorExecution } from './votes.ts';
+import { isJester, jesterExecuted } from './jester.ts';
 // ---------------------------------------------------------------- deaths
 
 export function hofPrevented(g: Game, d: DeathItem) {
@@ -194,6 +195,9 @@ export function hofAfterKill(
     (q) => q.role === 'guardian' && q.charge === v.id,
   ))
     log(g, `${q.name}’s ward ${v.name} died.`, now);
+  // Last, so that everything else this death does is already done. Fear does
+  // not stop it.
+  if (d.cause === 'execution' && isJester(v)) jesterExecuted(g, v, now);
 }
 // ---------------------------------------------------------------- dawn & end
 
@@ -222,7 +226,7 @@ export function travelerGoals(g: Game): TravelerGoal[] {
     const ward =
       p.role === 'guardian' && g.players.find((q) => q.id === p.charge);
     if (ward && ward.alive) return `${ward.name} lived to the end`;
-    // The Drifter wins by being alive at the end of the game.
+    // Retired Drifter: kept for tables saved mid-game.
     if (p.role === 'drifter' && p.alive) return 'alive at the end of the game';
     // Retired Researcher: kept for tables saved mid-game.
     if (p.role === 'researcher' && s.research?.[p.id]?.correct)
@@ -232,7 +236,7 @@ export function travelerGoals(g: Game): TravelerGoal[] {
   return g.players
     .filter((p) => team(p.role) === 'traveler')
     .map((p) => {
-      const met = !!s.travelerWins?.includes(p.id);
+      const met = !!(s.goalsMet ?? s.travelerWins)?.includes(p.id);
       const reason = met ? undefined : why(p);
       return {
         id: p.id,
@@ -240,6 +244,7 @@ export function travelerGoals(g: Game): TravelerGoal[] {
         role: roleName(p.role),
         won: met || !!reason,
         ...(reason && { why: reason }),
+        ...(isJester(p) && { alone: true as const }),
       };
     });
 }
@@ -257,7 +262,8 @@ export function hofFinish(g: Game, now: number) {
     const r = p.role === 'researcher' && s.research?.[p.id];
     if (r) tellResearch(g, p.id, r.correct, now);
   }
-  if (/Travelers?:/.test(g.winner)) return;
+  if (/Travelers?:/.test(g.winner) || winningSide(g.winner) === 'jester')
+    return;
   const goals = travelerGoals(g);
   if (!goals.length) return;
   for (const t of goals.filter((t) => t.why))

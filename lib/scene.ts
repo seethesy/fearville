@@ -18,12 +18,13 @@ export type Place =
   | 'day'
   | 'court'
   | 'good'
-  | 'evil';
+  | 'evil'
+  | 'jester';
 
 /**
  * The moon in each place: its middle (x, y) in a picture 390 wide, and its
  * size next to the lake's, the largest. Over the dark hill it is just out of
- * sight above the page. The day, the court and both endings are painted sky
+ * sight above the page. The day, the court and the endings are painted sky
  * and all: their moon is behind the picture, small, and rises from there at
  * night.
  */
@@ -40,6 +41,7 @@ export const MOON: Record<Place, readonly [number, number, number]> = {
   court: [300, 80, 0.2],
   good: [195, 220, 0.2],
   evil: [300, 80, 0.2],
+  jester: [300, 80, 0.2],
 };
 
 /** The place behind each main destination (`active` in the hub's shell). */
@@ -75,8 +77,8 @@ const PHASE_PLACES: Record<Phase, Place> = {
 
 /**
  * The place behind a table. The Storyteller prepares a game by night. A game
- * that Good or Evil won ends in that side's own place; one that ended with
- * no winner stays in the square.
+ * that Good, Evil or the Jester won ends in the winner's own place; one that
+ * ended with no winner stays in the square.
  */
 export function tablePlace(
   { phase, winner }: { phase: Phase; winner: string },

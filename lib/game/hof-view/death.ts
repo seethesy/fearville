@@ -15,6 +15,7 @@ import {
   monsterFearOptions,
 } from '../hof/death.ts';
 import { jurorNotes } from '../hof/votes.ts';
+import { isJester } from '../hof/jester.ts';
 import { check, select, none } from './fields.ts';
 export function hofDeathFields(
   g: Game,
@@ -73,6 +74,12 @@ export function hofDeathNotes(
   v: Player,
   notes: string[],
 ) {
+  if (d.cause === 'execution' && isJester(v)) {
+    notes.push(
+      `If ${v.name} dies, the game ends at once and the Jester is the only winner.`,
+    );
+    return;
+  }
   if (v.role === 'hag')
     notes.push('The Hag may then declare another player to die.');
   if (v.curse === 'vengeful')

@@ -137,10 +137,10 @@ test('Rules: previous and next stay in the side, and closing goes back to the ti
     await expect(entry('Juror Plus')).toContainText('4 of 4');
     await entry('Juror Plus').getByRole('button', { name: 'Next' }).click();
     await entry('Executioner').getByRole('button', { name: 'Next' }).click();
-    await expect(entry('Drifter')).toContainText('2 of 4');
+    await expect(entry('Jester')).toContainText('2 of 4');
     await page.keyboard.press('Escape');
     await expect(popup(page)).toHaveCount(0);
-    await expect(page.locator('#role-drifter')).toBeFocused();
+    await expect(page.locator('#role-jester')).toBeFocused();
     await expect(tiles(page)).toHaveCount(4);
   }
 });

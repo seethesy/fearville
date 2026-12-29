@@ -182,11 +182,16 @@ const PLAYS: Record<string, () => void> = {
     );
     return yes.filter((e) => e.yes).length;
   }),
-  drifter: playsNeutral('drifter', (g) => {
-    const own = mine(only(g.events, 'nominate')).filter(
-      (e) => e.target === SEAT,
+  jester: playsNeutral('jester', (g) => {
+    const said = mine(only(g.events, 'say'));
+    assert.ok(
+      !said.some((e) => e.claim?.kind === 'role' && e.claim.role === 'jester'),
+      'a Jester hides what they are',
     );
-    assert.equal(own.length, 0, 'a Drifter wants to live');
+    assert.ok(
+      !said.some((e) => e.claim?.kind === 'defend' && e.claim.target === SEAT),
+      'a Jester does not plead for their life',
+    );
     return mine(only(g.events, 'vote')).length;
   }),
   basilisk: sparesEvil('basilisk', /fear spoils it/),

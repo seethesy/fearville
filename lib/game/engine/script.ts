@@ -60,6 +60,8 @@ export type TravelerGoal = {
   won: boolean;
   /** How the end itself meets their goal. */
   why?: string;
+  /** They win alone or not at all, never beside a side. */
+  alone?: true;
 };
 
 export interface ScriptRules {
@@ -101,6 +103,10 @@ export interface ScriptRules {
   finish?(g: Game, at: number): void;
   /** Every Traveler, with whether they win if the game ends now. */
   travelerGoals?(g: Game): TravelerGoal[];
+  /** Who wins if the Jester does; nobody when none is in play. */
+  jester?(g: Game): Player | undefined;
+  /** Makes the Jester the only winner. */
+  crownJester?(g: Game, p: Player): void;
   winHints?(g: Game): string[];
   winner(g: Game): string;
   editSeat(g: Game, p: Player, c: Command): void;

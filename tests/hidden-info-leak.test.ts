@@ -1093,3 +1093,64 @@ void test('a Vigilante’s announced kill carries only what its public declarati
     assert.equal(said.text.includes('Vigilante'), !amnesiac);
   }
 });
+
+// A Jester ends the game for everybody, so that one is in play, and that a
+// nominee is one, must not show anywhere before the end: not in the page, the
+// controls or the Elo a game puts at stake.
+void test('until the game ends every other player’s view, Elo figures included, is the same with a Jester as with another Traveler', () => {
+  let compared = 0;
+  for (const s of ALL) {
+    const at = s.g.players.findIndex((p) => role(p.role)?.team === 'traveler');
+    if (at < 0 || s.g.phase === 'ended' || s.g.phase === 'lobby') continue;
+    const seat = s.g.players[at];
+    const as = (id: string) => {
+      const g = structuredClone(s.g);
+      const p = g.players[at];
+      p.role = p.shown = id;
+      g.progression = {
+        ranked: true,
+        hostAccount: 'teller',
+        seats: g.players.map((q) => ({
+          player: q.id,
+          account: `account-${q.id}`,
+          team: q.id === p.id ? ('neutral' as const) : ('good' as const),
+          rated: true,
+          rating: 1000,
+          rankedGames: 30,
+          opponentRating: 1000,
+          teamRating: 1000,
+          win: 125,
+          loss: -125,
+        })),
+      };
+      // The nominee whose vote is open or whose execution is next.
+      if (g.active) g.active.target = p.id;
+      if (g.phase === 'dayReview') g.execution = p.id;
+      return g;
+    };
+    const [jester, other] = [as('jester'), as('juror')];
+    for (const p of s.g.players) {
+      if (p.id === seat.id) continue;
+      const actor: Actor = { id: p.id, host: false };
+      const [mine, theirs] = [render(jester, actor), render(other, actor)];
+      const differs: string[][] = [];
+      diff(mine, theirs, [], differs);
+      // A role that looks through every role reads this one by its ability.
+      const hints = differs.filter(([field]) => field !== 'glimpse');
+      assert.deepEqual(hints, [], `${s.name}: seat ${p.seat}`);
+      assert.deepEqual(view(jester, actor, 1, NOW).ratingPreview, {
+        rating: 1000,
+        win: 125,
+        loss: -125,
+      });
+      compared++;
+    }
+    // Their own page keeps the ordinary figure: the doubled one is theirs to
+    // turn over with the card.
+    assert.equal(
+      view(jester, { id: seat.id, host: false }, 1, NOW).ratingPreview!.win,
+      125,
+    );
+  }
+  assert.ok(compared > 50);
+});

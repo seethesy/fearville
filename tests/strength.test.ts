@@ -168,7 +168,7 @@ void test('overall strengths and categories stay as rated', () => {
     mayor: 2,
     exorcist: 2,
     executioner: 3,
-    drifter: 1,
+    jester: 3,
     guardian: 3,
     juror: 3,
     basilisk: 4,
@@ -283,7 +283,7 @@ void test('strengthOf reads a role or a curse for pips', () => {
     [5, 'evil'],
   );
   assert.equal(strengthOf('fractured')?.team, 'curse');
-  assert.equal(strengthOf('drifter')?.category, 'Neutral');
+  assert.equal(strengthOf('jester')?.category, 'Neutral');
   assert.equal(strengthOf('astrologist')?.team, 'good');
   assert.equal(strengthOf('mystic'), undefined, 'retired');
   assert.equal(strengthOf('toString'), undefined);
@@ -390,7 +390,7 @@ const REFERENCE: [
       'hoflibrarian',
       'teacher',
       'carpenter',
-      'drifter',
+      'jester',
       'sphinx',
       'monster',
     ],
@@ -507,7 +507,7 @@ void test('verdict, subcategories, Travelers and unrated roles', () => {
   assert.equal(evilHeavy.travelers.lean, null);
 
   const mixed = teamStrength({
-    roles: ['guardian', 'juror', 'drifter', 'bodyguard', ''],
+    roles: ['guardian', 'juror', 'jester', 'bodyguard', ''],
     curses: ['sinful', 'sinful', 'nope'],
     script: 'horrorsPlus',
     players: 9,
@@ -520,7 +520,7 @@ void test('verdict, subcategories, Travelers and unrated roles', () => {
   assert.equal(mixed.good.curses.total, 3, 'a curse counts once');
   assert.equal(
     teamStrength({
-      roles: ['executioner', 'drifter'],
+      roles: ['executioner', 'jester'],
       curses: [],
       script: 'horrors',
       players: 9,

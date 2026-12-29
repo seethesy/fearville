@@ -8,6 +8,7 @@ import { view } from '../lib/game/view.ts';
 import { buildFixture } from '../lib/staging/fixtures.ts';
 import { controlValues } from '../app/table/page/pending.ts';
 import {
+  sidesOf,
   travelersOf,
   winnersChanged,
   winnersOf,
@@ -66,4 +67,29 @@ void test('after the end the sheet holds the result, and only a change can be se
   assert.equal(values.winner, 'evil');
   assert.equal(winnersChanged(control, values), false);
   assert.equal(winnersChanged(control, { ...values, winner: 'good' }), true);
+});
+
+void test('the Jester is a side of their own while one is in play, and stands alone under it', () => {
+  const none = sheet(table());
+  assert.deepEqual(sidesOf(none.control), ['good', 'evil']);
+
+  const g = table();
+  g.players[1].role = g.players[1].shown = 'jester';
+  const { control, values, players } = sheet(g);
+  assert.deepEqual(sidesOf(control), ['good', 'evil', 'jester']);
+  assert.ok(
+    travelersOf(control, players).every((t) => t.player.role !== 'jester'),
+    'the Jester never wins beside a team',
+  );
+  assert.deepEqual(
+    winnersOf(control, { ...values, winner: 'jester' }, players).map(
+      (p) => p.id,
+    ),
+    [g.players[1].id],
+  );
+  execute(g, host, { action: 'end', winner: 'jester' }, 2_000);
+  assert.equal(g.winner, `Jester · ${g.players[1].name}`);
+  const after = sheet(g);
+  assert.equal(after.values.winner, 'jester');
+  assert.equal(winnersChanged(after.control, after.values), false);
 });

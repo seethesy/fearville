@@ -3,6 +3,7 @@
 import { role as roleOf } from '../game/types.ts';
 import type { LogSeat } from './entries.ts';
 import type { Ending, MatchEvent } from './events.ts';
+import type { WinningSide } from '../game/winner.ts';
 
 /** The five parts of enjoyment, each out of 10 and counting the same. */
 export const ENJOYMENT = {
@@ -78,23 +79,25 @@ export function deathsIn(events: readonly MatchEvent[]): Map<string, Death> {
 
 /**
  * How near the loser came, from 0 to 1. A Good win is closer the fewer are
- * left alive; an Evil win, the nearer the Horror once came to execution.
+ * left alive; an Evil win, the nearer the Horror once came to execution. A
+ * Jester beats both sides: the closer the nearer of them was.
  */
 function closeness(
   seats: readonly LogSeat[],
   events: readonly MatchEvent[],
-  winner: 'good' | 'evil',
+  winner: WinningSide,
   horrors: readonly string[],
   alive: number,
 ): number {
-  if (winner === 'good')
-    return 1 - Math.max(0, alive - 2) / Math.max(1, seats.length - 3);
+  const few = 1 - Math.max(0, alive - 2) / Math.max(1, seats.length - 3);
+  if (winner === 'good') return few;
   const share = events.flatMap((e) =>
     e.type === 'ballot' && horrors.includes(e.target) && e.needed
       ? [Math.min(1, e.count / e.needed)]
       : [],
   );
-  return 0.2 + 0.8 * Math.max(0, ...share);
+  const caught = 0.2 + 0.8 * Math.max(0, ...share);
+  return winner === 'evil' ? caught : Math.max(few, caught);
 }
 
 type Dusk = {
@@ -137,7 +140,7 @@ function comebacks(
   seats: readonly LogSeat[],
   nights: readonly Dusk[],
   deaths: Map<string, Death>,
-  winner: 'good' | 'evil',
+  winner: WinningSide,
 ): number {
   const leads = nights.map(({ order, chance }) => {
     const town = seats.filter(
@@ -160,6 +163,8 @@ function helps(voter: LogSeat, target: LogSeat, yes: boolean): boolean | null {
     return voter.charge === target.id
       ? yes === (voter.role === 'executioner')
       : null;
+  // Both sides lose when the Jester is executed.
+  if (target.role === 'jester') return !yes;
   return voter.side === 'evil'
     ? yes === (target.side !== 'evil')
     : yes === (target.side === 'evil');

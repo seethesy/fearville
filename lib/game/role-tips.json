@@ -55,6 +55,10 @@
       "The Storyteller chose your target, and it is never the Horror. Push for their execution without revealing why.",
       "Your target’s execution wins your goal even if you have died, so keep steering the talk."
     ],
+    "jester": [
+      "You want the town to execute you, so look guilty, but not like a Jester: nobody votes for one they have found out.",
+      "Only an execution counts. Dying at night or by a declaration does nothing, and a pardon or a Guardian can still stop it."
+    ],
     "drifter": [
       "You win if you are alive at the end, whichever team wins, so stay useful without looking dangerous.",
       "Offer help to both sides; a Drifter who seems a threat gets killed or executed."

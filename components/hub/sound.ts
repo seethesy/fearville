@@ -35,6 +35,8 @@ export type SoundOptions = {
    * native cue in the app shell, a tone elsewhere. Never with a file.
    */
   fallback?: Cue;
+  /** The event whose file plays while this one has none. */
+  standIn?: SoundEvent;
   /** Which numbered file of the event to play (`<event>.<n>`). */
   variant?: number;
   /** Playback speed, which moves the pitch with it; 1 plays it as it is. */
@@ -207,7 +209,9 @@ export function playSound(
 
     const level = soundLevel('sfx');
     if (level <= 0 || audioMuted()) return silent;
-    const url = soundUrl(event, variant);
+    const url =
+      soundUrl(event, variant) ??
+      (options.standIn && soundUrl(options.standIn));
     if (!url) {
       if (options.fallback) fallbackCue(options.fallback);
       return silent;

@@ -1,5 +1,6 @@
 import { UserError } from '../http/response.ts';
 import { role, type Game, type Team } from '../game/types.ts';
+import { winningSide, type WinningSide } from '../game/winner.ts';
 import { BASE_XP } from './progression.ts';
 
 export type Alignment = 'good' | 'evil';
@@ -22,7 +23,7 @@ export type GameRecord = {
   hostXp: number;
   script: string;
   ranked: boolean;
-  winner: Alignment;
+  winner: WinningSide;
   reason: string;
   players: number;
   days: number;
@@ -47,12 +48,10 @@ export const HOST_XP = BASE_XP * 3;
 // game because the session's creation time is part of the key.
 export const gameID = (code: string, started: number) => code + ':' + started;
 
-// The winner label set by the engine is "Good", "Evil", or "Evil · <reason>".
-export function winnerOf(label: string): Alignment | null {
-  if (/^good/i.test(label)) return 'good';
-  if (/^evil/i.test(label)) return 'evil';
-  return null;
-}
+// The winner label set by the engine starts with "Good", "Evil" or "Jester",
+// and a note may follow it. A Jester wins alone, on no team.
+export const winnerOf = (label: string): WinningSide | null =>
+  winningSide(label);
 
 // Pure derivation of a finished game's record from engine state. Returns null
 // when the game did not actually reach a result worth recording: it must be in
@@ -177,10 +176,13 @@ export function gameOutcome(game: {
   storyteller: boolean;
   won: number | null;
   team: string | null;
+  /** The side that won, when it is known. */
+  winner?: string;
 }) {
   if (game.storyteller) return { word: 'Ran', tone: 'told' };
   if (game.won) return { word: 'Won', tone: 'won' };
-  return game.team === 'neutral'
+  // A Jester wins against everybody, the other Travelers too.
+  return game.team === 'neutral' && game.winner !== 'jester'
     ? { word: 'Neutral', tone: 'neutral' }
     : { word: 'Lost', tone: 'lost' };
 }

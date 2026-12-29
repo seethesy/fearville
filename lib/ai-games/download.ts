@@ -116,10 +116,11 @@ function lines(
 }
 /** The figures of the record page as Markdown. */
 export function summaryOf(f: Figures, filters: Filters, now: Date): string {
-  const decided = f.good + f.evil;
+  const decided = f.good + f.evil + f.jester;
   const only = [
     filters.script && `${versionOf(filters.script)} games`,
-    filters.winner && `games ${capital(filters.winner)} won`,
+    filters.winner &&
+      `games ${filters.winner === 'jester' ? 'the Jester' : capital(filters.winner)} won`,
   ].filter(Boolean);
   // A line for a style or a table size counts games, and not the seats in it.
   const perGame = (title: string, list: readonly Line[]) => [
@@ -148,6 +149,7 @@ export function summaryOf(f: Figures, filters: Filters, now: Date): string {
     row(['Games with a winner', decided]),
     row(['Good wins', rate(f.good, decided, decided)]),
     row(['Evil wins', rate(f.evil, decided, decided)]),
+    row(['Jester wins', rate(f.jester, decided, decided)]),
     row(['Days, on average', one(f.days)]),
     row(['Enjoyment (estimate), on average', one(f.enjoyment)]),
     row(['Rule checks tried', f.checks.tried]),

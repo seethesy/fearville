@@ -151,8 +151,15 @@ type Chosen = {
   values: Values;
 };
 
-/** What an execution needs chosen, what it sets off, and whether a side wins
- * by it. */
+/** What the Storyteller reads when an execution would end the game. */
+const WINS: Record<'Good' | 'Evil' | 'Jester', string> = {
+  Good: 'The Horror dies. Good wins.',
+  Evil: 'Two players are left. Evil wins.',
+  Jester: 'The game ends at once, and the Jester is the only winner.',
+};
+
+/** What an execution needs chosen, what it sets off, and who wins by
+ * it. */
 function ExecutionAsk({
   game,
   name,
@@ -190,9 +197,7 @@ function ExecutionAsk({
       ))}
       {winner && winner !== game.rulesWinner && (
         <p className="teller-wins" data-side={winner}>
-          {winner === 'Good'
-            ? 'The Horror dies. Good wins.'
-            : 'Two players are left. Evil wins.'}
+          {WINS[winner]}
         </p>
       )}
     </>

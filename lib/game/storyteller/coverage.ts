@@ -25,7 +25,8 @@ export type RehearsedStep = {
 /** One rehearsed game: the setup, how the table voted, and what happened. */
 export type Rehearsal = {
   setup: AutomaticSetup;
-  /** Whom the table executed each day: the Horror, or anybody else. */
+  /** Whom the table executed each day: the Horror, or anybody else but the
+   * Jester, whose execution ends the game. */
   executed: 'monster' | 'others';
   secret: string;
   steps: RehearsedStep[];
@@ -233,7 +234,8 @@ export function coverageReport(
     'a migrated database, each seat answering from its own view: at night the',
     'first players it is offered, by day one nomination of the planned seat',
     'and every vote yes. Each setup is played executing the Horror and',
-    'executing others. A game counts as finished when it ended with a winner;',
+    'executing others, though never the Jester, whose execution ends the game.',
+    'A game counts as finished when it ended with a winner;',
     'anything else is a failure, whatever stopped it.',
     '',
     '## Setups',

@@ -46,9 +46,11 @@ void test('a won game ends in the winner’s own place, and one without a winner
   assert.equal(place('ended', 'Evil'), 'evil');
   assert.equal(place('ended', 'Good · Travelers: none won'), 'good');
   assert.equal(place('ended', 'Evil · The Storyteller was executed'), 'evil');
+  assert.equal(place('ended', 'Jester · Sam'), 'jester');
   assert.equal(place('ended', 'Canceled by administration'), 'square');
   // Undoing the end or going back to the lobby leaves the ending at once.
   assert.equal(place('voting', 'Evil'), 'court');
   assert.equal(place('lobby', 'Good'), 'square');
   assert.ok(Object.hasOwn(MOON, 'good') && Object.hasOwn(MOON, 'evil'));
+  assert.ok(Object.hasOwn(MOON, 'jester'));
 });

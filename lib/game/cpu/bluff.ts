@@ -18,9 +18,10 @@ import type { Claim, Draw, Option, Result, Sight } from './types.ts';
 /** Whether a player hides what they are behind another role. */
 export function lies({ mind }: Pick<Sight, 'mind'>): boolean {
   if (mind.side === 'evil') return true;
-  // The town would keep an Executioner's target or a Juror's vote from them.
+  // The town would keep an Executioner's target or a Juror's vote from them,
+  // and would never execute a Jester.
   return (
-    ['executioner', 'juror'].includes(mind.role) &&
+    ['executioner', 'juror', 'jester'].includes(mind.role) &&
     atLeast(mind.cpu.skill, 'Casual')
   );
 }

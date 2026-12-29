@@ -436,10 +436,10 @@ export const HOF_ROLES: RoleDef[] = [
     'At the start of the game, the Storyteller picks your execution target. You win if this player is executed. This player will never be the Horror.',
   ],
   [
-    'drifter',
-    'Drifter',
+    'jester',
+    'Jester',
     'traveler',
-    'You win if you are alive at the end of the game.',
+    'You win if you are executed. The game ends at once, and you are the only winner.',
   ],
   [
     'guardian',
@@ -509,8 +509,8 @@ export const HOF_ROLES: RoleDef[] = [
   description,
   ...(HOF_PLUS.includes(id) ? { plus: true } : {}),
 }));
-// Retired Horrors of Fearville roles: the Bodyguard, Psychic, Sheriff and
-// Researcher and the Fools. Never dealt or listed, but
+// Retired Horrors of Fearville roles: the Bodyguard, Psychic, Sheriff,
+// Researcher and Drifter and the Fools. Never dealt or listed, but
 // kept resolvable so tables saved mid-game with one still load and resolve.
 export const HOF_RETIRED_ROLES: RoleDef[] = [
   [
@@ -536,6 +536,12 @@ export const HOF_RETIRED_ROLES: RoleDef[] = [
     'Researcher',
     'traveler',
     'Once per game, even while dead, you may declare the role of 3 living players. You win if you are correct about all of them.',
+  ],
+  [
+    'drifter',
+    'Drifter',
+    'traveler',
+    'You win if you are alive at the end of the game.',
   ],
   [
     'drunk',

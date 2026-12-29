@@ -76,6 +76,7 @@ const paths: Record<string, string> = {
   lostwanderer:
     'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11 M10 9q2-3 4 0t-2 3v1 M12 16h.01',
   researcher: 'M9 3h6 M10 3v6L5 19h14L14 9V3 M8 14h8',
+  drifter: 'M12 2v20 M8 22h8 M6 4h10l3 2.5L16 9H6z M18 11H8l-3 2.5L8 16h10z',
   drunk: 'M6 3h12l-2 10-4 3-4-3z M12 16v5m-4 0h8 M7 8h10',
 };
 const NO_ICON = 'M12 3v12m0 4v2';
