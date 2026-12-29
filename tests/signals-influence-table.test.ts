@@ -54,6 +54,7 @@ async function evening(o: Setup = {}): Promise<ReadingTable> {
     p.role = p.shown = LANTERNS_ROLES[i];
     delete p.curse;
     delete p.fractured;
+    delete p.fracturedTonight;
     delete p.charge;
   });
   day.online!.listening!.terms = o.terms ?? INFLUENCE_TERMS;

@@ -103,6 +103,7 @@ const PLAYER_KEYS = new Set<string>(
     curse: true,
     fractured: true,
     fracturedTonight: true,
+    fracturedNext: true,
   } satisfies Record<keyof Player, true>),
 );
 const RECAP_PLAYER_KEYS = new Set<string>(

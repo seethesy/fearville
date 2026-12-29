@@ -68,12 +68,14 @@ export function startPicks(game: GameView) {
   planned.forEach((id, i) => {
     values['curse_' + id] = villagers[i];
   });
-  if (values.curse_fractured)
+  if (values.curse_fractured) {
     values.fracturedRole = fields
       .find((f) => f.key === 'fracturedRole')
       ?.options?.find(
         (o) => o.value && !o.disabled && !used.has(o.value),
       )?.value;
+    values.fracturedNext = values.fracturedRole;
+  }
   const cursed = new Set(villagers.slice(0, planned.length));
   if (sinful) values.redHerring = villagers.find((id) => !cursed.has(id));
   return values;

@@ -27,6 +27,7 @@ import {
   nightChoiceDeadlineFor,
   nightChoiceWindowDeadline,
   nightChoiceTimeLeft,
+  ownWindowDeadline,
 } from '../hms.ts';
 import { isRated } from '../../social/progression.ts';
 import { fracturedRoles } from '../rules/setup.ts';
@@ -114,11 +115,13 @@ function setupFields(g: Game, a: Actor) {
         : null,
   };
 }
-// In automatic play a seat's clock is its own: another seat's renewed window
-// would show who the night is waiting for.
-function choiceDeadline(g: Game, choiceTask: ChoiceTask) {
+// A seat's clock is its own: a player the Medium woke, or another seat's
+// renewed window, would show who the night is waiting for. The Storyteller's
+// runs until the last choice closes.
+function choiceDeadline(g: Game, a: Actor, choiceTask: ChoiceTask) {
   if (g.phase !== 'night' || g.sandbox) return null;
-  if (!g.director) return nightChoiceWindowDeadline(g);
+  if (a.host) return nightChoiceWindowDeadline(g);
+  if (!g.director) return ownWindowDeadline(g, choiceTask);
   return choiceTask
     ? nightChoiceDeadlineFor(g, choiceTask)
     : (g.nightChoiceDeadline ?? 0);
@@ -253,10 +256,13 @@ export function view(
     night: g.night,
     version,
     serverNow: now,
-    nightChoiceDeadline: choiceDeadline(g, choiceTask),
+    nightChoiceDeadline: choiceDeadline(g, a, choiceTask),
     // Seconds the night choices have left while the Storyteller has them
     // paused, and null otherwise. No deadline counts down meanwhile.
-    nightChoicePaused: g.sandbox || g.director ? null : nightChoiceTimeLeft(g),
+    nightChoicePaused:
+      g.sandbox || g.director
+        ? null
+        : nightChoiceTimeLeft(g, a.host ? undefined : { task: choiceTask }),
     automatic: automaticView(g, a, choiceTask, now),
     storyteller: storytellerView(g, a),
     deadline: g.deadline,

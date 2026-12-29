@@ -275,7 +275,7 @@ export function replayByHand(events: readonly TableEvent[], game?: Game) {
         // The Storyteller rules as the votes have it, then announces the
         // side the rules name or begins the night.
         if (!ruledToday(g) && dayLeader(g).leader) followVotes(g, e.now);
-        else nightOrWinner(g, e.now);
+        else nightOrWinner(g, e.now, step.roles);
         break;
     }
   }

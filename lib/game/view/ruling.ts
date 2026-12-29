@@ -15,7 +15,13 @@ import { rulesFor } from '../engine/script.ts';
 import { preventedBy } from '../rules/death.ts';
 import { pendingDeath } from '../rules/night.ts';
 import { polestarShielded } from '../rules/shared.ts';
-import { NOBODY, type AddControl } from './fields.ts';
+import {
+  fracturedPlayers,
+  missingNextRoles,
+  nextRole,
+} from '../rules/curses.ts';
+import { fracturedRoles } from '../rules/setup.ts';
+import { NOBODY, select, type AddControl } from './fields.ts';
 
 /** What executing one player asks the Storyteller before it happens. */
 function executionForm(g: Game, v: Player) {
@@ -86,11 +92,28 @@ export function rulingFields(g: Game, a: Actor) {
     }),
   };
 }
+/** Which of their two roles each Fractured player has tonight. */
+function nextRoleFields(g: Game): Field[] {
+  return fracturedPlayers(g).map((p) =>
+    select(
+      'fractured_' + p.id,
+      `${p.name}’s role tonight (Fractured)`,
+      fracturedRoles(p).map((r) => ({ value: r.id, label: r.name })),
+      nextRole(p),
+      true,
+    ),
+  );
+}
 /** The day review's steps: execute the leader or not, then the night. */
 export function rulingControls(g: Game, result: Control[], add: AddControl) {
   if (g.phase !== 'dayReview') return;
   if (ruledToday(g)) {
-    add('finishDay', `Start night ${g.night + 1}`, 'The next night begins.');
+    add(
+      'finishDay',
+      `Start night ${g.night + 1}`,
+      missingNextRoles(g) || 'The next night begins.',
+      nextRoleFields(g),
+    );
     return;
   }
   const { leader } = dayLeader(g);

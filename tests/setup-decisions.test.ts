@@ -142,6 +142,20 @@ void test('every required pick in play has a decision, and none is filled in', (
     assert.equal(now.done, true, d.title);
     assert.notEqual(now.chip, 'Not chosen');
   }
+  // With both roles known, the Fractured player's first night is a decision
+  // of its own, and names no third role.
+  const first = decisions(g).find((d) => !d.done)!;
+  assert.equal(first.title, 'Fractured role on night 1');
+  assert.deepEqual(
+    new Set(first.options.map((o) => o.value)),
+    new Set(
+      g.players
+        .filter((p) => p.curse === 'fractured')
+        .flatMap((p) => [p.role, p.fractured]),
+    ),
+  );
+  assert.throws(() => run(g, { action: 'start' }), /on the first night/);
+  choose(g, first.key);
   assert.equal(decisions(g)[0].chip, '3 of 3');
   assert.ok(!marked(g), JSON.stringify(setupChecks(g)));
   run(g, { action: 'start' });
@@ -191,6 +205,7 @@ void test('a Horror mask and the Fractured second role are never the same role',
 void test('replacing a seat’s role clears the picks that depended on it and marks the step', () => {
   const g = fullTable();
   for (const d of decisions(g)) choose(g, d.key);
+  choose(g, 'fracturedNext');
   assert.ok(!marked(g));
   const executioner = g.players.find((p) => p.role === 'executioner')!;
   // The Storyteller puts a Villager role from outside the set on that seat.

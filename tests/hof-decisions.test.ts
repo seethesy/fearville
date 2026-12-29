@@ -214,7 +214,7 @@ function checkControls(g: Game) {
       assert.ok(rules.length, 'Unclassified control ' + action);
       for (const { key } of fields) {
         if (key === 'phaseToken' || key === 'override') continue;
-        const field = key.replace(/^(charge|traveler)_.*/, '$1_*');
+        const field = key.replace(/^(charge|traveler|fractured)_.*/, '$1_*');
         assert.ok(
           rules.some((r) => r.fields.includes(field)),
           'Unclassified ' + action + '.' + key,
@@ -289,6 +289,7 @@ void test('command handlers and saved choice and death shapes cannot add unclass
       "'charge_' + p.id",
       "'charge_' + holder.id",
     ],
+    'rules/curses': ["'fractured_' + p.id"],
     'hof/actions': ["'player' + i", "'role' + i"],
     'rules/resolve': ['k'],
     'hms/death': [

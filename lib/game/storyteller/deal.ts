@@ -61,6 +61,8 @@ export type DealPins = {
   curses: CursePin[];
   /** The Fractured player's second role, or '' without that curse. */
   fracturedRole: string;
+  /** Which of their two roles they have on the first night, or ''. */
+  fracturedFirst: string;
   /**
    * The Detective's Sinful Villager: an uncursed Villager role and its
    * seat, or '' and 0 when no Detective is in play.
@@ -208,9 +210,12 @@ export function dealPins(
     });
   }
   let fracturedRole = '';
+  let fracturedFirst = '';
   if (setup.curses.includes('fractured')) {
     const spare = spareVillagers(setup.roles, players, script);
     fracturedRole = spare[draw(seed, 'fractured-role', spare.length)];
+    const own = curses.find((c) => c.curse === 'fractured')!.role;
+    fracturedFirst = [own, fracturedRole][draw(seed, 'fractured-first', 2)];
   }
   let sinfulRole = '';
   let sinfulSeat = 0;
@@ -243,6 +248,7 @@ export function dealPins(
     setup: setup.id,
     curses,
     fracturedRole,
+    fracturedFirst,
     sinfulRole,
     sinfulSeat,
     chargeRole,
@@ -345,7 +351,10 @@ export function applyDeal(
   const holder = (id: string) => seated.find((p) => p.role === id)?.id ?? '';
   const start: Command = { action: 'start' };
   for (const c of deal.curses) start['curse_' + c.curse] = at(c.seat);
-  if (deal.fracturedRole) start.fracturedRole = deal.fracturedRole;
+  if (deal.fracturedRole) {
+    start.fracturedRole = deal.fracturedRole;
+    start.fracturedNext = deal.fracturedFirst;
+  }
   if (deal.sinfulSeat) start.redHerring = at(deal.sinfulSeat);
   if (deal.chargeRole) {
     const executioner = holder('executioner');
@@ -423,6 +432,7 @@ export function dealtAs(g: Game, deal: Deal, asked?: AskedSetup): boolean {
     ) &&
     (fractured
       ? fractured.fractured === deal.fracturedRole &&
+        fractured.fracturedTonight === deal.fracturedFirst &&
         team(deal.fracturedRole) === 'townsfolk' &&
         fitsTable(role(deal.fracturedRole), players) &&
         !deal.roles.includes(deal.fracturedRole)

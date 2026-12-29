@@ -8,7 +8,8 @@ import {
 } from '../types.ts';
 import { requireThat, tell } from '../engine/shared.ts';
 import type { SendResult } from '../engine/script.ts';
-import { messageCard, roleAnswer } from '../message-card.ts';
+import { abilityHints, messageCard, roleAnswer } from '../message-card.ts';
+import { keepStartInformation } from '../introductions.ts';
 import { team, clean, enforce, roleName } from './shared.ts';
 import { curseOf, isScriptRole } from './identity.ts';
 import { characterParts, hofCharacterText } from './setup.ts';
@@ -89,10 +90,20 @@ export function placeCurse(
     now,
   );
 }
-// After the Storyteller tells a Fractured player tonight's role, or the
-// Medium wakes a dead player, open that role's night choice with its own
-// timer. Both scripts (hmsTasks hands Horrors tables to hofTasks).
-export function openRoleChoice(g: Game, p: Player, r: string, now: number) {
+// A role a player gains during the night opens its own night choice: a dead
+// player the Medium wakes, until `deadline`, and at a table the server runs a
+// Fractured player told tonight's role late, for a whole night choice. At a
+// Storyteller's table a role gained once the choices are over opens nothing:
+// nobody waits for a late choice, and the Storyteller makes it. Both scripts
+// (hmsTasks hands Horrors tables to hofTasks).
+export function openRoleChoice(
+  g: Game,
+  p: Player,
+  r: string,
+  now: number,
+  deadline?: number,
+) {
+  if (deadline === undefined && !g.director) return;
   const t = hmsTasks(g).find((t) => t.player === p.id && t.role === r);
   if (
     !t ||
@@ -106,11 +117,88 @@ export function openRoleChoice(g: Game, p: Player, r: string, now: number) {
     g.nightChoiceTasks = g.nightChoiceTasks?.filter((x) => x.player !== p.id);
   (g.nightChoiceTasks ??= []).push(t);
   (g.nightChoiceDeadlines ??= {})[t.key] =
-    now + (g.timers.nightChoice ?? 60) * 1000;
+    deadline ?? now + (g.timers.nightChoice ?? 60) * 1000;
+}
+/** The role picked for a Fractured player's next night, '' while none is. */
+export const nextRole = (p: Player) =>
+  p.curse === 'fractured' &&
+  p.fractured &&
+  [p.role, p.fractured].includes(p.fracturedNext ?? '')
+    ? p.fracturedNext!
+    : '';
+const MEDIUMS = ['hofmedium', 'medium'];
+/**
+ * Fractured players whose role for the coming night the Storyteller picks as
+ * it starts: the living, and a dead one a Medium in play may wake.
+ */
+export function fracturedPlayers(g: Game) {
+  const medium = (p: Player) =>
+    p.alive &&
+    !p.departed &&
+    [p.role, p.fractured ?? ''].some(
+      (r) => r === 'hofmedium' || (r === 'medium' && !p.used),
+    );
+  return g.players.filter(
+    (p) =>
+      p.curse === 'fractured' &&
+      p.fractured &&
+      !p.departed &&
+      (p.alive || g.players.some((q) => q !== p && medium(q))),
+  );
+}
+/** The Medium's choice is final: whoever it reaches is woken at once. */
+export const finalChoice = (r: string) => MEDIUMS.includes(r);
+/** Keeps the picks a command carries, one `fractured_<player>` for each. */
+export function takeNextRoles(g: Game, c: Command) {
+  for (const p of fracturedPlayers(g)) {
+    const picked = clean(c['fractured_' + p.id]);
+    if (!picked) continue;
+    requireThat(
+      [p.role, p.fractured].includes(picked),
+      'Choose one of the Fractured player’s two roles.',
+    );
+    p.fracturedNext = picked;
+  }
+}
+/** Whose role for the coming night is still to pick, or '' when nobody's. */
+export function missingNextRoles(g: Game) {
+  const names = fracturedPlayers(g)
+    .filter((p) => !nextRole(p))
+    .map((p) => p.name);
+  return names.length
+    ? `Pick tonight’s role for ${names.join(' and ')} (Fractured) first.`
+    : '';
+}
+/**
+ * A Fractured player has the role picked for tonight, and is told so. Their
+ * step of the night is done with it.
+ */
+export function giveNextRole(g: Game, p: Player, now: number) {
+  const picked = nextRole(p);
+  if (!picked) return false;
+  const key = 'fractured:' + p.id;
+  p.fracturedTonight = picked;
+  delete p.fracturedNext;
+  const text = `Tonight you have the ${roleName(picked)}.`;
+  tell(
+    g,
+    p.id,
+    text,
+    messageCard(
+      `Night ${g.night}`,
+      [roleAnswer(picked, 'Tonight you have the')],
+      abilityHints('fractured'),
+    ),
+    now,
+  );
+  keepStartInformation(g, p.id, key, text);
+  g.done.push(key);
+  (g.nightResults ??= {})[key] = { answer: roleName(picked) };
+  return true;
 }
 // The Storyteller tells a Fractured player which of their two roles they
-// have tonight, then their night choice opens. Both scripts.
-// Returns the Storyteller summary.
+// have tonight: one who became Fractured, or whose pick went missing, once
+// the night had begun. Both scripts. Returns the Storyteller summary.
 export function resolveFractured(
   g: Game,
   p: Player,

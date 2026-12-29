@@ -434,7 +434,7 @@ refused there.
 - **Pins next, from the secret alone** (`dealPins`). For each curse of the
   setup, which Villager role carries it and on which seat (no role and no
   seat twice); the Fractured player's second role, among the Villager
-  roles nobody holds; which uncursed Villager role is the Detective's
+  roles nobody holds, and which of the two they have on night 1; which uncursed Villager role is the Detective's
   Sinful Villager and on which other seat, whenever a Detective is dealt
   or is a Fractured second role; which role the Executioner's target
   holds, any but the Horror's and their own; and, at seven seats or more,
@@ -537,8 +537,10 @@ Each uses the counts for its size and the same bounded search. A Guardian's
 ward is fixed independently of an Executioner's target. No custom counts,
 Night Rite, Sandbox or ranked games are admitted.
 
-Rebuild the task list after every effect. A Medium wake or a change of
-active role can open a fresh private choice. The player supplies every
+Rebuild the task list after every effect. A Medium's choice wakes the
+dead player at once and opens their choice inside the night's own window
+(at least 30 seconds); a change of active role can open a fresh private
+choice. The player supplies every
 target, pass and Hexer curse. A successful Fractured placement gets an
 unused Villager outside the masks. The Exorcist acts before information.
 The Mayor's two held roles and one mask use the neutral draw. Only the
@@ -660,7 +662,7 @@ server takes only the steps below, and no chat or note decides any of them.
 | Moment                                                     | Step         | What decides it                                                                                                                                                              |
 | ---------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Introductions (night 1)                                    | `night-task` | The engine, at seven seats or more. Dawn waits one more night choice length after they are sent                                                                              |
-| Fractured                                                  | `night-task` | Which of the two roles the player has tonight: the neutral pick. The engine then opens that role's own choice                                                                |
+| Fractured                                                  | `day-end`    | The neutral pick of the role the player has in the night that begins. Somebody cursed during a night is a `night-task`                                                       |
 | Librarian, Teacher                                         | `night-task` | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                                                                                      |
 | Detective, Judge, Apothecary, Watchman, Tracker, Mortician | `night-task` | The engine's truthful answer to the seat's own choice                                                                                                                        |
 | Carpenter, Gargoyle                                        | `night-task` | The engine                                                                                                                                                                   |

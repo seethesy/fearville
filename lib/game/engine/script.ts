@@ -62,6 +62,29 @@ export type TravelerGoal = {
   why?: string;
 };
 
+export type MediumRules = {
+  role: string;
+  /** Whether this Medium has already woken somebody tonight. */
+  woke(g: Game, medium: Player): boolean;
+  /**
+   * Whom their choice wakes: nobody when the ability fails, and nobody yet
+   * while another choice, one not yet `final`, may still make it fail.
+   */
+  reaches(
+    g: Game,
+    medium: Player,
+    choice: NightChoice,
+    final: (task: { key: string }) => boolean,
+  ): Player | undefined;
+  wake(
+    g: Game,
+    medium: Player,
+    target: Player,
+    now: number,
+    deadline: number,
+  ): void;
+};
+
 export interface ScriptRules {
   setupChecks(g: Game): SetupCheck[];
   start(g: Game, c: Command): void;
@@ -69,6 +92,8 @@ export interface ScriptRules {
   tasks(g: Game): Task[];
   choice(g: Game, t: Task): ChoiceSpec | null;
   beginNight?(g: Game): void;
+  /** The Medium, whose choice wakes a dead player the moment it is known. */
+  medium?: MediumRules;
   keepVisits?: boolean;
   redirect?(g: Game, p: Player, r: string, id: string): Player | undefined;
   resolve(

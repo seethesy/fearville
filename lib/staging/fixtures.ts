@@ -19,6 +19,7 @@ import {
   type Game,
 } from '../game/types.ts';
 import { CHARGED } from '../game/hof.ts';
+import { fracturedPlayers } from '../game/rules/curses.ts';
 import { configureRite } from '../rite/engine.ts';
 import { dealCommands } from './role-set.ts';
 import { DEFAULT_CONFIG, type Pattern } from '../rite/types.ts';
@@ -317,13 +318,15 @@ class Driver {
       order.slice(0, cursedCount(g)).forEach((id, i) => {
         curses['curse_' + id] = villagers[i].id;
       });
-      if (curses.curse_fractured)
+      if (curses.curse_fractured) {
         curses.fracturedRole = scriptRoles(g.script).find(
           (r) =>
             r.team === 'townsfolk' &&
             fitsTable(r, g.players.length) &&
             !used(r.id),
         )!.id;
+        curses.fracturedNext = curses.fracturedRole;
+      }
       if (g.players.some((p) => p.role === 'detective'))
         sinful =
           villagers.find((p) => !Object.values(curses).includes(p.id))?.id ??
@@ -363,9 +366,15 @@ class Driver {
   finishDay() {
     this.toNominations();
     this.run({ action: 'advance' }); // nomination -> dayReview
-    this.run({ action: 'finishDay' });
+    this.run({ action: 'finishDay', ...tonightPicks(this.g) });
   }
 }
+
+/** The coming night's role of every Fractured player: the dealt one. */
+export const tonightPicks = (g: Game) =>
+  Object.fromEntries(
+    fracturedPlayers(g).map((p) => ['fractured_' + p.id, p.role]),
+  );
 
 /** Fixtures that only exist for some scripts (the Guardian is a Horrors of Fearville Plus Traveler). */
 export function fixtureScripts(id: FixtureId): FixtureScript[] {

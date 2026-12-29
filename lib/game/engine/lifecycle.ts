@@ -16,7 +16,9 @@ import {
   choiceSpec,
   choiceWindow,
   nightChoiceDeadlineFor,
+  wakeAtDeadline,
 } from '../rules/choices.ts';
+import { giveNextRole } from '../rules/curses.ts';
 import { heldInPause } from '../rules/choice-clock.ts';
 import { hmsSetupChecks } from '../rules/start.ts';
 import { hmsBeginNight } from '../rules/night.ts';
@@ -91,6 +93,9 @@ export function beginNight(g: Game, at: number) {
     ? Number.MAX_SAFE_INTEGER
     : at + (g.timers.nightChoice ?? 60) * 1000;
   hmsBeginNight(g);
+  // A Fractured player learns tonight's role with everybody else's nightfall,
+  // so its choice opens beside theirs.
+  for (const p of g.players) if (p.alive && !p.departed) giveNextRole(g, p, at);
   g.nightChoiceTasks = choiceTasks(g);
   beginRiteNight(g, at);
   if (g.rite?.infoNight === g.night) {
@@ -210,6 +215,7 @@ export function runOut(g: Game, at: number, now: number) {
 export function tick(g: Game, now: number) {
   const riteChanged = tickRite(g, now);
   if (g.sandbox) return riteChanged;
+  const woke = wakeAtDeadline(g, now);
   let changed =
     g.deadline !== null && g.deadline > now && finishVotingIfReady(g, now);
   for (let n = 0; n < 8 && g.deadline !== null && g.deadline <= now; n++) {
@@ -219,7 +225,7 @@ export function tick(g: Game, now: number) {
     runOut(g, at, now);
   }
   const onlineChanged = tickOnline(g, now);
-  return changed || riteChanged || onlineChanged;
+  return changed || woke || riteChanged || onlineChanged;
 }
 export function nextDeadline(g: Game, after = 0): number | null {
   if (g.sandbox || g.phase === 'lobby' || g.phase === 'ended') return null;

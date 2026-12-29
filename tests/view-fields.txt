@@ -173,6 +173,7 @@ nightChoice.conditional: boolean
 nightChoice.count: number
 nightChoice.deadline: null | number
 nightChoice.fearOptions: null
+nightChoice.final: boolean
 nightChoice.flag: null | string
 nightChoice.guessLimit: null
 nightChoice.guesses: null | string

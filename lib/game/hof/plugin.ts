@@ -1,6 +1,6 @@
 import { isWoken } from './shared.ts';
 import { HOF_ROLES, HOF_RETIRED_ROLES } from '../types.ts';
-import { candidate, requireThat } from '../engine/shared.ts';
+import { candidate, healthy, requireThat } from '../engine/shared.ts';
 import type { ScriptRules } from '../engine/script.ts';
 import { automaticWinner } from '../rules/winner.ts';
 import { hofSetupChecks, hofStartState } from '../rules/setup.ts';
@@ -11,6 +11,8 @@ import {
   hofResolve,
   hofBeginNight,
   bodyDoubleFor,
+  wake,
+  wokeTonight,
 } from './night.ts';
 import { hofAction, sphinxGlimpse } from './actions.ts';
 import {
@@ -41,6 +43,15 @@ export const horrors: ScriptRules = {
   retiredRoles: HOF_RETIRED_ROLES,
   tasks: hofTasks,
   beginNight: hofBeginNight,
+  medium: {
+    role: 'hofmedium',
+    woke: wokeTonight,
+    // The Medium's slot is the first of the night: nothing another player
+    // chooses can still make the ability fail.
+    reaches: (g, p, choice) =>
+      healthy(p) ? g.players.find((q) => q.id === choice.target) : undefined,
+    wake,
+  },
   keepVisits: true,
   redirect: bodyDoubleFor,
   choice(g, t) {

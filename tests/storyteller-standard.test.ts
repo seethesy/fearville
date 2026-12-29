@@ -83,6 +83,7 @@ function dealt(
     roles,
     curses: [],
     fracturedRole: '',
+    fracturedFirst: '',
     sinfulRole: '',
     sinfulSeat: 0,
     chargeRole: '',
@@ -388,7 +389,7 @@ void test('the Mortician learns the roles that visited a dead player; an Amnesia
 
 // ---- Fractured ------------------------------------------------------------
 
-void test('a Fractured player is told tonight’s role once the night’s window closes, then gets a fresh timed choice for it', async () => {
+void test('a Fractured player is told tonight’s role at nightfall and chooses for it with everybody else', async () => {
   const roles = [
     'detective',
     'doctor',
@@ -402,6 +403,7 @@ void test('a Fractured player is told tonight’s role once the night’s window
   const table = dealt('horrors-8-fear-and-fire', roles, {
     curses: [curse('fractured', 2, 'doctor')],
     fracturedRole: 'watchman',
+    fracturedFirst: 'watchman',
     sinfulRole: 'teacher',
     sinfulSeat: 3,
     chargeRole: 'apothecary',
@@ -419,28 +421,32 @@ void test('a Fractured player is told tonight’s role once the night’s window
   });
   const g = table.game;
   assert.equal(g.director?.pause, undefined);
-  const [first, second] = taskSteps(table, 'fractured:s2');
+  // Nothing is left to announce during a night.
+  assert.deepEqual(taskSteps(table, 'fractured:s2'), []);
   const tonight = neutralPick(
     ['doctor', 'watchman'],
     SEED,
     `${table.record.round}/n2/fractured:s2`,
   );
-  assert.equal(fieldsOf(second).role, tonight);
+  const [first, second] = steps(table).filter((e) => e.step.kind === 'day-end');
   assert.equal(first.before.night, 1);
-  // The role's choice opened after the night's own window had closed, with
-  // a window of its own, and the player's answer within it was taken.
+  assert.deepEqual(first.step.kind === 'day-end' && first.step.roles, {
+    fractured_s2: tonight,
+  });
+  assert.equal(second, undefined);
+  // Their answer was one of the night's, inside the window everybody shares.
   const answered = table.events.find(
     (e): e is Extract<TableEvent, { kind: 'act' }> =>
       e.kind === 'act' &&
       e.actor.id === seatId(2) &&
       e.command.action === 'nightChoice' &&
-      e.now > second.now,
+      e.now >= first.now,
   )!;
-  assert.ok(answered.now >= second.before.nightChoiceDeadline!);
   assert.equal(answered.command.task, `${tonight}:s2`);
   const resolved = taskSteps(table, `${tonight}:s2`).find(
     (e) => e.before.night === 2,
   )!;
+  assert.ok(answered.now < resolved.before.nightChoiceDeadline!);
   assert.ok(table.events.indexOf(resolved) > table.events.indexOf(answered));
   assert.equal(fieldsOf(resolved).target, seatId(8));
   assert.equal(player(g, 2).fractured, 'watchman');
@@ -450,7 +456,7 @@ void test('a Fractured player is told tonight’s role once the night’s window
   );
 });
 
-void test('a Fractured player who never answers the fresh choice stops the night, like any other seat', async () => {
+void test('a Fractured player who never answers stops the night, like any other seat', async () => {
   const roles = [
     'detective',
     'doctor',
@@ -464,6 +470,7 @@ void test('a Fractured player who never answers the fresh choice stops the night
   const table = dealt('horrors-8-fear-and-fire', roles, {
     curses: [curse('fractured', 2, 'doctor')],
     fracturedRole: 'watchman',
+    fracturedFirst: 'watchman',
     sinfulRole: 'teacher',
     sinfulSeat: 3,
     chargeRole: 'apothecary',
@@ -484,7 +491,7 @@ void test('a Fractured player who never answers the fresh choice stops the night
   assert.equal(g.night, 2);
   assert.equal(g.phase, 'night');
   assert.equal(g.director?.pause?.reason, 'choice');
-  const tonight = String(fieldsOf(taskSteps(table, 'fractured:s2')[1]).role);
+  const tonight = player(g, 2).fracturedTonight!;
   assert.deepEqual(Object.keys(g.director?.pause?.windows ?? {}), [
     `${tonight}:s2`,
   ]);

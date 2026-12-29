@@ -585,7 +585,7 @@ void test('a table run by a person keeps its timing and its Storyteller’s say'
       },
       10,
     ),
-    'Choice sent. Waiting for the Storyteller to confirm.',
+    'Choice sent.',
   );
   assert.equal(g.nightChoiceDeadline, 10);
   // Without a choice the timer's end hands the task to the Storyteller.

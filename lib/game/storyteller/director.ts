@@ -21,7 +21,6 @@ import {
 } from '../hms.ts';
 import {
   bodyDoubleFor,
-  hexable,
   mayorGoodRoles,
   bluffsNeeded,
   carpenterGap,
@@ -30,6 +29,9 @@ import {
   hunterTriggers,
   monsterFearOptions,
 } from '../hof.ts';
+import { choiceFields, settledFields } from '../rules/settled.ts';
+import { OPENING_STEPS } from '../rules/waking.ts';
+import { fracturedPlayers } from '../rules/curses.ts';
 import { abandonGame } from '../lobby.ts';
 import {
   fitsTable,
@@ -264,7 +266,12 @@ export function automaticIssue(g: Game, asked?: AutomaticSetup): string {
     g.cursed !== undefined
   )
     return 'table-kind';
-  if (g.phase !== 'night' || g.night !== 1 || g.done.length) return 'phase';
+  if (
+    g.phase !== 'night' ||
+    g.night !== 1 ||
+    g.done.some((key) => !OPENING_STEPS.includes(key.split(':')[0]))
+  )
+    return 'phase';
   const players = g.players;
   const setups = asked ? [asked] : setupsFor(players.length, g.script);
   if (!setups.length || players.some((p) => p.departed || !p.alive))
@@ -556,24 +563,6 @@ export function obligation(g: Game, now: number): Obligation {
 
 // ---------------------------------------------------------------- proposing
 
-// A player's submitted choice, field for field, as the engine reads it.
-function choiceFields(g: Game, task: Task): StepFields {
-  const c = g.nightChoices?.[task.key];
-  if (!c) return {};
-  return {
-    choiceId: c.id,
-    ...(c.pass
-      ? { pass: true }
-      : {
-          target: c.target,
-          target2: c.target2,
-          ...(c.target3 && { target3: c.target3 }),
-        }),
-    ...(c.flag !== undefined && { hidden: c.flag }),
-    ...(c.pick !== undefined && { curse: c.pick }),
-  };
-}
-
 type Planned =
   | {
       step: Step;
@@ -724,16 +713,22 @@ function planTask(
   });
   const pick = (ids: readonly string[]) => drawn(ids, d.seed, key, draws);
   const me = g.players.find((p) => p.id === task.player);
-  // Which of a Fractured player's two roles they have tonight: the neutral
-  // pick between the two. Their own choice for that role then opens.
+  // Which of their two roles somebody who became Fractured tonight has: the
+  // neutral pick between the two. Their own choice for it then opens.
   if (task.role === 'fractured') {
     if (!me?.fractured) return { halt: 'step-refused' };
     return { step: step({ role: pick([me.role, me.fractured])! }) };
   }
   if (!me) return { step: step() };
+  // Nothing is left to decide: the player's choice and the engine's answer.
+  // The Detective's also leaves a fact behind.
+  const settled = settledFields(g, task);
+  if (settled && task.role !== 'detective')
+    return {
+      step: { kind: 'night-task', task: task.key, fields: settled },
+    };
   const impaired = !healthy(me);
-  if (PLUS_TASKS.includes(task.role))
-    return planPlus(g, task, me, fields, step, pick);
+  if (PLUS_TASKS.includes(task.role)) return planPlus(g, task, me, step, pick);
   if (SCORED.includes(task.role)) {
     // A round that pins its settings records each scored clue choice.
     const measured = d.policy !== NEUTRAL_POLICY && !!d.tuning;
@@ -847,7 +842,7 @@ function planAnswer(
       return { step: impaired ? seatOrTruth() : step() };
     case 'mortician': {
       // The recorded visits, or one role of the script by name.
-      if (!impaired || fields.pass) return { step: step() };
+      if (!impaired) return { step: step() };
       const names = activeRoles(g).map((r) => r.name);
       const info = pick(['', ...names]);
       return { step: step(info ? { info } : {}) };
@@ -864,12 +859,6 @@ function planAnswer(
       );
       return { step: step({ info: pick(gaps)! }) };
     }
-    // The engine turns an impaired save, fear or kill into one that fails.
-    case 'doctor':
-    case 'basilisk':
-    case 'monster':
-    case 'wraith':
-      return { step: step() };
   }
   // Any other impaired ability has no neutral rule, so the server gives no
   // answer at all.
@@ -881,11 +870,9 @@ function planPlus(
   g: Game,
   task: Task,
   me: Player,
-  fields: StepFields,
   step: (extra?: StepFields) => Step,
   pick: (ids: readonly string[]) => string | null,
 ): Planned {
-  const impaired = !healthy(me);
   switch (task.role) {
     case 'mayor': {
       const held = mayorGoodRoles(g, me);
@@ -896,13 +883,7 @@ function planPlus(
       return { step: step({ good1, good2, mask }) };
     }
     case 'hexer': {
-      if (fields.pass || fields.curse !== 'fractured' || impaired)
-        return { step: step() };
-      const id = String(fields.target);
-      const target =
-        bodyDoubleFor(g, me, task.role, id) ??
-        g.players.find((p) => p.id === id);
-      if (!target || !hexable(g, target)) return { step: step() };
+      // Only a new Fractured player's second role is left to pick.
       const spare = activeRoles(g).filter(
         (r) =>
           r.team === 'townsfolk' &&
@@ -914,10 +895,7 @@ function planPlus(
         ? { step: step({ fracturedRole }) }
         : { halt: 'unsupported-task' };
     }
-    case 'hofmedium':
-    case 'bodydouble':
-    case 'succubus':
-    case 'ghoul':
+    // An impaired Exorcist lifts nothing and is told the truth.
     case 'exorcist':
       return { step: step() };
     default:
@@ -1009,6 +987,25 @@ function planDeath(
   return { step: { kind: 'death', death: death.id, fields } };
 }
 
+// Ends the day and picks, for each Fractured player, which of their two roles
+// they have in the night it begins: a neutral pick between the two.
+function planDayEnd(g: Game, d: DirectorState, draws?: Draws): Planned {
+  const roles = Object.fromEntries(
+    fracturedPlayers(g).map((p) => [
+      'fractured_' + p.id,
+      drawn(
+        [p.role, p.fractured!],
+        d.seed,
+        `${d.round}/n${g.night + 1}/fractured:${p.id}`,
+        draws,
+      )!,
+    ]),
+  );
+  return {
+    step: { kind: 'day-end', ...(Object.keys(roles).length && { roles }) },
+  };
+}
+
 /**
  * The step the server would take now, or null when there is nothing to
  * do. Reading only: the game and the state are left as they are. Each neutral
@@ -1034,7 +1031,9 @@ export function propose(
       ? planTask(g, d, owed.task, o.key, draws, evidence)
       : owed.kind === 'death'
         ? planDeath(g, d, owed.death, o.key, draws)
-        : { step: owed };
+        : owed.kind === 'day-end'
+          ? planDayEnd(g, d, draws)
+          : { step: owed };
   if ('halt' in planned) return planned;
   return {
     round: d.round,

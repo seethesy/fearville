@@ -13,7 +13,8 @@ import { celestialAction } from './actions.ts';
 import { celestialDawn, celestialNight } from './phases.ts';
 import { hmsTasks } from './tasks.ts';
 import { choiceSpec } from './choices.ts';
-import { resolveAbility } from './abilities.ts';
+import { reach, reachedTonight, resolveAbility } from './abilities.ts';
+import { mediumReaches } from './medium.ts';
 import {
   prevent,
   celestialShield,
@@ -23,6 +24,12 @@ import {
 import { hmsControls } from '../hms-view/controls.ts';
 
 export const celestials: ScriptRules = {
+  medium: {
+    role: 'medium',
+    woke: reachedTonight,
+    reaches: mediumReaches,
+    wake: reach,
+  },
   setupChecks: hofSetupChecks,
   start: hofStartState,
   tasks: hmsTasks,

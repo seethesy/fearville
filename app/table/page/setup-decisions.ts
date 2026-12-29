@@ -6,7 +6,12 @@ import type { Field, Option } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { role } from '../../../lib/game/types/roles.ts';
 
-export type DecisionKind = 'masks' | 'fractured' | 'sinful' | 'charge';
+export type DecisionKind =
+  | 'masks'
+  | 'fractured'
+  | 'firstNight'
+  | 'sinful'
+  | 'charge';
 
 export type SetupDecision = {
   kind: DecisionKind;
@@ -123,6 +128,26 @@ export function setupDecisions(game: DecisionGame): SetupDecision[] {
             waiting:
               'Place the Fractured curse on a Villager in the Seats step first.',
           }),
+    });
+  }
+
+  // Which of the two roles the Fractured player has on the first night, once
+  // both are known.
+  const first = field('fracturedNext');
+  if (first && fractured) {
+    const picked = value(first);
+    result.push({
+      kind: 'firstNight',
+      key: 'fracturedNext',
+      title: 'Fractured role on night 1',
+      holder: { id: fractured.id, name: fractured.name },
+      note: `${fractured.name} learns this role and uses it on the first night.`,
+      options: options(first),
+      values: picked ? [picked] : [],
+      need: 1,
+      done: !!picked,
+      chip: picked ? roleName(picked) : 'Not chosen',
+      missing: picked ? '' : `Choose ${fractured.name}’s role for night 1.`,
     });
   }
 

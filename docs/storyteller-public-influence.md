@@ -16,33 +16,33 @@ offer, not what one would.
 Not every gate passes, so what is said changes no game: `INFLUENCE_RELEASED`
 (`lib/game/signals/gate.ts`) stays false.
 
-| Gate | Needed | Measured | Passes |
-| ---- | ------ | -------- | ------ |
-| Statements that take a side are read rightly | 95% of each kind | Accusation 23 of 23, Defense 13 of 13 | yes |
-| They were measured on messages people wrote | an approved set | no: an AI wrote the held-out set | **no** |
-| Added to one clue at most | 0.10 | 0.050 | yes |
-| Clue choices to weigh in a game without a won Night Rite | 1 or more on average | 0.00 | **no** |
-| Listening alone changes no game | every game | 48 of 48 | yes |
-| The server took every turn | no stop | 0 stops | yes |
-| Good wins as often with it | within 5.0 points, with 95% certainty | 0.0 points (-8.2 to 8.2) | **no** |
-| People played with it and it was reviewed | opt-in playtests | none held | **no** |
+| Gate                                                     | Needed                                | Measured                              | Passes |
+| -------------------------------------------------------- | ------------------------------------- | ------------------------------------- | ------ |
+| Statements that take a side are read rightly             | 95% of each kind                      | Accusation 23 of 23, Defense 13 of 13 | yes    |
+| They were measured on messages people wrote              | an approved set                       | no: an AI wrote the held-out set      | **no** |
+| Added to one clue at most                                | 0.10                                  | 0.050                                 | yes    |
+| Clue choices to weigh in a game without a won Night Rite | 1 or more on average                  | 0.00                                  | **no** |
+| Listening alone changes no game                          | every game                            | 48 of 48                              | yes    |
+| The server took every turn                               | no stop                               | 0 stops                               | yes    |
+| Good wins as often with it                               | within 5.0 points, with 95% certainty | 0.0 points (-8.2 to 8.2)              | **no** |
+| People played with it and it was reviewed                | opt-in playtests                      | none held                             | **no** |
 
 ## What was said
 
-48 games between CPU players, 10396 messages to everyone. Their words are
+48 games between CPU players, 10606 messages to everyone. Their words are
 read as Village Square text by the same reader. CPU players write short,
 regular sentences, so this says nothing about how well people are read:
 [the public claims report](storyteller-public-claims.md) measures that.
 
-| Statement | Read | For each game |
-| --------- | ---- | ------------- |
-| Own role | 462 | 9.63 |
-| Accusation | 3263 | 67.98 |
-| Defense | 964 | 20.08 |
-| Ability result | 183 | 3.81 |
-| Vote plan | 866 | 18.04 |
-| Taking back | 0 | 0.00 |
-| Report of others | 0 | 0.00 |
+| Statement        | Read | For each game |
+| ---------------- | ---- | ------------- |
+| Own role         | 463  | 9.65          |
+| Accusation       | 3337 | 69.52         |
+| Defense          | 985  | 20.52         |
+| Ability result   | 179  | 3.73          |
+| Vote plan        | 854  | 17.79         |
+| Taking back      | 0    | 0.00          |
+| Report of others | 0    | 0.00          |
 
 ## Clue choices after the first day
 
@@ -57,12 +57,12 @@ columns say what evidence would have done.
 - **Weighed**: near ties and evidence. **Changed**: another of the near ties
   would have been given.
 
-| Games | Played | Choices | Impaired | No options | No budget | No evidence | No near tie | Weighed | Changed |
-| ----- | ------ | ------- | -------- | ---------- | --------- | ----------- | ----------- | ------- | ------- |
-| Standard | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Plus | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Standard, won every day | 12 | 37 | 11 | 0 | 0 | 6 | 5 | 15 | 4 |
-| Plus, won every day | 12 | 21 | 2 | 0 | 0 | 8 | 2 | 9 | 4 |
+| Games                   | Played | Choices | Impaired | No options | No budget | No evidence | No near tie | Weighed | Changed |
+| ----------------------- | ------ | ------- | -------- | ---------- | --------- | ----------- | ----------- | ------- | ------- |
+| Standard                | 12     | 0       | 0        | 0          | 0         | 0           | 0           | 0       | 0       |
+| Plus                    | 12     | 0       | 0        | 0          | 0         | 0           | 0           | 0       | 0       |
+| Standard, won every day | 12     | 37      | 11       | 0          | 0         | 6           | 4           | 16      | 4       |
+| Plus, won every day     | 12     | 21      | 1        | 0          | 0         | 8           | 2           | 10      | 4       |
 
 The most added to any clue was 0.050, of 0.100 allowed. Every game went exactly as it did with nobody listening.
 
@@ -70,16 +70,16 @@ The most added to any clue was 0.050, of 0.100 allowed. Every game went exactly 
 
 Clues are named by the seats and the role they name.
 
-| Game | Choice | Mechanical pick | Score | Added | With evidence | Score | Added | For |
-| ---- | ------ | --------------- | ----- | ----- | ------------- | ----- | ----- | --- |
-| Standard, won every day, trial-2 | `hoflibrarian:s5` | `s10+s9/detective` | 0.475 | 0.000 | `s3+s9/doctor` | 0.475 | 0.040 | `controversy:s3` |
-| Standard, won every day, trial-9 | `hoflibrarian:s2` | `s3+s9/mortician` | 0.505 | 0.000 | `s3+s6/carpenter` | 0.475 | 0.040 | `controversy:s6` |
-| Standard, won every day, trial-9 | `hoflibrarian:s2` | `s1+s4/hunter` | 0.475 | 0.000 | `s3+s6/carpenter` | 0.475 | 0.050 | `controversy:s6` |
-| Standard, won every day, trial-9 | `hoflibrarian:s2` | `s1+s7/hunter` | 0.505 | 0.000 | `s1+s6/hunter` | 0.505 | 0.048 | `controversy:s6` |
-| Plus, won every day, trial-3 | `hoflibrarian:s4` | `s1+s9/tracker` | 0.505 | 0.000 | `s1+s2/tracker` | 0.505 | 0.040 | `controversy:s2` |
-| Plus, won every day, trial-3 | `hoflibrarian:s4` | `s5+s9/carpenter` | 0.475 | 0.000 | `s2+s9/magistrate` | 0.475 | 0.050 | `controversy:s2` |
-| Plus, won every day, trial-3 | `hoflibrarian:s4` | `s1+s9/carpenter` | 0.675 | 0.000 | `s2+s9/carpenter` | 0.675 | 0.050 | `controversy:s2` |
-| Plus, won every day, trial-12 | `hoflibrarian:s7` | `s1+s4/watchman` | 0.490 | 0.000 | `s4+s6/watchman` | 0.490 | 0.040 | `controversy:s6` |
+| Game                             | Choice            | Mechanical pick    | Score | Added | With evidence      | Score | Added | For              |
+| -------------------------------- | ----------------- | ------------------ | ----- | ----- | ------------------ | ----- | ----- | ---------------- |
+| Standard, won every day, trial-2 | `hoflibrarian:s5` | `s10+s9/detective` | 0.475 | 0.000 | `s3+s9/doctor`     | 0.475 | 0.040 | `controversy:s3` |
+| Standard, won every day, trial-9 | `hoflibrarian:s2` | `s3+s9/mortician`  | 0.505 | 0.000 | `s3+s6/carpenter`  | 0.475 | 0.040 | `controversy:s6` |
+| Standard, won every day, trial-9 | `hoflibrarian:s2` | `s1+s4/hunter`     | 0.475 | 0.000 | `s3+s6/carpenter`  | 0.475 | 0.050 | `controversy:s6` |
+| Standard, won every day, trial-9 | `hoflibrarian:s2` | `s1+s7/hunter`     | 0.505 | 0.000 | `s1+s6/hunter`     | 0.505 | 0.048 | `controversy:s6` |
+| Plus, won every day, trial-3     | `hoflibrarian:s4` | `s1+s9/tracker`    | 0.505 | 0.000 | `s1+s2/tracker`    | 0.505 | 0.040 | `controversy:s2` |
+| Plus, won every day, trial-3     | `hoflibrarian:s4` | `s5+s9/carpenter`  | 0.475 | 0.000 | `s2+s9/magistrate` | 0.475 | 0.050 | `controversy:s2` |
+| Plus, won every day, trial-3     | `hoflibrarian:s4` | `s1+s9/carpenter`  | 0.675 | 0.000 | `s2+s9/carpenter`  | 0.675 | 0.050 | `controversy:s2` |
+| Plus, won every day, trial-12    | `hoflibrarian:s7` | `s1+s4/watchman`   | 0.490 | 0.000 | `s4+s6/watchman`   | 0.490 | 0.040 | `controversy:s6` |
 
 ## The same games with evidence
 
@@ -87,16 +87,16 @@ Each game marked **won every day** was played a second time from the same
 seed, with evidence allowed to break near ties. Everything else is the
 same until the first clue that differs.
 
-| Games | Pairs | Went another way | Clues changed | Good won alone | Good won with it | Only with it | Only alone | Minutes alone | Minutes with it |
-| ----- | ----- | ---------------- | ------------- | -------------- | ---------------- | ------------ | ---------- | ------------- | --------------- |
-| Standard, won every day | 12 | 2 | 2 | 5 | 5 | 0 | 0 | 56.64 | 55.99 |
-| Plus, won every day | 12 | 2 | 3 | 5 | 5 | 0 | 0 | 60.63 | 60.52 |
+| Games                   | Pairs | Went another way | Clues changed | Good won alone | Good won with it | Only with it | Only alone | Minutes alone | Minutes with it |
+| ----------------------- | ----- | ---------------- | ------------- | -------------- | ---------------- | ------------ | ---------- | ------------- | --------------- |
+| Standard, won every day | 12    | 2                | 2             | 5              | 5                | 0            | 0          | 56.77         | 56.13           |
+| Plus, won every day     | 12    | 2                | 3             | 4              | 4                | 0            | 0          | 62.88         | 62.76           |
 
 What it is for is to have clues speak to what the table argues about. Of
 the true clues given after the first day, this share named a disputed
 player:
 
-| Games | Alone | With evidence |
-| ----- | ----- | ------------- |
-| Standard, won every day | 0.23 | 0.26 |
-| Plus, won every day | 0.00 | 0.21 |
+| Games                   | Alone | With evidence |
+| ----------------------- | ----- | ------------- |
+| Standard, won every day | 0.23  | 0.26          |
+| Plus, won every day     | 0.00  | 0.20          |

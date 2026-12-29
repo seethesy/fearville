@@ -241,6 +241,13 @@ export function TableNightChoice({
     .filter(Boolean)
     .join(' ');
   const passed = !!prompt.choice?.pass && !picked.length;
+  // The Medium wakes a player at once, so their choice is sent only once. A
+  // player who has not been told the role reads only what the button does.
+  const finality = !prompt.final
+    ? ''
+    : roleId
+      ? 'They are woken at once. You can’t change this.'
+      : 'This is sent at once. You can’t change it.';
   return (
     <>
       <ChoiceHead clock={clock} figures={figures} roleId={roleId}>
@@ -355,13 +362,16 @@ export function TableNightChoice({
           {pendingAction
             ? 'Sending…'
             : passed
-              ? 'You passed. You can change this until the timer ends.'
+              ? prompt.final
+                ? 'You passed.'
+                : 'You passed. You can change this until the timer ends.'
               : sent
-                ? 'Sent. Waiting for Storyteller confirmation.'
+                ? 'Sent.'
                 : ready
                   ? 'Ready. Confirm your choice.'
                   : `${missing}.`}
         </output>
+        {finality && <p className="night-final">{finality}</p>}
         {prompt.optional && (
           <button
             type="button"

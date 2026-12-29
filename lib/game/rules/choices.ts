@@ -11,6 +11,7 @@ import { requireThat } from '../engine/shared.ts';
 import { type Task, ST, isHms, clean } from './shared.ts';
 import { hmsTasks } from './tasks.ts';
 import { heldInPause, resumeNightChoices } from './choice-clock.ts';
+import { wakeChosen } from './waking.ts';
 // What a player may submit during the night-choice window.
 export type ChoiceSpec = {
   count: number;
@@ -39,8 +40,10 @@ export function choiceTasks(g: Game) {
 // role, a player the Medium reached, a renewed window) keeps that timer, so
 // one that opens after the lock still gets its full time.
 function setDeadline(g: Game, t: Pick<Task, 'key'>) {
-  const own = g.nightChoiceDeadlines?.[t.key];
-  if (own !== undefined) return own;
+  return g.nightChoiceDeadlines?.[t.key] ?? sharedDeadline(g);
+}
+/** When the choices everybody makes together close. */
+export function sharedDeadline(g: Game) {
   const deadline = g.nightChoiceDeadline ?? 0;
   return g.rite?.config.enabled &&
     g.rite.status === 'open' &&
@@ -62,10 +65,25 @@ export function afterNightChoice(g: Game, t: Task, now: number) {
   // Automatic play keeps the whole window open, so a fast last choice never
   // cuts short what other seats are still being shown. A reply to a renewed
   // window closes that window alone.
+  wakeChosen(g, now);
   if (g.director) return closeChoiceWindow(g, t.key);
   if (!nightChoicesReady(g, now)) return;
   resumeNightChoices(g, now);
+  // Every answer is final now. A player it wakes still gets their own time.
+  wakeChosen(g, now, true);
   g.nightChoiceDeadline = now;
+  for (const task of g.nightChoiceTasks ?? [])
+    if (g.nightChoices?.[task.key] && g.nightChoiceDeadlines?.[task.key])
+      g.nightChoiceDeadlines[task.key] = now;
+}
+/** Wakes whoever could not be before the shared time was over. */
+export function wakeAtDeadline(g: Game, now: number) {
+  return (
+    g.phase === 'night' &&
+    g.nightChoicePausedAt === undefined &&
+    now >= sharedDeadline(g) &&
+    wakeChosen(g, now)
+  );
 }
 // ---------------------------------------------------------------- renewed windows
 //
@@ -134,9 +152,28 @@ export function nightChoiceWindowDeadline(g: Game) {
   const deadline = windowDeadline(g);
   return g.sandbox || heldInPause(g, deadline) ? null : deadline;
 }
-/** Seconds the paused night choices have left, or null when none is paused. */
-export function nightChoiceTimeLeft(g: Game) {
-  const deadline = windowDeadline(g);
+/**
+ * When the viewer's own choice closes, or the shared time of a player who has
+ * none; null as above. Never another player's time: that would show that
+ * somebody was woken.
+ */
+export function ownWindowDeadline(g: Game, t: Pick<Task, 'key'> | null) {
+  const deadline = t ? setDeadline(g, t) : sharedDeadline(g);
+  return g.sandbox || heldInPause(g, deadline) ? null : deadline;
+}
+/**
+ * Seconds the paused night choices have left, or null when none is paused:
+ * all of them, or with `own` only what that player may know of.
+ */
+export function nightChoiceTimeLeft(
+  g: Game,
+  own?: { task: Pick<Task, 'key'> | null },
+) {
+  const deadline = !own
+    ? windowDeadline(g)
+    : own.task
+      ? setDeadline(g, own.task)
+      : sharedDeadline(g);
   return heldInPause(g, deadline)
     ? Math.ceil((deadline - g.nightChoicePausedAt!) / 1000)
     : null;

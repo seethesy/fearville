@@ -152,9 +152,13 @@ function night2(g: Game, dead: number[]) {
   for (const seat of dead) kill(g, seat);
   toNight(g);
 }
-// Resolves the Medium's task (the first task tonight) with this target.
+// The Medium chooses this target, who wakes at once.
 function wake(g: Game, seat: number) {
   choose(g, 1, { target: P(g, seat).id });
+}
+// The same, and the Medium's step (the first of tonight's) is resolved.
+function visit(g: Game, seat: number) {
+  wake(g, seat);
   const t = tasks(g).find((t) => !t.done)!;
   assert.equal(t.role, 'hofmedium', 'the Medium acts first');
   return resolve(g);
@@ -182,22 +186,28 @@ void test('a dead Doctor visited by the Medium is prompted in the Doctor’s slo
   assert.equal(nightChoiceTask(g, P(g, 2).id), null, 'dead: no prompt yet');
   assert.ok(!tasks(g).some((t) => t.role === 'doctor'));
   choose(g, 5, { target: P(g, 7).id }); // the Monster attacks the Judge
-  const out = wake(g, 2);
-  assert.match(out, /Send privately to P1/);
+  wake(g, 2);
   assert.ok(isWoken(g, P(g, 2)));
-  assert.match(said(g, 1).at(-1)!, /You visit P2 tonight/);
   assert.match(said(g, 2).at(-1)!, /The Medium has woken you/);
-  // The Medium's visit is recorded like any other.
+  // The Doctor is prompted now, in their own slot, as if alive.
+  const prompt = view(g, as(g, 2), 1, clock).nightChoice!;
+  assert.match(prompt.label, /Choose a player to save tonight/);
+  choose(g, 2, { target: P(g, 7).id });
+  // The Medium's visit is recorded and answered in its own step, and wakes
+  // nobody twice.
+  assert.equal(g.hms!.visits.length, 0);
+  assert.match(resolve(g), /Send privately to P1/);
+  assert.match(said(g, 1).at(-1)!, /You visit P2 tonight/);
+  assert.equal(
+    said(g, 2).filter((t) => /The Medium has woken you/.test(t)).length,
+    1,
+  );
   assert.ok(
     g.hms!.visits.some(
       (v) =>
         v.from === P(g, 1).id && v.to === P(g, 2).id && v.role === 'hofmedium',
     ),
   );
-  // The Doctor is prompted now, in their own slot, as if alive.
-  const prompt = view(g, as(g, 2), 1, clock).nightChoice!;
-  assert.match(prompt.label, /Choose a player to save tonight/);
-  choose(g, 2, { target: P(g, 7).id });
   const order = tasks(g).map((t) => t.role);
   assert.ok(order.indexOf('doctor') < order.indexOf('monster'));
   // Run up to the Doctor's task: the Storyteller sees a working ability.
@@ -249,7 +259,7 @@ void test('a dead Vigilante who never used the ability can declare a kill the ne
   kill(h, 3);
   toNight(h);
   const before = said(h, 3).length;
-  wake(h, 3);
+  visit(h, 3);
   assert.equal(said(h, 3).length, before, 'not told');
   assert.ok(
     h.log.some((l) => !l.public && /can’t be used: no effect/.test(l.text)),
@@ -287,7 +297,7 @@ void test('visiting a dead Librarian or Hunter does nothing', () => {
     const g = game();
     night2(g, [seat]);
     const before = said(g, seat).length;
-    wake(g, seat);
+    visit(g, seat);
     assert.equal(said(g, seat).length, before, 'they are not told');
     assert.equal(nightChoiceTask(g, P(g, seat).id), null, 'no prompt');
     assert.ok(!tasks(g).some((t) => t.player === P(g, seat).id));
@@ -358,7 +368,7 @@ void test('a feared or Drunk Medium changes nothing', () => {
     if (impair === 'feared') assert.equal(P(g, 1).feared, true);
     const before = said(g, 2).length;
     choose(g, 5, { target: P(g, 7).id });
-    wake(g, 2);
+    visit(g, 2);
     assert.equal(said(g, 2).length, before, 'nobody is told');
     assert.equal(isWoken(g, P(g, 2)), false);
     assert.equal(nightChoiceTask(g, P(g, 2).id), null);

@@ -9,6 +9,7 @@ import { rulesFor } from '../engine/script.ts';
 import { dawnPlan } from '../engine/announce.ts';
 import { NO_CHOICES } from '../dawn-plan.ts';
 import { nightAnswer } from '../rules/night-answer.ts';
+import { finalChoice } from '../rules/curses.ts';
 import { mayPass, mayPickFewer } from '../rules/shared.ts';
 /** The night choice open for a viewer (`nightChoiceTask`). */
 export type ChoiceTask = ReturnType<typeof nightChoiceTask>;
@@ -102,6 +103,8 @@ function ownNightChoice(
       knownRole: knownHaunt(g, me, p.id),
     })),
     choice: g.nightChoices?.[choiceTask.key] ?? null,
+    // Sent once and never changed: the Medium's.
+    final: finalChoice(choiceTask.role),
     // The Storyteller now picks the Monster's feared neighbor when
     // the death resolves; kept null for older clients.
     fearOptions: null as { target: string; neighbors: string[] }[] | null,

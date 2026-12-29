@@ -183,7 +183,9 @@ Observed in code:
   `app/table/page/fields.tsx` (greyed items with the reason line) and
   `app/table/page/seats.tsx`.
 - **Curses (Horrors of Fearville).** `Player.curse` (with `fractured` and
-  `fracturedTonight` for the Fractured curse). Impairment goes through
+  `fracturedTonight` for the Fractured curse, taken from the picks made with
+  the command that begins the night: `takeNextRoles` in
+  `lib/game/rules/curses.ts`). Impairment goes through
   `healthy()`; alignment checks use `checkedAlignment()` / `isSinful()` in
   `lib/game/hof/shared.ts`, which later alignment-checking roles must reuse.
   Hidden curses never reach a player view; an Amnesiac's prompts, results,

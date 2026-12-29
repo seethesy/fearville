@@ -9,6 +9,7 @@ import {
 } from '../types.ts';
 import { hmsAction } from '../rules/actions.ts';
 import { pendingDeath, requireNoPendingDeath } from '../rules/night.ts';
+import { missingNextRoles, takeNextRoles } from '../rules/curses.ts';
 import { polestarShielded } from '../rules/shared.ts';
 import { requireThat, person, enforce, nameOf, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
@@ -23,7 +24,11 @@ import { winnerSentence } from '../winner.ts';
  * that queues a death returns for that death to be resolved first, and called
  * again it checks for a winner and otherwise begins the next night.
  */
-export function finishDay(g: Game, now: number): string {
+export function finishDay(
+  g: Game,
+  now: number,
+  c: Command = { action: 'finishDay' },
+): string {
   requireThat(g.phase === 'dayReview', 'Wait for the execution review.');
 
   requireNoPendingDeath(g);
@@ -33,6 +38,9 @@ export function finishDay(g: Game, now: number): string {
   );
   if (!g.director) {
     settleDay(g, now);
+    takeNextRoles(g, c);
+    const missing = missingNextRoles(g);
+    requireThat(!missing, missing);
     beginNight(g, now);
     return 'Begin the next night.';
   }
@@ -62,6 +70,7 @@ export function finishDay(g: Game, now: number): string {
     setPhase(g, 'ended', now);
     return `${winnerSentence(g.winner)}. The day outcome and win conditions were calculated automatically.`;
   }
+  takeNextRoles(g, c);
   beginNight(g, now);
   return (
     (g.execution
@@ -149,7 +158,7 @@ export function voteCommand(
     }
 
     case 'finishDay':
-      return finishDay(g, now);
+      return finishDay(g, now, c);
 
     case 'noExecution':
       return noExecution(g, now);

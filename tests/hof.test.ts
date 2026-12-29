@@ -27,6 +27,7 @@ import { splitGame } from '../lib/game/parts.ts';
 import { loadStored } from '../lib/game/part-store.ts';
 import { settled } from './night-answer.ts';
 import { nightOrWinner } from './end-day.ts';
+import { tonightPicks } from '../lib/staging/fixtures.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -179,9 +180,9 @@ function dawn(g: Game) {
   runNight(g);
   execute(g, host, { action: 'dawn' }, later());
 }
-function toNight(g: Game) {
+function toNight(g: Game, picks: Record<string, unknown> = tonightPicks(g)) {
   g.phase = 'dayReview';
-  execute(g, host, { action: 'finishDay' }, later());
+  execute(g, host, { action: 'finishDay', ...picks }, later());
 }
 
 const NINE = [
@@ -1114,9 +1115,20 @@ void test('curses: the Storyteller places every curse and the Sinful Villager be
       }),
     /second role \(Fractured\)/,
   );
+  assert.throws(
+    () =>
+      start({
+        curse_fractured: P(g, 1).id,
+        fracturedRole: 'apothecary',
+        curse_vengeful: P(g, 3).id,
+        redHerring: P(g, 4).id,
+      }),
+    /which of P1’s two roles they have on the first night/,
+  );
   start({
     curse_fractured: P(g, 1).id,
     fracturedRole: 'apothecary',
+    fracturedNext: 'apothecary',
     curse_vengeful: P(g, 3).id,
     redHerring: P(g, 4).id,
   });
@@ -1135,6 +1147,7 @@ void test('curses: the Storyteller places every curse and the Sinful Villager be
   assert.match(told(1), /You are Fractured/);
   assert.match(told(1), /Doctor/);
   assert.match(told(1), /Apothecary/);
+  assert.match(told(1), /Tonight you have the Apothecary/);
   assert.doesNotMatch(told(4), /Sinful/);
 });
 
@@ -1229,35 +1242,29 @@ void test('curses: a Fractured player is told each night which role they have; t
   );
   runNight(g, { fractured: { role: 'doctor' } });
   execute(g, host, { action: 'dawn' }, later());
-  toNight(g);
-  const keys = tasks(g).map((t) => t.key);
-  assert.ok(keys.includes('fractured:' + P(g, 1).id));
-  assert.ok(
-    !keys.some((k) => k === 'doctor:' + P(g, 1).id),
-    'no role until told',
-  );
-  // Night 2: the Storyteller says they have the Doctor (their dealt role).
-  resolve(g, { role: 'doctor' });
+  // Night 2: the Storyteller picks the Doctor (their dealt role).
+  toNight(g, { ['fractured_' + P(g, 1).id]: 'doctor' });
+  assert.ok(g.done.includes('fractured:' + P(g, 1).id));
   assert.match(
     g.messages.filter((m) => m.to === P(g, 1).id).at(-1)!.text,
     /Tonight you have the Doctor/,
   );
   assert.ok(tasks(g).some((t) => t.key === 'doctor:' + P(g, 1).id));
-  // Their role's night choice opens only now, with its own timer.
+  // Their role's night choice is open with everyone else's.
+  assert.equal(
+    view(g, as(g, 1), 1, clock).nightChoice?.deadline,
+    g.nightChoiceDeadline,
+  );
   choose(g, 1, { target: P(g, 2).id });
-  clock =
-    Math.max(...Object.values(g.nightChoiceDeadlines ?? {}), clock) + 1000;
   runNight(g);
   assert.ok(
     g.hms?.history?.some((v) => v.from === P(g, 1).id && v.role === 'doctor'),
   );
   execute(g, host, { action: 'dawn' }, later());
-  toNight(g);
   assert.equal(P(g, 1).fracturedTonight, undefined, 'told again each night');
   // Night 3: the role they were not dealt acts, and works like fear.
   g.players[8].alive = false; // a dead player for the Mortician
-  g.hms!.nightStartDead = [g.players[8].id];
-  resolve(g, { role: 'mortician' });
+  toNight(g, { ['fractured_' + P(g, 1).id]: 'mortician' });
   assert.ok(
     tasks(g).some((t) => t.player === P(g, 1).id && t.role === 'mortician'),
     'the other role acts',

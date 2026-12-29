@@ -20,7 +20,8 @@ import {
 import { tasks, setupIssues, winHints } from '../engine.ts';
 import { pendingDeath, choiceSpec, ST, type Task } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
-import { bluffsNeeded } from '../rules/setup.ts';
+import { bluffsNeeded, fracturedRoles } from '../rules/setup.ts';
+import { nextRole } from '../rules/curses.ts';
 import { resultLine, sentLine } from './night-lines.ts';
 import { CHARGED, detectiveInPlay } from '../rules/identity.ts';
 import { withVerdict } from '../eligibility.ts';
@@ -294,6 +295,24 @@ export function hostPhaseControls(
               ),
             ),
           );
+          // One of their two roles, so there is none until both are known.
+          const holder = g.players.find(
+            (p) => p.curse === 'fractured' && p.fractured,
+          );
+          if (holder)
+            setupFields.push(
+              select(
+                'fracturedNext',
+                'Which role the Fractured player has on the first night',
+                none.concat(
+                  fracturedRoles(holder).map((r) => ({
+                    value: r.id,
+                    label: r.name,
+                  })),
+                ),
+                nextRole(holder),
+              ),
+            );
         }
         if (
           rulesFor(g).detective &&

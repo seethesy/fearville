@@ -71,6 +71,7 @@ export type Player = {
   curse?: Curse; // Placed by the Storyteller on a Villager at setup
   fractured?: string; // Fractured curse: the second role (not dealt)
   fracturedTonight?: string; // Fractured curse: the role picked for tonight
+  fracturedNext?: string; // Fractured curse: the role picked for the next night
 };
 export type Nomination = {
   id: string;
