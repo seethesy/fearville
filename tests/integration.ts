@@ -122,7 +122,7 @@ void test('A table over HTTP, from joining to a restored session', async (t) => 
         voting: 5,
         bluff1: 'doctor',
         bluff2: 'detective',
-        bluff3: 'hunter',
+        bluff3: 'vigilante',
         redHerring: state.players[0].id,
       });
       // The Storyteller places the 7-player table's one curse.
