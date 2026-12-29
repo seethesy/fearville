@@ -27,6 +27,9 @@ loads the hosted web UI; there is no Android shell yet. Details: [docs/architect
 [REPO_MAP.md](REPO_MAP.md) is the canonical map: features, shared
 capabilities, docs and tests, plus folder layouts behind each entry file.
 
+- Search the map for the row you need (`grep -n -i <feature> REPO_MAP.md`) and
+  read only that row. Never read the file whole: it is long, and one row can
+  run to several thousand characters.
 - For implementation or audit tasks, start from the map row for the task or
   the doc links the ticket supplies. Read only the feature, shared-module and
   architecture docs that apply. Don't load all of `docs/`.
@@ -73,6 +76,7 @@ Update required docs in the same change as the behaviour they describe. Record o
 - Use one integration branch and PR per requested scope (single issue, batch or epic). Before editing, check [parallel development](docs/agent-guides/parallel-development.md) and [worktree rules](docs/agents-workflow.md#2-branches-and-worktrees). Never commit to `main`.
 
 - **Never deploy, never run mobile builds (`xcodebuild`, Gradle), never edit secret values or credential files.** Non-secret `.env.example` documentation may be updated for a ticket.
+- **This repository is public.** Anyone can read every commit, branch name, PR title and PR body. Never put a secret, a token, real player or account data, or material from a private repository in any of them.
 - **A merge to `main` is a production release.** CI deploys every green main commit to staging, then production, with no manual approval ([docs/deploy-pipeline.md](docs/deploy-pipeline.md)). Merge only what is ready for players.
 - Migrations are additive only (new tables, nullable columns). A destructive change needs two releases; see [docs/deploy.md](docs/deploy.md).
 - API and view-model changes are additive: add optional fields; never rename or remove a field in the same release. `tests/view-fields.test.ts` fails when a table view loses a field, changes its type or gains one; add a new field to its snapshot with `node --experimental-strip-types scripts/generate-view-fields.mjs` ([docs/testing.md](docs/testing.md#view-fields)).
@@ -88,6 +92,8 @@ Update required docs in the same change as the behaviour they describe. Record o
 
 Read CI results compactly: `gh pr checks <pr>`, then for a failure
 `gh run view <run-id> --log-failed` or the run's job summary. Don't open full logs.
+In a cloud session without `gh pr` or `gh run`, read the same checks and job
+summaries through `gh api`.
 
 ## Do not read
 

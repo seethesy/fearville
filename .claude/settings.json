@@ -11,16 +11,27 @@
       "Read(./package-lock.json)",
       "Read(./**/*.tsbuildinfo)",
       "Read(./lib/rite/bank-data.ts)",
-      "Read(./ios/Fearville/glossary.json)",
-      "Read(./ios/Fearville/roles.json)",
-      "Read(./ios/Fearville/tutorials.json)",
       "Read(./drizzle/meta/**)",
       "Read(./docs/design/*.png)",
       "Read(./docs/design/*.svg)",
       "Read(./artifacts/**)",
       "Read(./Claude outputs/**)",
       "Read(./public/*.png)",
-      "Read(./public/fonts/**)"
+      "Read(./public/fonts/**)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *auto_merge*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Bash(git reset --hard*)",
+      "Bash(git reset * --hard*)",
+      "Bash(git clean*)",
+      "Bash(npx wrangler deploy*)",
+      "Bash(wrangler deploy*)",
+      "Bash(xcodebuild*)"
     ]
   }
 }
