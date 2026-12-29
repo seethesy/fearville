@@ -90,7 +90,8 @@ const READERS: [RegExp, Reader][] = [
     }),
   ],
   [
-    /^Is (.+) feared or Drunk tonight\? (Yes|No)\.$/,
+    // A saved game can hold the answer in its longer words.
+    /^Is (.+) feared(?: or Drunk)? tonight\? (Yes|No)\.$/,
     (m, id) => ({ ability: 'apothecary', seat: id(m[1]), yes: m[2] === 'Yes' }),
   ],
   [

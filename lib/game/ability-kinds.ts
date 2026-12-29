@@ -45,7 +45,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   carpenter:     { other: 'start-knowledge' },               // how far apart the closest Evil sit
   mayor:         { other: 'start-knowledge' },               // + three Villager roles, one a mask
   hunter:        { other: 'triggered' },                     // killed at night: a Haunt dies
-  apothecary:    { card: 'learn' },                          // learn if feared or Drunk
+  apothecary:    { card: 'learn' },                          // learn if feared
   tracker:       { card: 'learn' },                          // learn whom a player visits
   hofmedium:     { card: 'curse-or-control' },               // + a dead player may act as if alive
   bodydouble:    { card: 'protect' },                        // + Evil visits to them come to you

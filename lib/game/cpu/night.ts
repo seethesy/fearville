@@ -73,11 +73,11 @@ const follow: Score = (c, id) => {
     why: `${c.name(id)} may be the Horror (${pct(p)})${reason ? `: ${reason}` : ''}.`,
   };
 };
-const checkSober: Score = (c, id) => {
+const checkFear: Score = (c, id) => {
   const trust = 1 - (c.thought.evil[id] ?? 0);
   return {
     score: 0.2 + 0.7 * worthOf(c, id) * trust,
-    why: `What ${c.name(id)} learns matters most, so I want to know if it is true.`,
+    why: `What ${c.name(id)} learns matters most, so I want to know if they are feared.`,
   };
 };
 const liftCurse: Score = (c, id) => {
@@ -210,7 +210,7 @@ const SCORES: Record<string, Score> = {
   bodydouble: protect,
   watchman: protect,
   tracker: follow,
-  apothecary: checkSober,
+  apothecary: checkFear,
   exorcist: liftCurse,
   mortician: examine,
   hofmedium: wake,

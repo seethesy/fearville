@@ -115,7 +115,7 @@ export const OPENS: Record<string, [wait: number, why: string]> = {
   bodydouble: [2, 'It only works while Evil does not know.'],
   pastor: [1, 'My neighbors are safe at night while I live.'],
   mortician: [0, 'I can tell who visited the dead.'],
-  apothecary: [0, 'I can tell who to believe.'],
+  apothecary: [0, 'I can tell who was feared.'],
   magistrate: [1, 'I can pardon somebody once, so be careful whom you doom.'],
   hoflibrarian: [0, 'What I know is told, so I have nothing left to protect.'],
   teacher: [0, 'What I know is told, so I have nothing left to protect.'],

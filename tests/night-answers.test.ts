@@ -338,7 +338,7 @@ void test('a feared Lamplighter is suggested the opposite answer, and hears the 
   assert.deepEqual(truth, { values: ['No'] });
   assert.deepEqual(suggestedAnswer(answer!, truth), { values: ['Yes'] });
   const g2 = run(g, { ...c, info: 'Yes' });
-  assert.equal(told(g2), 'Is P2 feared or Drunk tonight? Yes.');
+  assert.equal(told(g2), 'Is P2 feared tonight? Yes.');
 });
 
 void test('a feared Tracker’s true visits are shown and no name is suggested', () => {
@@ -393,7 +393,7 @@ void test('a preview says word for word what the player would read, and changes 
       {
         to: me.id,
         name: 'P1',
-        text: 'Is P2 feared or Drunk tonight? Yes.',
+        text: 'Is P2 feared tonight? Yes.',
       },
     ],
     untrue: true,

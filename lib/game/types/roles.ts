@@ -391,7 +391,7 @@ export const HOF_ROLES: RoleDef[] = [
     'apothecary',
     'Lamplighter',
     'townsfolk',
-    'Every night, visit a player. Learn if they are feared or Drunk tonight.',
+    'Every night, visit a player. Learn if they are feared tonight.',
   ],
   [
     'tracker',

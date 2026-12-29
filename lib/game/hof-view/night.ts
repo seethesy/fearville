@@ -308,7 +308,7 @@ export function hofNightFields(
       const target = chosen('target');
       answer(target ? apothecaryAnswer(target) : '');
       notes.push(
-        'Yes if the player is feared tonight or carries the Drunk curse. Sinful is not detected.',
+        'Yes only if the player is feared tonight. Curses are not detected.',
       );
       break;
     }
