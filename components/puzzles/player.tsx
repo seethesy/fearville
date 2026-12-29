@@ -43,7 +43,7 @@ import { PuzzleClock } from './clock';
 
 /** Each puzzle's move sound, as in the Night Rite. The laboratory's shelves
  * sound their own pours. */
-const MOVE_SOUND: Partial<Record<Pattern, SoundEvent>> = {
+export const MOVE_SOUND: Partial<Record<Pattern, SoundEvent>> = {
   board: 'rite.move.escape',
   grid: 'rite.move.sphinx',
   ritual: 'rite.move.ritual',

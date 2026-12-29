@@ -1,6 +1,7 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  concedeAttempt,
   playAttempt,
   reopenAttempt,
   startAttempt,
@@ -44,6 +45,16 @@ async function page(t: test.TestContext, change: Partial<PuzzleSource> = {}) {
   const send: Send = async (body) => {
     if (!wire.up) return { status: 0 };
     wire.sent++;
+    if (body.action === 'concede')
+      try {
+        const { id, holder } = body as { id: string; holder: string };
+        return {
+          status: 200,
+          ...(await concedeAttempt(db, owner, { id, holder }, Date.now())),
+        };
+      } catch (error) {
+        return error as Awaited<ReturnType<Send>>;
+      }
     const word = wordFrom(body);
     words.push(word);
     try {
@@ -290,4 +301,65 @@ void test('a page the server does not agree with is told so', async (t) => {
   p.line.push('b1:9');
   await p.wait(500);
   assert.equal(p.line.view().over, 'differs');
+});
+
+void test('conceding sends the last steps first and brings the answer', async (t) => {
+  const p = await page(t);
+  await p.wait(5000);
+  p.line.push(p.solution[0]);
+  p.line.pause();
+  // At once, while the pause itself is still on its way.
+  const conceded = p.line.concede();
+  await p.wait(500);
+  assert.equal(await conceded, undefined);
+  const view = p.line.view();
+  assert.deepEqual(
+    [view.conceded, view.solved, view.running, view.active],
+    [true, false, false, 5000],
+  );
+  assert.deepEqual(view.answer?.steps, [p.solution[0]]);
+  assert.equal(view.answer?.solution.length, p.solution.length - 1);
+  assert.deepEqual([p.row().seq, p.row().active], [1, 5000]);
+  const { sent } = p.wire;
+  p.line.resume();
+  await p.line.leave();
+  await p.wait(60_000);
+  assert.equal(p.wire.sent, sent, 'and nothing after that');
+});
+
+void test('conceding without a connection says so and leaves the puzzle paused', async (t) => {
+  const p = await page(t);
+  await p.wait(5000);
+  p.wire.up = false;
+  p.line.push(p.solution[0]);
+  p.line.pause();
+  await p.wait(500);
+  const lost = p.line.concede();
+  await p.wait(500);
+  assert.match((await lost)!, /still paused/);
+  assert.deepEqual(
+    [p.line.view().conceded, p.line.view().running, p.row().conceded],
+    [false, false, null],
+  );
+  p.wire.up = true;
+  const again = p.line.concede();
+  await p.wait(500);
+  assert.equal(await again, undefined);
+  // The step that waited was sent before.
+  assert.deepEqual([p.row().seq, p.line.view().conceded], [1, true]);
+  assert.deepEqual(p.line.view().answer?.steps, [p.solution[0]]);
+  near(p.row().active, 5);
+});
+
+void test('conceding a paused puzzle whose connection was lost only then keeps it', async (t) => {
+  const p = await page(t);
+  p.line.pause();
+  await p.wait(500);
+  p.wire.up = false;
+  assert.match((await p.line.concede())!, /still paused/);
+  p.wire.up = true;
+  p.line.resume();
+  p.line.push(p.solution[0]);
+  await p.wait(1000);
+  assert.deepEqual([p.row().seq, p.row().conceded], [1, null]);
 });

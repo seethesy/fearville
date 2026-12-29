@@ -7,6 +7,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type {
   AttemptState,
   AttemptView,
+  ConcededAnswer,
   PuzzleShelf,
 } from '../lib/puzzles/types.ts';
 import { DEFAULT_GENERATION } from '../lib/rite/generation-settings.ts';
@@ -25,6 +26,7 @@ type Answer = {
   code: string;
   attempt: AttemptView;
   state: AttemptState;
+  answer?: ConcededAnswer;
   saved: boolean;
 } & PuzzleShelf;
 
@@ -268,6 +270,34 @@ void test('The Puzzle Room', async (t) => {
       await ann.saves({ action: 'remove', attempt: again.id });
       assert.deepEqual((await ann.shelf()).saved, []);
     });
+
+    await step(
+      'conceding is the one way to a solution, and only one’s own',
+      async () => {
+        const { attempt } = (await ann.attempts({ ...free, level: 2 })).data;
+        const { id } = attempt;
+        const peek = await bob.attempts({ action: 'concede', id });
+        assert.deepEqual([peek.status, peek.data.answer], [404, undefined]);
+        assert.equal(stored(id).conceded, null);
+        const first = await ann.attempts({ action: 'concede', id });
+        assert.equal(first.status, 200, JSON.stringify(first.data));
+        assert.deepEqual(
+          [first.data.state.conceded, first.data.state.solved],
+          [true, false],
+        );
+        assert.deepEqual(first.data.answer!.solution, solution(id));
+        const when = stored(id).conceded;
+        const again = await ann.attempts({ action: 'concede', id });
+        assert.deepEqual(again, first);
+        assert.equal(stored(id).conceded, when);
+        const back = await ann.attempts({ action: 'open', id });
+        assert.equal(back.data.attempt.conceded, true);
+        assert.doesNotMatch(
+          JSON.stringify([back.data, await ann.shelf()]),
+          /"(solution|answer|par)"/,
+        );
+      },
+    );
 
     await step('a game switched off is not offered or opened', async () => {
       await setSwitch(base, 'rite.lab', 'off');

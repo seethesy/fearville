@@ -68,6 +68,11 @@ function onwardFrom(attempt: AttemptView) {
       wanted: { source, pattern, stage: stage + 1 },
     };
 }
+/** Solved or conceded, as far as the server has said. */
+const over = ({ line }: OpenAttempt) => {
+  const { solved, conceded } = line.view();
+  return solved || conceded;
+};
 const CAMPAIGNS: readonly Pattern[] = CAMPAIGN_GAMES;
 
 /**
@@ -185,7 +190,7 @@ export function PuzzleArcade() {
   useEffect(() => {
     const target = focusNext.current;
     if (!target) return;
-    if (attempt?.view.solved) {
+    if (attempt?.view.solved || attempt?.view.conceded) {
       focusNext.current = null;
       return;
     }
@@ -236,6 +241,15 @@ export function PuzzleArcade() {
     addAddress('/puzzles');
     follow();
   };
+  /** After a conceded puzzle: a free one, at a level this game has. */
+  const another = (view: AttemptView): PuzzleSource => ({
+    source: 'free',
+    pattern: view.pattern,
+    level:
+      view.source === 'campaign' && levels(view.pattern)?.includes(level)
+        ? level
+        : view.level,
+  });
   const unfinished = shelf?.unfinished.find((row) => row.pattern === game);
 
   if (view)
@@ -251,9 +265,10 @@ export function PuzzleArcade() {
         onBack={back}
         onward={attempt ? onwardFrom(attempt.view) : undefined}
         onOnward={(wanted) => void replace(wanted, true)}
+        another={attempt ? another(attempt.view) : undefined}
         onAgain={() =>
           void replace(
-            attempt && view.source !== 'campaign' && attempt.line.view().solved
+            attempt && view.source !== 'campaign' && over(attempt)
               ? {
                   source: 'free',
                   pattern: attempt.view.pattern,

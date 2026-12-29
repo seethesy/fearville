@@ -22,6 +22,8 @@ import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
 import { PATTERNS } from '@/lib/rite/types';
 import { addressOf, puzzleUrl, type PuzzleAddress } from './address';
 import { useLeaving, useLine, type OpenAttempt } from './attempt';
+import { ConcedeButton } from './concede';
+import { ConcededActions, ConcededPuzzle } from './conceded';
 import { PauseScreen, PuzzleOver } from './pause';
 import { PuzzlePlayer } from './player';
 import { SaveButton, useSaving } from './saving';
@@ -41,6 +43,8 @@ type PlayingProps = {
   /** Goes on to another puzzle, by this name; none after the last one. */
   onward?: { label: string; wanted: PuzzleSource };
   onOnward: (wanted: PuzzleSource) => void;
+  /** A new free puzzle of this game, which a conceded one offers. */
+  another?: PuzzleSource;
   /** Plays the same puzzle from its start, as a new attempt. */
   onAgain: () => void;
   /** Opens this attempt again on this page. */
@@ -124,6 +128,7 @@ function Playing({
   onBack,
   onward,
   onOnward,
+  another,
   onAgain,
   onReopen,
   onLeave,
@@ -131,17 +136,19 @@ function Playing({
   const { refresh } = useAccount();
   const status = useLine(line);
   useEffect(() => {
-    if (status?.solved && view.source === 'challenge') void refresh();
-  }, [status?.solved, view.source, refresh]);
+    if ((status?.solved || status?.conceded) && view.source === 'challenge')
+      void refresh();
+  }, [status?.solved, status?.conceded, view.source, refresh]);
   const over = status?.over;
   const [feedback, setFeedback] = useState(false);
   useEffect(() => {
-    if (status?.solved)
+    // A reload comes back to how it ended.
+    if (status?.solved || status?.conceded)
       keepAddress(window.location.href, {
         ...window.history.state,
         puzzleResult: view.id,
       });
-  }, [status?.solved, view.id]);
+  }, [status?.solved, status?.conceded, view.id]);
   const saving = useSaving(view.id, view.saved);
   useLeaving(line, onLeave);
   if (over)
@@ -153,6 +160,19 @@ function Playing({
         onAgain={() => (over === 'gone' ? onAgain() : onReopen(view))}
         onLeave={onBack}
       />
+    );
+  if (status?.conceded)
+    return (
+      <ConcededPuzzle view={view} line={line} status={status}>
+        <ConcededActions
+          next={next}
+          busy={busy}
+          error={error}
+          onNew={() => another && onOnward(another)}
+          onAgain={onAgain}
+          onBack={onBack}
+        />
+      </ConcededPuzzle>
     );
   const { steps, moves, checks, solved, notes } = view;
   return (
@@ -167,6 +187,7 @@ function Playing({
           onResume={() => line.resume()}
           saver={<SaveButton saving={saving} />}
           onLeave={onBack}
+          concede={<ConcedeButton onConcede={() => line.concede()} />}
         />
       )}
       solvedActions={(kept) => (

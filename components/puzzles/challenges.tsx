@@ -146,6 +146,11 @@ export function ChallengeButton({
   );
 }
 
+const points = (total: number) => total.toLocaleString('en-US');
+/** What the friend who was challenged made of it. */
+const ended = ({ conceded, result }: Challenge) =>
+  conceded ? 'Conceded' : points(result ?? 0);
+
 export function ChallengeList({
   rows,
   onOpen,
@@ -181,7 +186,7 @@ export function ChallengeList({
           <p>
             {PATTERNS[row.pattern]} · Level {row.level}
           </p>
-          {row.result === null ? (
+          {row.result === null && !row.conceded ? (
             <>
               <p>
                 {row.name} · Beat {row.target.toLocaleString('en-US')}
@@ -209,10 +214,8 @@ export function ChallengeList({
             </>
           ) : (
             <p>
-              You{' '}
-              {(row.incoming ? row.result : row.target).toLocaleString('en-US')}{' '}
-              · {row.name}{' '}
-              {(row.incoming ? row.target : row.result).toLocaleString('en-US')}
+              You {row.incoming ? ended(row) : points(row.target)} · {row.name}{' '}
+              {row.incoming ? points(row.target) : ended(row)}
             </p>
           )}
         </div>
