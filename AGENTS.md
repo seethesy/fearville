@@ -101,3 +101,4 @@ These are generated, binary, vendored or build output. Don't open or search them
 Screenshots in `artifacts/` and `Claude outputs/` are local-only and ignored by
 Git. Preserve local copies before pulling the housekeeping change; the original
 authoring checkout retains them. Do not commit generated screenshots again.
+- For new or revised original visual artwork, use `quiver-design` and QuiverAI MCP by default, including during frontend implementation. Reuse approved assets and standard icons; keep UI/UX, layout, accessibility, and code with the coding agent. If Quiver cannot perform the operation, report the limitation instead of silently substituting another generator. Do not send private data or secrets to Quiver.
