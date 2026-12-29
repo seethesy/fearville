@@ -143,7 +143,7 @@ for (const [width, viewport] of [
         'Notes',
         'Messages',
       ]);
-      await expect(story.getByText('Loading session details…')).toHaveCount(0);
+      await expect(story.locator('.loading-view')).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(story).toBeHidden();
       await expectNoSidewaysScroll(page);

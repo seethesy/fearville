@@ -12,31 +12,31 @@ export const GLOSSARY: GlossaryTerm[] = [
     id: 'fear',
     term: 'Fear',
     definition:
-      'A feared player’s ability malfunctions, exactly as if they were drunk. They are not told. They still wake and make choices, but their ability has no effect and anything they learn may be false. Fear lasts only as long as the ability that caused it says.',
+      "A *feared* player's ability fails to work correctly, and they do not know. They may try to use their ability like normal, but either nothing will happen or information they learn may be false.",
   },
   {
     id: 'visit',
     term: 'Visit',
     definition:
-      'When a player with a night ability chooses another player, they visit that player, unless the ability says otherwise. A feared player still visits. If a visit is redirected, it lands on the new player instead.',
+      'Choosing a player with a nighttime ability may sometime *visit* them. A feared player still visits. If a visit is redirected, it lands on the new player instead.',
   },
   {
     id: 'save',
     term: 'Save',
     definition:
-      'A saved player cannot die that night. A save stops every attempt to kill that player that night, even several at once. Saves only work at night, and players can never save themselves.',
+      "A *saved* player can't die that night, however many times they are attacked. Players can't save themselves.",
   },
   {
     id: 'learn',
     term: 'Learn',
     definition:
-      'The Storyteller privately tells you information that players cannot normally access. This is the main ability of information roles. If you are feared or drunk, what you learn may be false.',
+      'The Storyteller privately tells you information that players cannot normally access. If you are feared or Drunk, what you learned may be false.',
   },
   {
     id: 'curse',
     term: 'Curse',
     definition:
-      'An affliction the Storyteller places on a Villager at setup in Horrors of Fearville and Divine Celestials. The Villager keeps their role, team and win condition. Hidden curses (Drunk, Sinful) are never told to anyone but the Storyteller; known curses (Vengeful, Fractured, Amnesiac) are told to the player who carries them.',
+      'A permanent effect on a Villager that hinders the Good team. A known curse is told to the player who has it; only the Storyteller knows about a hidden one.',
   },
   {
     id: 'declare',
@@ -49,13 +49,13 @@ export const GLOSSARY: GlossaryTerm[] = [
     id: 'neighbor',
     term: 'Neighbor',
     definition:
-      'A player sitting directly next to you; everyone has two. Neighbors include both living and dead players unless an ability says otherwise, for example “living neighbors”.',
+      'The two players sitting next to you. Neighbors include both living and dead players unless an ability says otherwise, for example “living neighbors”.',
   },
   {
     id: 'mask',
     term: 'Horror mask',
     definition:
-      'An out-of-play Villager role the Storyteller gives the Horror to pretend to be.',
+      'An out-of-play Villager role the Storyteller gives the Horror to *mask*-erade as.',
   },
 ];
 

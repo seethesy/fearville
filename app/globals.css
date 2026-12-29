@@ -4,6 +4,7 @@
 @import './styles/tokens.css';
 @import './styles/fonts.css';
 @import './styles/parts.css';
+@import './styles/loading.css';
 @import './styles/role-art.css';
 
 @custom-variant dark (&:is(.dark *));
@@ -1280,10 +1281,6 @@ h3,
   font-weight: 700;
   line-height: 1.5;
   vertical-align: 0.1em;
-}
-.reference-intro {
-  margin: 20px 0 0;
-  color: var(--muted-foreground);
 }
 .rules-reference p {
   line-height: 1.7;

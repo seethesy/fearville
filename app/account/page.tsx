@@ -1,4 +1,5 @@
 'use client';
+import { LoadingList, LoadingProfile, LoadError } from '@/components/loading';
 import AppLink from '@/components/app-link';
 import { History, Settings, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -32,11 +33,16 @@ const TABS = [
 ];
 export default function Account() {
   const { state, refresh, error: accountError } = useAccount();
-  const [view, setView] = useState<AccountRecord | null>(null),
+  const [record, setRecord] = useState<{
+      owner: string;
+      view?: AccountRecord;
+      error?: string;
+    }>(),
+    [attempt, setAttempt] = useState(0),
     [tab, setTab] = useState(openingTab),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
-  // /stats opens the History tab of this page.
+  // The stats route shares the profile and its record.
   useSectionTutorial(tab === 'history' ? 'stats' : 'account');
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -47,20 +53,26 @@ export default function Account() {
   }, []);
   const account = state?.account;
   const accountId = account?.id;
+  const own = record?.owner === accountId ? record : undefined;
+  const view = own?.view;
   useEffect(() => {
     let live = true;
     if (accountId)
       void load<AccountRecord>('/api/social')
         .then((data) => {
-          if (live) setView(data);
+          if (live) setRecord({ owner: accountId, view: data });
         })
         .catch((e) => {
-          if (live) setError(e.message);
+          if (live)
+            setRecord({
+              owner: accountId,
+              error: e.message || 'Could not load your games.',
+            });
         });
     return () => {
       live = false;
     };
-  }, [accountId]);
+  }, [accountId, attempt]);
   async function act(action: string, seat?: string, confirm?: string) {
     const go = goFromHere();
     setBusy(true);
@@ -68,8 +80,7 @@ export default function Account() {
     try {
       await accountAction({ action, seat, confirm });
       if (action === 'resume') go('/table');
-      else if (action === 'signout' || action === 'delete')
-        location.assign('/');
+      else if (action === 'delete') location.assign('/');
       else await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to update account.');
@@ -109,21 +120,21 @@ export default function Account() {
             ))}
           </fieldset>
         )}
-        {(!account || tab === 'profile') && (
+        {state && (!account || tab === 'profile') && (
           <div className="account-standing">
             {view && <Level stats={view.stats} />}
-            <TrustBalance />
+            <TrustBalance announce={!!view || !!own?.error} />
           </div>
         )}
       </div>
-      {(error || accountError) && (
+      {state && (error || accountError) && (
         <p className="error" role="alert">
           {error || accountError}
         </p>
       )}
-      {!state ? (
-        <output>Loading your account…</output>
-      ) : !state.account ? (
+      {!state && accountError ? (
+        <LoadError message={accountError} retry={refresh} />
+      ) : state && !state.account ? (
         <section className="panel">
           <h2>Make yourself at home.</h2>
           <AccountPanel />
@@ -131,12 +142,33 @@ export default function Account() {
             Continue as guest →
           </AppLink>
         </section>
+      ) : !state?.account || (!view && tab !== 'settings') ? (
+        own?.error ? (
+          <LoadError
+            message={own.error}
+            retry={() => {
+              setRecord(undefined);
+              setAttempt((n) => n + 1);
+            }}
+          />
+        ) : tab === 'history' ? (
+          <div className="history-page">
+            <section>
+              <h2>Games</h2>
+              <LoadingList />
+            </section>
+          </div>
+        ) : tab === 'settings' ? (
+          <LoadingList />
+        ) : (
+          <LoadingProfile />
+        )
       ) : (
         <>
-          {tab === 'profile' && (
+          {tab === 'profile' && view && (
             <AccountProfile key={state.account.id} state={state} view={view} />
           )}
-          {tab === 'history' && (
+          {tab === 'history' && view && (
             <AccountHistory state={state} view={view} busy={busy} act={act} />
           )}
           {tab === 'settings' && (

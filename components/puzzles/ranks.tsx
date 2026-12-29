@@ -1,4 +1,5 @@
 'use client';
+import { LoadError, LoadingList } from '@/components/loading';
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Crown } from 'lucide-react';
 import { BubblePicker } from '@/components/bubble-picker';
@@ -70,6 +71,7 @@ function Standings({
 }) {
   const [list, setList] = useState<List>();
   const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     void fetch('/api/puzzles/attempts?ranks&' + query, {
@@ -84,9 +86,18 @@ function Standings({
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [query]);
-  if (failed) return <p role="alert">Could not load ranks. Try again.</p>;
-  if (!list) return <output>Loading ranks…</output>;
+  }, [query, retry]);
+  if (failed)
+    return (
+      <LoadError
+        message="Could not load ranks."
+        retry={() => {
+          setFailed(false);
+          setRetry((n) => n + 1);
+        }}
+      />
+    );
+  if (!list) return <LoadingList />;
   if (!page && !list.rows.length)
     return (
       <p>

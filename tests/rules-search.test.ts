@@ -25,7 +25,7 @@ void test('an empty query is no search', () => {
   assert.ok(isShown(horrors, null, 'role-mayor'));
 });
 
-void test('a role is found by name in its team section', () => {
+void test('a role is found by name in its section', () => {
   const found = searchReference(horrors, 'mayor');
   assert.ok(found);
   const team = sectionOf(horrors, 'role-mayor');
@@ -35,7 +35,7 @@ void test('a role is found by name in its team section', () => {
   assert.ok(isShown(horrors, found, team.id));
   assert.ok(!isShown(horrors, found, 'role-doctor'));
   // Sections without a match are left out, so the index can hide them.
-  assert.ok(!found.sections.has('hof-counts'));
+  assert.ok(!found.sections.has('glossary'));
   assert.equal(
     found.total,
     [...found.sections.values()].reduce((n, s) => n + s.count, 0),
@@ -54,15 +54,27 @@ void test('a glossary term is found by a word of its definition', () => {
   assert.ok(isShown(horrors, found, 'glossary-fear'));
 });
 
-void test('rules, steps, guides and the night order are found by their text', () => {
+void test('search finds the rules and guides and omits removed sections', () => {
   const hit = (query: string, section: string, id: string) =>
     assert.ok(
       searchReference(horrors, query)?.sections.get(section)?.items.has(id),
       query,
     );
   hit('peeking at private screens', 'how-to-play', 'rule-fair');
-  hit('same browser closing', 'using-fearville', 'using-seat');
-  hit('queued deaths', 'hof-night-order', 'hof-night-order-other');
+  for (const script of ['horrors', 'holyMoonStars'] as const) {
+    const sections = referenceSections({ script });
+    for (const query of [
+      'same browser closing',
+      'queued deaths',
+      'Night order',
+      'Script rules',
+      'Role counts',
+      'Using Fearville',
+      'Fool',
+      'Quick reference',
+    ])
+      assert.equal(searchReference(sections, query)?.total, 0, query);
+  }
   assert.ok(searchReference(horrors, 'puzzle')?.sections.has('night-rite'));
 });
 
@@ -72,11 +84,11 @@ void test('curses are found by name', () => {
 });
 
 void test('a matching section title shows the whole section', () => {
-  const found = searchReference(horrors, 'night order');
-  const match = found?.sections.get('hof-night-order');
+  const found = searchReference(horrors, 'how to play');
+  const match = found?.sections.get('how-to-play');
   assert.ok(match?.title);
-  assert.ok(isShown(horrors, found, 'hof-night-order-first'));
-  assert.ok(isShown(horrors, found, 'hof-night-order-other'));
+  assert.ok(isShown(horrors, found, 'rule-fair'));
+  assert.ok(isShown(horrors, found, 'rule-death'));
 });
 
 void test('a query with no match finds nothing', () => {
@@ -87,14 +99,20 @@ void test('a query with no match finds nothing', () => {
   assert.ok(!isShown(horrors, found, 'role-mayor'));
 });
 
-void test('a word that only stands in a script rule finds no role and no curse', () => {
-  const abilities = horrors
-    .filter((s) => s.side)
-    .flatMap((s) => s.items.map((i) => normalizeSearch(i.text)));
-  // The rule about declarations names three of them.
-  const word = 'publicly';
-  assert.ok(!abilities.some((text) => text.includes(word)));
-  const found = searchReference(horrors, word);
-  for (const s of horrors)
-    if (s.side) assert.ok(!found?.sections.has(s.id), s.id);
+void test('a Standard table never searches the Plus group or its roles', () => {
+  for (const [script, role] of [
+    ['horrors', 'Tracker'],
+    ['holyMoonStars', 'Dreameater'],
+  ] as const) {
+    const standard = referenceSections({ script, includePlus: false });
+    for (const query of ['Plus', role]) {
+      assert.equal(searchReference(standard, query)?.total, 0);
+      assert.ok(searchReference(referenceSections({ script }), query)?.total);
+    }
+    assert.ok(
+      searchReference(standard, 'one last vote')?.sections.has(
+        'read-' + script,
+      ),
+    );
+  }
 });

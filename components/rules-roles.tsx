@@ -27,12 +27,8 @@ export function PlusBadge() {
   return <span className="plus-badge">Plus</span>;
 }
 
-const CURSE_INTRO: Record<ReferenceScript, string> = {
-  horrors:
-    'There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a known curse. In Plus, the Voodoo Doctor can place a curse on an uncursed Villager during play and the Exorcist can lift one.',
-  holyMoonStars:
-    'The Storyteller places curses on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a known curse.',
-};
+const CURSE_INTRO =
+  'A curse is a lasting affliction that changes how a Villager plays. They keep their role, team and win condition, and never have more than one curse. A known curse is told to the player who has it; only the Storyteller knows about a hidden one.';
 
 /** What a tile and its popup show of one role or curse. */
 function look(anchor: string) {
@@ -95,7 +91,6 @@ function RoleTile({ anchor }: { anchor: string }) {
         {shown.name}
       </FitName>
       <span className="sr-only">({shown.side})</span>
-      {shown.plus && <PlusBadge />}
     </button>
   );
 }
@@ -223,7 +218,7 @@ export function RulesRoles({
 }) {
   const nav = useReferenceNav();
   const wordOf = useWordOf();
-  const sides = referenceSides(script);
+  const sides = referenceSides(nav.sections);
   const left = nav.entries.length;
   const teams = referenceTeams(script);
   return (
@@ -265,20 +260,24 @@ export function RulesRoles({
               key={id}
               id={id}
               className="role-wall-side"
-              data-team={side === 'curse' ? 'curse' : toneOf(side)}
+              data-team={
+                side === 'curse' || side === 'plus' ? side : toneOf(side)
+              }
               aria-labelledby={`${id}-title`}
               hidden={!nav.sectionShown(id)}
             >
               <h2 id={`${id}-title`} tabIndex={-1}>
                 {title}
               </h2>
-              <p className="muted">
-                {side === 'curse' ? (
-                  <GlossaryText text={CURSE_INTRO[script]} />
-                ) : (
-                  teams.find((t) => t.id === side)?.description
-                )}
-              </p>
+              {side !== 'plus' && (
+                <p className="muted">
+                  {side === 'curse' ? (
+                    <GlossaryText text={CURSE_INTRO} />
+                  ) : (
+                    teams.find((t) => t.id === side)?.description
+                  )}
+                </p>
+              )}
               <div className="role-tiles fit-tiles">
                 {items.map((item) => (
                   <RoleTile key={item.id} anchor={item.id} />

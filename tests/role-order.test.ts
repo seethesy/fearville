@@ -93,12 +93,18 @@ void test('every role has its place, its team together and its strength rising',
   }
 });
 
-void test('the Rules page lists each team in this order', () => {
+void test('the Rules page lists each team and the Plus group in this order', () => {
+  const ordered = (team: string) =>
+    shown('horrorsPlus', team).flatMap(([, ids]) => ids);
   for (const { id, side, items } of scriptSections('horrors'))
     if (side && side !== 'curse')
       assert.deepEqual(
         items.map((item) => item.id.replace(/^role-/, '')),
-        shown('horrorsPlus', side).flatMap(([, ids]) => ids),
+        side === 'plus'
+          ? ['townsfolk', 'traveler', 'minion', 'demon']
+              .flatMap(ordered)
+              .filter((r) => role(r)!.plus)
+          : ordered(side).filter((r) => !role(r)!.plus),
         id,
       );
 });

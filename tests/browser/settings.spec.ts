@@ -115,3 +115,26 @@ test('with the network off a tapped switch goes back and says why', async ({
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/reduce-motion/);
 });
+
+test('the gear signs out to the guest home and Back cannot restore the private profile', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto('/account?tab=settings');
+  await expect(setting(page, 'Receive friend requests')).toBeEnabled();
+  await page.goto('/rules');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await dialog.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(
+    page.getByRole('banner').getByRole('button', { name: 'Sign in' }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole('link', { name: /Continue as guest/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Delete account' }),
+  ).toHaveCount(0);
+});

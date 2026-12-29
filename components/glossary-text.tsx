@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, createContext, useContext } from 'react';
 import { glossarySegments, glossaryTerm } from '@/lib/game/glossary';
 import {
   Popover,
@@ -20,6 +20,9 @@ import { inlineNodes } from './markdown-inline';
 const formatted = (text: string) =>
   inlineNodes(parseInlineOnly(text, glossaryId));
 
+// The declaration example names a role that only appears in Plus.
+export const GlossaryExamples = createContext(true);
+
 export function DefinitionTerm({
   text,
   termId,
@@ -28,6 +31,7 @@ export function DefinitionTerm({
   termId: string;
 }) {
   const descriptionId = useId();
+  const examples = useContext(GlossaryExamples);
   const term = glossaryTerm(termId);
   const live = useLiveText();
   if (!term) return text;
@@ -47,7 +51,7 @@ export function DefinitionTerm({
         <PopoverDescription id={descriptionId}>
           {formatted(live(`glossary.${term.id}.definition`, term.definition))}
         </PopoverDescription>
-        {term.example && (
+        {examples && term.example && (
           <p className="glossary-example">
             Example:{' '}
             {formatted(live(`glossary.${term.id}.example`, term.example))}

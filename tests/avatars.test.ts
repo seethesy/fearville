@@ -329,13 +329,13 @@ void test('a character with all eight colors held cannot be picked', () => {
   );
   assert.equal(choices.characters[1].pair, undefined);
   assert.ok(choices.characters.filter((_, i) => i !== 1).every((c) => c.pair));
-  assert.equal(choices.takenLine, 'Every color is free for Theo.');
+  assert.equal(choices.takenLine, '');
 });
 
 void test('without a table every swatch is free', () => {
   const choices = avatarChoices('scarf:sea', () => undefined);
   assert.ok(choices.swatches.every((s) => s.pair && !s.holder));
-  assert.equal(choices.takenLine, 'Every color is free for Silia.');
+  assert.equal(choices.takenLine, '');
   assert.equal(
     avatarChoices('data:image/jpeg;base64,/9j/AA==', () => undefined).takenLine,
     '',

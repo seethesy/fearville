@@ -1,4 +1,6 @@
 'use client';
+import { LoadError } from '@/components/loading';
+import { PuzzleLoading } from './puzzle-loading';
 import { ChallengeButton } from './challenges';
 import { ScoreCard } from './score-card';
 import { InlineFeedback } from '@/components/feedback/inline';
@@ -28,7 +30,9 @@ import { SaveButton, useSaving } from './saving';
 import { HowToPlayButton } from './how-to-play';
 
 type PlayingProps = {
-  address: PuzzleAddress;
+  address: PuzzleSource;
+  hint?: Pick<AttemptView, 'pattern' | 'level'>;
+  onRetry: () => void;
   /** The puzzle, or null while it loads or when it could not be opened. */
   attempt: OpenAttempt | null;
   busy: boolean;
@@ -51,12 +55,12 @@ type PlayingProps = {
 /** The playing screen: Back, the board and its tools. */
 export function PlayingScreen(props: PlayingProps) {
   const { address, attempt, busy, error, screen, title, onBack } = props;
-  const named = attempt?.view ?? ('pattern' in address ? address : null);
+  const named = attempt?.view ?? ('pattern' in address ? address : props.hint);
   const level =
     address.source === 'campaign'
       ? address.stage
       : (attempt?.view.level ??
-        (address.source === 'free' ? address.level : undefined));
+        (address.source === 'free' ? address.level : props.hint?.level));
   return (
     <HubShell active="Puzzles" className="puzzle-room-playing">
       <div className="puzzle-arcade puzzle-play-screen" ref={screen}>
@@ -87,27 +91,19 @@ export function PlayingScreen(props: PlayingProps) {
         <section
           className="night-rite puzzle-play"
           aria-label="Current puzzle"
-          aria-busy={busy}
+          aria-busy={!!attempt && busy}
         >
           {attempt ? (
             <Playing key={attempt.key} {...props} attempt={attempt} />
-          ) : (
+          ) : error ? (
             <div className="puzzle-unopened">
-              <div aria-live="polite">
-                {error ? (
-                  <p className="error" role="alert">
-                    {error}
-                  </p>
-                ) : (
-                  <p className="puzzle-loading">Opening the puzzle…</p>
-                )}
-              </div>
-              {error && (
-                <button type="button" className="primary" onClick={onBack}>
-                  Go to the Puzzle Room
-                </button>
-              )}
+              <LoadError message={error} retry={props.onRetry} />
+              <button type="button" className="primary" onClick={onBack}>
+                Go to the Puzzle Room
+              </button>
             </div>
+          ) : (
+            <PuzzleLoading pattern={named?.pattern} />
           )}
         </section>
       </div>

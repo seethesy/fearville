@@ -1,9 +1,9 @@
 'use client';
-import { useRef, useState } from 'react';
+import { GlossaryExamples } from './glossary-text';
+import { useRef, useState, useContext } from 'react';
 import { UiText, useTextEditor } from '@/components/ui-text';
-import { GlossaryText } from '@/components/glossary-text';
 import { useRemoteSwitches } from './remote-switches';
-import { PlusBadge, RulesRoles } from './rules-roles';
+import { RulesRoles } from './rules-roles';
 import { ShopSigns, scriptSigns } from './shop-signs';
 import { useLiveText } from './text-context';
 import { RiteGuide } from './tutorials/rite-diagram';
@@ -15,169 +15,51 @@ import {
   RulesIndexPanel,
   RulesPart,
 } from './rules-navigation';
-import { catalogScript, maxPlayers, type RoleScript } from '@/lib/game/types';
+import { catalogScript, isPlusScript, type RoleScript } from '@/lib/game/types';
 import { publicEnabled } from '@/lib/flags/catalog';
 import { GLOSSARY } from '@/lib/game/glossary';
 import {
   HOW_TO_PLAY,
-  SCRIPT_RULES,
+  READ_ALOUD,
+  READ_ALOUD_TITLE,
+  readAloudId,
   SECTION_IDS,
   guidesOf,
-  nightOrder,
-  referenceRoles,
   riteGuideAnchor,
-  roleCounts,
-  scriptSectionIds,
-  usingFearville,
-  versionSummary,
   type ReferenceScript,
-  type RuleArticle,
 } from '@/lib/game/rules-reference';
 
-/** Rules, one part each. */
-function RuleParts({ rules }: { rules: RuleArticle[] }) {
-  return rules.map((rule) => (
-    <RulesPart key={rule.id} id={rule.id} title={rule.title.replace(/\.$/, '')}>
-      <p>{rule.glossary ? <GlossaryText text={rule.body} /> : rule.body}</p>
-    </RulesPart>
-  ));
-}
+const TEAM_COLORS: Record<string, string> = {
+  'Villagers of Fearville': 'var(--good)',
+  Haunts: 'var(--fire)',
+  Horrors: 'var(--evil)',
+  Travelers: 'var(--traveler)',
+};
+const teamNames = new RegExp(`(${Object.keys(TEAM_COLORS).join('|')})`, 'g');
 
-// The one line that says which player counts Standard and Plus cover.
-function VersionSummary({ script }: { script: ReferenceScript }) {
-  const v = versionSummary(script);
-  return (
-    <p className="reference-intro">
-      All {v.roles} roles. Standard is for {v.standardRange} players and uses{' '}
-      {v.standardRoles} of them; Plus is for {v.plusRange} players and adds the{' '}
-      {v.plusRoles} marked <PlusBadge />, so moving up never changes a role you
-      know.
-      {script === 'holyMoonStars' &&
-        ' There are no Fools and no Travelers: curses take the Fools’ place.'}
-    </p>
-  );
-}
-
-function RoleCounts({ script }: { script: ReferenceScript }) {
-  const { columns, rows } = roleCounts(script);
-  const standard = script === 'horrors' ? 'horrors' : 'holyMoonStars';
-  // Roles held back at smaller tables, from the role list.
-  const minimums = referenceRoles(script)
-    .filter((r) => r.minPlayers)
-    .map((r) => `${r.name} ${r.minPlayers}+`)
-    .join(', ');
-  return (
-    <>
-      <p className="muted">
-        Cursed Villagers are counted among the Villagers. Rows above{' '}
-        {maxPlayers(standard)} are Plus only.
-        {minimums &&
-          ` Some roles are only dealt at larger tables: ${minimums}.`}
-      </p>
-      {/* Six columns don't fit a phone: the table scrolls sideways inside
-          a focusable region, never the page. */}
-      <section
-        className="statistics-table-wrap"
-        aria-label="Team counts by number of players"
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-      >
-        <table className="statistics-table">
-          <thead>
-            <tr>
-              <th scope="col">Players</th>
-              {columns.map((c) => (
-                <th key={c} scope="col">
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.players}>
-                <th scope="row">{row.players}</th>
-                {row.counts.map((n, i) => (
-                  <td key={columns[i]}>{n}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </>
-  );
-}
-
-// One script's part of the reference: its roles and curses, rules, night order
-// and role counts.
-function ScriptReference({
-  script,
-  strength,
-}: {
-  script: ReferenceScript;
-  strength: boolean;
-}) {
-  const ids = scriptSectionIds(script);
-  const order = nightOrder(script);
-  return (
-    <>
-      <VersionSummary script={script} />
-      <RulesRoles script={script} strength={strength} />
-      <RulesCard id={ids.rules} title="Script rules">
-        <RuleParts rules={SCRIPT_RULES[script]} />
-      </RulesCard>
-      <RulesCard id={ids.nightOrder} title="Night order">
-        <RulesPart id={`${ids.nightOrder}-first`} title="First night">
-          <NightSteps steps={order.first} />
-        </RulesPart>
-        <RulesPart id={`${ids.nightOrder}-other`} title="Other nights">
-          <NightSteps steps={order.other} />
-          {script === 'holyMoonStars' && (
-            <p className="muted">
-              A Fractured player learns tonight’s role before every step. A dead
-              player reached by the Medium acts in their own slot.
-            </p>
-          )}
-        </RulesPart>
-      </RulesCard>
-      <RulesCard id={ids.counts} title="Role counts">
-        <RoleCounts script={script} />
-      </RulesCard>
-    </>
-  );
-}
-
-const NightSteps = ({ steps }: { steps: string[] }) => (
-  <ol>
-    {steps.map((step) => (
-      <li key={step}>{step}</li>
-    ))}
-  </ol>
-);
-
-// The rules every script shares: How to Play, using the app, the glossary and
-// the Night Rite guides, one card each.
-function SharedReference({
-  table,
-  riteGuides,
-}: {
-  table?: RoleScript;
-  riteGuides: string[];
-}) {
+function SharedReference({ riteGuides }: { riteGuides: string[] }) {
+  const examples = useContext(GlossaryExamples);
   const live = useLiveText();
   const { edit } = useTextEditor();
   const guides = guidesOf(riteGuides);
   return (
     <>
       <RulesCard id={SECTION_IDS.howToPlay} title="How to Play">
-        <RuleParts rules={HOW_TO_PLAY} />
-        <p className="hint">
-          Quick reference. Character-specific rulings take precedence.
-        </p>
-      </RulesCard>
-      <RulesCard id={SECTION_IDS.usingFearville} title="Using Fearville">
-        <RuleParts rules={usingFearville(table)} />
+        {HOW_TO_PLAY.map(({ id, title, body }) => (
+          <RulesPart key={id} id={id} title={title}>
+            <p>
+              {body.split(teamNames).map((part) =>
+                TEAM_COLORS[part] ? (
+                  <strong key={part} style={{ color: TEAM_COLORS[part] }}>
+                    {part}
+                  </strong>
+                ) : (
+                  part
+                ),
+              )}
+            </p>
+          </RulesPart>
+        ))}
       </RulesCard>
       <RulesCard id={SECTION_IDS.glossary} title="Glossary">
         <p className="muted">
@@ -193,7 +75,7 @@ function SharedReference({
             <p>
               <UiText id={`glossary.${t.id}.definition`} inline />
             </p>
-            {t.example && (
+            {examples && t.example && (
               <p className="glossary-example">
                 Example: <UiText id={`glossary.${t.id}.example`} inline />
               </p>
@@ -249,8 +131,7 @@ export function RulesReference({
   strength = false,
   openOn,
 }: {
-  /** A table's script. The reference starts on it, and its player count goes
-   * into Using Fearville. */
+  /** The reference starts on the table’s script. */
   table?: RoleScript;
   /** Outside a table: the script to start on, if the app offers it. */
   start?: ReferenceScript;
@@ -284,34 +165,44 @@ export function RulesReference({
   };
   const root = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  const includePlus = !table || isPlusScript(table);
   return (
-    <ReferenceNavProvider
-      script={script}
-      scripts={signs}
-      onScript={choose}
-      riteGuides={riteGuides}
-      openOn={openOn}
-      root={root}
-      end={end}
-    >
-      <div className="rules-reference" ref={root}>
-        <ShopSigns
-          label="Script"
-          signs={signs}
-          value={script}
-          onChange={(id) => choose(id as ReferenceScript)}
-        />
-        <div className="rules-layout">
-          <div className="rules-main">
-            <RulesFind />
-            <SharedReference table={table} riteGuides={riteGuides} />
-            <ScriptReference script={script} strength={strength} />
-            <RulesFloatingButtons />
-            <div className="rules-end" ref={end} />
+    <GlossaryExamples.Provider value={includePlus}>
+      <ReferenceNavProvider
+        key={table}
+        includePlus={includePlus}
+        script={script}
+        scripts={signs}
+        onScript={choose}
+        riteGuides={riteGuides}
+        openOn={openOn}
+        root={root}
+        end={end}
+      >
+        <div className="rules-reference" ref={root}>
+          <ShopSigns
+            label="Script"
+            signs={signs}
+            value={script}
+            onChange={(id) => choose(id as ReferenceScript)}
+          />
+          <div className="rules-layout">
+            <div className="rules-main">
+              <RulesFind />
+              <SharedReference riteGuides={riteGuides} />
+              <RulesRoles script={script} strength={strength} />
+              <RulesCard id={readAloudId(script)} title={READ_ALOUD_TITLE}>
+                {READ_ALOUD[script].map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
+              </RulesCard>
+              <RulesFloatingButtons />
+              <div className="rules-end" ref={end} />
+            </div>
+            <RulesIndexPanel />
           </div>
-          <RulesIndexPanel />
         </div>
-      </div>
-    </ReferenceNavProvider>
+      </ReferenceNavProvider>
+    </GlossaryExamples.Provider>
   );
 }

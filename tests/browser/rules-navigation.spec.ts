@@ -66,9 +66,9 @@ test('Rules: a shop sign chooses the script, and a reload keeps it', async ({
     ).toHaveText([HORRORS, CELESTIALS]);
     const mayor = page.locator('#role-mayor');
     const prophet = page.locator('#role-prophet');
-    const order = page.getByRole('region', { name: 'Night order' });
+    const intro = page.getByRole('region', { name: 'Read to new players' });
     await expect(mayor).toHaveCount(1);
-    await expect(order).toContainText('Lamplighter');
+    await expect(intro).toContainText('Welcome to Fearville.');
 
     await sign(page, CELESTIALS).click();
     await expect(sign(page, CELESTIALS)).toBeChecked();
@@ -77,8 +77,8 @@ test('Rules: a shop sign chooses the script, and a reload keeps it', async ({
       await expect(mayor).toHaveCount(0);
       await expect(page.locator('#dc-curse-drunk')).toHaveCount(1);
       await expect(page.locator('#curse-drunk')).toHaveCount(0);
-      await expect(order).toContainText('Stargazer');
-      await expect(order).not.toContainText('Lamplighter');
+      await expect(intro).toContainText('Welcome to Divine Celestials.');
+      await expect(intro).not.toContainText('Welcome to Fearville.');
       await page.reload();
       await expect(sign(page, CELESTIALS)).toBeChecked();
     }
@@ -92,7 +92,7 @@ test('Rules: the cards start closed and open in full, by tap or key', async ({
   await skipTutorials(page);
   await page.setViewportSize(PHONE);
   await page.goto('/rules');
-  for (const name of ['How to Play', 'Using Fearville', 'Glossary']) {
+  for (const name of ['How to Play', 'Glossary']) {
     const card = page.getByRole('region', { name });
     const heading = card.getByRole('heading', { level: 2 });
     const open = heading.getByRole('button');
@@ -144,7 +144,7 @@ test('Rules: a link to one entry opens what it points into', async ({
     ['role-prophet', CELESTIALS, 'Prophet Plus'],
     ['dc-curse-drunk', CELESTIALS, 'Drunk'],
     ['glossary-fear', CELESTIALS],
-    ['using-seat', CELESTIALS],
+    ['rule-death', CELESTIALS],
   ]) {
     await page.goto('about:blank');
     await page.goto(`/rules#${hash}`);
@@ -246,20 +246,21 @@ test('Rules: the index jumps to a section and the floating buttons stay clear', 
     const links = index
       .getByRole('navigation', { name: 'Sections' })
       .getByRole('link');
+    await expect(links.last()).toHaveText('Read to new players');
     expect(await links.count()).toBeGreaterThan(5);
     for (const height of await links.evaluateAll((els) =>
       els.map((el) => el.getBoundingClientRect().height),
     ))
       expect(height).toBeGreaterThanOrEqual(44);
-    await index.getByRole('link', { name: 'Night order', exact: true }).click();
+    await index.getByRole('link', { name: 'Glossary', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Sections' })).toHaveCount(0);
-    const order = button(page, 'Night order');
-    await expect(order).toBeInViewport();
-    await expect(order).toBeFocused();
-    await expect(order).toHaveAttribute('aria-expanded', 'true');
+    const glossary = button(page, 'Glossary');
+    await expect(glossary).toBeInViewport();
+    await expect(glossary).toBeFocused();
+    await expect(glossary).toHaveAttribute('aria-expanded', 'true');
     if (!phone)
       await expect(
-        index.getByRole('link', { name: 'Night order', exact: true }),
+        index.getByRole('link', { name: 'Glossary', exact: true }),
       ).toHaveAttribute('aria-current', 'true');
 
     // The floating buttons stay clear of the phone's bottom navigation.
@@ -307,7 +308,7 @@ test('Rules tab in a game: it starts on the table’s script under its own title
     await sign(page, CELESTIALS).click();
     await expect(page.locator('#role-prophet')).toHaveCount(1);
     await sign(page, HORRORS).click();
-    await button(page, 'Night order').scrollIntoViewIfNeeded();
+    await button(page, 'Read to new players').scrollIntoViewIfNeeded();
     await expect(button(page, 'Sections')).toBeVisible();
     await expectFloatingClear(page, await boxOf(bar), `${seat}’s tab bar`);
     expect(

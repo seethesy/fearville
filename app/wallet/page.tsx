@@ -1,4 +1,5 @@
 'use client';
+import { LoadingList, LoadError } from '@/components/loading';
 import { useEffect, useState } from 'react';
 import { HubShell } from '@/components/hub/shell';
 import { useAccount } from '@/components/hub/account-context';
@@ -11,6 +12,7 @@ type View = { balance: number; entries: HistoryEntry[]; cursor: string | null };
 export default function Wallet() {
   const text = useText();
   const { state } = useAccount();
+  const [attempt, setAttempt] = useState(0);
   const account = state?.account?.id;
   const [filter, setFilter] = useState<WalletFilter>('all');
   const [page, setPage] = useState<{
@@ -18,7 +20,7 @@ export default function Wallet() {
     filter: WalletFilter;
     view: View;
   } | null>(null);
-  const [error, setError] = useState(false),
+  const [error, setError] = useState<'read' | 'more' | null>(null),
     [busy, setBusy] = useState(false);
   const view =
     page && page.account === account && page.filter === filter
@@ -44,11 +46,11 @@ export default function Wallet() {
                   ? { ...old.view, balance: value.balance }
                   : value,
             }));
-            setError(false);
+            setError(null);
           }
         })
         .catch(() => {
-          if (live) setError(true);
+          if (live) setError('read');
         });
     };
     refresh();
@@ -61,10 +63,11 @@ export default function Wallet() {
       window.removeEventListener('focus', refresh);
       window.removeEventListener('trust-changed', refresh);
     };
-  }, [account, filter]);
+  }, [account, filter, attempt]);
   async function more() {
     if (!view?.cursor || busy || !account) return;
     setBusy(true);
+    setError(null);
     try {
       const r = await fetch(
         '/api/wallet?filter=' + filter + '&cursor=' + view.cursor,
@@ -87,7 +90,7 @@ export default function Wallet() {
           : old,
       );
     } catch {
-      setError(true);
+      setError('more');
     } finally {
       setBusy(false);
     }
@@ -113,11 +116,13 @@ export default function Wallet() {
         </section>
       ) : (
         <section className="panel wallet-panel">
-          <h2 aria-live="polite">
-            {view
-              ? text('wallet.balance', { amount: view.balance })
-              : text('wallet.loading')}
-          </h2>
+          {view ? (
+            <h2 aria-live="polite">
+              {text('wallet.balance', { amount: view.balance })}
+            </h2>
+          ) : (
+            <h2 aria-hidden="true">&nbsp;</h2>
+          )}
           {/* A bubble picker instead of a dropdown. */}
           <BubblePicker
             label={text('wallet.filter')}
@@ -126,9 +131,23 @@ export default function Wallet() {
               (f) => ({ value: f, label: text('wallet.' + f) }),
             )}
             value={filter}
-            onChange={(v) => setFilter(v as WalletFilter)}
+            onChange={(v) => {
+              setError(null);
+              setFilter(v as WalletFilter);
+            }}
           />
-          {error && <p role="alert">{text('wallet.error')}</p>}
+          {error ? (
+            <LoadError
+              message={text('wallet.error')}
+              retry={() => {
+                setError(null);
+                if (error === 'more') void more();
+                else setAttempt((n) => n + 1);
+              }}
+            />
+          ) : (
+            !view && <LoadingList />
+          )}
           {view?.entries.length === 0 && <p>{text('wallet.empty')}</p>}
           <ol className="wallet-history">
             {view?.entries.map((e) => (

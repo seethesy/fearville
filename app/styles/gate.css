@@ -42,16 +42,6 @@
 .play > * {
   min-width: 0;
 }
-/* The mark stands above the gate without the name. */
-.public-home .hub-brand span {
-  display: none;
-}
-@media (max-width: 800px) {
-  .play-shell .hub-brand span {
-    display: none;
-  }
-}
-
 /* A guest's page: the mark and Sign in, the same column, two links. */
 .public-home {
   display: flex;
@@ -65,7 +55,8 @@
   justify-content: space-between;
   gap: 12px;
   height: var(--play-head);
-  padding: max(4px, env(safe-area-inset-top)) 16px 0;
+  padding: max(8px, env(safe-area-inset-top)) 16px 4px
+    max(16px, env(safe-area-inset-left));
 }
 .public-header .hub-brand img {
   width: 36px;

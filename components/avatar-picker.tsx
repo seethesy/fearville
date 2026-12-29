@@ -1,6 +1,6 @@
 'use client';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Lock, Upload } from 'lucide-react';
 import {
   AVATAR_BACKDROPS,
@@ -129,6 +129,7 @@ export function AvatarChoices({
   preview?: boolean;
   onChange: (value: Picture) => void;
 }) {
+  const characterLabel = useId();
   const { current, characters, swatches, takenLine } = avatarChoices(
     value.avatar,
     takenBy,
@@ -151,8 +152,10 @@ export function AvatarChoices({
           </small>
         </div>
       )}
-      <p className="avatar-choice-label">Portrait</p>
-      <fieldset className="avatar-options" aria-label="Portrait">
+      <p className="avatar-choice-label" id={characterLabel}>
+        Portrait <span>@ash_leefong</span>
+      </p>
+      <fieldset className="avatar-options" aria-labelledby={characterLabel}>
         {characters.map(({ avatar, pair }) => (
           <button
             type="button"
@@ -202,11 +205,22 @@ export function AvatarChoices({
           </button>
         ))}
       </fieldset>
-      <p className="avatar-taken">
-        {current
-          ? takenLine
-          : 'Choose a character to pick a background and a color.'}
-      </p>
+      <div className="avatar-taken">
+        {characters.map(
+          ({ avatar, takenLine: line }) =>
+            line &&
+            line !== takenLine && (
+              <span key={avatar.id} aria-hidden="true">
+                {line}
+              </span>
+            ),
+        )}
+        <output>
+          {current
+            ? takenLine
+            : 'Choose a character to pick a background and a color.'}
+        </output>
+      </div>
     </div>
   );
 }

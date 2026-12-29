@@ -84,7 +84,7 @@ export function AccountHistory({
   act,
 }: {
   state: AccountView;
-  view: AccountRecord | null;
+  view: AccountRecord;
   busy: boolean;
   act: (action: string, seat?: string) => Promise<void>;
 }) {
@@ -93,11 +93,7 @@ export function AccountHistory({
     <div className="history-page">
       <section aria-labelledby="games-title">
         <h2 id="games-title">Games</h2>
-        {view ? (
-          <RecentGames games={view.recent} />
-        ) : (
-          <output className="muted">Loading game history…</output>
-        )}
+        <RecentGames games={view.recent} />
       </section>
       <div className="saved-lobbies">
         {state.seats.length ? (
@@ -127,7 +123,7 @@ export function AccountHistory({
           Save the seat on this device
         </button>
       </div>
-      {view && <Feedback view={view} />}
+      <Feedback view={view} />
     </div>
   );
 }

@@ -282,9 +282,3 @@
     filter: drop-shadow(var(--glow));
   }
 }
-/* On the narrowest phones the small card takes the wordmark's place. */
-@media (max-width: 360px) {
-  .player-table .shell-side:has(.table-own-card) .hub-brand span {
-    display: none;
-  }
-}

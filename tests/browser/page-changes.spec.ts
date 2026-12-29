@@ -18,7 +18,7 @@ const TABS = [
   { name: 'Play', path: '/', title: 'Play' },
   { name: 'Puzzles', path: '/puzzles', title: 'Puzzle Room' },
   { name: 'Social', path: '/friends', title: '' },
-  { name: 'Rules', path: '/rules', title: 'Know the town.' },
+  { name: 'Rules', path: '/rules', title: 'Rules' },
   { name: 'Profile', path: '/account', title: 'Profile' },
 ] as const;
 

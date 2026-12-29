@@ -122,3 +122,49 @@ test('a photo has no scene to choose', async () => {
     )
     .toBeVisible();
 });
+
+test('the artist belongs to Portrait alone and wrapped color notices keep their space', async () => {
+  const holders: Record<string, string> = {
+    'witch:ember': 'Otto',
+    'witch:sea': 'Ivy',
+  };
+  function Taken() {
+    const [picture, setPicture] = useState<Picture>({ avatar: 'wizard:gold' });
+    return (
+      <AvatarChoices
+        value={picture}
+        saved={{ avatar: 'wizard:gold' }}
+        previewId="me"
+        preview={false}
+        takenBy={(pair) => holders[pair]}
+        onChange={setPicture}
+      />
+    );
+  }
+  await page.viewport(320, 640);
+  await render(<Taken />);
+  await document.fonts.ready;
+  const portraits = page.getByRole('group', {
+    name: 'Portrait @ash_leefong',
+    exact: true,
+  });
+  await expect
+    .element(page.getByRole('group', { name: 'Background', exact: true }))
+    .toBeVisible();
+  const notice = page.getByRole('status');
+  await expect.element(notice).toBeEmptyDOMElement();
+  const height = () =>
+    document.querySelector('.avatar-choices')!.getBoundingClientRect().height;
+  const before = height();
+  await portraits.getByRole('button', { name: 'Gwendolyn' }).click();
+  await expect
+    .element(notice)
+    .toHaveTextContent('Taken with Gwendolyn: Ember (Otto), Teal (Ivy).');
+  await expect
+    .element(page.getByRole('button', { name: 'Ember, taken by Otto' }))
+    .toBeDisabled();
+  expect(height()).toBe(before);
+  await portraits.getByRole('button', { name: 'Theo' }).click();
+  await expect.element(notice).toBeEmptyDOMElement();
+  expect(height()).toBe(before);
+});

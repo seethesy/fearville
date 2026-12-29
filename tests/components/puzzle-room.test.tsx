@@ -9,6 +9,7 @@ import { CampaignTab } from '@/components/puzzles/campaign-tab';
 import { LevelSlider } from '@/components/puzzles/level-slider';
 import { PlayTab } from '@/components/puzzles/play-tab';
 import { SavedTab } from '@/components/puzzles/saved-tab';
+import { PuzzleLoading } from '@/components/puzzles/puzzle-loading';
 import { PuzzleRoom, type RoomTab } from '@/components/puzzles/room';
 import type { SoundRequest } from '@/components/hub/sound';
 import type { Pattern } from '@/lib/rite/types';
@@ -439,3 +440,39 @@ test('a saved puzzle whose game is off stays in the list and cannot be opened', 
     .click();
   expect(onRemove).toHaveBeenCalledWith('a');
 });
+
+for (const [pattern, shape] of [
+  ['board', 'blocks'],
+  ['lab', 'vials'],
+  ['grid', 'street'],
+  ['ritual', 'altar'],
+] as const) {
+  test(`a slow ${pattern} deal shows its own board with room for the tools`, async () => {
+    await render(
+      <div className="hub puzzle-room-playing">
+        <main className="shell-main">
+          <div className="puzzle-arcade puzzle-play-screen">
+            <header className="puzzle-play-top">Game</header>
+            <section className="night-rite puzzle-play">
+              <PuzzleLoading pattern={pattern} />
+            </section>
+          </div>
+        </main>
+      </div>,
+    );
+    await expect.element(page.getByRole('status')).toHaveTextContent('Loading');
+    for (const viewport of [
+      [390, 844],
+      [1440, 900],
+    ] as const) {
+      await page.viewport(viewport[0], viewport[1]);
+      const piece = box(`.loading-${shape} .loading-fill`);
+      expect(piece.height).toBeGreaterThan(0);
+      expect(piece.width).toBeGreaterThan(0);
+      expect(box('.puzzle-tools').height).toBeGreaterThanOrEqual(44);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+        viewport[0],
+      );
+    }
+  });
+}

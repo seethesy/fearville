@@ -5,25 +5,15 @@
 // is what the page shows.
 import {
   CURSES,
-  DC_COUNTS,
-  HMS_FIRST,
-  HMS_OTHER,
-  HMS_ROLES,
-  HOF_COUNTS,
-  HOF_FIRST,
-  HOF_OTHER,
-  HOF_RETIRED_ROLES,
-  HOF_ROLES,
   SCRIPTS,
   catalogScript,
-  playerRange,
   role,
   scriptRoles,
   plusScript,
   type RoleDef,
 } from './types.ts';
-import { GLOSSARY } from './glossary.ts';
 import { inRoleOrder } from './role-order.ts';
+import { GLOSSARY } from './glossary.ts';
 import { tutorial } from '../tutorials/content.ts';
 
 /** A script's catalog: Standard and Plus share one, with Plus roles marked. */
@@ -37,126 +27,45 @@ export const REFERENCE_SCRIPTS: { id: ReferenceScript; label: string }[] = [
 /** What the reference holds: the shared rules, then one script. */
 export type ReferenceView = {
   script: ReferenceScript;
+  includePlus?: boolean;
   // Night Rite patterns whose guides the shared rules include.
   riteGuides?: string[];
 };
 
-// A titled rule with its text. `glossary` marks text whose key terms open
-// their definitions.
-export type RuleArticle = {
-  id: string;
-  title: string;
-  body: string;
-  glossary?: boolean;
-};
+export type RuleArticle = { id: string; title: string; body: string };
 
 export const HOW_TO_PLAY: RuleArticle[] = [
   {
     id: 'rule-two-teams',
-    title: 'Two teams, one hidden Horror',
-    body: 'Good aims to kill the Horror. Evil usually wins when only two players remain alive. Character abilities can change these outcomes; the Storyteller resolves them.',
+    title: 'Good vs. Evil',
+    body: 'The Villagers of Fearville lived peacefully, until the Haunts and Horrors arrived. Good wins by killing the Horror. Evil usually wins when only two players are left alive during the day. Travelers will sometimes pass through with motives of their own.',
   },
   {
     id: 'rule-day-night',
     title: 'Day and night',
-    body: 'By day, talk, share information, and deceive. At night, follow the Storyteller’s private instructions. Some characters act only on the first night or when a condition is met.',
+    body: 'By day, talk, share information, and deceive. At night, follow the Storyteller’s private instructions, you may play an important role in the story.',
   },
   {
     id: 'rule-nominations',
     title: 'Nominations and execution',
-    body: 'Living players may nominate once each day; each player may be nominated once. Votes need at least half the living players, rounded up. The highest qualifying tally leads to execution; a tie means no execution.',
+    body: 'Each living player may nominate once a day, and each player can be nominated once. An execution needs votes from at least half the living players. The highest vote is executed. A tie executes nobody.',
   },
   {
     id: 'rule-death',
     title: 'Death is not the end',
-    body: 'Dead players still talk and win with their team. They cannot nominate and have one remaining vote. Abilities usually stop on death unless they say otherwise.',
+    body: "Dead players still talk and still win with their team. They can't nominate, but they have one yes vote left to cast. Most abilities stop at death.",
   },
   {
     id: 'rule-wrong-information',
     title: 'Information can be wrong',
-    body: 'Drunkenness and fear disable abilities without telling their owners. Information may be false. Ask the Storyteller privately when unsure.',
+    body: 'Some abilities and curses may distort what appears to be true and false. Never trust individual information, even your own, always verify with others.',
   },
   {
     id: 'rule-fair',
     title: 'Keep the game fair',
-    body: 'Lying about your role is welcome; peeking at private screens is not. Respect the other players and ask the neutral Storyteller for help.',
+    body: 'Lying about your role is welcome; peeking at private screens is not. Respect the other players and ask the neutral Storyteller for help if you need.',
   },
 ];
-
-// Steps for using the app at a table. The first names the player counts of
-// the game's script, or of every script outside a game.
-export const usingFearville = (script?: string): RuleArticle[] => [
-  {
-    id: 'using-join',
-    title: 'Join and prepare.',
-    body: `One Storyteller creates a room for ${script ? playerRange(script) : '5–20'} players (Horrors of Fearville and Divine Celestials: Standard 5–10, Plus 8–20). They choose the roles in play (by hand, from a preset or drawn at random) and place each one on a seat, then choose every setup pick themselves (such as curses, targets, wards and masks). They review setup and start the game. Your character stays hidden until you reveal it on your own screen.`,
-  },
-  {
-    id: 'using-game-flow',
-    title: 'Follow the Game tab.',
-    body: 'Discovery, discussion, nominations, defense, and voting use shared timers. When the time is up, the phase stays open until the Storyteller starts the next one; the AI Storyteller moves on by itself. At night, a choice you have to make appears in the Tonight card on your Game tab; it goes only to the Storyteller, who resolves abilities. In the iPhone app, the Storyteller asks in Messages and you reply there.',
-  },
-  {
-    id: 'using-vote',
-    title: 'Vote openly.',
-    body: 'Choose Yes, No or Abstain on the Game tab (the vote dialog starts on Abstain); everyone can see your answer. At this table, the nominee does not vote. You can change your ballot until the Storyteller closes the vote. The AI Storyteller closes it when all eligible players have answered or the timer ends. A counted Yes spends a dead player’s remaining vote; No does not. The Storyteller confirms the day’s outcome.',
-  },
-  {
-    id: 'using-seat',
-    title: 'Keep your seat.',
-    body: 'Closing a tab does not leave the game. Return from the home page in the same browser. Sign in and save your seat to your account to return from another device.',
-  },
-];
-
-export const SCRIPT_RULES: Record<ReferenceScript, RuleArticle[]> = {
-  horrors: [
-    {
-      id: 'hof-rule-fear',
-      title: 'Fear, visits and saves',
-      body: 'Choosing a player at night visits them. A feared player’s ability malfunctions without them knowing. A saved player cannot die that night.',
-      glossary: true,
-    },
-    {
-      id: 'hof-rule-declarations',
-      title: 'Declarations',
-      body: 'The Vigilante, the Magistrate and a dead Vengeful player act by declaring to everyone during the day, with the declaration button. Anyone can declare that they are the Vigilante or the Magistrate, once each, and it may be a lie. Only the Storyteller learns whether it is true. Everyone hears what happens, never why.',
-      glossary: true,
-    },
-    {
-      id: 'hof-rule-travelers',
-      title: 'Travelers',
-      body: 'Executioner, Guardian, Juror and Jester are neutral and register as neither good nor evil. The first three win in addition to whichever team wins. The Jester wins by being executed: the game ends at once, and they are the only winner.',
-    },
-    {
-      id: 'hof-rule-death',
-      title: 'How a death resolves',
-      body: 'A save or an impaired killer prevents a night death. The Guardian may die for their ward. Death triggers then apply to whoever dies.',
-    },
-  ],
-  holyMoonStars: [
-    {
-      id: 'dc-rule-fear',
-      title: 'Fear, visits and curses',
-      body: 'Choosing a player at night visits them. A feared or Drunk player’s ability fails or gives false information without them knowing. The Storyteller places curses on some Villagers at setup, and the Ill Omen can place one during play.',
-      glossary: true,
-    },
-    {
-      id: 'dc-rule-horrors',
-      title: 'Five Horrors',
-      body: 'Standard always uses the Grim Reaper, who marks and reaps by day, or the Miasma, who spreads a plague. Plus adds the Werewolf (up to two kills on Nights 3, 6, 9…, three at 11 or more players), the Dreameater, who guesses roles, and the Supernova. There is no Horror succession.',
-    },
-    {
-      id: 'dc-rule-death',
-      title: 'How a death resolves',
-      body: 'Redirects first (the Nightmare), then prevention (the Eclipse, the Nova and protection at night, an Extra Life, the Celestial’s once-per-game day shield), and only then do death triggers happen (the Guardian Angel, an executed Celestial, Nightmare or Red Giant, the Vengeful curse).',
-    },
-    {
-      id: 'dc-rule-dawn',
-      title: 'Dawn',
-      body: 'Revivals from the Priest, the Necromancer and the Guardian Angel, the Gravedigger’s adopted ability, Grim Reaper marks and Ill Omen curses take effect at dawn. The Comet’s reading is announced to everyone, and the Medium’s chat closes.',
-    },
-  ],
-};
 
 export type ReferenceTeam = {
   id: RoleDef['team'];
@@ -170,12 +79,6 @@ const TEAMS: ReferenceTeam[] = [
     name: 'Villagers',
     alignment: 'Good',
     description: 'Abilities that help the town find evil.',
-  },
-  {
-    id: 'outsider',
-    name: 'Fools',
-    alignment: 'Good',
-    description: 'Good players whose abilities complicate the town’s work.',
   },
   {
     id: 'traveler',
@@ -199,8 +102,8 @@ const TEAMS: ReferenceTeam[] = [
 ];
 
 /** Every role of both versions of a script; Plus-only roles carry `plus`. */
-export const referenceRoles = (script: string) =>
-  scriptRoles(plusScript(script));
+export const referenceRoles = (script: string, includePlus = true) =>
+  scriptRoles(includePlus ? plusScript(script) : catalogScript(script));
 /** The teams a script has, in reference order. */
 export const referenceTeams = (script: string) =>
   TEAMS.filter((team) =>
@@ -210,69 +113,6 @@ export const teamAnchor = (script: string, team: string) =>
   `roles-${catalogScript(script)}-${team}`;
 export const curseAnchor = (script: ReferenceScript, curse: string) =>
   script === 'horrors' ? `curse-${curse}` : `dc-curse-${curse}`;
-
-const STEP_NAMES: Record<string, string> = {
-  fractured: 'Fractured players learn which of their two roles they have',
-  minioninfo: 'Haunts learn the Horror (7+ players)',
-  demoninfo: 'Horror learns Haunts and Horror masks (7+ players)',
-  plague:
-    'Last night’s plague: the victim’s Good neighbors are feared and the victim faces death',
-  nightmare: 'An executed Nightmare redirects a haunted player’s visit',
-  nightmarediscovery: 'An executed Nightmare looks for a player to haunt',
-  deaths: 'Queued deaths resolve',
-  fear: 'Banshee and Monster fear takes effect',
-  sphinx: 'Nightstalker (automatic glimpse during the choice timer)',
-};
-const stepName = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
-// Retired roles stay in the night order only for tables saved mid-game.
-const retired = (id: string) => HOF_RETIRED_ROLES.some((r) => r.id === id);
-
-/** The steps of each night, by id, without the ones nobody needs to know. */
-const nightSteps = (script: ReferenceScript) =>
-  script === 'holyMoonStars'
-    ? { first: HMS_FIRST, other: HMS_OTHER }
-    : {
-        first: HOF_FIRST.filter((id) => id !== 'deaths' && !retired(id)),
-        other: HOF_OTHER.filter((id) => !retired(id)),
-      };
-/** First-night and other-night steps, as the reference lists them. */
-export function nightOrder(script: ReferenceScript) {
-  const { first, other } = nightSteps(script);
-  return { first: first.map(stepName), other: other.map(stepName) };
-}
-
-/** Role counts per table size. Cursed Villagers count among the Villagers. */
-export function roleCounts(script: ReferenceScript) {
-  if (script === 'holyMoonStars')
-    return {
-      columns: ['Villagers', 'Cursed', 'Haunts', 'Horror'],
-      rows: Object.entries(DC_COUNTS).map(([players, counts]) => ({
-        players: Number(players),
-        counts: [...counts],
-      })),
-    };
-  return {
-    columns: ['Villagers', 'Cursed', 'Travelers', 'Haunts', 'Horror'],
-    rows: Object.entries(HOF_COUNTS).map(([players, counts]) => ({
-      players: Number(players),
-      counts: [...counts],
-    })),
-  };
-}
-
-/** The sentence that says which player counts each version covers. */
-export function versionSummary(script: ReferenceScript) {
-  const all = script === 'horrors' ? HOF_ROLES : HMS_ROLES;
-  const standard = script === 'horrors' ? 'horrors' : 'holyMoonStars';
-  const plus = script === 'horrors' ? 'horrorsPlus' : 'celestialsPlus';
-  return {
-    roles: all.length,
-    standardRange: playerRange(standard),
-    standardRoles: scriptRoles(standard).length,
-    plusRange: playerRange(plus),
-    plusRoles: all.filter((r) => r.plus).length,
-  };
-}
 
 /** The Night Rite guides of these patterns, with the steps for the web. */
 export const guidesOf = (patterns: string[]) =>
@@ -290,18 +130,19 @@ export const riteGuideAnchor = (pattern: string) => `guide-${pattern}`;
 export const SECTION_IDS = {
   howToPlay: 'how-to-play',
   glossary: 'glossary',
-  usingFearville: 'using-fearville',
   nightRite: 'night-rite',
 } as const;
-export const scriptSectionIds = (script: ReferenceScript) => {
-  const p = script === 'horrors' ? 'hof' : 'dc';
-  return {
-    rules: `${p}-rules`,
-    nightOrder: `${p}-night-order`,
-    curses: `${p}-curses`,
-    counts: `${p}-counts`,
-  };
-};
+export const cursesId = (script: ReferenceScript) =>
+  script === 'horrors' ? 'hof-curses' : 'dc-curses';
+
+/** Bookmarks into the rules land on the closest surviving card. */
+export function referenceTarget(id: string) {
+  if (id.startsWith('using-')) return SECTION_IDS.howToPlay;
+  const match = /^(hof|dc)-(?:rules?|night-order|counts)(?:-|$)/.exec(id);
+  return match
+    ? cursesId(match[1] === 'hof' ? 'horrors' : 'holyMoonStars')
+    : id;
+}
 
 /** One searchable entry: a role card, a term, a curse or a rule. */
 export type ReferenceItem = { id: string; text: string };
@@ -313,7 +154,7 @@ export type ReferenceSection = {
    * this side. The other sections are cards. */
   side?: ReferenceSide;
 };
-export type ReferenceSide = RoleDef['team'] | 'curse';
+export type ReferenceSide = RoleDef['team'] | 'curse' | 'plus';
 /** Live text for a registry key, with the bundled text as fallback. */
 export type TextLookup = (key: string, fallback: string) => string;
 const bundled: TextLookup = (_key, fallback) => fallback;
@@ -332,11 +173,6 @@ export function sharedSections(
       id: SECTION_IDS.howToPlay,
       title: 'How to Play',
       items: ruleItems(HOW_TO_PLAY),
-    },
-    {
-      id: SECTION_IDS.usingFearville,
-      title: 'Using Fearville',
-      items: ruleItems(usingFearville()),
     },
     {
       id: SECTION_IDS.glossary,
@@ -369,28 +205,46 @@ export function sharedSections(
   ];
 }
 
+export const READ_ALOUD_TITLE = 'Read to new players';
+export const readAloudId = (script: ReferenceScript) => `read-${script}`;
+export const READ_ALOUD: Record<ReferenceScript, string[]> = {
+  horrors: [
+    'Welcome to Fearville. Each of you has a secret role. Most of you are Good, and you are looking for the Horror hiding among you. A few of you are Evil: the Horror, and the Haunts who protect it.',
+    'At night, some of you use your abilities in secret, and someone may not live to see the morning. By day, you talk, share what you know or lie about it, then vote on who to execute.',
+    'Good wins when the Horror dies. Evil wins when only two players are left alive. If you die, stay with us: you can still talk, you have one last vote, and you still win with your team.',
+    'Not everything you learn will be true. Keep your screen to yourself, and if you are ever unsure, ask me.',
+  ],
+  holyMoonStars: [
+    'Welcome to Divine Celestials. Each of you has a secret role. Most of you are Good Villagers looking for the Horror among you. The Horror and the Haunts who help it are Evil.',
+    'At night, some of you use your abilities in secret. By day, you can share what you learned, hide it or lie about it. Together you vote on who to execute.',
+    'Good wins when the Horror dies. Evil wins if the Horror is still alive with only two players left. If you die, stay with us. You can still talk, cast one last vote and win with your team.',
+    'A curse can change what your ability does. You may learn something false. Keep your screen to yourself, and ask me if you’re unsure.',
+  ],
+};
+
 /** One script's sections, in page order. */
 export function scriptSections(
   script: ReferenceScript,
   text: TextLookup = bundled,
+  includePlus = true,
 ): ReferenceSection[] {
-  const ids = scriptSectionIds(script);
-  const order = nightOrder(script);
-  const roles = inRoleOrder(referenceRoles(script), (r) => r.id);
+  const roles = inRoleOrder(referenceRoles(script, includePlus), (r) => r.id);
+  const roleItem = (r: RoleDef) => ({
+    id: `role-${r.id}`,
+    text: `${text(`role.${r.id}.name`, r.name)} ${text(`role.${r.id}.ability`, r.description)}`,
+  });
+  const plus = TEAMS.flatMap((team) =>
+    roles.filter((r) => r.plus && r.team === team.id),
+  );
   return [
     ...referenceTeams(script).map((team) => ({
       id: teamAnchor(script, team.id),
       title: `${team.name} · ${team.alignment}`,
       side: team.id,
-      items: roles
-        .filter((r) => r.team === team.id)
-        .map((r) => ({
-          id: `role-${r.id}`,
-          text: `${text(`role.${r.id}.name`, r.name)} ${text(`role.${r.id}.ability`, r.description)}`,
-        })),
+      items: roles.filter((r) => !r.plus && r.team === team.id).map(roleItem),
     })),
     {
-      id: ids.curses,
+      id: cursesId(script),
       title: 'Curses',
       side: 'curse',
       items: CURSES.map((c) => ({
@@ -398,26 +252,26 @@ export function scriptSections(
         text: `${c.name} ${c.description}`,
       })),
     },
+    ...(plus.length
+      ? [
+          {
+            id: teamAnchor(script, 'plus'),
+            title: 'Plus roles',
+            side: 'plus' as const,
+            items: plus.map(roleItem),
+          },
+        ]
+      : []),
     {
-      id: ids.rules,
-      title: 'Script rules',
-      items: ruleItems(SCRIPT_RULES[script]),
-    },
-    {
-      id: ids.nightOrder,
-      title: 'Night order',
+      id: readAloudId(script),
+      title: READ_ALOUD_TITLE,
       items: [
         {
-          id: `${ids.nightOrder}-first`,
-          text: ['First night', ...order.first].join(' '),
-        },
-        {
-          id: `${ids.nightOrder}-other`,
-          text: ['Other nights', ...order.other].join(' '),
+          id: `${readAloudId(script)}-text`,
+          text: READ_ALOUD[script].join(' '),
         },
       ],
     },
-    { id: ids.counts, title: 'Role counts', items: [] },
   ];
 }
 
@@ -432,20 +286,24 @@ export const referenceSections = (
   text: TextLookup = bundled,
 ): ReferenceSection[] => [
   ...sharedSections(view.riteGuides, text),
-  ...scriptSections(view.script, text),
+  ...scriptSections(view.script, text, view.includePlus),
 ];
 
 /** The tiles' filter: every side of a script, by its own name, with how many
  * roles or curses it has. The first is all of them. */
-export function referenceSides(script: ReferenceScript) {
-  const sides = scriptSections(script).flatMap(({ side, items }) =>
+export function referenceSides(sections: ReferenceSection[]) {
+  const sides = sections.flatMap(({ side, items }) =>
     side ? [{ id: side, name: sideName(side), count: items.length }] : [],
   );
   const count = sides.reduce((n, side) => n + side.count, 0);
   return [{ id: 'all' as const, name: 'All', count }, ...sides];
 }
 const sideName = (side: ReferenceSide) =>
-  side === 'curse' ? 'Curses' : TEAMS.find(({ id }) => id === side)!.name;
+  side === 'plus'
+    ? 'Plus'
+    : side === 'curse'
+      ? 'Curses'
+      : TEAMS.find(({ id }) => id === side)!.name;
 
 /** The role or curse of a tile's anchor id. */
 export function entryOf(anchor: string) {
@@ -470,7 +328,7 @@ export function sectionOf(sections: ReferenceSection[], id: string) {
 
 /** The script whose sections hold an anchor id; undefined for an anchor every
  * script shares, or an unknown one. */
-export const scriptOf = (id: string) =>
+export const scriptOf = (id: string, includePlus = true) =>
   REFERENCE_SCRIPTS.find(({ id: script }) =>
-    sectionOf(scriptSections(script), id),
+    sectionOf(scriptSections(script, bundled, includePlus), id),
   )?.id;

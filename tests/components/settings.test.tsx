@@ -5,7 +5,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { AccountProvider } from '@/components/hub/account-context';
 import { AccountSettings } from '@/components/hub/account-settings';
-import { SettingsPanel } from '@/components/hub/settings';
+import { SettingsPanel, SignOutButton } from '@/components/hub/settings';
 import { defaultPreferences } from '@/lib/accounts/preferences';
 import { defaultPrivacy } from '@/lib/social/privacy-options';
 
@@ -240,11 +240,41 @@ test('a guest’s settings stay on the device, and nothing is sent', async () =>
     .not.toBeInTheDocument();
 });
 
+test('only a signed-in player can sign out, and can retry after an error', async () => {
+  const button = page.getByRole('button', { name: 'Sign out' });
+  const view = await open(
+    <>
+      <SettingsPanel />
+      <SignOutButton />
+    </>,
+  );
+  await expect.element(button).toBeEnabled();
+  answer = async () => Response.json({ error: 'Try again.' }, { status: 503 });
+  await button.click();
+  await expect.element(page.getByRole('alert')).toHaveTextContent('Try again.');
+  expect(posted).toEqual([{ action: 'signout' }]);
+  await expect.element(button).toBeEnabled();
+  await view.unmount();
+  signedIn = false;
+  await open(
+    <>
+      <SettingsPanel />
+      <SignOutButton />
+    </>,
+  );
+  await expect.element(page.getByText(/Sign in to keep/)).toBeVisible();
+  await expect.element(button).not.toBeInTheDocument();
+});
+
 test('deleting the account waits for the typed DELETE, behind the one red button', async () => {
   const act = vi.fn(() => Promise.resolve());
   await open(
     <AccountSettings email="ava@example.com" busy={false} error="" act={act} />,
   );
+  const signOut = page.getByRole('button', { name: 'Sign out' });
+  await expect.element(signOut).toBeEnabled();
+  expect(row(signOut).previousElementSibling).toBeNull();
+  expect(row(signOut).nextElementSibling).toHaveTextContent('ava@example.com');
   expect(document.querySelectorAll('.danger')).toHaveLength(1);
   await page.getByRole('button', { name: 'Delete account' }).click();
   const dialog = page.getByRole('alertdialog');
