@@ -835,7 +835,7 @@
   visibility: hidden;
 }
 /* Solved: the board fades and a gold frame offers the next step. The Escape
-   board keeps its lit frame bright instead (motion.css). */
+   board dims its blocks instead (motion.css). */
 .puzzle-player-complete:not([data-pattern='board'])
   .puzzle-board
   > :not(.solved-burst) {
@@ -1466,24 +1466,37 @@
   color: var(--gold);
 }
 
-.puzzle-play .puzzle-player:has(.score-card) {
+/* The card of a scored puzzle lies in the middle of the board, over it and all
+   of the light of its ending (z-index 7 at most in motion.css). It is as tall
+   as what it holds and scrolls inside itself where that is more than fits: a
+   column without a set height, so no browser has space to hand to its rows. */
+.puzzle-play .puzzle-player:not([data-pattern='ritual']):has(.puzzle-solved) {
   position: relative;
-}
-.puzzle-play .puzzle-player[data-pattern] .puzzle-solved:has(.score-card) {
-  grid-area: auto;
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  z-index: 4;
-  width: min(95%, 420px);
-  height: fit-content;
-  max-height: min(100%, 78dvh);
-  overflow: auto;
-  gap: 7px;
-  padding: 14px;
-}
-.puzzle-play .puzzle-player:has(.score-card) {
   min-height: min(610px, 80dvh);
+}
+.puzzle-play .puzzle-player:not([data-pattern='ritual']) .puzzle-solved {
+  grid-area: auto;
+  justify-self: auto;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: min(95%, 420px);
+  max-height: min(100%, 78dvh);
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+}
+.puzzle-play .puzzle-player:not([data-pattern='ritual']) .puzzle-solved > * {
+  flex: none;
+}
+/* An empty live region takes no row. */
+.puzzle-solved > div:empty {
+  margin-top: -7px;
 }
 .puzzle-play .puzzle-player[data-pattern] .puzzle-solved-actions {
   grid-template-columns: repeat(3, minmax(0, 1fr));

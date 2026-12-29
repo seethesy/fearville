@@ -1669,6 +1669,11 @@ button[data-refused-by][data-refused-by] {
 .rite-result {
   display: contents;
 }
+/* The result lies over all of the light, which reaches past the board. */
+.rite-result > * {
+  position: relative;
+  z-index: 8;
+}
 @media (prefers-reduced-motion: reduce) {
   .escape-ending {
     display: none;
