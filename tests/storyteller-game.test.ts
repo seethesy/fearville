@@ -547,11 +547,11 @@ void test('the Watchman, the Carpenter, a running Nightstalker and the introduct
     until: (t) => t.game.night === 2 && t.game.phase !== 'night',
     from: now,
   });
-  // Second night: the Monster and the Detective both visited seat 4, and
-  // the Watchman on lookout there is told exactly those two.
+  // Second night: the Monster, the Detective and the Succubus all visited
+  // seat 4, and the Watchman on lookout there is told exactly those three.
   const watch = taskStep(table, 'watchman:s2', 2);
   const visitors = seenVisitors(watch.before, seatId(4), seatId(2));
-  assert.deepEqual([...visitors].sort(), [seatId(5), seatId(8)]);
+  assert.deepEqual([...visitors].sort(), [seatId(5), seatId(7), seatId(8)]);
   assert.equal(fieldsOf(watch).info, undefined);
   assert.equal(
     told(table.game, 2).at(-1),

@@ -275,7 +275,7 @@ for (const id of ALL)
   void test(`a CPU plays the ${role(id)?.name ?? id}`, () => PLAYS[id]());
 
 void test('each curse changes how its player plays', () => {
-  const all = Array.from({ length: 20 }, (_, i) =>
+  const all = Array.from({ length: 40 }, (_, i) =>
     play(
       aiSettings('horrors', 9, `curse-${i}`, {
         cpu: { skill: 'Expert', randomness: 0 },

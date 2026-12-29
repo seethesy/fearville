@@ -64,7 +64,7 @@ export const EVIL: PlayScript = {
     4: { 8: [1], 2: [1] },
   },
   days: {
-    1: [{ by: 1, target: 3, yes: [1, 2, 4, 8] }],
+    1: [{ by: 1, target: 3, yes: [1, 2, 5, 8] }],
     2: [{ by: 1, target: 6, yes: [1, 2, 5, 8] }],
     3: [{ by: 1, target: 7, yes: [1, 2, 8] }],
   },

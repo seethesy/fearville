@@ -4,18 +4,18 @@
 
 Policy `clue-utility-2`, seed `clue-lab`. Every replay is the eight-seat
 Lanterns example with made-up seat ids (`s1` to `s8`): Librarian, Watchman
-(the Detective’s Sinful Villager), Teacher, Drifter, Detective, Carpenter
+(the Detective’s Sinful Villager), Teacher, Jester, Detective, Carpenter
 (Amnesiac), Succubus and Monster. An option is written as its seats and
 the role it names. The neutral pick uses the seed alone; the policy pick
 is the best score. Both choose among the same legal options.
 
 ## Matched pairs
 
-- Earlier clue changed: `overlap` picks `s2+s4/watchman`, `disjoint` picks `s2+s4/drifter`.
+- Earlier clue changed: `overlap` picks `s2+s4/watchman`, `disjoint` picks `s2+s4/jester`.
 - Private notes changed: same ranking as `overlap`: yes.
 - Facts supplied twice: same ranking as `overlap`: yes.
 - Names and storage order changed: same ranking as `overlap`: yes.
-- Clue kept private or made public: `unshared-clue` picks `s2+s4/watchman`, `shared-clue` picks `s2+s4/drifter`.
+- Clue kept private or made public: `unshared-clue` picks `s2+s4/watchman`, `shared-clue` picks `s2+s4/jester`.
 - Replays where the policy pick differs from the neutral pick: disjoint, impaired-source, shared-clue.
 
 ## Replays
@@ -26,14 +26,14 @@ The Librarian was told seats 2 and 6 hold the Watchman. The Teacher’s Watchman
 
 - Task: `teacher:s3` on night 1
 - Facts already delivered: 1
-- Legal options: 2 (digest `2bf2cd74afcb3559`)
+- Legal options: 2 (digest `22cffc59910d308e`)
 - Neutral pick: `s2+s4/watchman` (0.685)
 - Policy pick: `s2+s4/watchman` (0.685)
 - Changed by the policy: no
 - Within 0.050 of the best: 1
 - Best three:
   - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/jester` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
 
 ### disjoint
 
@@ -41,13 +41,13 @@ The Librarian was told seats 5 and 6 hold the Detective. Nothing connects it to 
 
 - Task: `teacher:s3` on night 1
 - Facts already delivered: 1
-- Legal options: 2 (digest `2bf2cd74afcb3559`)
+- Legal options: 2 (digest `22cffc59910d308e`)
 - Neutral pick: `s2+s4/watchman` (0.475)
-- Policy pick: `s2+s4/drifter` (0.495)
+- Policy pick: `s2+s4/jester` (0.495)
 - Changed by the policy: yes. The neutral pick scores 0.020 less.
 - Within 0.050 of the best: 2
 - Best three:
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/jester` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
   - `s2+s4/watchman` 0.475: connection 0.00 unrelated; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
 
 ### no-thread
@@ -130,13 +130,13 @@ The Librarian was feared when told about seats 2 and 6. A clue given to an impai
 
 - Task: `teacher:s3` on night 1
 - Facts already delivered: 1
-- Legal options: 2 (digest `2bf2cd74afcb3559`)
+- Legal options: 2 (digest `22cffc59910d308e`)
 - Neutral pick: `s2+s4/watchman` (0.625)
-- Policy pick: `s2+s4/drifter` (0.645)
+- Policy pick: `s2+s4/jester` (0.645)
 - Changed by the policy: yes. The neutral pick scores 0.020 less.
 - Within 0.050 of the best: 2
 - Best three:
-  - `s2+s4/drifter` 0.645: connection 0.50 no-prior-evidence; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/jester` 0.645: connection 0.50 no-prior-evidence; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
   - `s2+s4/watchman` 0.625: connection 0.50 no-prior-evidence; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
 
 ### unavailable-recipient
@@ -187,14 +187,14 @@ The overlap replay with every fact supplied twice and in reverse order. The resu
 
 - Task: `teacher:s3` on night 1
 - Facts already delivered: 1
-- Legal options: 2 (digest `2bf2cd74afcb3559`)
+- Legal options: 2 (digest `22cffc59910d308e`)
 - Neutral pick: `s2+s4/watchman` (0.685)
 - Policy pick: `s2+s4/watchman` (0.685)
 - Changed by the policy: no
 - Within 0.050 of the best: 1
 - Best three:
   - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/jester` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
 
 ### stable-replay
 
@@ -202,14 +202,14 @@ The overlap replay with other names and the seats and messages stored in another
 
 - Task: `teacher:s3` on night 1
 - Facts already delivered: 1
-- Legal options: 2 (digest `2bf2cd74afcb3559`)
+- Legal options: 2 (digest `22cffc59910d308e`)
 - Neutral pick: `s2+s4/watchman` (0.685)
 - Policy pick: `s2+s4/watchman` (0.685)
 - Changed by the policy: no
 - Within 0.050 of the best: 1
 - Best three:
   - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/jester` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
 
 ### changed-private-notes
 
@@ -217,14 +217,14 @@ The overlap replay after players rewrote their private notebooks and the Storyte
 
 - Task: `teacher:s3` on night 1
 - Facts already delivered: 1
-- Legal options: 2 (digest `2bf2cd74afcb3559`)
+- Legal options: 2 (digest `22cffc59910d308e`)
 - Neutral pick: `s2+s4/watchman` (0.685)
 - Policy pick: `s2+s4/watchman` (0.685)
 - Changed by the policy: no
 - Within 0.050 of the best: 1
 - Best three:
   - `s2+s4/watchman` 0.685: connection 0.70 opens-comparison; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/jester` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
 
 ### unshared-clue
 
@@ -232,14 +232,14 @@ The Librarian was told seats 2 and 4 hold the Watchman and has kept it private. 
 
 - Task: `teacher:s3` on night 1
 - Facts already delivered: 1
-- Legal options: 2 (digest `2bf2cd74afcb3559`)
+- Legal options: 2 (digest `22cffc59910d308e`)
 - Neutral pick: `s2+s4/watchman` (0.595)
 - Policy pick: `s2+s4/watchman` (0.595)
 - Changed by the policy: no
 - Within 0.050 of the best: 1
 - Best three:
   - `s2+s4/watchman` 0.595: connection 0.40 repeats-pair; deduction 0.80 clears-a-villager; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/jester` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
 
 ### shared-clue
 
@@ -247,13 +247,13 @@ The same, after the Librarian made the clue public. Repeating it to the Teacher 
 
 - Task: `teacher:s3` on night 1
 - Facts already delivered: 1
-- Legal options: 2 (digest `2bf2cd74afcb3559`)
+- Legal options: 2 (digest `22cffc59910d308e`)
 - Neutral pick: `s2+s4/watchman` (0.385)
-- Policy pick: `s2+s4/drifter` (0.495)
+- Policy pick: `s2+s4/jester` (0.495)
 - Changed by the policy: yes. The neutral pick scores 0.110 less.
 - Within 0.050 of the best: 1
 - Best three:
-  - `s2+s4/drifter` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
+  - `s2+s4/jester` 0.495: connection 0.00 unrelated; deduction 0.70 other-role-type; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.90 new-role-type
   - `s2+s4/watchman` 0.385: connection 0.40 repeats-pair; deduction 0.10 already-public; pacing 0.50 steady; opportunity 0.80 recipient-can-act; variety 0.40 repeats-role-type
 
 ## Combinations that are not legal clues
@@ -263,7 +263,7 @@ Checked on the `overlap` replay. None of these is ever listed or scored.
 - Librarian, `s2+s2/watchman`: `same-seat`
 - Librarian, `s1+s2/watchman`: `own-seat`
 - Librarian, `s2+s6/monster`: `wrong-role-type`
-- Librarian, `s2+s6/drifter`: `wrong-role-type`
+- Librarian, `s2+s6/jester`: `wrong-role-type`
 - Librarian, `s4+s5/watchman`: `no-holder`
 - Librarian, `s2+s9/watchman`: `unknown-seat`
 - Teacher, `carpenter`: `no-holder`

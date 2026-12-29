@@ -261,7 +261,7 @@ void test('a Basilisk’s fear makes the Detective’s answer a coin; the Lampli
   assert.equal(told(g, 2).at(-1), `Seat 1 and Seat 3: ${coin}.`);
   const fact = table.record.facts.find((f) => f.ability === 'detective')!;
   assert.deepEqual([fact.sound, fact.answer], [false, coin]);
-  assert.equal(told(g, 3).at(-1), 'Is Seat 2 feared or Drunk tonight? Yes.');
+  assert.equal(told(g, 3).at(-1), 'Is Seat 2 feared tonight? Yes.');
   // The Monster acts after the first night: no step stands in for it on the
   // first.
   assert.deepEqual(
