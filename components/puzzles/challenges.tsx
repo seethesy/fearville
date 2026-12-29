@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { PATTERNS } from '@/lib/rite/types';
+import { GAME_NAMES } from '@/lib/puzzles/games';
 import type { AttemptView, Challenge } from '@/lib/puzzles/types';
 import { act } from './challenge-api';
 import { rememberResult } from './device';
@@ -57,7 +57,7 @@ export function ChallengeButton({
             <DuelCard
               me={{ id: state.account.id, avatar: state.profile?.avatar }}
               attempt={view.id}
-              puzzle={`${PATTERNS[view.pattern]} · Level ${view.level}`}
+              puzzle={`${GAME_NAMES[view.pattern]} · Level ${view.level}`}
               total={total}
             />
           </DialogContent>
@@ -108,7 +108,7 @@ export function ChallengeList({
       {rows.map((row) => (
         <div key={row.id}>
           <p>
-            {PATTERNS[row.pattern]} · Level {row.level}
+            {GAME_NAMES[row.pattern]} · Level {row.level}
           </p>
           {row.result === null ? (
             <>

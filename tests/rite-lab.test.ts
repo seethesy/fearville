@@ -17,6 +17,7 @@ import {
 } from '../lib/rite/lab.ts';
 import {
   lockNotice,
+  pourNotice,
   sameShelves,
   tapVial,
   vialName,
@@ -341,6 +342,15 @@ void test('a lock is announced for the pour that made it, and never for an undo 
   assert.equal(
     lockNotice(before, after),
     'Vial 2 is full of green with eyes and locked.',
+  );
+  assert.equal(
+    pourNotice({ from: 'a', to: 'b' }, before, after),
+    'Poured vial 1 into vial 2. Vial 2 is full of green with eyes and locked.',
+  );
+  const next = pour(after, { from: 'a', to: 'd' })!;
+  assert.equal(
+    pourNotice({ from: 'a', to: 'd' }, after, next),
+    'Poured vial 1 into vial 4.',
   );
   assert.equal(lockNotice(after, before), '');
   assert.equal(lockNotice(after, structuredClone(after)), '');

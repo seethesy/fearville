@@ -22,6 +22,7 @@ import {
   DESKTOP,
   escapeBlock,
   escapeKey,
+  expectToldOnly,
   freeEscapeBlock,
   metric,
   nextPour,
@@ -503,9 +504,8 @@ for (const [name, viewport] of [
       // Only the blocker is outlined, and the board itself does not flash.
       await expect(page.locator('[data-refused-by]')).toHaveCount(1);
       await expect(page.locator('.rite-flash')).toHaveCount(0);
-      await expect(page.locator('.puzzle-feedback')).toContainText(
-        'That slide is blocked',
-      );
+      await expect(page.locator('.puzzle-feedback')).toHaveCount(0);
+      await expectToldOnly(page, 'That slide is blocked.');
       await expect(metric(page, 'Moves')).toHaveText('0');
       // The outline goes after about 0.6 seconds.
       await passTime(page, MOTION.blockerOutline);
@@ -569,7 +569,7 @@ test.describe('refused moves under Reduce motion', () => {
 test.describe('refused moves in a vigil', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'no-preference' });
 
-  test('a slide out of turn nudges in place and outlines nothing; a blocked slide is still announced', async ({
+  test('a slide out of turn nudges in place and outlines nothing; a blocked slide is told to a screen reader alone', async ({
     page,
   }) => {
     await recordAnimations(page);
@@ -613,12 +613,13 @@ test.describe('refused moves in a vigil', () => {
       }
       if (!turn && (await pass.isVisible())) {
         turn = true;
-        // The alert says so, and the block nudges toward the one in its way.
+        // A screen reader hears it, and the block nudges toward the one in its way.
         const push = blockedEscapeBlock(await readEscape(rite));
         await escapeBlock(rite, push.block.id).focus();
         await clearPlayed(page);
         await page.keyboard.press(escapeKey(push.block, push.step));
-        await expect(rite.getByRole('alert')).toBeVisible();
+        await expectToldOnly(page, 'That slide is blocked.');
+        await expect(rite.getByRole('alert')).toHaveCount(0);
         expect(await nudgesOf(page, push.block.id)).toHaveLength(1);
         await expect(escapeBlock(rite, push.blocker)).toHaveAttribute(
           'data-refused-by',

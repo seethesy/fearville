@@ -1,5 +1,5 @@
-import { PATTERNS } from '../rite/types.ts';
 import { clockText } from './clock.ts';
+import { GAME_NAMES } from './games.ts';
 import type { AttemptState, AttemptView } from './types.ts';
 
 /**
@@ -10,7 +10,7 @@ export function shareText(
   { pattern, level }: Pick<AttemptView, 'pattern' | 'level'>,
   result?: Pick<AttemptState, 'solved' | 'active' | 'score'>,
 ) {
-  const name = PATTERNS[pattern];
+  const name = GAME_NAMES[pattern];
   if (!result?.solved) return `Try this ${name} puzzle, Level ${level}.`;
   const { score, active } = result;
   const time = clockText(score?.duration ?? active);

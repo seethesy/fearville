@@ -10,9 +10,9 @@ import {
 } from '@/components/ui/dialog';
 import { useConfirmed } from '@/hooks/use-tap';
 import { openShareSheet, type ShareContent } from '@/lib/native/bridge';
+import { GAME_NAMES } from '@/lib/puzzles/games';
 import { shareText } from '@/lib/puzzles/share-text';
 import type { AttemptState, AttemptView } from '@/lib/puzzles/types';
-import { PATTERNS } from '@/lib/rite/types';
 import { addressOf, puzzleUrl } from './address';
 
 /**
@@ -38,7 +38,7 @@ export function ShareButton({
     if (opening.current) return;
     opening.current = true;
     const content = {
-      title: `${PATTERNS[view.pattern]}, Level ${view.level}`,
+      title: `${GAME_NAMES[view.pattern]}, Level ${view.level}`,
       text: shareText(view, result),
       url: puzzleUrl(addressOf({ ...view, source: 'free' })).toString(),
     };

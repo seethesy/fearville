@@ -25,6 +25,7 @@ import { prefersReducedMotion } from '@/lib/motion';
 import { Wreckage } from './art';
 import { EscapeFrame } from './art/surfaces';
 import { landSlide, swoosh } from './slide-motion';
+import { Spoken, useSpoken } from './spoken';
 
 /** A dragged block leaves a swoosh each time it has come this far (spaces). */
 const SWOOSH_EVERY = 0.3;
@@ -109,7 +110,7 @@ export function EscapeBoard({
   const drag = useRef<Drag | null>(null);
   const [offset, setOffset] = useState<{ id: string; px: number } | null>(null);
   const [held, setHeld] = useState<Slide | null>(null);
-  const [spoken, setSpoken] = useState('');
+  const { said, say } = useSpoken();
   const still = disabled || solved;
   const open = !still && turn === 'play';
   // The turn can end while presses are held: they were never sent.
@@ -143,6 +144,8 @@ export function EscapeBoard({
       blocker: why.blocker ? piece(why.blocker) : null,
       direction: why,
     });
+    // The nudge and the outline show it; only a screen reader needs words.
+    say('That slide is blocked.');
     onBlocked?.();
   };
   const move = (to: Slide, nudge?: boolean) => {
@@ -234,7 +237,7 @@ export function EscapeBoard({
     });
     if (end.cells) {
       const to = alongLine(block, end.cells);
-      setSpoken(`${name(block)}: ${place(to)}.`);
+      say(`${name(block)}: ${place(to)}.`);
       move(to);
     } else if (end.blocked) blocked(block, end.blocked);
   };
@@ -249,7 +252,7 @@ export function EscapeBoard({
       if (!repeat) blocked(block, step);
       return;
     }
-    setSpoken(`${name(block)}: ${place(to)}.`);
+    say(`${name(block)}: ${place(to)}.`);
     if (!gather) return move(to, true);
     const start = blocks.find((entry) => entry.id === block.id)!;
     if (boardSolved(next)) {
@@ -269,7 +272,7 @@ export function EscapeBoard({
       event.stopPropagation();
       if (event.key !== 'Escape') return sendHeld();
       const start = blocks.find((entry) => entry.id === held.block);
-      if (start) setSpoken(`${name(start)}: ${place(start)}.`);
+      if (start) say(`${name(start)}: ${place(start)}.`);
       setHeld(null);
     }
   };
@@ -333,9 +336,7 @@ export function EscapeBoard({
       )}
       {/* A block's label changes with its place; not every screen reader
           speaks that while the focus stays on it. */}
-      <span className="sr-only" aria-live="polite">
-        {spoken}
-      </span>
+      <Spoken said={said} />
     </>
   );
 }
