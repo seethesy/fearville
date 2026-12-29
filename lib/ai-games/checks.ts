@@ -190,6 +190,7 @@ const SHOWN = new Set([
   'name',
   'seat',
   'avatar',
+  'backdrop',
   'deathEffect',
   'publicAlive',
   'departed',

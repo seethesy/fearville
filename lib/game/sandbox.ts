@@ -5,9 +5,9 @@ export function newSandboxGame(
   code: string,
   hostName: string,
   seats = 6,
-  avatar?: string,
+  picture?: { avatar?: string; backdrop?: string },
 ) {
-  const game = newGame(code, hostName, avatar);
+  const game = newGame(code, hostName, picture);
   game.sandbox = true;
   game.players = Array.from({ length: seats }, (_, i) => ({
     ...newPlayer(`Player ${i + 1}`, i + 1),

@@ -120,6 +120,7 @@ export function SessionRecaps({
           shown && (
             <PlayerAvatar
               avatar={shown.player.avatar}
+              backdrop={shown.player.backdrop}
               id={shown.player.id}
               dead={shown.player.alive === false}
             />
@@ -229,7 +230,11 @@ function PastGame({
                 {mvps.length}
               </b>
             ) : (
-              <PlayerAvatar avatar={mvps[0].avatar} id={mvps[0].id} />
+              <PlayerAvatar
+                avatar={mvps[0].avatar}
+                backdrop={mvps[0].backdrop}
+                id={mvps[0].id}
+              />
             )}
           </span>
         )}
@@ -257,6 +262,7 @@ function PastGame({
               >
                 <PlayerAvatar
                   avatar={p.avatar}
+                  backdrop={p.backdrop}
                   id={p.id}
                   dead={p.alive === false}
                 />

@@ -143,6 +143,7 @@ export const ATTEMPT_STEP = 'ATTEMPT_STEP';
 export type RankRow = {
   name: string;
   avatar: string | null;
+  backdrop?: string;
   value: number;
   place: number;
   mine: number;

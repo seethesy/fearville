@@ -11,6 +11,7 @@ export type SeatedTable = TableFacts & {
   name: string;
   hostName: string;
   hostAvatar: string;
+  hostBackdrop?: string;
   phase: string;
   day: number;
   night: number;

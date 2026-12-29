@@ -108,7 +108,7 @@ test('the picture, the plate and the figures stand in the first view', async ({
   await expectAccessible(page, 'profile');
 });
 
-test('one popup keeps the name, the character and the color', async ({
+test('one popup keeps the name, the character and the background', async ({
   page,
 }) => {
   await page.setViewportSize(PHONE);
@@ -120,11 +120,14 @@ test('one popup keeps the name, the character and the color', async ({
   try {
     await name.fill('Lantern Keeper');
     const character = editor(page)
-      .getByRole('group', { name: 'Character' })
+      .getByRole('group', { name: 'Portrait' })
       .getByRole('button', { pressed: false })
       .first();
-    const chosen = await character.innerText();
+    const chosen = (await character.getAttribute('aria-label'))!;
     await character.click();
+    await editor(page)
+      .getByRole('button', { name: 'Background 3 of 10' })
+      .click();
     await editor(page).getByRole('button', { name: 'Save' }).click();
     await expect(editor(page)).toHaveCount(0);
     await expect(page.getByText('Profile saved.')).toBeVisible();
@@ -135,6 +138,12 @@ test('one popup keeps the name, the character and the color', async ({
     await button(page, 'Edit your profile').click();
     await expect(
       editor(page).getByRole('button', { name: chosen, pressed: true }),
+    ).toBeVisible();
+    await expect(
+      editor(page).getByRole('button', {
+        name: 'Background 3 of 10',
+        pressed: true,
+      }),
     ).toBeVisible();
   } finally {
     await page.request.post('/api/accounts', {

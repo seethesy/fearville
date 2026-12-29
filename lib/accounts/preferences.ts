@@ -53,6 +53,8 @@ export const soundSettings = ({
 export type ProfileDefaults = {
   lobbyName: string;
   avatar: string;
+  /** The scene behind the avatar; none saved shows the first one. */
+  backdrop?: string;
   deathEffect: DeathEffectId;
   settings: Preferences;
 };

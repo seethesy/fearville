@@ -92,9 +92,14 @@ void test('dawn announces the night deaths in order, and every seat sees the sam
     moment?.players.map((p) => p.name),
     g.dawnAnnouncement!.names,
   );
-  // Only public things: who, and their portrait.
+  // Only public things: who, and their picture.
   for (const p of moment!.players)
-    assert.deepEqual(Object.keys(p).sort(), ['avatar', 'id', 'name']);
+    assert.deepEqual(Object.keys(p).sort(), [
+      'avatar',
+      'backdrop',
+      'id',
+      'name',
+    ]);
   assert.deepEqual(deathMoment(view(g, host, 2, NOW)), moment);
   // Moving through the day keeps the same event, so nothing replays.
   execute(g, host, { action: 'advance' }, NOW + 1);

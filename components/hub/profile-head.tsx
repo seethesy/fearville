@@ -10,11 +10,11 @@ import { countOf } from '@/lib/utils';
 
 /** The player for `HubShell`'s boat; `stats` only when the viewer sees them. */
 export const sailorOf = (
-  avatar: string | undefined,
+  { avatar, backdrop }: { avatar?: string; backdrop?: string },
   id: string,
   stats?: Stats | null,
 ): Sailor => ({
-  picture: <PlayerAvatar avatar={avatar} id={id} />,
+  picture: <PlayerAvatar avatar={avatar} backdrop={backdrop} id={id} />,
   ...(stats && {
     progress: stats.progression.earned / stats.progression.required,
   }),

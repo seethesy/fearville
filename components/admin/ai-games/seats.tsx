@@ -13,7 +13,12 @@ export function Seats({
     <ul className="ai-seats">
       {seats.map((s) => (
         <li key={s.id} data-dead={!s.alive}>
-          <PlayerAvatar avatar={s.avatar} id={s.name} dead={!s.alive} />
+          <PlayerAvatar
+            avatar={s.avatar}
+            backdrop={undefined}
+            id={s.name}
+            dead={!s.alive}
+          />
           <div>
             <strong>{s.name}</strong>
             {!s.alive && <span className="ai-dead">{s.end ?? 'Dead'}</span>}

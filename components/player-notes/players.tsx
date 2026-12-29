@@ -101,7 +101,12 @@ export function NotesPlayers({
               >
                 <span className="notes-seat-number">{p.seat}</span>
                 <span className="notes-avatar">
-                  <PlayerAvatar avatar={p.avatar} id={p.id} dead={!p.alive} />
+                  <PlayerAvatar
+                    avatar={p.avatar}
+                    backdrop={p.backdrop}
+                    id={p.id}
+                    dead={!p.alive}
+                  />
                 </span>
                 <span className="notes-player-name">
                   <strong>{p.name}</strong>

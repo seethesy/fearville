@@ -151,6 +151,7 @@ export function SetupDecisionCards({
                 id: o.value,
                 name: p?.name ?? o.label,
                 avatar: p?.avatar,
+                backdrop: p?.backdrop,
               }}
               chosen={chosen}
               unavailable={

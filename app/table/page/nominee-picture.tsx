@@ -21,6 +21,7 @@ export function NomineePicture({
     <span className="nominee-picture" key={id}>
       <PlayerAvatar
         avatar={player.avatar}
+        backdrop={player.backdrop}
         id={player.id}
         dead={!player.alive}
       />

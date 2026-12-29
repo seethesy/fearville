@@ -175,6 +175,7 @@ function ClaimSheet({
                   id: p.id,
                   name: p.id === game.me ? 'You' : p.name,
                   avatar: p.avatar,
+                  backdrop: p.backdrop,
                   dead: !p.alive,
                 }}
                 chosen={p.id === pick}

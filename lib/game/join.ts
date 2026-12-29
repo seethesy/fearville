@@ -51,6 +51,7 @@ export async function joinSessionD1(
     const player = newPlayer(name, 0);
     if (defaults) {
       player.avatar = availableAvatar(defaults.avatar, game.players);
+      if (defaults.backdrop) player.backdrop = defaults.backdrop;
       player.deathEffect = defaults.deathEffect as DeathEffectId;
     }
     game.players.push(player);

@@ -178,7 +178,11 @@ function CpuRows({ draft, change }: Part) {
           <tr key={s.name}>
             <th scope="row">
               <span className="ai-who">
-                <PlayerAvatar avatar={s.avatar} id={s.name} />
+                <PlayerAvatar
+                  avatar={s.avatar}
+                  backdrop={undefined}
+                  id={s.name}
+                />
                 {s.name}
               </span>
             </th>

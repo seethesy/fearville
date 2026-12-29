@@ -103,7 +103,9 @@ export async function lobbyPlan(name: string, args: Args): Promise<Plan> {
         .bind(code + ':host', a.id, code),
     );
     game.hostName = a.name;
-    game.hostAvatar = (await profileDefaults(a.id)).avatar;
+    const picture = await profileDefaults(a.id);
+    game.hostAvatar = picture.avatar;
+    game.hostBackdrop = picture.backdrop;
     game.history = [];
     log(
       game,

@@ -123,6 +123,7 @@ function PlayerChips({
           <span className="note-chip">
             <PlayerAvatar
               avatar={players.find((q) => q.id === p.id)?.avatar}
+              backdrop={players.find((q) => q.id === p.id)?.backdrop}
               id={p.id}
             />
             <span>{p.name}</span>

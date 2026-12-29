@@ -1,4 +1,9 @@
-import { hostPicture, resolvedAvatars } from '../avatars.ts';
+import {
+  hostBackdrop,
+  hostPicture,
+  resolvedAvatars,
+  validBackdrop,
+} from '../avatars.ts';
 import { riteView } from '../../rite/view.ts';
 import {
   SCRIPTS,
@@ -146,6 +151,7 @@ function seatFields(g: Game, a: Actor) {
       name: p.name,
       seat: p.seat,
       avatar: avatars.get(p.id),
+      backdrop: validBackdrop(p.backdrop),
       deathEffect: p.deathEffect ?? 'spirit',
       publicAlive: p.publicAlive,
       departed: !!p.departed,
@@ -245,6 +251,7 @@ export function view(
     ...aftermathFields(g, a),
     hostName: g.hostName,
     hostAvatar: hostPicture(g),
+    hostBackdrop: hostBackdrop(g),
     host: a.host,
     me: a.id,
     phase: g.phase,

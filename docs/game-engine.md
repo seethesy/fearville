@@ -51,7 +51,7 @@ Observed in code:
   every other field from the live game before copying the snapshot in, so a
   field the game gained after the snapshot never survives a restore.
 - **Lobby return.** `returnToLobby()` (`lib/game/lobby.ts`) rebuilds each
-  player from `id`, `name`, `seat`, `avatar`, `deathEffect` and `dummy`
+  player from `id`, `name`, `seat`, `avatar`, `backdrop`, `deathEffect` and `dummy`
   only; a new per-game `Player` field needs no reset code. `hofStartState()`
   also clears `uses` and `copy` when roles are dealt.
 - **Night gating.** `night`, `nightSkip`, `dawn` and `announceDawn` wait for

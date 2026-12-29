@@ -32,7 +32,10 @@ export function RejoinFrame({
 }) {
   return (
     <section className="resume-banner" aria-label="Your table">
-      <StorytellerPicture avatar={table.hostAvatar} />
+      <StorytellerPicture
+        avatar={table.hostAvatar}
+        backdrop={table.hostBackdrop}
+      />
       <div>
         <strong>
           {table.host ? 'Your table' : tableTitle(table.hostName)}

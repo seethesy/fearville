@@ -2291,10 +2291,11 @@ h3,
   object-fit: cover;
 }
 /* Preset portraits: hand-drawn art standing on the bottom edge of a Gothic
-   arch. The art is 130% of the frame, clipped at the sides to the frame's
-   width and left open at the top, so hats and horns rise above the point.
-   `--art-base` (set inline) is where the drawing ends, as a fraction of the
-   art's height. Colors come from inline `--avatar-*` variables. */
+   arch, before a scene. The art is `--art-size` of the frame, clipped at the
+   sides to the frame's width and left open at the top, so a tall hat or a pair
+   of horns may pass the arch. `--art-base` (set inline) is where the drawing
+   ends, as a fraction of the art's height. Colors come from inline
+   `--avatar-*` variables. */
 .player-avatar.is-preset {
   position: relative;
   display: block;
@@ -2311,8 +2312,7 @@ h3,
   filter: drop-shadow(1.5px 0 0 var(--avatar-rim))
     drop-shadow(-1.5px 0 0 var(--avatar-rim))
     drop-shadow(0 1.5px 0 var(--avatar-rim))
-    drop-shadow(0 -1.5px 0 var(--avatar-rim))
-    drop-shadow(0 0 4px color-mix(in srgb, var(--avatar-rim) 45%, transparent));
+    drop-shadow(0 -1.5px 0 var(--avatar-rim));
 }
 .player-avatar .avatar-arch {
   position: absolute;
@@ -2336,52 +2336,24 @@ h3,
     100% 100%
   );
 }
-/* A jewel-tone glow, lighter behind the face, with a faint tiled motif. */
+/* The scene, a drawing set inline over the color's base while it loads. */
 .avatar-jewel {
-  background:
-    var(--avatar-pattern) 0 0 / 34% auto repeat,
-    radial-gradient(
-      circle at 50% 62%,
-      var(--avatar-glow),
-      var(--avatar-base) 52%,
-      var(--avatar-edge)
-    );
+  background: var(--avatar-base) center / 100% 100% no-repeat;
 }
 .player-avatar.is-preset img.avatar-art {
   position: absolute;
-  left: -15%;
-  top: calc((1 - 1.3 * var(--art-base)) * 100%);
-  width: 130%;
+  --art-size: 1.092;
+  --art-side: calc((1 - 1 / var(--art-size)) * 50%);
+  left: calc((1 - var(--art-size)) * 50%);
+  top: calc((1 - var(--art-size) * var(--art-base)) * 100%);
+  width: calc(var(--art-size) * 100%);
   max-width: none;
-  height: 130%;
+  height: calc(var(--art-size) * 100%);
   object-fit: contain;
-  clip-path: inset(-40% 11.54% calc((1 - var(--art-base)) * 100%) 11.54%);
+  clip-path: inset(
+    -40% var(--art-side) calc((1 - var(--art-base)) * 100%) var(--art-side)
+  );
 }
-.avatar-pattern-stars {
-  --avatar-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='%23fff' opacity='.2'%3E%3Cpath d='M8.8 3.4 10 8.2l4.8 1.2-4.8 1.2-1.2 4.8-1.2-4.8-4.8-1.2 4.8-1.2zM21.9 17.4l.7 3.1 3.1.7-3.1.7-.7 3.1-.7-3.1-3.1-.7 3.1-.7z'/%3E%3C/svg%3E");
-}
-.avatar-pattern-embers {
-  --avatar-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='%23fff' opacity='.2'%3E%3Cpath d='M7.5 3.5c2 3 2.5 5 2.5 7a2.5 2.5 0 0 1-5 0c0-2 .5-4 2.5-7zM21 15.5c2 3 2.5 5 2.5 7a2.5 2.5 0 0 1-5 0c0-2 .5-4 2.5-7z'/%3E%3C/svg%3E");
-}
-.avatar-pattern-runes {
-  --avatar-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='%23fff' opacity='.2'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='1.2' d='M8 3.5l3.5 5-3.5 5-3.5-5zM21 15.5l3.5 5-3.5 5-3.5-5z'/%3E%3C/svg%3E");
-}
-.avatar-pattern-moons {
-  --avatar-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='%23fff' opacity='.2'%3E%3Cpath d='M9 3.2a6 6 0 1 0 0 11.1A6.5 6.5 0 0 1 9 3.2zM21.5 15.2a6 6 0 1 0 0 11.1 6.5 6.5 0 0 1 0-11.1z'/%3E%3C/svg%3E");
-}
-.avatar-pattern-constellations {
-  --avatar-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='%23fff' opacity='.2'%3E%3Ccircle cx='4.8' cy='6.2' r='1.5'/%3E%3Ccircle cx='15' cy='3.8' r='1'/%3E%3Ccircle cx='21.9' cy='11.2' r='1.2'/%3E%3Ccircle cx='10.9' cy='15.2' r='1.6'/%3E%3Ccircle cx='4' cy='23.4' r='1'/%3E%3Ccircle cx='19.9' cy='23.2' r='1.5'/%3E%3C/svg%3E");
-}
-.avatar-pattern-bats {
-  --avatar-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='%23fff' opacity='.2'%3E%3Cpath d='M1 8q3-2 4.5-.5l1-2 1 1.5h1l1-1.5 1 2Q12 6 15 8q-2.5.3-3.5 2-1.5-1.2-3.5.5-2-1.7-3.5-.5Q3.5 8.3 1 8zM13 20q3-2 4.5-.5l1-2 1 1.5h1l1-1.5 1 2q1.5-1.5 4.5.5-2.5.3-3.5 2-1.5-1.2-3.5.5-2-1.7-3.5-.5-1-1.7-3.5-2z'/%3E%3C/svg%3E");
-}
-.avatar-pattern-waves {
-  --avatar-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='%23fff' opacity='.2'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='1.5' d='M0 8q3.5-3 7 0t7 0 7 0 7 0M0 22q3.5-3 7 0t7 0 7 0 7 0'/%3E%3C/svg%3E");
-}
-.avatar-pattern-leaves {
-  --avatar-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='%23fff' opacity='.2'%3E%3Cpath d='M3 13q1-8 9-9-1 8-9 9zM15.5 25.5q1-8 9-9-1 8-9 9z'/%3E%3C/svg%3E");
-}
-
 .player-avatar.is-dead {
   filter: grayscale(1);
   opacity: 0.65;

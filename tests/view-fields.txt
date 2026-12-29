@@ -112,6 +112,7 @@ glimpse.night: number
 hints: array
 host: boolean
 hostAvatar: string
+hostBackdrop: string
 hostName: string
 issues: array
 leader: object
@@ -293,6 +294,7 @@ players: array
 players[]: object
 players[].alive: boolean
 players[].avatar: string
+players[].backdrop: string
 players[].deathEffect: string
 players[].departed: boolean
 players[].dummy: boolean
@@ -324,6 +326,7 @@ recaps[].detailsDeferred: boolean
 recaps[].detailsRevision: string
 recaps[].ended: number
 recaps[].hostAvatar: string
+recaps[].hostBackdrop: string
 recaps[].hostName: string
 recaps[].id: string
 recaps[].messages: array
@@ -352,6 +355,7 @@ recaps[].players: array
 recaps[].players[]: object
 recaps[].players[].alive: boolean
 recaps[].players[].avatar: string
+recaps[].players[].backdrop: string
 recaps[].players[].id: string
 recaps[].players[].name: string
 recaps[].players[].notebook: object
@@ -670,6 +674,7 @@ hints: array
 hints[]: string
 host: boolean
 hostAvatar: string
+hostBackdrop: string
 hostName: string
 issues: array
 issues[]: string
@@ -822,6 +827,7 @@ players: array
 players[]: object
 players[].alive: boolean
 players[].avatar: string
+players[].backdrop: string
 players[].curse: null | string
 players[].deathEffect: string
 players[].declared: null | object
@@ -867,6 +873,7 @@ recaps[].detailsDeferred: boolean
 recaps[].detailsRevision: string
 recaps[].ended: number
 recaps[].hostAvatar: string
+recaps[].hostBackdrop: string
 recaps[].hostName: string
 recaps[].id: string
 recaps[].messages: array
@@ -895,6 +902,7 @@ recaps[].players: array
 recaps[].players[]: object
 recaps[].players[].alive: boolean
 recaps[].players[].avatar: string
+recaps[].players[].backdrop: string
 recaps[].players[].id: string
 recaps[].players[].name: string
 recaps[].players[].notebook: object

@@ -8,10 +8,16 @@
  */
 import { PlayerAvatar } from '@/components/player-avatar';
 
-export function StorytellerPicture({ avatar }: { avatar: string }) {
+export function StorytellerPicture({
+  avatar,
+  backdrop,
+}: {
+  avatar: string;
+  backdrop: string | undefined;
+}) {
   return (
     <span className="storyteller-picture">
-      <PlayerAvatar avatar={avatar} id="host" />
+      <PlayerAvatar avatar={avatar} backdrop={backdrop} id="host" />
       <span className="storyteller-lantern">
         <img src="/marks/lantern-lit.svg" alt="" draggable={false} />
       </span>
@@ -22,13 +28,15 @@ export function StorytellerPicture({ avatar }: { avatar: string }) {
 export function StorytellerFace({
   name,
   avatar,
+  backdrop,
 }: {
   name: string;
   avatar: string;
+  backdrop: string | undefined;
 }) {
   return (
     <span className="storyteller-face">
-      <StorytellerPicture avatar={avatar} />
+      <StorytellerPicture avatar={avatar} backdrop={backdrop} />
       <span className="storyteller-words">
         <strong>{name}</strong>
         {/* "AI Storyteller" already says it. */}

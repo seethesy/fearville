@@ -134,7 +134,12 @@ export function StorytellerSeats({
                 onClick={() => openSheet(p.id)}
               >
                 <span className="seat-number">{p.seat}</span>
-                <PlayerAvatar avatar={p.avatar} id={p.id} dead={!p.alive} />
+                <PlayerAvatar
+                  avatar={p.avatar}
+                  backdrop={p.backdrop}
+                  id={p.id}
+                  dead={!p.alive}
+                />
                 <span className="seat-item-main">
                   <strong className="seat-item-name">{p.name}</strong>
                   <SeatRole player={p} />
@@ -181,6 +186,7 @@ export function StorytellerSeats({
                     <span className="seat-player">
                       <PlayerAvatar
                         avatar={p.avatar}
+                        backdrop={p.backdrop}
                         id={p.id}
                         dead={!p.alive}
                       />

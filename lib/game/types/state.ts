@@ -34,6 +34,8 @@ export const dayStep: Partial<Record<Phase, string>> = {
 };
 export type Player = {
   avatar?: string;
+  /** The scene behind the avatar; none saved shows the first one. */
+  backdrop?: string;
   deathEffect?: import('../cosmetics').DeathEffectId;
   dummy?: boolean;
   departed?: boolean;
@@ -353,6 +355,7 @@ export type SessionRecap = {
     team?: Team;
     seat?: number;
     avatar?: string;
+    backdrop?: string;
     alive?: boolean;
     notebook?: Notebook;
   }[];
@@ -370,6 +373,7 @@ export type SessionRecap = {
   /** Who ran the game, as the table saw them. Older recaps have neither. */
   hostName?: string;
   hostAvatar?: string;
+  hostBackdrop?: string;
   /** A finished game the AI Storyteller ran: how its story turned. */
   storyNotes?: StoryNote[];
 };
@@ -635,6 +639,7 @@ export type Game = {
   hostName: string;
   /** The Storyteller's picture at this table. A table without one shows `hostPicture`. */
   hostAvatar?: string;
+  hostBackdrop?: string;
   phase: Phase;
   day: number;
   night: number;
@@ -752,9 +757,14 @@ export function newPlayer(name: string, seat: number): Player {
     notes: '',
   };
 }
-export function newGame(code: string, name: string, avatar?: string): Game {
+export function newGame(
+  code: string,
+  name: string,
+  picture?: { avatar?: string; backdrop?: string },
+): Game {
   return {
-    ...(avatar === undefined ? {} : { hostAvatar: avatar }),
+    ...(picture?.avatar && { hostAvatar: picture.avatar }),
+    ...(picture?.backdrop && { hostBackdrop: picture.backdrop }),
     script: 'horrors',
     assignmentSeed: uuid(),
     decisions: [],

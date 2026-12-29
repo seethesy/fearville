@@ -134,7 +134,11 @@ export function FriendCard({
           <DialogTitle className="sr-only">{friend.name}</DialogTitle>
         </DialogHeader>
         <div className="friend-card-picture">
-          <PlayerAvatar avatar={friend.avatar} id={friend.id} />
+          <PlayerAvatar
+            avatar={friend.avatar}
+            backdrop={friend.backdrop}
+            id={friend.id}
+          />
         </div>
         <NamePlate
           name={friend.name}

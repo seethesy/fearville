@@ -162,6 +162,7 @@ function TaskHead({
         {player && (
           <PlayerAvatar
             avatar={player.avatar}
+            backdrop={player.backdrop}
             id={player.id}
             dead={!player.alive}
           />
@@ -193,7 +194,12 @@ function TaskHead({
         <ul className="night-concerns" aria-label="Who it concerns">
           {others.map((p) => (
             <li key={p.id}>
-              <PlayerAvatar avatar={p.avatar} id={p.id} dead={!p.alive} />
+              <PlayerAvatar
+                avatar={p.avatar}
+                backdrop={p.backdrop}
+                id={p.id}
+                dead={!p.alive}
+              />
               <span>
                 {p.name}
                 {!p.alive && <small className="muted"> · Dead</small>}

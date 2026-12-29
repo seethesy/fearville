@@ -1,30 +1,29 @@
 /* Choosing a picture (components/avatar-picker.tsx): the framed picture large
-   on top, then four characters and eight backgrounds, four in a row. */
+   on top, then four characters in a row, a row of scenes that scrolls sideways,
+   and eight round colors. */
 .avatar-picker {
   max-width: 30rem;
   margin: 0 auto;
 }
 .avatar-choices {
   max-width: 30rem;
+  min-width: 0;
+  container-type: inline-size;
 }
 .avatar-preview {
   display: grid;
   justify-items: center;
   gap: 4px;
   margin-bottom: 8px;
-  /* The hat and horns rise above the frame. */
-  padding-top: 52px;
+  padding-top: 24px;
   text-align: center;
 }
 .avatar-preview :is(.portrait-stage, .player-avatar) {
-  width: 168px;
-  height: 168px;
+  width: 176px;
+  height: 176px;
 }
 .avatar-preview .portrait-stage {
   margin-bottom: 10px;
-}
-.avatar-preview .player-avatar.is-preset {
-  filter: drop-shadow(0 0 9px var(--avatar-rim));
 }
 .avatar-preview strong {
   color: var(--bright);
@@ -46,26 +45,23 @@
   line-height: 1.2;
 }
 /* Scoped to the picker so hub fieldset and button styles don't apply. */
-.avatar-choices :is(.avatar-options, .avatar-colors) {
+.avatar-choices :is(.avatar-options, .avatar-backdrops, .avatar-colors) {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px 8px;
   min-width: 0;
   margin: 10px 0;
   padding: 0;
   border: 0;
 }
-.avatar-choices :is(.avatar-options, .avatar-colors) button {
+.avatar-choices :is(.avatar-options, .avatar-backdrops, .avatar-colors) button {
   position: relative;
   display: grid;
   justify-items: center;
-  align-content: end;
+  align-content: center;
   gap: 6px;
   min-width: 0;
   min-height: 44px;
   padding: 0;
   border: 0;
-  border-radius: var(--shape-small);
   background: none;
   box-shadow: none;
   color: var(--soft);
@@ -74,47 +70,79 @@
   font-weight: 700;
   letter-spacing: 0;
 }
-.avatar-choices .avatar-options button {
-  padding-top: 20px;
+.avatar-choices .avatar-options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
 }
-.avatar-options :is(.portrait-stage, .player-avatar) {
-  width: 60px;
-  height: 60px;
+/* The row's own edge: room for the outline of the tile in focus. */
+.avatar-choices .avatar-backdrops {
+  position: relative;
+  grid-auto-flow: column;
+  grid-auto-columns: 72px;
+  justify-content: start;
+  gap: 10px;
+  margin: 4px -6px;
+  padding: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 6px;
+  scrollbar-width: none;
 }
-.avatar-options span {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.avatar-backdrops::-webkit-scrollbar {
+  display: none;
 }
-.avatar-options .portrait-stage,
-.avatar-options .portrait-stage span {
-  overflow: visible;
+.avatar-choices :is(.avatar-options, .avatar-backdrops) button {
+  min-height: 85px;
+  padding: 14px 4px 8px;
+  border-radius: var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+:is(.avatar-options, .avatar-backdrops) :is(.portrait-stage, .player-avatar) {
+  width: 62px;
+  height: 62px;
 }
 .avatar-options small {
   max-width: 100%;
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
-/* The chosen one has a gold outline that follows its arch, and gold words. */
-.avatar-choices button[aria-pressed='true'] {
-  color: var(--gold);
-}
+/* The chosen tile has a bright line around it, the chosen color a ring. */
 .avatar-choices
-  button[aria-pressed='true']
-  :is(.portrait-stage, .avatar-swatch) {
-  filter: drop-shadow(2px 0 0 var(--gold)) drop-shadow(-2px 0 0 var(--gold))
-    drop-shadow(0 -2px 0 var(--gold)) drop-shadow(0 2px 0 var(--gold))
-    drop-shadow(var(--glow));
+  :is(.avatar-options, .avatar-backdrops)
+  button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 0 2px var(--gold),
+    var(--glow);
 }
-.avatar-options button:disabled {
+:is(.avatar-options, .avatar-backdrops) button:disabled {
   opacity: 0.55;
 }
+/* Eight in a row where each keeps a full touch target, otherwise four. */
+.avatar-choices .avatar-colors {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 0;
+}
+@container (min-width: 352px) {
+  .avatar-choices .avatar-colors {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
 .avatar-swatch {
-  position: relative;
-  display: block;
-  width: 60px;
-  height: 60px;
+  width: 40px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 35%,
+    var(--avatar-glow),
+    var(--avatar-base) 60%,
+    var(--avatar-edge)
+  );
+}
+.avatar-colors button[aria-pressed='true'] .avatar-swatch {
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 4px var(--gold);
 }
 .avatar-choices .avatar-colors button:disabled {
   opacity: 1;
@@ -125,8 +153,8 @@
 }
 .avatar-swatch-lock {
   position: absolute;
-  right: calc(50% - 32px);
-  bottom: -2px;
+  right: calc(50% - 22px);
+  bottom: 0;
   width: 20px;
   height: 20px;
   padding: 3px;
