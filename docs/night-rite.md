@@ -98,6 +98,8 @@ Escape, laboratory and case attempts store a versioned breakdown with the confir
 
 The solved card uses the stored breakdown and records the attempt in the browser history entry so reload returns to the result. Share uses the public board address. A shared campaign puzzle is practice and leaves the recipient’s campaign locked until they progress. Each campaign stone uses its best stored score, or one star for an unscored solve.
 
-### Puzzle ranks
+### Leaderboard
 
-Rank by best or mean score, fastest or mean time, per level or across levels. A mean requires five qualifying solves. A first attempt counts if solved while signed in, outside campaign play. Visibility and blocks filter players before places are assigned. Equal values share a place, with the earlier achievement first. Friends includes yourself. Everyone requires Public record visibility.
+The Puzzle Room's Leaderboard tab (`leaderboard.tsx`, `standings.tsx`, `lib/puzzles/ranks.ts`) orders players by one of three scores, for one game and one level or all levels: **Highscore**, the highest score from one puzzle; **Fastest**, the shortest time for one puzzle; and **Total**, the sum of the scores of every completed puzzle. The first solve of a puzzle counts if it was solved while signed in. Campaign levels, practice, replays, conceded puzzles and puzzles solved before signing in do not. Visibility and blocks filter players before places are assigned. Equal values share a place, and the player who reached the value first is listed first; for Total that is the latest solve that brought the sum there. **Friends** comes first and includes the player. **Global** holds only players whose Record visibility is Public, and tells a player who is left out why. The choices are kept on the device. The server still answers the averages (`metric=average` and `time`, from five solves on) and calls Global `everyone`, for an app that was open before a release.
+
+Under Play, the player's own results show Highscore, Fastest, Total, **Completed** and **Conceded** for the chosen level and for all levels. A score with nothing behind it is a dash.

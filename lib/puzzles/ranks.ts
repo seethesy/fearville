@@ -1,18 +1,37 @@
 import { UserError } from '../http/response.ts';
 import { shownName, withProfile } from '../social/names.ts';
-import { CAMPAIGN_GAMES, type RankRow } from './types.ts';
+import { CAMPAIGN_GAMES, type RankList, type RankRow } from './types.ts';
 
+/**
+ * The Leaderboard's scores. `at` says when a player reached the value: for a
+ * record the earliest solve worth it, for the rest the latest solve. The two
+ * averages are for an app that still asks for them; no screen shows them.
+ */
 const metrics = {
-  best: { value: 'MAX(total)', order: 'DESC', average: false },
-  fastest: { value: 'MIN(active)', order: 'ASC', average: false },
-  average: { value: 'AVG(total)', order: 'DESC', average: true },
-  time: { value: 'AVG(active)', order: 'ASC', average: true },
+  best: { value: 'MAX(total)', order: 'DESC', least: 1, at: 'total' },
+  fastest: { value: 'MIN(active)', order: 'ASC', least: 1, at: 'active' },
+  total: { value: 'SUM(total)', order: 'DESC', least: 1, at: null },
+  average: { value: 'AVG(total)', order: 'DESC', least: 5, at: null },
+  time: { value: 'AVG(active)', order: 'ASC', least: 5, at: null },
 };
+
+/** Whether Global leaves this player out because of their own setting. */
+async function unlisted(db: D1Database, me: string) {
+  const row = await db
+    .prepare(
+      "SELECT 1 FROM account_settings WHERE account=? AND stats_visibility='public'",
+    )
+    .bind(me)
+    .first();
+  return !row;
+}
+
+/** One page of the Leaderboard, and where the asking player stands on it. */
 export async function ranks(
   db: D1Database,
   me: string | null,
   query: URLSearchParams,
-) {
+): Promise<RankList> {
   const pattern = query.get('pattern');
   const key = query.get('metric') ?? 'best';
   const level = Number(query.get('level'));
@@ -30,9 +49,8 @@ export async function ranks(
     !['friends', 'everyone'].includes(scope)
   )
     throw new UserError('Choose a ranking.');
-  const { value, order, average } = metrics[key as keyof typeof metrics];
-  // Only eligible attempts enter the ranking index. For a record, use the
-  // earliest solve at that value. A mean is reached on the latest solve.
+  const { value, order, least, at } = metrics[key as keyof typeof metrics];
+  // Only eligible attempts enter the ranking index.
   const visibility =
     scope === 'everyone'
       ? "s.stats_visibility='public'"
@@ -42,8 +60,8 @@ export async function ranks(
 SELECT addressee AS other,status FROM friendships WHERE requester=?1
 UNION ALL SELECT requester,status FROM friendships WHERE addressee=?1),
 eligible AS NOT MATERIALIZED (SELECT account,total,COALESCE(score_ms,active) AS active,solved FROM puzzle_attempts WHERE pattern=?2 AND account IS NOT NULL AND replay=0 AND guest_solve IS NULL AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL AND (?3=0 OR level=?3)),
-grouped AS (SELECT account,${value} AS value,MAX(solved) AS latest FROM eligible GROUP BY account HAVING COUNT(*)>=${average ? 5 : 1}),
-visible AS (SELECT g.account,g.value,${average ? 'g.latest' : '(SELECT MIN(e.solved) FROM eligible e WHERE e.account=g.account AND e.' + (key === 'best' ? 'total' : 'active') + '=g.value)'} AS reached
+grouped AS (SELECT account,${value} AS value,MAX(solved) AS latest FROM eligible GROUP BY account HAVING COUNT(*)>=${least}),
+visible AS (SELECT g.account,g.value,${at ? `(SELECT MIN(e.solved) FROM eligible e WHERE e.account=g.account AND e.${at}=g.value)` : 'g.latest'} AS reached
 FROM grouped g LEFT JOIN account_settings s ON s.account=g.account
 WHERE ${visibility} AND g.account NOT IN (SELECT other FROM links WHERE status='blocked')),
 placed AS (SELECT account,value,RANK() OVER (ORDER BY value ${order}) AS place,ROW_NUMBER() OVER (ORDER BY value ${order},reached,account) AS position FROM visible)
@@ -60,5 +78,7 @@ WHERE position BETWEEN ?4 AND ?5 OR placed.account=?1 ORDER BY position`)
     if (position > page * 50 && position <= page * 50 + 50) rows.push(row);
     if (row.mine) own = row;
   }
-  return { rows, own, more };
+  const hidden =
+    scope === 'everyone' && !!me && !own && (await unlisted(db, me));
+  return { rows, own, more, ...(hidden ? { hidden } : {}) };
 }

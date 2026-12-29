@@ -8,6 +8,7 @@ import type {
   AttemptState,
   AttemptView,
   PuzzleShelf,
+  RankList,
 } from '../lib/puzzles/types.ts';
 import { DEFAULT_GENERATION } from '../lib/rite/generation-settings.ts';
 import type { StandalonePuzzle } from '../lib/rite/puzzle.ts';
@@ -364,7 +365,71 @@ void test('The Puzzle Room', async (t) => {
       },
     );
     await step(
-      'the Everyone list follows live visibility and blocks',
+      'the Leaderboard and the results agree, and conceding adds to Conceded alone',
+      async () => {
+        const ranked = async (metric: string, level = 1) =>
+          (
+            (
+              await ann.call(
+                `/api/puzzles/attempts?ranks&pattern=board&metric=${metric}&level=${level}`,
+              )
+            ).data as unknown as RankList
+          ).rows.map(({ value, place, mine }) => ({ value, place, mine }));
+        const board = async () => ({
+          best: await ranked('best'),
+          fastest: await ranked('fastest'),
+          total: await ranked('total'),
+        });
+        const mine = async () =>
+          (await ann.shelf()).results!.find(
+            (row) => row.pattern === 'board' && row.level === 1,
+          )!;
+        const [before, own] = [await board(), await mine()];
+        const at = (rows: { value: number; mine: number }[]) =>
+          rows.find((row) => row.mine)?.value;
+        assert.deepEqual(
+          [at(before.best), at(before.fastest), at(before.total)],
+          [own.best, own.fastest, own.total],
+        );
+        // An app that was open before still asks for these.
+        for (const old of ['average', 'time'])
+          assert.ok(Array.isArray(await ranked(old)));
+        const add = (id: string, columns: string, who = 'ann') =>
+          d1(
+            `INSERT INTO puzzle_attempts(id,account,source,pattern,level,seed,revision,board_key,puzzle,holder,created,updated,${columns.split('=')[0]}) VALUES('${run}-${id}','${run}-${who}','free','board',1,'s',0,'${run}-${id}','{}','p',0,0,${columns.split('=')[1]})`,
+          );
+        add('conceded', 'conceded=1');
+        add('replay', 'replay,solved,total,active=1,1,99999,1');
+        add('campaign', "ref,solved,total,active='1',1,99999,1");
+        d1(
+          `UPDATE puzzle_attempts SET source='campaign' WHERE id='${run}-campaign'`,
+        );
+        add('practice', "ref,solved,total,active='practice',1,99999,1");
+        assert.deepEqual(await board(), before);
+        assert.deepEqual(await mine(), {
+          ...own,
+          conceded: (own.conceded ?? 0) + 1,
+        });
+        // Two equal scores at a level of their own: the first to reach it leads.
+        for (const [who, solved] of [
+          ['bob', 20],
+          ['ann', 10],
+        ] as const) {
+          add('tie-' + who, `solved,total,active=${solved},500,1000`, who);
+          d1(`UPDATE puzzle_attempts SET level=9 WHERE id='${run}-tie-${who}'`);
+        }
+        for (const metric of ['best', 'fastest', 'total'])
+          assert.deepEqual(
+            (await ranked(metric, 9)).map((row) => [row.place, row.mine]),
+            [
+              [1, 1],
+              [1, 0],
+            ],
+          );
+      },
+    );
+    await step(
+      'the Global list follows live visibility and blocks',
       async () => {
         d1(`UPDATE accounts SET handle='rank-${run}' WHERE id='${run}-ann'`);
         const visible = async () =>
