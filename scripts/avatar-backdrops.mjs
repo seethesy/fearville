@@ -63,12 +63,12 @@ function moonrise(b, g, e, r) {
   <path d="M0 78q14-12 27-6 14 6 25-3 15-10 27 0 10 6 21-3v34H0z" fill="${mix(e, b, 0.45)}"/><path d="M0 88q18-10 38-3t40-3 22 2v16H0z" fill="${e}"/>
   <path d="M8 90V62M8 73l-7-8M8 68l6-7M8 80l8-8M92 88V60M92 71l7-9M92 66l-6-6M92 79l-8-8" stroke="${mix(e, '#000000', 0.3)}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
 }
-function damask(b, g, e, r) {
+function damask(b, g, e) {
   const id = 'd',
     l = mix(b, g, 0.55);
   return `<defs><pattern id="${id}" width="34" height="44" patternUnits="userSpaceOnUse" x="-1" y="4"><g fill="${l}"><path id="${id}p" d="M17 2q5 6 1 11 8-3 10 4-6-1-7 4 5-1 6 4-6 0-7 5 0 5-3 9-3-4-3-9-1-5-7-5 1-5 6-4-1-5-7-4 2-7 10-4-4-5 1-11z"/><circle cx="0" cy="22" r="2.6"/><circle cx="34" cy="22" r="2.6"/><path d="M0 28q3 6 0 12-3-6 0-12zM34 28q3 6 0 12-3-6 0-12zM0 4q3 6 0 12-3-6 0-12zM34 4q3 6 0 12-3-6 0-12z"/></g></pattern><radialGradient id="${id}g" cx=".5" cy=".6" r=".75"><stop offset=".25" stop-color="${e}" stop-opacity="0"/><stop offset="1" stop-color="${e}" stop-opacity=".95"/></radialGradient></defs><rect width="100" height="100" fill="${b}"/><rect width="100" height="100" fill="url(#${id})"/><rect width="100" height="100" fill="url(#${id}g)"/>`;
 }
-function glass(b, g, e, r) {
+function glass(b, g, e) {
   // cut panes round a rose
   const R = rnd(b.length * 7 + 91),
     cx = 50,
@@ -130,7 +130,7 @@ function lake(b, g, e, r) {
   <path d="M7 100q-2-22 1-38M13 100q0-16 4-30M3 100q-1-12-3-22M94 100q2-18-1-31M89 100q1-12-2-20" stroke="${e}" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M8 64q-3-5 0-12 3 7 0 12zM17 72q-3-4 1-11 2 7-1 11zM93 70q-3-5 0-12 3 7 0 12z" fill="${e}"/>`
   );
 }
-function clouds(b, g, e, r) {
+function clouds(b, g, e) {
   const id = 'c',
     h = mix(g, '#ffffff', 0.35),
     d = mix(e, b, 0.5),
@@ -168,26 +168,14 @@ function candles(b, g, e, r) {
     'Q',
   );
 }
-function trellis(b, g, e, r) {
+function trellis(b, g, e) {
   const id = 't',
     k = mix(e, '#000000', 0.35),
     i2 = mix(b, g, 0.35),
     f = mix(b, g, 0.72),
     l = mix(g, '#ffffff', 0.5),
     d = mix(e, '#000000', 0.1),
-    v = mix(b, g, 0.12),
-    P = [
-      [25, 18],
-      [75, 18],
-      [50, -6],
-      [0, 42],
-      [100, 42],
-      [25, 66],
-      [75, 66],
-      [0, 90],
-      [100, 90],
-      [50, 42],
-    ];
+    v = mix(b, g, 0.12);
   return `<defs>${fade(id, e, 0.6)}<radialGradient id="${id}b" cx=".5" cy=".5" r=".7"><stop stop-color="${mix(b, g, 0.12)}"/><stop offset="1" stop-color="${mix(b, e, 0.7)}"/></radialGradient></defs><rect width="100" height="100" fill="url(#${id}b)"/><rect width="100" height="100" fill="url(#${id})"/>
   <g stroke-linecap="round" fill="none"><path d="M-25 18L25 66 60 100M0-6L100 90M50-6L100 42M-25 66L10 100M125 18L75 66 40 100M100-6L0 90M50-6L0 42M125 66L90 100" stroke="${k}" stroke-width="4.2"/><path d="M-25 17L25 65 60 99M0-7L100 89M50-7L100 41M-25 65L10 99M125 17L75 65 40 99M100-7L0 89M50-7L0 41M125 65L90 99" stroke="${i2}" stroke-width="1.3"/>
   <path d="M4 100Q-2 78 10 66 24 54 12 34 6 20 22 14 38 10 48 0M96 100q6-22-6-34-14-12-2-32 6-14-10-20-16-4-26-14" stroke="${v}" stroke-width="2.6"/></g>
