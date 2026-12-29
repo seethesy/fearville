@@ -161,7 +161,7 @@ test('the app shell’s word that iOS stopped the last page sends one report, wi
   await page.addInitScript(() => {
     const listen = (event: string, tell: (data: unknown) => void) => {
       if (event === 'pageStopped')
-        tell({ path: '/puzzles?seed=mine&name=Ann#1234' });
+        tell({ path: '/puzzles?seed=private&name=private#private' });
     };
     Object.assign(window, {
       Capacitor: {
@@ -182,7 +182,7 @@ test('the app shell’s word that iOS stopped the last page sends one report, wi
     },
   ]);
   expect(tags).toEqual({ path: '/puzzles', app: 'ios' });
-  expect(JSON.stringify(reports)).not.toMatch(/mine|Ann|1234/);
+  expect(JSON.stringify(reports)).not.toContain('private');
 });
 
 test('a rejection nothing handles and an error page each send one report', async ({
