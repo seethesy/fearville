@@ -416,9 +416,21 @@ void test('The Puzzle Room', async (t) => {
         const [before, own] = [await board(), await mine()];
         const at = (rows: { value: number; mine: number }[]) =>
           rows.find((row) => row.mine)?.value;
+        // The player's own results also hold what they solved before signing
+        // in; the Leaderboard does not.
+        const sums = (more = '') =>
+          d1(
+            `SELECT MAX(total) best,MIN(COALESCE(score_ms,active)) fastest,SUM(total) total FROM puzzle_attempts WHERE account='${run}-ann' AND pattern='board' AND level=1 AND source IN ('free','challenge','saved') AND replay=0 AND solved IS NOT NULL AND ref IS NOT 'practice'${more}`,
+          )[0].results[0] as Record<'best' | 'fastest' | 'total', number>;
+        const { best, fastest, total } = sums(' AND guest_solve IS NULL');
         assert.deepEqual(
           [at(before.best), at(before.fastest), at(before.total)],
+          [best, fastest, total],
+        );
+        const all = sums();
+        assert.deepEqual(
           [own.best, own.fastest, own.total],
+          [all.best, all.fastest, all.total],
         );
         // An app that was open before still asks for these.
         for (const old of ['average', 'time'])
