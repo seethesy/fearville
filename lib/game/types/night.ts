@@ -5,14 +5,14 @@
 // deaths — resolve queued night deaths
 // fractured — the Storyteller tells each Fractured player which of their two
 //             roles they have tonight, before they choose
-// The Gargoyle's glimpse (role id 'sphinx') is an automatic popup during the
+// The Nightstalker's glimpse (role id 'sphinx') is an automatic popup during the
 // night-choice window. The Medium acts before every role it could
 // wake, so a woken player acts in their own slot. The Body Double is the
 // redirect step: it resolves before every visit it can redirect, the
 // Basilisk's included. The Succubus visits every night,
-// after the Lost Wanderer slot; the Ghoul kills with the Monster and Wraith.
-// The Apothecary resolves after fear is applied and the Tracker after every
-// other visit is known. The Hexer and then the Exorcist act
+// after the Lost Wanderer slot; the Revenant kills with the Monster and Wraith.
+// The Lamplighter resolves after fear is applied and the Tracker after every
+// other visit is known. The Voodoo Doctor and then the Exorcist act
 // before any information role, so a curse placed or lifted affects that
 // night's information. Retired roles (Lost Wanderer, Sheriff, Psychic) keep
 // their slots only for tables saved mid-game.

@@ -276,11 +276,11 @@
         },
         {
           "by": "May",
-          "text": "I'm the Apothecary. I have one dose left.",
+          "text": "I'm the Lamplighter. I have one dose left.",
           "labels": [
             {
               "class": "self-claim",
-              "role": "apothecary"
+              "role": "lamplighter"
             }
           ]
         },
@@ -355,7 +355,7 @@
         },
         {
           "by": "Penny",
-          "text": "art told me in the kitchen he thinks chase is the gargoyle 🤫",
+          "text": "art told me in the kitchen he thinks chase is the nightstalker 🤫",
           "labels": [
             {
               "class": "hearsay",
@@ -370,12 +370,12 @@
         },
         {
           "by": "Art",
-          "text": "I did say that... and I'll say it again. Chase is the Gargoyle...",
+          "text": "I did say that... and I'll say it again. Chase is the Nightstalker...",
           "labels": [
             {
               "class": "accusation",
               "about": "Chase",
-              "role": "gargoyle"
+              "role": "nightstalker"
             }
           ]
         },
@@ -1116,11 +1116,11 @@
         },
         {
           "by": "Wendy",
-          "text": "Not me dear, I am the apothecary. Love Wendy",
+          "text": "Not me dear, I am the lamplighter. Love Wendy",
           "labels": [
             {
               "class": "self-claim",
-              "role": "apothecary"
+              "role": "lamplighter"
             }
           ]
         },
@@ -1147,18 +1147,18 @@
         },
         {
           "by": "Gus",
-          "text": "ROB IS A GARGOYLE IF EVER I SAW ONE",
+          "text": "ROB IS A NIGHTSTALKER IF EVER I SAW ONE",
           "labels": [
             {
               "class": "accusation",
               "about": "Rob",
-              "role": "gargoyle"
+              "role": "nightstalker"
             }
           ]
         },
         {
           "by": "Rob",
-          "text": "gus thinks im a gargoyle because i have good posture",
+          "text": "gus thinks im a nightstalker because i have good posture",
           "labels": [
             {
               "class": "hearsay",
@@ -2201,11 +2201,11 @@
         },
         {
           "by": "Anna",
-          "text": "n im the apothecary. anna not ann",
+          "text": "n im the lamplighter. anna not ann",
           "labels": [
             {
               "class": "self-claim",
-              "role": "apothecary"
+              "role": "lamplighter"
             }
           ]
         },
@@ -2537,7 +2537,7 @@
         },
         {
           "by": "Leo",
-          "text": "lets say quinn is the gargoyle how would we even know",
+          "text": "lets say quinn is the nightstalker how would we even know",
           "labels": []
         },
         {
@@ -2997,12 +2997,12 @@
         },
         {
           "by": "Johan",
-          "text": "Right, so since we're all sharing, I also did some digging, and what I was told is that one of Cleo and Winnie is the Gargoyle, which I realise makes me the Librarian, so there, now you know.",
+          "text": "Right, so since we're all sharing, I also did some digging, and what I was told is that one of Cleo and Winnie is the Nightstalker, which I realise makes me the Librarian, so there, now you know.",
           "labels": [
             {
               "class": "result",
               "targets": ["Cleo", "Winnie"],
-              "role": "gargoyle"
+              "role": "nightstalker"
             },
             {
               "class": "self-claim",
@@ -3012,23 +3012,23 @@
         },
         {
           "by": "Cleo",
-          "text": "ME? a gargoyle?? winnie is the gargoyle, have you SEEN her 💀",
+          "text": "ME? a nightstalker?? winnie is the nightstalker, have you SEEN her 💀",
           "labels": [
             {
               "class": "accusation",
               "about": "Winnie",
-              "role": "gargoyle"
+              "role": "nightstalker"
             }
           ]
         },
         {
           "by": "Winnie",
-          "text": "omg rude. cleo is 1000% the gargoyle",
+          "text": "omg rude. cleo is 1000% the nightstalker",
           "labels": [
             {
               "class": "accusation",
               "about": "Cleo",
-              "role": "gargoyle"
+              "role": "nightstalker"
             }
           ]
         },

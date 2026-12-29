@@ -208,7 +208,7 @@ export function usageHolder(g: Game, p: Player, r: string): Player {
 /** Abilities that may choose fewer players than their most. */
 export const mayPickFewer = (r: string) =>
   ['werewolf', 'supernova'].includes(r);
-// The Ghoul kills a second player after a day with no execution
+// The Revenant kills a second player after a day with no execution
 // (a tie or a Magistrate's pardon included). g.execution holds the day's
 // execution until dawn.
 // The Stargazer visits only on night 1; after that they learn who visits the

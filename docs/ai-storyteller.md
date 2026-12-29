@@ -539,7 +539,7 @@ Night Rite, Sandbox or ranked games are admitted.
 
 Rebuild the task list after every effect. A Medium wake or a change of
 active role can open a fresh private choice. The player supplies every
-target, pass and Hexer curse. A successful Fractured placement gets an
+target, pass and Voodoo Doctor curse. A successful Fractured placement gets an
 unused Villager outside the masks. The Exorcist acts before information.
 The Mayor's two held roles and one mask use the neutral draw. Only the
 server records redirected visits and the original questions behind them.
@@ -662,8 +662,8 @@ server takes only the steps below, and no chat or note decides any of them.
 | Introductions (night 1)                                    | `night-task` | The engine, at seven seats or more. Dawn waits one more night choice length after they are sent                                                                              |
 | Fractured                                                  | `night-task` | Which of the two roles the player has tonight: the neutral pick. The engine then opens that role's own choice                                                                |
 | Librarian, Teacher                                         | `night-task` | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                                                                                      |
-| Detective, Judge, Apothecary, Watchman, Tracker, Mortician | `night-task` | The engine's truthful answer to the seat's own choice                                                                                                                        |
-| Carpenter, Gargoyle                                        | `night-task` | The engine                                                                                                                                                                   |
+| Detective, Judge, Lamplighter, Watchman, Tracker, Mortician | `night-task` | The engine's truthful answer to the seat's own choice                                                                                                                        |
+| Carpenter, Nightstalker                                    | `night-task` | The engine                                                                                                                                                                   |
 | Doctor, Basilisk                                           | `night-task` | The seat's own choice; the engine records the save or the fear                                                                                                               |
 | Monster, Wraith                                            | `night-task` | The seat's own choice (and the Wraith's hiding); the engine queues the death                                                                                                 |
 | A queued death                                             | `death`      | The engine settles it. A Monster's kill that goes through frightens one living neighbor, and a working Hunter's night death takes one living Haunt, each by the neutral pick |
@@ -680,7 +680,7 @@ the players said:
 - **Hunter's Haunt:** one of the living Haunts, when a working Hunter dies
   at night. A prevented death takes nobody.
 - **Fractured:** the dealt role or the second role, each night.
-- **Impaired Detective, Judge, Apothecary:** Yes or No.
+- **Impaired Detective, Judge, Lamplighter:** Yes or No.
 - **Impaired Watchman, Tracker:** what really happened, or one other
   living seat.
 - **Impaired Mortician:** what really happened, or one Standard role's

@@ -68,7 +68,7 @@ test('Rules: a shop sign chooses the script, and a reload keeps it', async ({
     const prophet = page.locator('#role-prophet');
     const order = page.getByRole('region', { name: 'Night order' });
     await expect(mayor).toHaveCount(1);
-    await expect(order).toContainText('Apothecary');
+    await expect(order).toContainText('Lamplighter');
 
     await sign(page, CELESTIALS).click();
     await expect(sign(page, CELESTIALS)).toBeChecked();
@@ -78,7 +78,7 @@ test('Rules: a shop sign chooses the script, and a reload keeps it', async ({
       await expect(page.locator('#dc-curse-drunk')).toHaveCount(1);
       await expect(page.locator('#curse-drunk')).toHaveCount(0);
       await expect(order).toContainText('Stargazer');
-      await expect(order).not.toContainText('Apothecary');
+      await expect(order).not.toContainText('Lamplighter');
       await page.reload();
       await expect(sign(page, CELESTIALS)).toBeChecked();
     }

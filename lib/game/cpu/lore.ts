@@ -1,5 +1,11 @@
 // What anybody who has read the script knows of its roles.
-import { fitsTable, HOF_RETIRED_ROLES, role, scriptRoles } from '../types.ts';
+import {
+  fitsTable,
+  HOF_RETIRED_ROLES,
+  role,
+  roleNameNow,
+  scriptRoles,
+} from '../types.ts';
 import type { PublicRecord, Skill } from './types.ts';
 
 export const nameOfRole = (id: string) => role(id)?.name ?? id;
@@ -12,7 +18,7 @@ const IDS = new Map<string, string>();
 export function roleNamed(name: string): string {
   if (!IDS.size)
     for (const r of scriptRoles('horrorsPlus')) IDS.set(r.name, r.id);
-  return IDS.get(name) ?? '';
+  return IDS.get(roleNameNow(name)) ?? '';
 }
 /** The roles a table of this size can hold. */
 export const rolesInScript = (open: Pick<PublicRecord, 'script' | 'seats'>) =>

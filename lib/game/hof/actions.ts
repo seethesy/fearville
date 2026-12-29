@@ -284,16 +284,16 @@ export function hofAction(
   }
   return null;
 }
-// ---------------------------------------------------------------- Gargoyle
+// ---------------------------------------------------------------- Nightstalker
 
-// The Gargoyle's glimpse (role id 'sphinx'): every player's role, shown in a
-// popup until the night-choice timer ends. A feared Gargoyle sees a scrambled
+// The Nightstalker's glimpse (role id 'sphinx'): every player's role, shown in a
+// popup until the night-choice timer ends. A feared Nightstalker sees a scrambled
 // glimpse. Only resolved night choices count: a Basilisk's fear (redirected
 // by a Body Double or not) lands when the Storyteller resolves it, never on
 // submission, so polling the glimpse can't reveal who chose what.
 export function sphinxGlimpse(g: Game, me: Player | undefined, now: number) {
   if (!isHof(g) || g.phase !== 'night' || !me || me.departed) return null;
-  // A Gargoyle the Medium woke gets its own timer from then.
+  // A Nightstalker the Medium woke gets its own timer from then.
   const woken = isWoken(g, me);
   if (me.role !== 'sphinx' || !(me.alive || woken)) return null;
   const deadline =

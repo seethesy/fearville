@@ -13,24 +13,24 @@ anything else is a failure, whatever stopped it.
 
 | Id | Seats | Roles | Curses |
 | -- | ----- | ----- | ------ |
-| `horrors-5-lanterns` | 5 | Detective, Librarian, Carpenter, Gargoyle, Monster | - |
+| `horrors-5-lanterns` | 5 | Detective, Librarian, Carpenter, Nightstalker, Monster | - |
 | `horrors-5-locked-doors` | 5 | Doctor, Teacher, Hunter, Banshee, Wraith | - |
-| `horrors-5-fear-and-fire` | 5 | Doctor, Detective, Apothecary, Basilisk, Monster | - |
-| `horrors-6-lanterns` | 6 | Detective, Mortician, Librarian, Teacher, Gargoyle, Monster | - |
+| `horrors-5-fear-and-fire` | 5 | Doctor, Detective, Lamplighter, Basilisk, Monster | - |
+| `horrors-6-lanterns` | 6 | Detective, Mortician, Librarian, Teacher, Nightstalker, Monster | - |
 | `horrors-6-locked-doors` | 6 | Doctor, Librarian, Hunter, Tracker, Banshee, Wraith | - |
-| `horrors-6-fear-and-fire` | 6 | Doctor, Detective, Mortician, Apothecary, Basilisk, Monster | - |
-| `horrors-7-lanterns` | 7 | Detective, Watchman, Librarian, Teacher, Carpenter, Gargoyle, Monster | amnesiac |
+| `horrors-6-fear-and-fire` | 6 | Doctor, Detective, Mortician, Lamplighter, Basilisk, Monster | - |
+| `horrors-7-lanterns` | 7 | Detective, Watchman, Librarian, Teacher, Carpenter, Nightstalker, Monster | amnesiac |
 | `horrors-7-locked-doors` | 7 | Doctor, Judge, Hunter, Tracker, Librarian, Banshee, Wraith | drunk |
-| `horrors-7-fear-and-fire` | 7 | Doctor, Detective, Apothecary, Mortician, Teacher, Basilisk, Monster | vengeful |
-| `horrors-8-lanterns` | 8 | Detective, Watchman, Librarian, Teacher, Carpenter, Drifter, Gargoyle, Monster | amnesiac |
+| `horrors-7-fear-and-fire` | 7 | Doctor, Detective, Lamplighter, Mortician, Teacher, Basilisk, Monster | vengeful |
+| `horrors-8-lanterns` | 8 | Detective, Watchman, Librarian, Teacher, Carpenter, Drifter, Nightstalker, Monster | amnesiac |
 | `horrors-8-locked-doors` | 8 | Doctor, Judge, Librarian, Hunter, Tracker, Executioner, Banshee, Wraith | drunk |
-| `horrors-8-fear-and-fire` | 8 | Detective, Doctor, Teacher, Apothecary, Mortician, Executioner, Basilisk, Monster | fractured |
-| `horrors-9-lanterns` | 9 | Detective, Watchman, Librarian, Teacher, Mortician, Carpenter, Drifter, Gargoyle, Monster | amnesiac |
-| `horrors-9-locked-doors` | 9 | Doctor, Judge, Apothecary, Hunter, Tracker, Librarian, Executioner, Banshee, Wraith | vengeful |
-| `horrors-9-fear-and-fire` | 9 | Detective, Doctor, Judge, Apothecary, Mortician, Teacher, Executioner, Basilisk, Monster | fractured |
-| `horrors-10-lanterns` | 10 | Detective, Watchman, Librarian, Teacher, Mortician, Carpenter, Apothecary, Drifter, Gargoyle, Monster | amnesiac, fractured |
-| `horrors-10-locked-doors` | 10 | Doctor, Judge, Watchman, Hunter, Teacher, Librarian, Apothecary, Executioner, Banshee, Wraith | drunk, fractured |
-| `horrors-10-fear-and-fire` | 10 | Detective, Doctor, Judge, Apothecary, Mortician, Teacher, Watchman, Executioner, Basilisk, Monster | vengeful, sinful |
+| `horrors-8-fear-and-fire` | 8 | Detective, Doctor, Teacher, Lamplighter, Mortician, Executioner, Basilisk, Monster | fractured |
+| `horrors-9-lanterns` | 9 | Detective, Watchman, Librarian, Teacher, Mortician, Carpenter, Drifter, Nightstalker, Monster | amnesiac |
+| `horrors-9-locked-doors` | 9 | Doctor, Judge, Lamplighter, Hunter, Tracker, Librarian, Executioner, Banshee, Wraith | vengeful |
+| `horrors-9-fear-and-fire` | 9 | Detective, Doctor, Judge, Lamplighter, Mortician, Teacher, Executioner, Basilisk, Monster | fractured |
+| `horrors-10-lanterns` | 10 | Detective, Watchman, Librarian, Teacher, Mortician, Carpenter, Lamplighter, Drifter, Nightstalker, Monster | amnesiac, fractured |
+| `horrors-10-locked-doors` | 10 | Doctor, Judge, Watchman, Hunter, Teacher, Librarian, Lamplighter, Executioner, Banshee, Wraith | drunk, fractured |
+| `horrors-10-fear-and-fire` | 10 | Detective, Doctor, Judge, Lamplighter, Mortician, Teacher, Watchman, Executioner, Basilisk, Monster | vengeful, sinful |
 
 ## By table size
 
@@ -60,13 +60,13 @@ acts only at the start of the game or never at night shows its deals.
 | Teacher (townsfolk) | 8 dealt, 8 steps | 8 dealt, 8 steps | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (3) | 16 dealt, 16 steps | 24 dealt, 23 steps (3) |
 | Carpenter (townsfolk) | 8 dealt, 8 steps | - | 8 dealt, 8 steps | 8 dealt, 8 steps | 8 dealt, 9 steps (1) | 8 dealt, 8 steps |
 | Hunter (townsfolk) | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps |
-| Apothecary (townsfolk) | 8 dealt, 10 steps (7) | 8 dealt, 16 steps (2) | 8 dealt, 18 steps (3) | 8 dealt, 15 steps (4) | 16 dealt, 36 steps (4) | 24 dealt, 58 steps (11) |
+| Lamplighter (townsfolk) | 8 dealt, 10 steps (7) | 8 dealt, 16 steps (2) | 8 dealt, 18 steps (3) | 8 dealt, 15 steps (4) | 16 dealt, 36 steps (4) | 24 dealt, 58 steps (11) |
 | Tracker (townsfolk) | - | 8 dealt, 6 steps (1) | 8 dealt, 6 steps (1) | 8 dealt, 10 steps (6) | 8 dealt, 14 steps (5) | - |
 | Executioner (traveler) | - | - | - | 16 dealt, 0 steps | 16 dealt, 0 steps | 16 dealt, 0 steps |
 | Drifter (traveler) | - | - | - | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps |
 | Banshee (minion) | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps |
 | Basilisk (minion) | 8 dealt, 12 steps | 8 dealt, 14 steps | 8 dealt, 19 steps | 8 dealt, 18 steps | 8 dealt, 13 steps | 8 dealt, 20 steps (1) |
-| Gargoyle (minion) | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps |
+| Nightstalker (minion) | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps |
 | Monster (demon) | 16 dealt, 10 steps (1) | 16 dealt, 17 steps (7) | 16 dealt, 23 steps (11) | 16 dealt, 28 steps (14) | 16 dealt, 28 steps (4) | 16 dealt, 38 steps (11) |
 | Wraith (demon) | 8 dealt, 4 steps | 8 dealt, 9 steps | 8 dealt, 8 steps | 8 dealt, 11 steps | 8 dealt, 14 steps | 8 dealt, 18 steps |
 

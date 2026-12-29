@@ -220,9 +220,9 @@ void test('an executed Banshee fears every Villager that night, so the Doctor’
   assert.equal(player(g, 2).alive, false);
 });
 
-// ---- Basilisk, Apothecary, Detective (Fear and fire) ----------------------
+// ---- Basilisk, Lamplighter, Detective (Fear and fire) ----------------------
 
-void test('a Basilisk’s fear makes the Detective’s answer a coin; the Apothecary learns it; no ability acts before its first night', async () => {
+void test('a Basilisk’s fear makes the Detective’s answer a coin; the Lamplighter learns it; no ability acts before its first night', async () => {
   const roles = ['doctor', 'detective', 'apothecary', 'basilisk', 'monster'];
   const table = dealt('horrors-5-fear-and-fire', roles, {
     sinfulRole: 'apothecary',
@@ -330,7 +330,7 @@ void test('the Mortician learns the roles that visited a dead player; an Amnesia
     sinfulSeat: 4,
   });
   // The Monster's kill frightens a neighbor of the victim: seat 4's are the
-  // Librarian, who has no choice left, and the Gargoyle.
+  // Librarian, who has no choice left, and the Nightstalker.
   const script: PlayScript = {
     nights: {
       1: { 1: [2, 5] },

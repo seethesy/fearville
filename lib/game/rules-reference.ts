@@ -220,7 +220,7 @@ const STEP_NAMES: Record<string, string> = {
   nightmarediscovery: 'An executed Nightmare looks for a player to haunt',
   deaths: 'Queued deaths resolve',
   fear: 'Banshee and Monster fear takes effect',
-  sphinx: 'Gargoyle (automatic glimpse during the choice timer)',
+  sphinx: 'Nightstalker (automatic glimpse during the choice timer)',
 };
 const stepName = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
 // Retired roles stay in the night order only for tables saved mid-game.
@@ -272,10 +272,19 @@ export function nightPlaces(script: ReferenceScript, id: string): NightPlace[] {
   return [...places('First night', first), ...places('Other nights', other)];
 }
 
+/** Whether a text names this role or curse of the script. A role whose longer
+ * name ends in this one is another role: the Voodoo Doctor is not the Doctor. */
+export function namesIt(script: ReferenceScript, name: string, text: string) {
+  const alone = referenceRoles(script)
+    .map((r) => r.name)
+    .filter((other) => other.endsWith(` ${name}`))
+    .reduce((left, other) => left.replaceAll(other, ''), text);
+  return new RegExp(`\\b${name}s?\\b`).test(alone);
+}
 /** The script's rules that name a role or a curse. */
 export const rulingsOn = (script: ReferenceScript, name: string) =>
   SCRIPT_RULES[script].filter((rule) =>
-    new RegExp(`\\b${name}s?\\b`).test(`${rule.title} ${rule.body}`),
+    namesIt(script, name, `${rule.title} ${rule.body}`),
   );
 
 /** Role counts per table size. Cursed Villagers count among the Villagers. */

@@ -5,7 +5,6 @@ import { Fragment } from 'react';
 
 const BREAKS: Record<string, string> = {
   Amnesiac: 'Amne-siac',
-  Apothecary: 'Apothe-cary',
   Astrologist: 'Astro-logist',
   Astronaut: 'Astro-naut',
   Astrophage: 'Astro-phage',
@@ -18,11 +17,13 @@ const BREAKS: Record<string, string> = {
   Fractured: 'Frac-tured',
   Gravedigger: 'Grave-digger',
   Insomniac: 'Insom-niac',
+  Lamplighter: 'Lamp-lighter',
   Librarian: 'Libra-rian',
   Magistrate: 'Magis-trate',
   Mortician: 'Morti-cian',
   Necromancer: 'Necro-mancer',
   Nightmare: 'Night-mare',
+  Nightstalker: 'Night-stalker',
   Stargazer: 'Star-gazer',
   Supernova: 'Super-nova',
   Vigilante: 'Vigi-lante',

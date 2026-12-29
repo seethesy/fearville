@@ -386,7 +386,7 @@ void test('an impaired Detective, Watchman and Librarian get a neutral answer of
     });
     return table;
   };
-  // Seats 7 and 8 hold the Gargoyle and the Monster: the true answer is
+  // Seats 7 and 8 hold the Nightstalker and the Monster: the true answer is
   // Yes. The impaired answer is the match's coin for this task.
   const detective = await impaired(5);
   const asked = taskStep(detective, 'detective:s5', 2);
@@ -503,10 +503,10 @@ void test('with every device closed the alarm alone carries the game, and stops 
   assert.equal(next.game.players.filter((p) => p.alive).length, 8);
 });
 
-void test('the Watchman, the Carpenter, the Gargoyle and the introductions get what the engine computes', async () => {
+void test('the Watchman, the Carpenter, the Nightstalker and the introductions get what the engine computes', async () => {
   const table = FakeTable.automatic();
   let now = await play(table, EVIL, { until: (t) => t.game.done.length > 0 });
-  // The Gargoyle's glimpse lasted the ordinary window, even with every
+  // The Nightstalker's glimpse lasted the ordinary window, even with every
   // choice in after one second.
   const early = table.events.find((e) => e.kind === 'step')!;
   assert.equal(now, WINDOW);

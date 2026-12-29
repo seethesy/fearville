@@ -200,7 +200,7 @@ export function readOwn(mind: Mind, view: SeatView): void {
   const id: Ids = (name) => byName.get(name) ?? '';
   if (view.phase === 'night' && mind.tonight && mind.curse !== 'fractured')
     mind.tonight = '';
-  // A Gargoyle sees every role each night. A glimpse that names another
+  // A Nightstalker sees every role each night. A glimpse that names another
   // role for its own seat is a scrambled one, and tells it nothing.
   const glimpse = view.glimpse?.entries ?? [];
   const own = glimpse.find((e) => id(e.name) === mind.seat);

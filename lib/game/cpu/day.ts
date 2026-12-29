@@ -123,7 +123,7 @@ function evilWants(c: Ctx, id: string): Scored {
       why: `A tie or a higher count saves ${c.name(mind.boss)}.`,
     };
   const doubt = thought.seems[id] ?? 0;
-  // A Ghoul kills twice after a day without an execution, and picks better.
+  // A Revenant kills twice after a day without an execution, and picks better.
   if (mind.role === 'ghoul' && able)
     return {
       score: 0.3 + 0.2 * worthOf(c, id) + Math.min(0.2, doubt),

@@ -209,7 +209,7 @@ void test('Plus deals and starts every table size from 8 to 18; Plus refuses bel
   );
 });
 
-// The Succubus and Hexer give Plus five Haunts, so 19 and 20 deal.
+// The Succubus and Voodoo Doctor give Plus five Haunts, so 19 and 20 deal.
 void test('Plus at 19 or 20 players deals four Haunts and starts', () => {
   for (const n of [19, 20]) {
     const g = table('horrorsPlus', n);

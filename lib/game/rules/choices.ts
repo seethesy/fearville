@@ -22,7 +22,7 @@ export type ChoiceSpec = {
   guessLimit?: number; // most guesses allowed (the Dreameater's one)
   label: string;
   flag?: string; // label of an optional yes/no the player may tick
-  // A list the player picks one value from (Hexer: the curse).
+  // A list the player picks one value from (Voodoo Doctor: the curse).
   pick?: { label: string; options: { value: string; label: string }[] };
   eligible: (q: Player) => boolean;
 };

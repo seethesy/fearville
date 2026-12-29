@@ -9,6 +9,7 @@ import {
   referenceRoles,
   referenceSections,
   referenceSides,
+  namesIt,
   rulingsOn,
   scriptOf,
   scriptSections,
@@ -189,4 +190,30 @@ void test('a role’s rulings are the script rules that name it', () => {
     for (const { title, body } of rulingsOn('horrors', name))
       assert.ok(`${title} ${body}`.includes(name), name);
   assert.deepEqual(on('Nobody'), []);
+});
+
+void test('a text about the Voodoo Doctor does not name the Doctor', () => {
+  const about = (name: string, text: string) => namesIt('horrors', name, text);
+  const curse = 'The Voodoo Doctor places a curse. Voodoo Doctors do so once.';
+  assert.ok(about('Voodoo Doctor', curse));
+  assert.ok(!about('Doctor', curse));
+  assert.ok(about('Doctor', `${curse} The Doctor saves nobody from it.`));
+  assert.ok(!about('Voodoo Doctor', 'The Doctor visits a player.'));
+});
+
+void test('searching the reference for a role’s name finds the role', () => {
+  for (const [id, name] of [
+    ['apothecary', 'Lamplighter'],
+    ['sphinx', 'Nightstalker'],
+    ['hexer', 'Voodoo Doctor'],
+    ['ghoul', 'Revenant'],
+  ]) {
+    const found = scriptSections('horrors').flatMap((s) =>
+      s.items.filter((i) => i.text.includes(name)).map((i) => i.id),
+    );
+    assert.ok(
+      found.some((item) => item.endsWith(id)),
+      `${name}: ${found.join(', ')}`,
+    );
+  }
 });

@@ -18,7 +18,7 @@ import type { Decision, Draw, Option, Sight } from './types.ts';
 
 export type NightPick = {
   targets: string[];
-  /** The curse a Hexer picks. */
+  /** The curse a Voodoo Doctor picks. */
   pick?: string;
   /** A Wraith stays hidden. */
   flag?: boolean;

@@ -768,7 +768,7 @@ void test('the organizer starts the game once: every seat is told its own charac
       assert.ok(!JSON.stringify(mine).includes(table.director!.seed));
       // Moving two other uncursed Villagers' roles, the Sinful Villager or
       // (for all but the Horror, who is shown them) the masks changes
-      // nothing this seat can see. The Gargoyle's glimpse is the one view
+      // nothing this seat can see. The Nightstalker's glimpse is the one view
       // of every role.
       if (me.role === 'sphinx') continue;
       const changed = structuredClone(g);

@@ -156,7 +156,7 @@ export type NightChoice = {
   pass?: boolean;
   flag?: boolean; // optional yes/no (Wraith: stay hidden)
   fearTarget?: string; // Saved data only. The Monster chooses only the victim.
-  pick?: string; // value from the spec's pick list (Hexer: the curse)
+  pick?: string; // value from the spec's pick list (Voodoo Doctor: the curse)
 };
 export type DeathItem = {
   id: string;

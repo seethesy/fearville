@@ -160,7 +160,7 @@ const horror = evilRole('horror');
 
 /**
  * Every Horrors of Fearville role, keyed by role id (`hoflibrarian`,
- * `hofmedium`; the Gargoyle is `sphinx`). `plus` marks Plus-only roles. The
+ * `hofmedium`; the Nightstalker is `sphinx`). `plus` marks Plus-only roles. The
  * version pools behind the typical values come from this table, so a role's
  * rating and version must be listed here before it counts.
  *

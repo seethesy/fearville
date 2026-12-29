@@ -8,6 +8,7 @@ export {
   HOF_PLUS,
   ALL_ROLES,
   role,
+  roleNameNow,
   type Curse,
   type CurseDef,
   CURSES,

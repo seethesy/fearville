@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { sentence } from '../lib/game/cpu/talk-text.ts';
 import type { Claim } from '../lib/game/cpu/types.ts';
-import { claimText } from '../lib/game/online/claims.ts';
+import { claimRoles, claimText } from '../lib/game/online/claims.ts';
 import { evaluate } from '../lib/game/signals/evaluate.ts';
 import { reliable } from '../lib/game/signals/report.ts';
 import { readMessage } from '../lib/game/signals/parse.ts';
@@ -53,6 +53,28 @@ void test('a self-claim, a report, a denial and a question are four things', () 
   says("I'm the Doctor", { kind: 'self-claim', role: 'doctor' });
   says('Bo says he’s Doctor', { kind: 'hearsay', by: seat('Bo') });
   nothing('I never said I was Doctor', 'What if Bo is the Horror?');
+});
+
+void test('the Voodoo Doctor is never read as the Doctor', () => {
+  const plus = claimRoles('horrorsPlus', 12);
+  const said = (text: string, among = plus) =>
+    readMessage(text, {
+      speaker: 's1',
+      players: NAMES.map((name) => ({ id: seat(name), name })),
+      roles: among,
+    }).statements.map((s) => s.statement);
+  for (const text of ['I am the Voodoo Doctor', 'voodoo doctor here'])
+    assert.deepEqual(said(text), [{ kind: 'self-claim', role: 'hexer' }], text);
+  assert.deepEqual(said('Bo is the Voodoo Doctor'), [
+    { kind: 'accusation', about: seat('Bo'), of: 'hexer' },
+  ]);
+  assert.deepEqual(said('I am the Doctor'), [
+    { kind: 'self-claim', role: 'doctor' },
+  ]);
+  // Misspelled, or at a Standard table, which has no Voodoo Doctor.
+  for (const text of ['im the vodoo doctor', 'im the voodoo doc'])
+    assert.deepEqual(said(text), [], text);
+  assert.deepEqual(said('I am the Voodoo Doctor', roles.slice()), []);
 });
 
 void test('statements keep who, what, which night and how firmly', () => {
@@ -242,7 +264,7 @@ void test('the committed report is what the parser scores on the sealed messages
     createHash('sha256')
       .update(JSON.stringify(labeled('held-out')))
       .digest('hex'),
-    'c7567223551a83b7230eac37f5b0be1886c77026bd552cf9132d88c11e8ae51d',
+    'd39caad94eb348bccda53d9c3670fef2f5bb1e325c38b66454dc51c44f3ca9df',
   );
   assert.equal(
     readFileSync(

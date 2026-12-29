@@ -48,7 +48,7 @@ test('asked for the team, a drawing and a line icon take its color', async () =>
   const oracle = await icon(team('oracle'));
   expect(oracle).not.toHaveClass('role-art');
   expect(color(oracle)).toBe(good);
-  // The Gargoyle is a Haunt, whatever its id says.
+  // The Nightstalker is a Haunt, whatever its id says.
   expect(color(await icon(team('sphinx')))).toBe(evil);
 });
 

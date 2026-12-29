@@ -115,7 +115,7 @@ export function hofTasks(g: Game): Task[] {
         );
       continue;
     }
-    // Carried fear is applied when the night begins; the Gargoyle's glimpse
+    // Carried fear is applied when the night begins; the Nightstalker's glimpse
     // (role id 'sphinx') is an automatic popup. Neither needs the Storyteller.
     if (r === 'fear' || r === 'sphinx') continue;
     if (r === 'fractured') {
@@ -392,7 +392,7 @@ export function carpenterGap(g: Game): number | null {
       if (a < b) best = Math.min(best, b - a, s.length - (b - a));
   return Number.isFinite(best) ? best : null;
 }
-// The Apothecary detects fear and the Drunk curse (or a legacy
+// The Lamplighter detects fear and the Drunk curse (or a legacy
 // Drunk), never Sinful.
 export const apothecaryAnswer = (q: Player) =>
   q.feared || q.curse === 'drunk' || q.role === 'drunk' ? 'Yes' : 'No';
@@ -763,7 +763,7 @@ export function hofResolve(
         words('Tomorrow their votes count as yours.'),
       ]);
       return `Succubus visits ${target.name}: tomorrow their votes count as the Succubus’s.${impaired}`;
-    // The Ghoul: a second kill after a day with no execution.
+    // The Revenant: a second kill after a day with no execution.
     case 'ghoul':
       for (const q of H)
         enqueueDeath(g, q.id, roleName(t.role), {
@@ -780,7 +780,7 @@ export function hofResolve(
           words('You try to kill them tonight.'),
         ],
       );
-      return `Ghoul attacks ${H.map((q) => q.name).join(' and ')}. ${H.length > 1 ? 'The deaths resolve' : 'The death resolves'} at the end of the night.${impaired}`;
+      return `Revenant attacks ${H.map((q) => q.name).join(' and ')}. ${H.length > 1 ? 'The deaths resolve' : 'The death resolves'} at the end of the night.${impaired}`;
     case 'apothecary': {
       const actual = apothecaryAnswer(target);
       const given = settledAnswer(g, p, fine, c, {
@@ -942,9 +942,9 @@ export function hofResolve(
     case 'exorcist':
       return resolveExorcist(g, c, ctx);
     case 'hexer': {
-      if (ctx.pass) return 'Hexer passed.';
-      const v = curseVisit(g, target, c, ctx.choice, fine, 'Hexer');
-      // Spent whether or not it works. The Hexer is never told whether the
+      if (ctx.pass) return 'Voodoo Doctor passed.';
+      const v = curseVisit(g, target, c, ctx.choice, fine, 'Voodoo Doctor');
+      // Spent whether or not it works. The Voodoo Doctor is never told whether the
       // curse took hold.
       ctx.once();
       if (v.takes) placeCurse(g, target, v.curse, v.second, ctx.now);

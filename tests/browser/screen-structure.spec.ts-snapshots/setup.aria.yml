@@ -79,8 +79,8 @@
           - button "About Mayor"
           - button "Hunter": Strength 2 of 5
           - button "About Hunter"
-          - button "Apothecary": Strength 2 of 5
-          - button "About Apothecary"
+          - button "Lamplighter": Strength 2 of 5
+          - button "About Lamplighter"
           - button "Tracker": Strength 3 of 5
           - button "About Tracker"
           - button "Medium": Strength 3 of 5
@@ -111,12 +111,12 @@
           - button "About Banshee"
           - button "Basilisk": Strength 4 of 5
           - button "About Basilisk"
-          - button "Gargoyle": Strength 3 of 5
-          - button "About Gargoyle"
+          - button "Nightstalker": Strength 3 of 5
+          - button "About Nightstalker"
           - button "Succubus": Strength 4 of 5
           - button "About Succubus"
-          - button "Hexer": Strength 3 of 5
-          - button "About Hexer"
+          - button "Voodoo Doctor": Strength 3 of 5
+          - button "About Voodoo Doctor"
         - heading "Horrors · 0 / 1" [level=3]
         - group "Horrors":
           - text: ""
@@ -124,8 +124,8 @@
           - button "About Monster"
           - button "Wraith": Strength 4 of 5
           - button "About Wraith"
-          - button "Ghoul": Strength 5 of 5
-          - button "About Ghoul"
+          - button "Revenant": Strength 5 of 5
+          - button "About Revenant"
         - heading "Curses · 0 / 2" [level=3]
         - group "Curses":
           - text: ""

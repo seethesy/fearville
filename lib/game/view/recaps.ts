@@ -6,7 +6,7 @@ import {
   type SessionRecap,
   type Team,
 } from '../types.ts';
-import { openVote, recapOf } from '../lobby.ts';
+import { namedNow, openVote, recapOf } from '../lobby.ts';
 import { alignmentOf, winnerOf } from '../../social/derive.ts';
 import { BASE_XP, isRated, mvpShares } from '../../social/progression.ts';
 /** Every finished game of the session, this one included once it has ended. */
@@ -30,7 +30,7 @@ export function recapFields(
       travelerWins: _travelerWins,
       storyNotes,
       ...recap
-    } = full;
+    } = namedNow(full);
     return {
       ...recap,
       // How a game's story turned is for the people who played it.

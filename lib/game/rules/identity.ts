@@ -30,7 +30,7 @@ export const detectiveInPlay = (g: Game) =>
   );
 export const isAmnesiac = (p: Player | undefined) => p?.curse === 'amnesiac';
 // The curse a player carries, counting the Detective's Sinful Villager as
-// Sinful (the Exorcist can lift it and the Hexer can't curse them).
+// Sinful (the Exorcist can lift it and the Voodoo Doctor can't curse them).
 export const curseOf = (g: Game, p: Player) =>
   p.curse ??
   (g.redHerring && p.id === g.redHerring ? ('sinful' as const) : undefined);

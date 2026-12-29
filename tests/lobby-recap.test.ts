@@ -458,3 +458,26 @@ void test('a saved lobby names its Storyteller, script and players, and goes wit
     ['100001'],
   );
 });
+
+void test('a recap kept with a role’s other name shows the name it goes by now', () => {
+  const g = finished();
+  execute(g, host, { action: 'returnLobby' }, 200000);
+  const recap = g.recaps!.at(-1)!;
+  const saved = [
+    ['Apothecary', 'apothecary', 'Lamplighter'],
+    ['Gargoyle', 'sphinx', 'Nightstalker'],
+    ['Hexer', 'hexer', 'Voodoo Doctor'],
+    ['Ghoul', 'ghoul', 'Revenant'],
+  ];
+  for (const [i, [name, roleId]] of saved.entries())
+    Object.assign(recap.players[i], { role: name, shown: name, roleId });
+  const kept = structuredClone(recap);
+  const shown = view(g, host, 1, 60).recaps!.at(-1)!.players;
+  for (const [i, [, roleId, now]] of saved.entries()) {
+    assert.equal(shown[i].role, now);
+    assert.equal(shown[i].shown, now);
+    assert.equal(shown[i].roleId, roleId);
+  }
+  assert.equal(shown[4].role, kept.players[4].role);
+  assert.deepEqual(recap, kept, 'what is stored stays');
+});
