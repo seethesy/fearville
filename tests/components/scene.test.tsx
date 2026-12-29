@@ -112,6 +112,19 @@ test('Reduce motion shows every place as a still picture', async () => {
   }
 });
 
+test('only the hill has clouds, in two layers that drift apart', async () => {
+  const view = await render(<Scene place="hill" />);
+  const loop = (layer: string) =>
+    find(`.scene-clouds-${layer}`).getAnimations()[0].effect!.getTiming();
+  expect(loop('far').duration).not.toBe(loop('near').duration);
+  expect(loop('far').direction).not.toBe(loop('near').direction);
+  for (const place of PLACES) {
+    await view.rerender(<Scene place={place} />);
+    await expect.poll(shown).toEqual([place]);
+    expect(!!find('.scene-clouds')).toBe(place === 'hill');
+  }
+});
+
 test('the loops move only transform and opacity, and wait while the page is hidden', async () => {
   const view = await render(<Scene place="gate" />);
   for (const place of PLACES) {

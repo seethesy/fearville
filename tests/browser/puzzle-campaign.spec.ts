@@ -80,6 +80,9 @@ for (const [name, viewport] of [
       }
       const solved = page.getByRole('region', { name: 'Solved' });
       await expect(solved).toBeVisible();
+      await expect(
+        solved.getByText(/^Score \d+, [123] of 3 stars$/),
+      ).toBeAttached();
       await expect(solved.getByRole('button', { name: 'Share' })).toHaveCount(
         1,
       );
@@ -92,8 +95,11 @@ for (const [name, viewport] of [
       await expect(campaign(page)).toHaveAttribute('aria-pressed', 'true');
       await expect(level(page, 1, 'solved')).toBeEnabled();
       await expect(
-        level(page, 1, 'solved').locator('.campaign-stars'),
-      ).toContainText('★');
+        level(page, 1, 'solved').locator('.star[data-won]').first(),
+      ).toBeVisible();
+      await expect(level(page, 1, 'solved')).toHaveAccessibleDescription(
+        /^[123] of 3 stars$/,
+      );
       await expect(level(page, 2, 'play')).toBeFocused();
       await expect(level(page, 3, 'locked')).toBeDisabled();
       // The other game has a campaign of its own, from its first level.

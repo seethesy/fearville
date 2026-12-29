@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { AttemptState, AttemptView } from '@/lib/puzzles/types';
 import { clockText } from '@/lib/puzzles/clock';
+import { StarArc } from './star';
+
 export function ScoreCard({
   view,
   result,
@@ -13,6 +15,9 @@ export function ScoreCard({
   const score = result?.score;
   const [initial] = useState(!!score);
   const grid = view.pattern === 'grid';
+  // Stars mark progress in a campaign. A campaign level from a shared link is
+  // a free puzzle, for practice.
+  const campaign = view.source === 'campaign';
   if (view.pattern === 'ritual') return null;
   return (
     <>
@@ -22,10 +27,20 @@ export function ScoreCard({
         aria-atomic="true"
         className="sr-only"
       >
-        {score && `Score ${score.total}, ${score.stars} of 3 stars`}
+        {score &&
+          `Score ${score.total}${campaign ? `, ${score.stars} of 3 stars` : ''}`}
       </output>
       {score && result ? (
         <div className="score-card">
+          {campaign && (
+            // The line above says them.
+            <div aria-hidden="true">
+              <StarArc
+                won={score.stars}
+                className="star-arc-big star-arc-arriving"
+              />
+            </div>
+          )}
           <dl>
             <div>
               <dt>Time · {clockText(score.duration ?? result.active)}</dt>
@@ -47,11 +62,7 @@ export function ScoreCard({
             <span>Total score</span>
             {score.total.toLocaleString('en-US')}
           </div>
-          <div aria-hidden="true" className="score-stars">
-            <span>{'★'.repeat(score.stars)}</span>
-            {'☆'.repeat(3 - score.stars)}
-          </div>
-          {score.next && (
+          {campaign && score.next && (
             <p>Next star at {score.next.toLocaleString('en-US')}</p>
           )}
         </div>

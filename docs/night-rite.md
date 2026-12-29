@@ -65,7 +65,7 @@ A player can give an unfinished puzzle up (`concedeAttempt`). The attempt keeps 
 
 ### Campaign
 
-Escape Fearville, the Alchemist's Laboratory and Crack the Case each have a campaign: ten fixed boards (`lib/puzzles/campaign-data.ts`, and `campaign-cases.ts` for the cases), the easiest first, that open one after another; a solved one can be played again. The Campaign tab (`campaign-tab.tsx`) is one drawn map: a lane past nine graves to a crypt, a level at each, its number on the stone. A solved level has a check mark, the next one is lit and says Play with the player's portrait on a sign beside it, and a closed one shows a lock; the server refuses a closed level too. With more than one game on, the game's name changes the map to the next one. Progress is the solved attempts themselves, so it follows the account, and it counts for no leaderboard. More levels are more entries at the end of the data: each further ten get a map of their own above the last. Entries already there never change.
+Escape Fearville, the Alchemist's Laboratory and Crack the Case each have a campaign: ten fixed boards (`lib/puzzles/campaign-data.ts`, and `campaign-cases.ts` for the cases), the easiest first, that open one after another; a solved one can be played again. The Campaign tab (`campaign-tab.tsx`) is one drawn map: a lane past nine graves to a crypt, a level at each, its number on the stone. A solved level has its three stars in an arc over its stone and its best score on the slab, or a check mark when it has no score; tapping it shows both in a popup with what the next star takes and Replay. The stars won and the most there are stand beside the game's name. The next level is lit and says Play with the player's portrait on a sign beside it, and a closed one shows a lock; the server refuses a closed level too. With more than one game on, the game's name changes the map to the next one. Progress is the solved attempts themselves, so it follows the account, and it counts for no leaderboard. More levels are more entries at the end of the data: each further ten get a map of their own above the last. Entries already there never change.
 
 Each level sets an Escape board's size and fewest moves (`BOARD_SIZE_BY_LEVEL`, `ESCAPE_MOVES`) and a laboratory's size and fewest pours (`LAB_SIZES`):
 
@@ -107,6 +107,8 @@ The HTTP suite uses local D1 fixtures and cleans up the test room and account. U
 ### Personal puzzle results
 
 Escape, laboratory and case attempts store a versioned breakdown with the confirmed solve. The Play tab groups solved first attempts by game and level, excluding campaigns. A visit records the board key even when an unfinished puzzle is discarded. Account deletion cascades to both tables.
+
+Stars belong to the campaign: one for solving a level, two from a score of 44,000 before the difficulty counts, three from 64,000 (`lib/puzzles/score.ts`). The Solved card shows them, and what the next one takes, for a campaign level alone; a new, replayed, shared, saved or challenge puzzle shows its score and no star, as does a campaign level opened from a shared link.
 
 The solved card uses the stored breakdown and records the attempt in the browser history entry so reload returns to the result. Share uses the public board address. A shared campaign puzzle is practice and leaves the recipient’s campaign locked until they progress. Each campaign stone uses its best stored score, or one star for an unscored solve.
 
