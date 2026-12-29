@@ -24,6 +24,7 @@ const BREAKS: Record<string, string> = {
   Necromancer: 'Necro-mancer',
   Nightmare: 'Night-mare',
   Nightstalker: 'Night-stalker',
+  Revenant: 'Reve-nant',
   Stargazer: 'Star-gazer',
   Supernova: 'Super-nova',
   Vigilante: 'Vigi-lante',

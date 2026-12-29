@@ -120,7 +120,7 @@ test('a role claim is picked, read in full before it is sent, and marked in the 
   await expect.element(sheet).toHaveTextContent('Nothing chosen yet.');
   const say = button('Say it to everyone');
   await expect.element(say).toBeDisabled();
-  await sheet.getByRole('button', { name: 'Doctor' }).click();
+  await sheet.getByRole('button', { name: 'Doctor', exact: true }).click();
   await expect
     .element(sheet)
     .toHaveTextContent('Everyone will read: “I am the Doctor.”');
