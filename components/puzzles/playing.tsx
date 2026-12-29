@@ -10,21 +10,19 @@ import {
   Puzzle,
   ArrowLeft,
   ArrowRight,
-  Check,
-  Link2,
 } from 'lucide-react';
-import { useConfirmed } from '@/hooks/use-tap';
 import { ActionLabel } from '@/components/action-label';
 import { useAccount } from '@/components/hub/account-context';
 import { HubShell } from '@/components/hub/shell';
 import type { AttemptLine } from '@/lib/puzzles/line';
 import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
 import { PATTERNS } from '@/lib/rite/types';
-import { addressOf, puzzleUrl, type PuzzleAddress } from './address';
+import type { PuzzleAddress } from './address';
 import { useLeaving, useLine, type OpenAttempt } from './attempt';
 import { PauseScreen, PuzzleOver } from './pause';
 import { PuzzlePlayer } from './player';
 import { SaveButton, useSaving } from './saving';
+import { ShareButton } from './share';
 import { HowToPlayButton } from './how-to-play';
 
 type PlayingProps = {
@@ -78,10 +76,7 @@ export function PlayingScreen(props: PlayingProps) {
           </div>
           {named && <HowToPlayButton pattern={named.pattern} />}
           {attempt?.view.source === 'free' && (
-            <CopyReplayLink
-              address={addressOf(attempt.view)}
-              className="puzzle-top-copy"
-            />
+            <ShareButton view={attempt.view} className="puzzle-top-share" />
           )}
         </header>
         <section
@@ -197,7 +192,7 @@ function Playing({
                   total={status.result.score.total}
                 />
               )}
-            <CopyReplayLink address={addressOf({ ...view, source: 'free' })} />
+            <ShareButton view={view} result={status?.result} />
             {kept && <SaveButton saving={saving} />}
             <ResultButton onClick={() => setFeedback(!feedback)}>
               <MessageSquare aria-hidden="true" size={18} /> Feedback
@@ -228,45 +223,4 @@ function ResultButton(props: {
   children: ReactNode;
 }) {
   return <button type="button" className="secondary" {...props} />;
-}
-
-/** Copies the puzzle's replay link and says so beside the button. */
-function CopyReplayLink({
-  address,
-  className = '',
-}: {
-  address: PuzzleAddress;
-  className?: string;
-}) {
-  const [note, setNote] = useState('');
-  const [copied, confirmCopied] = useConfirmed();
-  return (
-    <span className={`puzzle-copy ${className}`}>
-      <button
-        type="button"
-        className="secondary"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(puzzleUrl(address).toString());
-            setNote('Replay link copied.');
-            confirmCopied();
-          } catch {
-            setNote(puzzleUrl(address).toString());
-          }
-        }}
-      >
-        {copied ? (
-          <Check size={18} aria-hidden="true" className="tap-copied" />
-        ) : (
-          <Link2 size={18} aria-hidden="true" />
-        )}
-        {className ? 'Copy replay link' : 'Share'}
-      </button>
-      <output className="puzzle-copy-note">
-        <span key={note} className="tap-note">
-          {note}
-        </span>
-      </output>
-    </span>
-  );
 }

@@ -1,0 +1,8 @@
+/* What a puzzle is sent with: the share popup (components/puzzles/share.tsx). */
+.share-popup {
+  --popup-width: 372px;
+}
+.share-ways {
+  display: grid;
+  gap: 10px;
+}

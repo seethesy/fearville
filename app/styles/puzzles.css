@@ -302,7 +302,7 @@
 }
 
 /* Playing screen. The top row holds Back, the puzzle's name with its level
-   under it, and Copy replay link (How to play on phones). */
+   under it, and Share (How to play on phones). */
 .puzzle-play-screen {
   gap: 16px;
 }
@@ -336,20 +336,8 @@
 .puzzle-how-button {
   display: none;
 }
-.puzzle-copy {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
-}
-.puzzle-top-copy {
+.puzzle-top-share {
   justify-self: end;
-}
-.puzzle-copy-note {
-  color: var(--mute);
-  font-size: 0.8125rem;
-}
-.puzzle-copy-note:not(:has(.tap-note:not(:empty))) {
-  display: none;
 }
 .puzzle-play.night-rite {
   width: 100%;
@@ -830,8 +818,8 @@
   flex: 1;
   min-width: 0;
 }
-/* The Solved card has its own copy button. */
-.puzzle-play-screen:has(.puzzle-solved) .puzzle-top-copy {
+/* The Solved card has its own Share. */
+.puzzle-play-screen:has(.puzzle-solved) .puzzle-top-share {
   visibility: hidden;
 }
 /* Solved: the board fades and a gold frame offers the next step. The Escape
@@ -869,10 +857,6 @@
 .puzzle-solved-actions {
   display: grid;
   gap: 10px;
-}
-.puzzle-solved-actions .puzzle-copy {
-  justify-items: stretch;
-  text-align: center;
 }
 .puzzle-solved .quiet-link {
   justify-self: center;
@@ -1143,7 +1127,7 @@
     display: inline-flex;
   }
   .puzzle-back-label,
-  .puzzle-top-copy {
+  .puzzle-top-share {
     display: none;
   }
   .puzzle-play-title h1 {
@@ -1511,9 +1495,6 @@
 .puzzle-solved-actions button {
   min-width: 0;
   padding-inline: 5px;
-  overflow-wrap: anywhere;
-}
-.puzzle-copy-note {
   overflow-wrap: anywhere;
 }
 .score-card {

@@ -719,9 +719,15 @@ for (const [name, viewport] of [
       await solvePuzzle(page, 'lab');
       let solved = await expectSolvedEnd(page);
       await solved.getByRole('button', { name: 'Share' }).click();
-      await expect(solved).toContainText('Replay link copied.');
+      const popup = page.getByRole('dialog', { name: 'Share puzzle' });
+      await popup.getByRole('button', { name: 'Copy link' }).click();
+      await expect(
+        popup.getByRole('button', { name: 'Link copied' }),
+      ).toBeVisible();
       const copied = await page.evaluate(() => navigator.clipboard.readText());
       expect(new URL(copied).searchParams.get('seed')).toBe('browser-1');
+      await page.keyboard.press('Escape');
+      await expect(popup).toHaveCount(0);
       await solved.getByRole('button', { name: 'Replay' }).click();
       await expect(solved).toHaveCount(0);
       await expect(metric(page, 'Moves')).toHaveText('0');
