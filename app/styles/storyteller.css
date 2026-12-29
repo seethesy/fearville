@@ -1,7 +1,7 @@
 /* The Storyteller's Controls tab (app/table/page/controls.tsx): its cards, the
    Timers steppers and Decision history. */
 
-/* A row's actions: the teal button, smaller, with room between them. Each
+/* A row's actions: the second button, smaller, with room between them. Each
    one's tap area reaches 44px through its padding box and ::after. */
 .row-action {
   position: relative;

@@ -542,7 +542,7 @@
   }
 }
 /* On a computer it stays at the foot of the window while the card is longer
-   than it, on the card's own slate. */
+   than it, on the card's own fill. */
 @media (min-width: 801px) {
   .night-go {
     position: sticky;

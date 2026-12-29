@@ -7,52 +7,75 @@
   color-scheme: dark;
 
   /* The night: outlines around art and frames, the page, wells. */
-  --ink: #0b0f10;
-  --night: #050b0e;
-  --well: #0b1a1f;
+  --ink: #0a0605;
+  --night: #0b0706;
+  --well: #110a07;
   /* Frame fills, top to bottom, and a flat step between them. */
-  --slate-top: #163038;
-  --slate-end: #0a1a20;
-  --slate: #10262d;
-  --plate-top: #1c3d46;
-  --plate-end: #0a1d23;
-  --raised: #1a3740;
-  /* Rules inside a frame, and the outline of a quiet frame, chip or field. */
-  --line: #3b5a61;
-  --edge: #4d7078;
+  --slate-top: #2d2119;
+  --slate-end: #160f0c;
+  --slate: #221812;
+  --plate-top: #38291f;
+  --plate-end: #160f0b;
+  --raised: #38291f;
+  /* Rules inside a frame, the outline of the quiet frame itself, and the
+     outline of a chip, a field or another control: 3 to 1 on every fill. */
+  --line: #4b392c;
+  --frame-edge: #5c4433;
+  --edge: #947358;
   /* Text, brightest to dimmest. Nothing a person reads is dimmer than mute. */
-  --bright: #fff6df;
-  --text: #f3ecd6;
-  --soft: #d5dfda;
-  --mute: #a9bcbd;
+  --bright: #fff4e3;
+  --text: #f9efe1;
+  --soft: #dccab6;
+  --mute: #b9a490;
 
-  /* Lantern light: lit, chosen, yours or next. */
-  --gold: #ffc870;
-  --fire: #ff9a3a;
-  --gold-line: #d6a252;
-  --gold-top: #ffe2a0;
-  --gold-mid: #f4b358;
-  --gold-end: #c9772c;
-  --gold-ink: #241405;
+  /* Lantern light: lit, chosen, yours or next. Gold is for figures, links and
+     words; fire, the orange, is for marks, lines and icons. */
+  --gold: #ffc27a;
+  --fire: #ff8f33;
+  --gold-line: #cf8644;
+  --gold-top: #ffd091;
+  --gold-mid: #ff9433;
+  --gold-end: #cf560f;
+  --gold-ink: #251004;
   /* Amber fills: behind a current or chosen item, and its outline. */
-  --amber-deep: #3a2813;
-  --amber: #5a3a1a;
-  --amber-line: #a8742a;
+  --amber-deep: #371d0d;
+  --amber: #5c3012;
+  --amber-line: #b0662a;
 
-  /* The teal button. */
-  --teal-top: #2b525c;
-  --teal-end: #132e35;
-  --teal-line: #7fa1a6;
-  /* Yes is mint and No is red, always beside the word or a letter. */
-  --mint-top: #c4ece2;
-  --mint: #74b9ac;
-  --mint-end: #357a72;
-  --mint-ink: #062420;
-  --mint-deep: #12332f;
-  --red-top: #e8765a;
-  --red: #b23a2a;
-  --red-end: #6c1a14;
+  /* The second button, dark wood with a copper edge (`teal` in its names is
+     the role, not the hue), and a button that is not available. */
+  --teal-top: #4a352a;
+  --teal-end: #291c15;
+  --teal-line: #b5713c;
+  --teal-text: #ffe9cc;
+  --off: #594b41;
+  --off-ink: #0a0605;
+  /* The six stones of a table code. */
+  --stone: linear-gradient(#e9dccb, #b9a48e);
+  --stone-ink: #241409;
+  /* Yes is green (`mint`) and No is red, always beside the word or a
+     letter. */
+  --mint-top: #cbe6b0;
+  --mint: #86b768;
+  --mint-end: #437a37;
+  --mint-ink: #0c2008;
+  --mint-deep: #20331a;
+  --red-top: #cc4a3b;
+  --red: #ae2e25;
+  --red-end: #651611;
   --red-text: #fff1e2;
+
+  /* The sky, top to bottom: over the town at night, and behind the gate. The
+     moon that hangs in both, until its picture is here, and its light. */
+  --sky: linear-gradient(#0b0605, #2a120a 30%, #8a360e 78%, #c4540f);
+  --sky-harvest: linear-gradient(
+    #241210,
+    #5a2716 26%,
+    #b9531f 58%,
+    #ea8336 74%
+  );
+  --moon: #fa7312;
+  --moon-light: #ff8a2a;
   /* The difficulty slider alone: easy to hard along its bar, and the marker. */
   --difficulty: linear-gradient(
     90deg,
@@ -97,13 +120,14 @@
   --curse-text: #d8ccf2;
 
   /* The veil over a page behind a popup. */
-  --veil: #020708c9;
+  --veil: #040201c9;
 
   /* Frames: `background` and `box-shadow` of the shared parts
      (app/styles/parts.css). An ink line sits outside the colored one. */
   --frame-quiet: linear-gradient(var(--slate-top), var(--slate-end));
   --frame-quiet-line:
-    inset 0 0 0 1.5px var(--edge), 0 0 0 2px var(--ink), 0 5px 12px #0006;
+    inset 0 1px #ffffff12, inset 0 0 0 1px var(--frame-edge),
+    0 0 0 1.5px var(--ink), 0 5px 12px #0006;
   --frame-gold: linear-gradient(var(--plate-top), var(--plate-end));
   --frame-gold-line:
     inset 0 0 0 2px var(--gold-line), 0 0 0 2px var(--ink), 0 6px 14px #0008;
@@ -119,22 +143,21 @@
     #ff7a2a80 52%,
     transparent 70%
   );
-  /* Chosen or lit: the gold outline and its glow. */
-  --frame-chosen: linear-gradient(#27505a, #10292f);
+  /* Chosen or lit: the orange outline and its glow. */
+  --frame-chosen: linear-gradient(#51301a, #24140b);
   --frame-chosen-line:
-    inset 0 0 0 2.5px var(--gold), 0 0 0 2px var(--ink), 0 0 14px #ff9a3a90;
-  --glow: 0 0 14px #ff9a3a90;
+    inset 0 0 0 2px var(--fire), 0 0 0 1.5px var(--ink), 0 0 18px #ff7a1a70;
+  --glow: 0 0 16px #ff7a1a80;
   --button-gold: linear-gradient(
     var(--gold-top),
-    var(--gold-mid) 55%,
+    var(--gold-mid) 48%,
     var(--gold-end)
   );
   --button-gold-line:
-    inset 0 0 0 1px #fff3d099, inset 0 -3px 5px #8a4a1450,
-    0 0 0 2.5px var(--ink), 0 4px 9px #0007;
+    inset 0 1px #fff0cf, 0 0 0 1.5px var(--ink), 0 3px 10px #0009;
   --button-teal: linear-gradient(var(--teal-top), var(--teal-end));
   --button-teal-line:
-    inset 0 0 0 1.5px var(--teal-line), 0 0 0 2.5px var(--ink), 0 4px 9px #0006;
+    inset 0 0 0 1.5px var(--teal-line), 0 0 0 1.5px var(--ink), 0 3px 8px #0006;
   --button-mint: linear-gradient(
     var(--mint-top),
     var(--mint) 55%,
@@ -142,7 +165,7 @@
   );
   --button-red: linear-gradient(var(--red-top), var(--red) 55%, var(--red-end));
   --button-red-line:
-    inset 0 0 0 1px #ffb8a066, 0 0 0 2.5px var(--ink), 0 4px 9px #0007;
+    inset 0 1px #ffc4b0aa, 0 0 0 1.5px var(--ink), 0 3px 10px #0009;
 
   /* Paper: a letter in Messages, its airmail edge, stamp and postmark. */
   --paper: linear-gradient(#ecdcaf, #dcc794);
@@ -156,21 +179,21 @@
     -45deg,
     #a8301f 0 9px,
     #e6d5a6 9px 16px,
-    #2b626b 16px 25px,
+    #4a2a1c 16px 25px,
     #e6d5a6 25px 32px
   );
 
   /* Notched corners, for square tiles in a grid and the role card only: a
      9-slice `border-image` (`.notched` in app/styles/parts.css). */
-  --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%231f424c'/%3E%3Cstop offset='1' stop-color='%230c2027'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23ffe9b4'/%3E%3Cstop offset='.5' stop-color='%23d6a252'/%3E%3Cstop offset='1' stop-color='%2380562a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='2.6'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%23d6b46a' stroke-opacity='.4'/%3E%3C/svg%3E");
+  --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%2338291f'/%3E%3Cstop offset='1' stop-color='%23160f0b'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23ffd091'/%3E%3Cstop offset='1' stop-color='%23a8540f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230a0605' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='2.6'/%3E%3C/svg%3E");
   /* Not available, lit amber, solid gold, and filled with a team. */
-  --notch-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%230f2228'/%3E%3Cstop offset='1' stop-color='%2308161b'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235f7a80'/%3E%3Cstop offset='1' stop-color='%232f484f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='2.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%235f7a80' stroke-opacity='0.25'/%3E%3C/svg%3E");
-  --notch-lit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%237a4f1f'/%3E%3Cstop offset='1' stop-color='%2333200d'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%23ffe2a0' stroke-opacity='0.5'/%3E%3C/svg%3E");
-  --notch-good: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%239ec591'/%3E%3Cstop offset='1' stop-color='%23678b66'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230b0f10' stroke-opacity='0.35'/%3E%3C/svg%3E");
-  --notch-traveler: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d9b86f'/%3E%3Cstop offset='1' stop-color='%2394814c'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230b0f10' stroke-opacity='0.35'/%3E%3C/svg%3E");
-  --notch-evil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d67c6f'/%3E%3Cstop offset='1' stop-color='%2391544c'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230b0f10' stroke-opacity='0.35'/%3E%3C/svg%3E");
-  --notch-curse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23b29fdb'/%3E%3Cstop offset='1' stop-color='%23766e9d'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230b0f10' stroke-opacity='0.35'/%3E%3C/svg%3E");
-  --notch-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffe2a0'/%3E%3Cstop offset='1' stop-color='%23e0983f'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6df'/%3E%3Cstop offset='0.5' stop-color='%23ffd98a'/%3E%3Cstop offset='1' stop-color='%23d6a252'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230b0f10' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%237a4a14' stroke-opacity='0.5'/%3E%3C/svg%3E");
+  --notch-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%231c1512'/%3E%3Cstop offset='1' stop-color='%230e0a08'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%236b5648'/%3E%3Cstop offset='1' stop-color='%233a2c23'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230a0605' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='2.6'/%3E%3C/svg%3E");
+  --notch-lit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%237a4218'/%3E%3Cstop offset='1' stop-color='%23331b0b'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23ffe3b8'/%3E%3Cstop offset='1' stop-color='%23ff8f33'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230a0605' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3C/svg%3E");
+  --notch-good: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%239ec591'/%3E%3Cstop offset='1' stop-color='%23678b66'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23ffe3b8'/%3E%3Cstop offset='1' stop-color='%23ff8f33'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230a0605' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230a0605' stroke-opacity='0.35'/%3E%3C/svg%3E");
+  --notch-traveler: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d9b86f'/%3E%3Cstop offset='1' stop-color='%2394814c'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23ffe3b8'/%3E%3Cstop offset='1' stop-color='%23ff8f33'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230a0605' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230a0605' stroke-opacity='0.35'/%3E%3C/svg%3E");
+  --notch-evil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d67c6f'/%3E%3Cstop offset='1' stop-color='%2391544c'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23ffe3b8'/%3E%3Cstop offset='1' stop-color='%23ff8f33'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230a0605' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230a0605' stroke-opacity='0.35'/%3E%3C/svg%3E");
+  --notch-curse: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23b29fdb'/%3E%3Cstop offset='1' stop-color='%23766e9d'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23ffe3b8'/%3E%3Cstop offset='1' stop-color='%23ff8f33'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230a0605' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3Cpath d='M17.5 8.5H54.5A14 14 0 0 0 63.5 17.5V54.5A14 14 0 0 0 54.5 63.5H17.5A14 14 0 0 0 8.5 54.5V17.5A14 14 0 0 0 17.5 8.5Z' fill='none' stroke='%230a0605' stroke-opacity='0.35'/%3E%3C/svg%3E");
+  --notch-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%23ffd091'/%3E%3Cstop offset='1' stop-color='%23e07a22'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23fff0d6'/%3E%3Cstop offset='1' stop-color='%23ffa850'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='url(%23a)' stroke='%230a0605' stroke-width='7'/%3E%3Cpath d='M15 4H57A11 11 0 0 0 68 15V57A11 11 0 0 0 57 68H15A11 11 0 0 0 4 57V15A11 11 0 0 0 15 4Z' fill='none' stroke='url(%23b)' stroke-width='3.2'/%3E%3C/svg%3E");
 
   /* Typefaces. */
   --font-geist-sans: 'Manrope', Arial, Helvetica, sans-serif;
@@ -214,8 +237,8 @@
   --border: var(--line);
   --input: var(--edge);
   --field: var(--night);
-  --ring: #ffd98a;
-  --focus: #ffd98a;
+  --ring: #ffd9a0;
+  --focus: #ffd9a0;
 }
 @media (max-width: 800px) {
   :root:has(.shell-nav):not(:has(.puzzle-room-playing)) {

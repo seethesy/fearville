@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------ */
 /* Bubble picker: components/bubble-picker.tsx                        */
 /* On the Storyteller's screens a bubble takes its team's color: tinted */
-/* until it is chosen, then filled. Every other bubble is a quiet teal,  */
+/* until it is chosen, then filled. Every other bubble is dark wood,    */
 /* and fills with gold.                                                 */
 /* ------------------------------------------------------------------ */
 .bubble {

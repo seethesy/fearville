@@ -1,6 +1,6 @@
 /* A message the game wrote, as a card on its scrap of paper
    (components/messages/message-card.tsx). Its colors come from the scrap's
-   ink, so one card reads on paper and on the sender's teal. */
+   ink, so one card reads on paper and on the sender's dark wood. */
 .note-card {
   display: grid;
   justify-items: start;

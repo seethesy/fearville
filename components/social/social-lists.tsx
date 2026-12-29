@@ -43,7 +43,7 @@ function Letter({
 }) {
   return (
     <section
-      className={lead ? 'letter frame-gold' : 'letter panel'}
+      className={lead ? 'social-letter frame-gold' : 'social-letter panel'}
       aria-label={label}
     >
       <div className="letter-head">

@@ -31,14 +31,14 @@
     padding: 24px;
   }
 }
-/* A chosen tile or row: lit from behind, with a gold line. */
+/* A chosen tile or row: lit from behind, with an orange line. */
 .frame-chosen {
   border: 0;
   background: var(--frame-chosen);
   box-shadow: var(--frame-chosen-line);
   color: var(--gold);
 }
-/* A square tile in a grid, and the role card: gold corners cut inwards. Put a
+/* A square tile in a grid, and the role card: metal corners cut inwards. Put a
    tile's team fill in `--tile`. Nothing else is notched. */
 .notched {
   --tile: var(--notch);
@@ -49,8 +49,8 @@
   box-shadow: none;
 }
 
-/* Buttons. Gold is the next step, one per screen; teal is any other action;
-   red says no, ends or removes something; mint says yes. */
+/* Buttons. Orange is the next step, one per screen; dark wood is any other;
+   red says no, ends or removes something; green says yes. */
 .primary,
 .secondary,
 .danger,
@@ -84,7 +84,7 @@
 .secondary {
   background: var(--button-teal);
   box-shadow: var(--button-teal-line);
-  color: var(--bright);
+  color: var(--teal-text);
 }
 .danger,
 .confirmation-no {
@@ -109,13 +109,19 @@
     filter: brightness(1.08);
   }
 }
-/* Not available: the same button in gray, with the reason beside it. */
+/* Not available: the same button, dull and dark, with the reason beside it. */
 :is(.primary, .secondary, .danger, .confirmation-yes, .confirmation-no):is(
     :disabled,
     [aria-disabled='true']
   ):not(.action-pending) {
   opacity: 1;
-  filter: grayscale(0.85) brightness(0.62);
+  filter: saturate(0.4) brightness(0.62);
+}
+.primary:is(:disabled, [aria-disabled='true']):not(.action-pending) {
+  background: var(--off);
+  box-shadow: none;
+  color: var(--off-ink);
+  filter: none;
 }
 /* The spinner sits in the button's own gap. */
 :is(.primary, .secondary, .danger, .confirmation-yes, .confirmation-no)
@@ -284,7 +290,7 @@ select:disabled {
   opacity: 0.55;
 }
 
-/* A checkbox: a dark well with a light outline when off, lantern gold with a
+/* A checkbox: a dark well with a light outline when off, lantern orange with a
    dark check when on. */
 input[type='checkbox'] {
   position: relative;

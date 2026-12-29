@@ -71,7 +71,7 @@
   margin: 0 auto;
 }
 /* An invitation or a friend request. */
-.letter {
+.social-letter {
   display: grid;
   gap: 14px;
   margin: 0;
@@ -85,7 +85,7 @@
 .letter-head > :last-child {
   min-width: 0;
 }
-.letter .letter-head h2 {
+.social-letter .letter-head h2 {
   margin: 0;
   overflow-wrap: anywhere;
 }

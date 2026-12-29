@@ -28,7 +28,7 @@ export type Place =
  * night.
  */
 export const MOON: Record<Place, readonly [number, number, number]> = {
-  gate: [195, 146, 0.55],
+  gate: [195, 205, 1],
   hill: [195, -60, 0.4],
   campfire: [246, 104, 0.44],
   signpost: [134, 82, 0.26],

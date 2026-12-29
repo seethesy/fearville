@@ -274,27 +274,25 @@ const PICTURES: Record<Place, (sailor?: Sailor) => ReactNode> = {
   // them (`GATE`).
   gate: () => (
     <>
-      <Art src="gate.webp" at={[0, 0, 390, 470]} />
+      <Art src="gate.webp" at={[0, 4, 390, 470]} />
       <div className="scene-gate">
         <i
           className="scene-at scene-gate-light"
-          style={style({ '--x': 45, '--y': 100, '--w': 300, '--h': 300 })}
+          style={style({ '--x': 45, '--y': 114, '--w': 300, '--h': 300 })}
         />
         <Art
           className="scene-gate-left"
           src="gate-left.webp"
-          at={[80, 132, 115, 222]}
+          at={[81, 146, 115, 222]}
         />
         <Art
           className="scene-gate-right"
           src="gate-right.webp"
-          at={[195, 132, 115, 222]}
+          at={[194, 146, 115, 222]}
         />
       </div>
-      <Art src="gate-arch.webp" at={[0, 0, 390, 350]} />
+      <Art src="gate-arch.webp" at={[0, 22, 390, 350]} />
       <Fog top={268} height={90} />
-      <Lantern x={68} y={186} />
-      <Lantern x={322} y={186} late={2} />
       <Fog top={320} height={80} slow />
     </>
   ),

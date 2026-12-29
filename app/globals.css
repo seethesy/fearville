@@ -1614,7 +1614,7 @@ h3,
   box-shadow: var(--frame-gold-line);
 }
 /* Yes, No and Abstain on the Storyteller's screens: quiet until the vote is
-   cast, then the answer lights as the mint, red or teal button. */
+   cast, then the answer lights as the green, red or second button. */
 .vote-choices {
   display: flex;
   flex-wrap: wrap;
@@ -2848,8 +2848,7 @@ button.glossary-trigger:focus-visible {
   height: 100%;
 }
 .tutorial-moon circle {
-  fill: var(--bright);
-  opacity: 0.6;
+  fill: var(--moon);
 }
 .tutorial-moon path {
   fill: var(--ink);
