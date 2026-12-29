@@ -56,7 +56,7 @@ test('your role shows its name, side and ability, and a key word opens its defin
   await card.getByRole('button', { name: 'visit' }).click();
   await expect
     .element(page.getByRole('dialog', { name: 'Visit' }))
-    .toHaveTextContent('chooses another player');
+    .toHaveTextContent('Choosing a player with a nighttime ability');
 });
 
 test('a night result shows its players, the answer in large type and two hints', async () => {
