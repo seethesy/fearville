@@ -172,11 +172,6 @@
       }
     },
     {
-      // Status corrections and the start command share one dispatcher.
-      "files": ["lib/game/engine/status.ts"],
-      "rules": { "complexity": ["error", { "max": 63 }] }
-    },
-    {
       // One case per Divine Celestials ability.
       "files": ["lib/game/hms-view/night.ts"],
       "rules": { "complexity": ["error", { "max": 71 }] }

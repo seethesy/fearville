@@ -53,7 +53,8 @@
     ],
     "executioner": [
       "The Storyteller chose your target, and it is never the Horror. Push for their execution without revealing why.",
-      "You win if your target is executed even after you have died, so keep steering the talk."
+      "You win if your target is executed even after you have died, so keep steering the talk.",
+      "If your target dies another way while you live, the Storyteller gives you a new one: read your messages in the morning."
     ],
     "jester": [
       "You want the town to execute you, so look guilty, but not like a Jester: nobody votes for one they have found out.",

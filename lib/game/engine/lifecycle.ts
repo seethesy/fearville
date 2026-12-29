@@ -24,6 +24,7 @@ import { hmsSetupChecks } from '../rules/start.ts';
 import { hmsBeginNight } from '../rules/night.ts';
 import { hmsWinHints } from '../rules/dawn.ts';
 import { CHARGED } from '../rules/identity.ts';
+import { loseTarget } from '../rules/target.ts';
 import {
   beginRiteNight,
   tickRite,
@@ -187,6 +188,7 @@ export function death(g: Game, p: Player, at: number, reason: string) {
   p.nightDeath = g.phase === 'night' ? g.night : 0;
   if (g.phase !== 'night') p.publicAlive = false;
   log(g, `${p.name} died (${reason}).`, at, g.phase !== 'night');
+  loseTarget(g, p.id);
 }
 /**
  * What a day phase does when its time is up at a table the server runs: `at`

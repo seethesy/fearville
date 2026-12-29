@@ -12,6 +12,7 @@ import {
 } from '../engine.ts';
 import { hmsAction, hmsResolve, pendingDeath, resolveDeath } from '../hms.ts';
 import { waitingClaims } from '../rules/shared.ts';
+import { giveTarget } from '../rules/target.ts';
 import { settleOnline } from '../online.ts';
 import { uuid, type Command, type Game } from '../types.ts';
 
@@ -28,6 +29,8 @@ export type Step =
       player: string;
       target: string;
     }
+  /** An Executioner whose target is gone gets another. */
+  | { kind: 'target'; player: string; target: string }
   /** Its roles are the Fractured players' for the night it begins. */
   | { kind: 'day-end'; roles?: StepFields };
 export type StepKind = Step['kind'];
@@ -116,6 +119,14 @@ export function applyStep(g: Game, step: Step, now: number): string {
       summary = result;
       break;
     }
+    case 'target':
+      involved.push(step.player, step.target);
+      summary = giveTarget(
+        g,
+        command('newTarget', { player: step.player, target: step.target }),
+        now,
+      );
+      break;
     case 'day-end':
       summary = finishDay(g, now, command('finishDay', step.roles));
       break;

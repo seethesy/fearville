@@ -9,7 +9,10 @@ export type DawnChoices = {
   kill: string[];
   /** Players who live though the night would kill them. */
   spare: string[];
-  /** The answers each dying player's death asks for, by player and field. */
+  /**
+   * The answers each dying player's death asks for, by player and field, and
+   * an Executioner's new `target`.
+   */
   picks: Record<string, Record<string, string>>;
 };
 export const NO_CHOICES: DawnChoices = { kill: [], spare: [], picks: {} };
@@ -35,8 +38,13 @@ export type DawnEvent = {
   missing?: string;
 };
 
+/** A new target an Executioner needs before the morning. */
+export type DawnTarget = { player: string; ask: Field };
+
 export type DawnPlan = {
   events: DawnEvent[];
+  /** The new targets to pick once these deaths have happened. */
+  targets?: DawnTarget[];
   /** Everyone the table will be told of, in the order it is announced. */
   announced: string[];
   /** Dead players who are back at dawn. */

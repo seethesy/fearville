@@ -437,7 +437,7 @@ refused there.
   roles nobody holds, and which of the two they have on night 1; which uncursed Villager role is the Detective's
   Sinful Villager and on which other seat, whenever a Detective is dealt
   or is a Fractured second role; which role the Executioner's target
-  holds, any but the Horror's and their own; and, at seven seats or more,
+  holds, any but the Horror's, the Jester's and their own; and, at seven seats or more,
   the Horror's three masks among the Villager roles nobody holds, the
   second role included. Each is an even draw among everything the setup
   rules allow. They are fixed before anything is compared and every
@@ -595,7 +595,8 @@ setup stays a human table.
   command, rewind and edit is refused whoever sends it.
 - **An override** is refused whoever sends it.
 - **The server** never logs in as the Storyteller. It applies one of the
-  typed steps in `effects.ts` (`night-task`, `death`, `dawn`, `day-end`),
+  typed steps in `effects.ts` (`night-task`, `death`, `target`, `dawn`,
+  `day-end`),
   each calling the engine function behind the matching command. A step can
   carry no override, and anything that is not one of these steps cannot be
   applied. No client command reaches this path.
@@ -627,8 +628,9 @@ impairment is zero.
    to wait. During the night it waits for the whole choice window. If a
    choice is still owed then, it asks for it again before any task is
    resolved ([Missing choices](#missing-choices)); otherwise it settles a
-   queued death, then takes the night tasks in order, then dawn. By day
-   it settles a queued death, waits while players and timers move the day
+   queued death, then takes the night tasks in order, then gives an
+   Executioner whose target is gone a new one, then dawn. By day it settles
+   a queued death and gives a new target, waits while players and timers move the day
    on, and acts again at the day's review ([A whole game](#a-whole-game)).
    A task outside the supported list, or an impaired role with no neutral
    rule, stops the game instead of guessing.
@@ -671,6 +673,7 @@ server takes only the steps below, and no chat or note decides any of them.
 | Succubus                                           | `night-task`  | The seat's own choice; the engine records whose vote is replaced tomorrow                                                                                                    |
 | Monster, Wraith                                    | `night-task`  | The seat's own choice (and the Wraith's hiding); the engine queues the death                                                                                                 |
 | A queued death                                     | `death`       | The engine settles it. A Monster's kill that goes through frightens one living neighbor, and a working Hunter's night death takes one living Haunt, each by the neutral pick |
+| An Executioner whose target is gone                | `target`      | The neutral pick among everybody `newTargets` allows, before the next morning at the latest. Only the Executioner is told                                                    |
 | A Vigilante's declared kill                        | `declaration` | The player declares it by day; the engine rules whether it works                                                                                                             |
 | Dawn                                               | `dawn`        | The engine, then `automaticWinner`: a game that is already won ends at dawn                                                                                                  |
 | The day's review                                   | `day-end`     | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner                                                              |

@@ -111,3 +111,20 @@ test('a true declaration’s button says who dies', async () => {
   await button('P4 dies').click();
   expect(sent()[1]).toMatchObject({ claim: views().real.waitingClaim!.id });
 });
+
+test('a target killed by day is replaced on the day page', async () => {
+  const view = inject('tables').newTarget;
+  const { submit, sent } = await teller(view);
+  await expect
+    .element(page.getByText(/^P3, the target of P4 \(Executioner\), died\./))
+    .toBeVisible();
+  await expect.element(button('Choose a player')).toBeDisabled();
+  await button(/^P5/).click();
+  expect(submit).not.toHaveBeenCalled();
+  await button('Make P5 the target').click();
+  expect(sent()[0].action).toBe('newTarget');
+  expect(sent()[1]).toMatchObject({
+    player: view.players[3].id,
+    target: view.players[4].id,
+  });
+});

@@ -124,6 +124,10 @@ const saysRole = (id: string) => () => {
 };
 const votesOn = (g: Game, target: string) =>
   mine(only(g.events, 'vote')).filter((e) => e.target === target);
+/** When the Executioner was last told of a new target, or 0. */
+const newTargetAt = (g: Pick<Game, 'events'>) =>
+  mine(only(g.events, 'tell')).findLast((e) => e.role === 'executioner')?.n ??
+  0;
 const playsNeutral =
   (id: string, check: (g: Game, target: string) => number) => () => {
     let seen = 0;
@@ -169,7 +173,7 @@ const PLAYS: Record<string, () => void> = {
     for (const e of made) assert.match(e.choice.why, /the Horror/);
   },
   executioner: playsNeutral('executioner', (g, charge) => {
-    const votes = votesOn(g, charge);
+    const votes = votesOn(g, charge).filter((e) => e.n > newTargetAt(g));
     for (const e of votes) assert.equal(e.yes, true, e.choice.why);
     return votes.length;
   }),
@@ -353,4 +357,29 @@ void test('the Lamplighter’s answer is about fear alone, also in a saved game'
     resultText(2, { ...yes, yes: false }, () => 'Mara'),
     'On night 2 Mara was not feared.',
   );
+});
+
+void test('an Executioner given a new target plays for that one', () => {
+  for (let i = 0; i < 60; i++) {
+    const { match, events } = play(
+      aiSettings('horrorsPlus', 10, `role-executioner-${i}`, {
+        cpu: { skill: 'Expert', randomness: 0, archetype: 'Leader' },
+        seats: { 1: { role: 'executioner' } },
+      }),
+    );
+    const told = newTargetAt({ events });
+    if (!told) continue;
+    const { charge } = match.minds.find((x) => x.seat === SEAT)!;
+    assert.equal(
+      charge,
+      match.game.players.find((p) => p.id === SEAT)!.charge,
+      'they know the new name',
+    );
+    const votes = mine(only(events, 'vote')).filter(
+      (e) => e.n > told && e.target === charge,
+    );
+    for (const e of votes) assert.equal(e.yes, true, e.choice.why);
+    if (votes.length) return;
+  }
+  assert.fail('no Executioner ever voted on a new target');
 });

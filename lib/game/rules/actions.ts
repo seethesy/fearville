@@ -5,6 +5,7 @@ import { requireThat, log, tell } from '../engine/shared.ts';
 import { team, roleName } from './shared.ts';
 import { ruleClaim } from './claims.ts';
 import { resolveDeath } from './death.ts';
+import { giveTarget } from './target.ts';
 import { messageCard, words } from '../message-card.ts';
 // Day and anytime actions. Returns null when the action is not an HMS one.
 export function hmsAction(
@@ -22,6 +23,9 @@ export function hmsAction(
     case 'resolveDeath':
       requireThat(actor.host, 'Only the Storyteller can do that.');
       return resolveDeath(g, c, now);
+    case 'newTarget':
+      requireThat(actor.host, 'Only the Storyteller can do that.');
+      return giveTarget(g, c, now);
     case 'soberFools': {
       requireThat(actor.host, 'Only the Storyteller can do that.');
       const fools = g.players.filter(

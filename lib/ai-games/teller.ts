@@ -376,6 +376,21 @@ export function tellerEvents(
                 after.hms.declaredKill.target === step.target,
         },
       ];
+    case 'target':
+      return [
+        {
+          type: 'tell',
+          seat: step.player,
+          role: 'executioner',
+          sent: sentIn(g, after),
+          effects: [],
+          choice: drawnChoice(
+            g,
+            draws,
+            'Their target is gone and not executed. The seed draws a new one from everybody the rules allow.',
+          ),
+        },
+      ];
     case 'day-end':
       return dayEnd(g, after);
   }

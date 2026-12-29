@@ -281,6 +281,8 @@ export type HmsState = {
   // the dead player the Medium woke on this night
   woken?: { medium: string; target: string; night: number };
   travelerWins?: string[]; // Travelers who have won, or have met their goal while the game runs
+  // Executioners whose target died, but not by execution, or left the table.
+  targetsOwed?: string[];
   // The goals met before a Jester won alone: `travelerWins` holds only the Jester then.
   goalsMet?: string[];
   // The Succubus's working visit: on that day the target's vote on

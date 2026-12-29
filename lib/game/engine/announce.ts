@@ -4,11 +4,13 @@ import {
   type DawnChoices,
   type DawnEvent,
   type DawnPlan,
+  type DawnTarget,
 } from '../dawn-plan.ts';
 import { hmsAction } from '../rules/actions.ts';
 import { fateweaverFor, preventedBy } from '../rules/death.ts';
 import { enqueueDeath, pendingDeath } from '../rules/night.ts';
 import { select } from '../rules/fields.ts';
+import { awaitingTarget, newTargets, targetField } from '../rules/target.ts';
 import {
   role,
   type Command,
@@ -247,6 +249,24 @@ function settleDeaths(
   throw new UserError('The deaths never end. Resolve them one at a time.');
 }
 
+/**
+ * The new targets these deaths ask for, each given as it was picked. Someone
+ * who dies tonight too can be nobody's target any more.
+ */
+function settleTargets(
+  g: Game,
+  { picks }: DawnChoices,
+  run: RunStep,
+): DawnTarget[] {
+  return awaitingTarget(g).map((p) => {
+    const given = clean(picks[p.id]?.target);
+    const target = newTargets(g, p).some((q) => q.id === given) ? given : '';
+    const ask = targetField(g, p, target);
+    if (target) run({ action: 'newTarget', player: p.id, target });
+    return { player: p.id, ask };
+  });
+}
+
 /** What tonight's Doctor, Eclipse or Pastor does for a player not attacked. */
 function shieldsOf(g: Game) {
   const by = g.players.find((p) => role(p.role)?.team === 'demon')?.role;
@@ -287,14 +307,21 @@ export function dawnPlan(
   });
   const run = (c: Command) => stepCommand(sim, c, now);
   const events = settleDeaths(sim, choices, run);
+  const targets = settleTargets(sim, choices, run);
+  // One still missing holds the announcement up, not the plan.
+  delete sim.hms?.targetsOwed;
+  const open = targets.find((t) => !t.ask.value);
   const dead = sim.players.filter((p) => !p.alive);
   run({ action: 'dawn' });
   return {
     events,
+    ...(targets.length && { targets }),
     announced: sim.dawnAnnouncement?.playerIds ?? [],
     returns: dead.filter((p) => p.alive).map((p) => p.id),
     shields: shieldsOf(g),
-    missing: events.find((e) => e.missing)?.missing ?? null,
+    missing:
+      events.find((e) => e.missing)?.missing ??
+      (open ? `Choose ${nameOf(g, open.player)}’s new target.` : null),
     winner: automaticWinner(sim),
   };
 }
@@ -339,5 +366,6 @@ export function announceDawn(
     'The night’s deaths changed. Review them, then announce the dawn.',
   );
   settleDeaths(g, choices, run);
+  settleTargets(g, choices, run);
   return run({ action: 'dawn' });
 }

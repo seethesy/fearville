@@ -33,6 +33,8 @@ import { waitingClaims } from '../rules/shared.ts';
 import { choiceFields, settledFields } from '../rules/settled.ts';
 import { INTRODUCTIONS, OPENING_STEPS } from '../rules/waking.ts';
 import { fracturedPlayers } from '../rules/curses.ts';
+import { chargeVerdict } from '../rules/picks.ts';
+import { awaitingTarget, newTargets } from '../rules/target.ts';
 import { abandonGame } from '../lobby.ts';
 import {
   fitsTable,
@@ -248,7 +250,7 @@ const activeRoles = (g: Game) =>
  * size is supported: the setup's roles and curses, the Fractured second
  * role an out-of-play Villager, the Detective's uncursed Sinful Villager
  * exactly when a Detective is in play, the Executioner's target never the
- * Horror and the masks the size needs, with no ranked play, Sandbox or
+ * Horror or the Jester and the masks the size needs, with no ranked play, Sandbox or
  * custom counts, and no Night Rite but the server's own, every seat in a
  * vigil. An AI game names the `setup` it asked for, which need not be on a
  * list; every other rule stays.
@@ -306,8 +308,7 @@ export function automaticIssue(g: Game, asked?: AutomaticSetup): string {
     (p) => p.role === 'executioner' || p.role === 'guardian',
   )) {
     const charge = players.find((q) => q.id === p.charge);
-    if (!charge || charge.id === p.id || team(charge.role) === 'demon')
-      return 'target';
+    if (!charge || chargeVerdict(p, charge)) return 'target';
   }
   const seconds = cursed.map((p) => p.fractured ?? '');
   if (
@@ -426,6 +427,7 @@ export type Owed =
   | { kind: 'night-task'; task: Task }
   | { kind: 'death'; death: DeathItem }
   | { kind: 'dawn' }
+  | { kind: 'target'; player: string }
   | Extract<Step, { kind: 'declaration' }>
   | { kind: 'day-end' };
 export type Obligation =
@@ -471,6 +473,18 @@ function introductionsEnd(g: Game) {
   return Math.max(0, ...sent) + (g.timers.nightChoice ?? 60) * 1000;
 }
 
+// The new target an Executioner waits for. The lost one names the occurrence.
+function targetOwed(g: Game, at: string): Obligation | null {
+  const [p] = awaitingTarget(g);
+  return p
+    ? {
+        kind: 'step',
+        key: `${at}/target/${p.id}/${p.charge}`,
+        owed: { kind: 'target', player: p.id },
+      }
+    : null;
+}
+
 /** The one thing the game is owed next, read from the game alone. */
 export function obligation(g: Game, now: number): Obligation {
   const mark = g.director;
@@ -503,6 +517,9 @@ export function obligation(g: Game, now: number): Obligation {
           target: claim.target,
         },
       };
+    // A target who died today is replaced once everything else is settled.
+    const aimless = targetOwed(g, at);
+    if (aimless) return aimless;
     if (g.phase === 'dayReview' && g.deadline && now < g.deadline)
       return wait(g.deadline);
     // Nominations, votes and the day's timers belong to the players and
@@ -563,6 +580,9 @@ export function obligation(g: Game, now: number): Obligation {
   // The Night Rite's window runs to its end: dawn never closes it early,
   // and its vigils' results are settled by the dawn that follows.
   if (!riteReady(g, now)) return wait(g.rite?.windowEnd ?? null);
+  // The last pick of the night, so that nobody who dies tonight is given.
+  const aimless = targetOwed(g, at);
+  if (aimless) return aimless;
   return { kind: 'step', key: `${at}/dawn`, owed: { kind: 'dawn' } };
 }
 
@@ -1008,6 +1028,23 @@ function planDayEnd(g: Game, d: DirectorState, draws?: Draws): Planned {
   };
 }
 
+// An Executioner's new target: a pick among everybody the rules allow, fixed
+// by the match's secret and the target who was lost.
+function planTarget(
+  g: Game,
+  d: DirectorState,
+  player: string,
+  key: string,
+  draws?: Draws,
+): Planned {
+  const p = g.players.find((q) => q.id === player)!;
+  const ids = newTargets(g, p).map((q) => q.id);
+  const target = drawn(ids, d.seed, key, draws);
+  return target
+    ? { step: { kind: 'target', player, target } }
+    : { halt: 'step-refused' };
+}
+
 /**
  * The step the server would take now, or null when there is nothing to
  * do. Reading only: the game and the state are left as they are. Each neutral
@@ -1035,7 +1072,9 @@ export function propose(
         ? planDeath(g, d, owed.death, o.key, draws)
         : owed.kind === 'day-end'
           ? planDayEnd(g, d, draws)
-          : { step: owed };
+          : owed.kind === 'target'
+            ? planTarget(g, d, owed.player, o.key, draws)
+            : { step: owed };
   if ('halt' in planned) return planned;
   return {
     round: d.round,

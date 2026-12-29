@@ -433,7 +433,7 @@ export const HOF_ROLES: RoleDef[] = [
     'executioner',
     'Executioner',
     'traveler',
-    'At the start of the game, the Storyteller picks your target, who is never the Horror. You win if your target is executed.',
+    'At the start of the game, the Storyteller picks your target, who is never the Horror. You win if your target is executed. If your target dies another way, the Storyteller gives you a new one.',
   ],
   [
     'jester',

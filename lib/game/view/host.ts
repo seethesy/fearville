@@ -25,6 +25,7 @@ import { bluffsNeeded, fracturedRoles } from '../rules/setup.ts';
 import { resultLine, sentLine } from './night-lines.ts';
 import { CHARGED, detectiveInPlay, nextRole } from '../rules/identity.ts';
 import { withVerdict } from '../eligibility.ts';
+import { missingTarget } from '../rules/target.ts';
 import { clockControls } from './clock.ts';
 import { rulingControls } from './ruling.ts';
 import {
@@ -383,7 +384,7 @@ export function hostPhaseControls(
             select(
               'charge_' + p.id,
               p.role === 'executioner'
-                ? `${p.name} · Executioner’s target (never the Horror)`
+                ? `${p.name} · Executioner’s target (never the Horror or the Jester)`
                 : p.role === 'guardian'
                   ? `${p.name} · Guardian’s ward (never the Horror)`
                   : `${p.name} · Guardian Angel’s ward (a Villager; they learn the role)`,
@@ -464,6 +465,8 @@ export function hostPhaseControls(
             winHints(g).join(' '),
           [],
         );
+      const missing = missingTarget(g);
+      if (missing && !t) result[result.length - 1].reason = missing;
     }
 
     clockControls(g, now, add);

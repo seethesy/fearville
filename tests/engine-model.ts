@@ -476,6 +476,7 @@ class Table {
       (this.random() < 0.7 && this.announce()) ||
       this.use(HOST, ['night']) ||
       this.use(HOST, ['nightSkip']) ||
+      this.use(HOST, ['newTarget']) ||
       this.use(HOST, ['dawn']) ||
       (this.g.rite?.status === 'open' &&
         this.send(HOST, { action: 'riteForce' }) &&
@@ -504,7 +505,10 @@ class Table {
     for (let i = 0; i < 20; i++) {
       const plan = dawnPlan(g, choices, now);
       if (!plan) return false;
-      const open = plan.events.find((e) => e.missing);
+      const target = plan.targets?.find((t) => !t.ask.value);
+      const open =
+        plan.events.find((e) => e.missing) ??
+        (target && { player: target.player, asks: [target.ask] });
       if (!open)
         return this.send(HOST, {
           action: 'announceDawn',
@@ -552,6 +556,7 @@ class Table {
     return (
       // Nothing goes on while a declaration waits.
       this.use(HOST, ['ruleClaim']) ||
+      (random() < 0.5 && this.use(HOST, ['newTarget'])) ||
       this.announceWinner() ||
       this.use(HOST, ['finishDay']) ||
       this.rule() ||
@@ -722,7 +727,7 @@ function suggested(fields: Field[], random?: Random) {
 
 // Every command the engine knows, and the keys their arguments go by.
 const ACTIONS =
-  'addDummy removeDummy setScript setRoleDistribution resetRoleDistribution correctVote moveSeat assignRole setPlayerStatus randomAssign choosePreset setRoleSet shuffleRoles configure saveSetup edit start pause resume extend advance dawn announceDawn night nightSkip nightDefer finishDay noExecution withdrawNomination clearVote fillVotes undo rewind end overridePhase revoke resolveDeath soberFools execute claimSeat leaveSeat mvpVote saveNotebook setAvatar returnLobby nightChoice reopenChoice chat readMessages setRanked nominate vote automaticRite automaticListening directorRetry cancelRound startAutomatic configureRite riteForce riteRedeal ritePassTurn riteNotes riteGridSubmit riteRitualPerform riteRitualPick riteLabBallot ritePass riteBoardMove riteLabPour riteLabCall bodyguardAccept bodyguardDecline ruleClaim vigilante vigilanteDeclare magistrate magistrateDeclare researcherDeclare hagDeclare astrophage reap polestar fateweaverPref toString'.split(
+  'addDummy removeDummy setScript setRoleDistribution resetRoleDistribution correctVote moveSeat assignRole setPlayerStatus randomAssign choosePreset setRoleSet shuffleRoles configure saveSetup edit start pause resume extend advance dawn announceDawn night nightSkip nightDefer finishDay noExecution withdrawNomination clearVote fillVotes undo rewind end overridePhase revoke resolveDeath soberFools execute claimSeat leaveSeat mvpVote saveNotebook setAvatar returnLobby nightChoice reopenChoice chat readMessages setRanked nominate vote newTarget automaticRite automaticListening directorRetry cancelRound startAutomatic configureRite riteForce riteRedeal ritePassTurn riteNotes riteGridSubmit riteRitualPerform riteRitualPick riteLabBallot ritePass riteBoardMove riteLabPour riteLabCall bodyguardAccept bodyguardDecline ruleClaim vigilante vigilanteDeclare magistrate magistrateDeclare researcherDeclare hagDeclare astrophage reap polestar fateweaverPref toString'.split(
     ' ',
   );
 const ONLINE =
