@@ -11,7 +11,7 @@ import {
 import { useConfirmed } from '@/hooks/use-tap';
 import { openShareSheet, type ShareContent } from '@/lib/native/bridge';
 import { GAME_NAMES } from '@/lib/puzzles/games';
-import { levelText, shareText } from '@/lib/puzzles/share-text';
+import { shareText } from '@/lib/puzzles/share-text';
 import type { AttemptState, AttemptView } from '@/lib/puzzles/types';
 import { addressOf, puzzleUrl } from './address';
 

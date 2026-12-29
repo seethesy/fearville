@@ -18,7 +18,6 @@ import { HubShell } from '@/components/hub/shell';
 import type { AttemptLine } from '@/lib/puzzles/line';
 import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
 import { GAME_NAMES, isPattern } from '@/lib/puzzles/games';
-import type { PuzzleAddress } from './address';
 import { useLeaving, useLine, type OpenAttempt } from './attempt';
 import { ConcedeButton } from './concede';
 import { ConcededActions, ConcededPuzzle } from './conceded';
