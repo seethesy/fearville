@@ -36,6 +36,13 @@
   }
 }
 @media (max-width: 800px) {
+  /* The card comes right under the board it speaks of. */
+  .puzzle-play .puzzle-conceded .puzzle-solved {
+    margin-top: 0;
+  }
+  .puzzle-play .puzzle-conceded .puzzle-board {
+    flex: none;
+  }
   .puzzle-play .puzzle-conceded[data-pattern='grid'] .puzzle-dock {
     padding: 0 12px;
   }

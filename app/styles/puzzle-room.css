@@ -7,22 +7,17 @@
    keep all of theirs. */
 @media (max-width: 800px) {
   .puzzle-room .shell-side {
-    padding-top: max(5px, env(safe-area-inset-top));
     padding-bottom: 0;
   }
   .puzzle-room .shell-foot {
     position: relative;
     z-index: 3;
   }
-  /* The mark alone: the moon stands where the name would end. */
-  .puzzle-room .hub-brand span {
-    display: none;
-  }
   .hub.puzzle-room .shell-main {
     padding-top: 0;
   }
   .puzzle-chooser {
-    margin-top: -4px;
+    margin-top: -7px;
   }
   .puzzle-room-tabs {
     height: 40px;
@@ -34,7 +29,7 @@
   .puzzle-room-tabs > button::after {
     content: '';
     position: absolute;
-    inset: 0 -6px -10.5px;
+    inset: 0 -6px -12.5px;
   }
   .puzzle-chooser:has(.puzzle-room-tabs) {
     --room-top: 29px;

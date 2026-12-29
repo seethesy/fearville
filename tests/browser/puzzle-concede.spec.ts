@@ -102,12 +102,18 @@ function deadEnd(start: Vial[]) {
 async function playSome(page: Page, pattern: PuzzlePattern, seed: string) {
   const level = 5;
   await openPuzzle(page, pattern, seed, level);
-  if (pattern === 'board')
-    for (let i = 0; i < 2; i++) {
+  if (pattern === 'board') {
+    // Two slides of one block in a row count as one move.
+    let last = '';
+    for (const moves of ['1', '2']) {
       const board = await readEscape(page);
+      board.blocks.sort((a, b) => +(a.id === last) - +(b.id === last));
       const { block, to } = freeEscapeBlock(board);
       await pressSlide(page, board.blocks, { block: block.id, ...to });
+      await expect(metric(page, 'Moves')).toHaveText(moves);
+      last = block.id;
     }
+  }
   const puzzle = await dealt(page, pattern, seed, level);
   if (puzzle.lab)
     for (const step of solveLab(puzzle.lab.vials)!.slice(0, 2))
@@ -183,6 +189,19 @@ for (const [name, viewport] of [
             page.getByRole('button', { name: /, empty/ }),
           ).toHaveCount(0);
         }
+
+        // The card stays clear of the solved board.
+        const overlap = await card(page).evaluate((element) => {
+          const a = element.getBoundingClientRect();
+          const b = document
+            .querySelector('.puzzle-board')!
+            .getBoundingClientRect();
+          return (
+            Math.min(a.right, b.right) > Math.max(a.left, b.left) + 1 &&
+            Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) + 1
+          );
+        });
+        expect(overlap).toBe(false);
 
         // A reload comes back to the card and the solved board at once.
         await page.reload();

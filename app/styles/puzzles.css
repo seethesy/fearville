@@ -1360,7 +1360,9 @@
   .puzzle-player[data-pattern='grid'] {
     position: static;
   }
-  .puzzle-play-screen:has(.case-board) .puzzle-play-top {
+  /* Room for the clock, which a conceded puzzle does not show. */
+  .puzzle-play-screen:has(.case-board):not(:has(.puzzle-conceded))
+    .puzzle-play-top {
     grid-template-columns: 46px minmax(0, 1fr) 46px 100px;
   }
   .puzzle-play .puzzle-player[data-pattern='grid'] .puzzle-metrics {
@@ -1471,12 +1473,18 @@
 /* The card of a scored puzzle lies in the middle of the board, over it and all
    of the light of its ending (z-index 7 at most in motion.css). It is as tall
    as what it holds and scrolls inside itself where that is more than fits: a
-   column without a set height, so no browser has space to hand to its rows. */
-.puzzle-play .puzzle-player:not([data-pattern='ritual']):has(.puzzle-solved) {
+   column without a set height, so no browser has space to hand to its rows.
+   A conceded puzzle's card stays beside the solution, which it must not cover. */
+.puzzle-play
+  .puzzle-player:not([data-pattern='ritual'], .puzzle-conceded):has(
+    .puzzle-solved
+  ) {
   position: relative;
   min-height: min(610px, 80dvh);
 }
-.puzzle-play .puzzle-player:not([data-pattern='ritual']) .puzzle-solved {
+.puzzle-play
+  .puzzle-player:not([data-pattern='ritual'], .puzzle-conceded)
+  .puzzle-solved {
   grid-area: auto;
   justify-self: auto;
   position: absolute;
@@ -1493,7 +1501,10 @@
   padding: 14px;
   overflow: auto;
 }
-.puzzle-play .puzzle-player:not([data-pattern='ritual']) .puzzle-solved > * {
+.puzzle-play
+  .puzzle-player:not([data-pattern='ritual'], .puzzle-conceded)
+  .puzzle-solved
+  > * {
   flex: none;
 }
 /* An empty live region takes no row. */
