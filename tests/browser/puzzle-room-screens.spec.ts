@@ -407,11 +407,17 @@ test.describe('phone', () => {
     expect(area.bottom).toBeLessThanOrEqual(PHONE.height + 1);
 
     await solved.getByRole('button', { name: 'Share' }).click();
-    await expect(solved).toContainText('Replay link copied.');
+    const popup = page.getByRole('dialog', { name: 'Share puzzle' });
+    await popup.getByRole('button', { name: 'Copy link' }).click();
+    await expect(
+      popup.getByRole('button', { name: 'Link copied' }),
+    ).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toMatch(
       /\/puzzles\?pattern=grid&level=2&seed=browser-1&revision=\d+&edition=2$/,
     );
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
 
     const total = await solved.locator('.score-total').innerText();
     await page.reload();
@@ -497,9 +503,12 @@ test.describe('desktop', () => {
       expect(area.top).toBeLessThan(board.bottom);
     }
     expect(board.bottom).toBeLessThanOrEqual(DESKTOP.height);
-    // Copy replay link sits in the top row.
-    await page.getByRole('button', { name: 'Copy replay link' }).click();
-    await expect(page.getByText('Replay link copied.')).toBeVisible();
+    // Share sits in the top row.
+    await page.getByRole('button', { name: 'Share' }).click();
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Link copied' }),
+    ).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       page.url(),
     );

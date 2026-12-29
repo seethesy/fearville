@@ -67,8 +67,11 @@ export function installCapacitorBridge() {
       try {
         await share.share({ title: a.title, text: a.text, url: a.url });
         return true;
-      } catch {
-        return false; // cancelled
+      } catch (error) {
+        // The plugin rejects both a sheet closed without sending ("Share
+        // canceled") and one that never opened, which the bridge must hear of.
+        if (/cancel/i.test(String((error as Error)?.message))) return false;
+        throw error;
       }
     };
   }

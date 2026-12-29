@@ -39,6 +39,20 @@ export async function sendChallenges(
     .run();
   if (!meta.changes) throw refused();
 }
+/** Whom the player has already challenged on this attempt's board. */
+export async function challengedFriends(
+  db: D1Database,
+  me: string,
+  attempt: string,
+) {
+  const { results } = await db
+    .prepare(
+      `SELECT c.recipient FROM puzzle_challenges c JOIN puzzle_attempts t ON t.board_key=c.board_key WHERE c.sender=?1 AND t.account=?1 AND t.id=?2`,
+    )
+    .bind(me, attempt)
+    .all<{ recipient: string }>();
+  return results.map((row) => row.recipient);
+}
 export const dismissChallenge = (
   db: D1Database,
   me: string,

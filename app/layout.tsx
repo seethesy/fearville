@@ -17,6 +17,7 @@ import './admin.css';
 import './styles/ai-games.css';
 import './styles/puzzles.css';
 import './styles/puzzle-conceded.css';
+import './styles/puzzle-sharing.css';
 import './styles/bubble-picker.css';
 import './styles/players.css';
 import './styles/setup.css';

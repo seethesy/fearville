@@ -1,7 +1,6 @@
 'use client';
-import { useState, useEffect } from 'react';
-import { Users } from 'lucide-react';
-import AppLink from '@/components/app-link';
+import { useEffect, useRef, useState } from 'react';
+import { Swords } from 'lucide-react';
 import { AccountPanel } from '@/components/account-panel';
 import { useAccount } from '@/components/hub/account-context';
 import {
@@ -10,137 +9,67 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { load, type PublicAccount } from '@/components/social/api';
-import { PATTERNS } from '@/lib/rite/types';
-import type { Challenge } from '@/lib/puzzles/types';
+import { GAME_NAMES } from '@/lib/puzzles/games';
+import type { AttemptView, Challenge } from '@/lib/puzzles/types';
+import { act } from './challenge-api';
 import { rememberResult } from './device';
+import { DuelCard } from './duel-card';
 
-async function act(body: Record<string, unknown>) {
-  const response = await fetch('/api/puzzles/attempts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok)
-    throw Error(((await response.json()) as { error: string }).error);
-}
-
+/** Challenge on the Solved card, and the popup it opens. */
 export function ChallengeButton({
-  attempt,
+  view,
   total,
 }: {
-  attempt: string;
+  view: AttemptView;
   total: number;
 }) {
   const { state } = useAccount();
   const signed = !!state?.account;
+  const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(
     () =>
       typeof window !== 'undefined' &&
-      history.state?.challengePicker === attempt,
+      history.state?.challengePicker === view.id,
   );
-  const [friends, setFriends] = useState<PublicAccount[]>();
-  const [picked, setPicked] = useState<string[]>([]);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
   useEffect(() => {
-    if (!open) return;
-    if (!signed) {
-      rememberResult(attempt, true);
-      return;
-    }
-    rememberResult(null);
-    let live = true;
-    void load<{ friends: PublicAccount[] }>('/api/social')
-      .then((data) => {
-        if (live) setFriends(data.friends);
-      })
-      .catch(() => {
-        if (live) setError('Could not load friends.');
-      });
-    return () => {
-      live = false;
-    };
-  }, [attempt, open, signed]);
+    // Signing in leaves the page: it comes back to this result.
+    if (open) rememberResult(signed ? null : view.id, true);
+  }, [view.id, open, signed]);
   const close = () => {
     rememberResult(null);
     history.replaceState({ ...history.state, challengePicker: undefined }, '');
     setOpen(false);
-    setPicked([]);
-    setError('');
   };
-  async function send() {
-    setBusy(true);
-    try {
-      await act({ action: 'send', attempt, friends: picked });
-      setSent(true);
-      close();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send.');
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <>
-      <button type="button" className="secondary" onClick={() => setOpen(true)}>
-        <Users aria-hidden="true" size={18} /> Challenge
+      <button
+        type="button"
+        ref={button}
+        className="secondary"
+        onClick={() => setOpen(true)}
+      >
+        <Swords aria-hidden="true" size={18} /> Challenge
       </button>
-      {sent && <output>Challenge sent.</output>}
       <Dialog open={open} onOpenChange={(value) => !value && close()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {signed ? 'Challenge friends' : 'Sign in to challenge friends'}
-            </DialogTitle>
-          </DialogHeader>
-          <p>Score to beat · {total.toLocaleString('en-US')}</p>
-          {!signed ? (
+        {state?.account ? (
+          <DialogContent className="duel" finalFocus={button}>
+            <DialogTitle className="sr-only">Challenge friends</DialogTitle>
+            <DuelCard
+              me={{ id: state.account.id, avatar: state.profile?.avatar }}
+              attempt={view.id}
+              puzzle={`${GAME_NAMES[view.pattern]} · Level ${view.level}`}
+              total={total}
+            />
+          </DialogContent>
+        ) : (
+          <DialogContent finalFocus={button}>
+            <DialogHeader>
+              <DialogTitle>Sign in to challenge friends</DialogTitle>
+            </DialogHeader>
+            <p>Score to beat · {total.toLocaleString('en-US')}</p>
             <AccountPanel compact />
-          ) : friends?.length === 0 ? (
-            <p>
-              Add a friend in <AppLink href="/friends">Friends</AppLink>.
-            </p>
-          ) : friends ? (
-            <>
-              <div className="challenge-friends">
-                {friends.map((friend) => {
-                  const selected = picked.includes(friend.id);
-                  return (
-                    <button
-                      key={friend.id}
-                      type="button"
-                      aria-pressed={selected}
-                      className="secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        setPicked(
-                          selected
-                            ? picked.filter((id) => id !== friend.id)
-                            : [...picked, friend.id],
-                        )
-                      }
-                    >
-                      {friend.name}
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                className="primary"
-                disabled={!picked.length || busy}
-                onClick={() => void send()}
-              >
-                Send
-              </button>
-            </>
-          ) : (
-            !error && <p>Loading friends…</p>
-          )}
-          {error && <p role="alert">{error}</p>}
-        </DialogContent>
+          </DialogContent>
+        )}
       </Dialog>
     </>
   );
@@ -184,7 +113,7 @@ export function ChallengeList({
       {rows.map((row) => (
         <div key={row.id}>
           <p>
-            {PATTERNS[row.pattern]} · Level {row.level}
+            {GAME_NAMES[row.pattern]} · Level {row.level}
           </p>
           {row.result === null && !row.conceded ? (
             <>

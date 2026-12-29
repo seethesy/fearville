@@ -52,4 +52,4 @@ The D1 statements for the start snapshot, results, MVP sync and seat linking are
 
 ### Puzzle challenges
 
-A player may send a solved non-campaign board to friends once per recipient. A pending challenge lasts thirty days or until dismissed, solved or conceded. The Puzzle Room shows both results when the recipient solves their attempt. Blocks hide both directions. Disabled games keep pending challenges unavailable.
+A player may send a solved non-campaign board to friends once per recipient. The challenge popup asks which friends the sender has already challenged on that board (`GET /api/puzzles/attempts?challenged=<attempt>`, for its sender alone) and does not offer them again; one whose answer was lost can be sent again, and the server keeps a single challenge. A pending challenge lasts thirty days or until dismissed, solved or conceded. The Puzzle Room shows both results when the recipient solves their attempt. Blocks hide both directions. Disabled games keep pending challenges unavailable.
