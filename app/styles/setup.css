@@ -492,6 +492,10 @@
   height: 100%;
   background: var(--team);
 }
+/* A total below 0: its bar has the length of the minus, without the colour. */
+.balance-subs li[data-minus] {
+  --team: var(--mute);
+}
 .balance-subs li[data-curse] {
   --team: var(--curse);
   color: var(--curse);

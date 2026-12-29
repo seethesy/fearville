@@ -3,9 +3,10 @@
 // every curse carries a strength from 1 to 5 (its overall power) and a
 // category. Ratings are team-relative: 3 is a typical role for its team.
 //
-// Every Villager also carries a 0–5 rating in each of Good's four
+// Every Villager also carries a rating up to 5 in each of Good's four
 // subcategories (Knowledge, Investigation, Defense, Utility), and every Haunt
 // and Horror one in each of Evil's (Killing, Disruption, Deception, Utility).
+// 0 means none of it; below 0, the role costs its team some.
 // Travelers have a lean instead. Curses have only a strength: they count
 // under Good as a minus.
 //
@@ -28,8 +29,11 @@ import {
 
 /** Strength on the 1–5 scale. */
 export type Strength = 1 | 2 | 3 | 4 | 5;
-/** A subcategory rating on the 0–5 scale (0: the role does none of it). */
-export type SubcategoryRating = 0 | 1 | 2 | 3 | 4 | 5;
+/**
+ * A subcategory rating: 1–5, 0 (the role does none of it), or a minus (the
+ * role costs its own team that much).
+ */
+export type SubcategoryRating = Strength | 0 | -1 | -2 | -3 | -4 | -5;
 /**
  * Team colour key: Villagers green, Travelers amber, Haunts and Horrors red,
  * curses purple (`.strength-pips[data-team]` in app/globals.css).
@@ -170,24 +174,24 @@ const horror = evilRole('horror');
 export const ROLE_RATINGS: Readonly<Record<string, RoleRating>> = {
   // Villagers, Standard
   doctor: villager(4, 'Protection', [0, 0, 4, 0]),
-  detective: villager(4, 'Information', [0, 4, 0, 0]),
+  detective: villager(4, 'Information', [0, 5, 0, -3]),
   watchman: villager(4, 'Information', [0, 4, 0, 0]),
-  judge: villager(4, 'Information', [0, 4, 0, 0]),
-  mortician: villager(3, 'Information', [0, 3, 0, 0]),
+  judge: villager(3, 'Information', [0, 3, 0, 0]),
+  mortician: villager(2, 'Information', [0, 2, 0, 0]),
   tracker: villager(3, 'Information', [0, 3, 0, 0]),
-  hoflibrarian: villager(2, 'Information', [2, 0, 0, 0]),
-  teacher: villager(2, 'Information', [2, 0, 0, 0]),
+  hoflibrarian: villager(3, 'Information', [3, 0, 0, 0]),
+  teacher: villager(4, 'Information', [4, 0, 0, 0]),
   carpenter: villager(2, 'Information', [2, 0, 0, 0]),
-  apothecary: villager(2, 'Information', [0, 2, 0, 1]),
+  apothecary: villager(4, 'Information', [0, 3, 0, 2]),
   hunter: villager(2, 'Offense', [0, 0, 1, 2]),
   // Villagers, Plus only
-  vigilante: villager(4, 'Offense', [0, 0, 0, 4], true),
-  bodydouble: villager(4, 'Protection', [0, 0, 4, 1], true),
+  vigilante: villager(3, 'Offense', [0, 0, 0, 3], true),
+  bodydouble: villager(4, 'Protection', [0, 0, 3, 3], true),
   pastor: villager(3, 'Protection', [0, 0, 3, 0], true),
-  hofmedium: villager(3, 'Support', [0, 0, 0, 3], true),
-  magistrate: villager(3, 'Support', [0, 0, 3, 1], true),
-  mayor: villager(2, 'Information', [2, 0, 0, 0], true),
-  exorcist: villager(2, 'Support', [0, 1, 0, 2], true),
+  hofmedium: villager(5, 'Support', [0, 2, 1, 4], true),
+  magistrate: villager(2, 'Support', [0, 0, 2, 2], true),
+  mayor: villager(5, 'Information', [5, 0, 0, 0], true),
+  exorcist: villager(4, 'Support', [0, 2, 0, 5], true),
   // Travelers: a lean, no subcategory ratings
   executioner: traveler(3, 'Leans Evil'),
   drifter: traveler(1, 'Neutral'),
@@ -196,11 +200,11 @@ export const ROLE_RATINGS: Readonly<Record<string, RoleRating>> = {
   // Haunts
   basilisk: haunt(4, 'Disruption', [0, 4, 0, 0]),
   sphinx: haunt(3, 'Deception', [0, 0, 2, 3]),
-  banshee: haunt(2, 'Disruption', [0, 2, 0, 0]),
-  succubus: haunt(4, 'Vote control', [0, 2, 0, 4], true),
-  hexer: haunt(3, 'Disruption', [0, 3, 0, 1], true),
+  banshee: haunt(2, 'Disruption', [0, 2, 2, 0]),
+  succubus: haunt(4, 'Vote control', [0, 2, 1, 4], true),
+  hexer: haunt(5, 'Disruption', [0, 4, 2, 2], true),
   // Horrors
-  monster: horror(3, 'Killing', [3, 2, 0, 0]),
+  monster: horror(3, 'Killing', [3, 3, 0, 0]),
   wraith: horror(4, 'Killing', [3, 0, 4, 0]),
   ghoul: horror(5, 'Killing', [5, 0, 0, 0], true),
 };
@@ -254,14 +258,35 @@ export const ratingsFor = (
 ): Readonly<Record<string, RoleRating>> =>
   isCelestialsScript(script) ? CELESTIALS_RATINGS : ROLE_RATINGS;
 
-/** Every curse. A curse weakens Good: it is a Curses subcategory of Good. */
+const curse = (strength: Strength): CurseRating => ({
+  strength,
+  category: 'Curse',
+  team: 'curse',
+});
+/**
+ * Every curse, in Horrors of Fearville. A curse weakens Good: it is a Curses
+ * subcategory of Good.
+ */
 export const CURSE_RATINGS: Readonly<Record<Curse, CurseRating>> = {
-  drunk: { strength: 3, category: 'Curse', team: 'curse' },
-  sinful: { strength: 3, category: 'Curse', team: 'curse' },
-  amnesiac: { strength: 2, category: 'Curse', team: 'curse' },
-  vengeful: { strength: 2, category: 'Curse', team: 'curse' },
-  fractured: { strength: 1, category: 'Curse', team: 'curse' },
+  drunk: curse(4),
+  sinful: curse(3),
+  fractured: curse(3),
+  amnesiac: curse(2),
+  vengeful: curse(1),
 };
+/** Every curse, in Divine Celestials. */
+export const CELESTIALS_CURSE_RATINGS: Readonly<Record<Curse, CurseRating>> = {
+  drunk: curse(3),
+  sinful: curse(3),
+  amnesiac: curse(2),
+  vengeful: curse(2),
+  fractured: curse(1),
+};
+/** The curse ratings of a script's family. An unset script is Horrors. */
+export const curseRatingsFor = (
+  script?: string,
+): Readonly<Record<Curse, CurseRating>> =>
+  isCelestialsScript(script) ? CELESTIALS_CURSE_RATINGS : CURSE_RATINGS;
 
 /** Category order in the category bars (each role's single `category`). */
 export const GOOD_CATEGORIES = [
@@ -291,15 +316,24 @@ const ratingIn = (script: string | undefined, id: string) => {
   const table = ratingsFor(script);
   return Object.hasOwn(table, id) ? table[id] : undefined;
 };
-export const curseRating = (id: string): CurseRating | undefined =>
-  Object.hasOwn(CURSE_RATINGS, id) ? CURSE_RATINGS[id as Curse] : undefined;
+/** A curse's rating in a script. */
+export const curseRating = (
+  id: string,
+  script?: string,
+): CurseRating | undefined => {
+  const table = curseRatingsFor(script);
+  return Object.hasOwn(table, id) ? table[id as Curse] : undefined;
+};
 /**
  * A role's or a curse's rating, for pips on a card: `{ strength, category,
  * team }`. Role ids and curse ids overlap only in the retired `drunk` Fool,
  * which has no rating, so a `drunk` lookup is the curse.
  */
-export const strengthOf = (id: string): RoleRating | CurseRating | undefined =>
-  roleRating(id) ?? curseRating(id);
+export const strengthOf = (
+  id: string,
+  script?: string,
+): RoleRating | CurseRating | undefined =>
+  roleRating(id) ?? curseRating(id, script);
 
 /** The subcategory keys of a team, in order: none for Travelers and curses. */
 export const subcategoriesOf = (team: StrengthTeam): readonly Subcategory[] =>
@@ -329,6 +363,17 @@ export function subcategoryRatings(id: string): RatedSubcategory[] {
     label: SUBCATEGORY_LABELS[key],
     rating: ratings[key] ?? 0,
   }));
+}
+
+/**
+ * A role's main category: its highest rated subcategory, the first in
+ * display order on a tie. Undefined for a Traveler, a curse or an unrated id.
+ */
+export function mainCategory(id: string): Subcategory | undefined {
+  let main: RatedSubcategory | undefined;
+  for (const s of subcategoryRatings(id))
+    if (s.rating > (main?.rating ?? 0)) main = s;
+  return main?.key;
 }
 
 /** Ratings exist for every version of both scripts. */
@@ -379,7 +424,7 @@ export function typicalStrength(
   if (!counts) return null;
   const { villagers, cursed, haunts, horrors } = counts;
   const curseAverage = average(
-    Object.values(CURSE_RATINGS).map((c) => c.strength),
+    Object.values(curseRatingsFor(script)).map((c) => c.strength),
   );
   return {
     good:
@@ -454,9 +499,12 @@ export type SubcategoryTotal<K extends Subcategory = Subcategory> = {
   key: K;
   /** `SUBCATEGORY_LABELS[key]`. */
   label: string;
-  /** The sum of the ratings in this subcategory of the team's roles in play. */
+  /**
+   * The sum of the ratings in this subcategory of the team's roles in play;
+   * below 0 when they cost more than they give.
+   */
   total: number;
-  /** Role ids in play rated above 0 here. */
+  /** Role ids in play that raise or lower this total. */
   ids: string[];
 };
 export type SubcategoryTotals = {
@@ -482,7 +530,7 @@ function totals<K extends Subcategory>(
         (r.ratings as Partial<Record<Subcategory, number>> | undefined)?.[
           key
         ] ?? 0;
-      return v > 0 ? [{ id: r.id, v }] : [];
+      return v ? [{ id: r.id, v }] : [];
     });
     return {
       key,
@@ -522,7 +570,7 @@ export function teamStrength({
   const evil = rated.filter((r) => r.team === 'evil');
   const travelers = rated.filter((r) => r.group === 'traveler');
   const cursed = [...new Set(curses)].flatMap((id) => {
-    const c = curseRating(id);
+    const c = curseRating(id, script);
     return c ? [{ id, ...c }] : [];
   });
   const curseTotal = cursed.reduce((a, c) => a + c.strength, 0);

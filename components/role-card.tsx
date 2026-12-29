@@ -12,7 +12,7 @@ import {
 import { curseDef, role } from '@/lib/game/types';
 import { teamName, toneOf } from './bubble-picker-model';
 import { CurseIcon, RoleIcon } from './role-icon';
-import { StrengthPips } from './strength-pips';
+import { SignedFigure, StrengthPips } from './strength-pips';
 import { useLiveText } from './text-context';
 
 export type RoleCardProps = {
@@ -39,7 +39,7 @@ export function RoleCard({
   if (curse) {
     const k = curseDef(id);
     if (!k) return null;
-    const rating = rated ? curseRating(id) : undefined;
+    const rating = rated ? curseRating(id, script) : undefined;
     return (
       <div
         id={cardId}
@@ -110,7 +110,10 @@ export function RoleCard({
         <ul className="role-card-ratings" aria-label="Ratings">
           {subs.map((s) => (
             <li key={s.key} data-zero={s.rating === 0 || undefined}>
-              <span>{s.label}</span> <b>{s.rating}</b>
+              <span>{s.label}</span>{' '}
+              <b>
+                <SignedFigure value={s.rating} />
+              </b>
             </li>
           ))}
         </ul>

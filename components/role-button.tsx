@@ -105,7 +105,11 @@ export function RoleButton({
   const name = r ? live(`role.${id}.name`, r.name) : k!.name;
   const team = curse ? 'curse' : toneOf(r!.team);
   const rated = hasStrength(script);
-  const rating = !rated ? undefined : curse ? curseRating(id) : roleRating(id);
+  const rating = !rated
+    ? undefined
+    : curse
+      ? curseRating(id, script)
+      : roleRating(id);
   const lean = rating && 'lean' in rating ? rating.lean : undefined;
   const meta = lean
     ? lean

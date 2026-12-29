@@ -14,31 +14,21 @@ import {
   type SubcategoryTotal,
   type TeamStrengthResult,
 } from '@/lib/game/hof/strength';
+import { SignedFigure } from './strength-pips';
 
 const one = (n: number) => n.toFixed(1);
 const signed = (n: number) => (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(2);
 
 type Side = 'good' | 'evil';
-type Line = { key: string; label: string; total: number; text: string };
+/** A total; the curses' is a minus. */
+type Line = { key: string; label: string; total: number };
 
 function linesOf(r: TeamStrengthResult, side: Side): Line[] {
   const subs: SubcategoryTotal[] = r.subtotals[side];
   return [
-    ...subs.map((s) => ({
-      key: s.key,
-      label: s.label,
-      total: s.total,
-      text: String(s.total),
-    })),
+    ...subs.map(({ key, label, total }) => ({ key, label, total })),
     ...(side === 'good'
-      ? [
-          {
-            key: 'curses',
-            label: 'Curses',
-            total: r.subtotals.curses,
-            text: r.subtotals.curses ? `−${r.subtotals.curses}` : '0',
-          },
-        ]
+      ? [{ key: 'curses', label: 'Curses', total: 0 - r.subtotals.curses }]
       : []),
   ];
 }
@@ -89,7 +79,7 @@ export function BalanceCard({
   const names = { good: 'Good', evil: 'Evil' };
   const totals = (side: Side) => {
     const lines = linesOf(r, side);
-    const max = Math.max(1, ...lines.map((l) => l.total));
+    const max = Math.max(1, ...lines.map((l) => Math.abs(l.total)));
     return (
       <ul
         id={`${id}-${side}`}
@@ -98,12 +88,18 @@ export function BalanceCard({
         aria-label={`${names[side]} totals`}
       >
         {lines.map((l) => (
-          <li key={l.key} data-curse={l.key === 'curses' || undefined}>
+          <li
+            key={l.key}
+            data-curse={l.key === 'curses' || undefined}
+            data-minus={l.total < 0 || undefined}
+          >
             <span>{l.label}</span>
             <span className="balance-sub-meter" aria-hidden="true">
-              <span style={{ width: `${(l.total / max) * 100}%` }} />
+              <span style={{ width: `${(Math.abs(l.total) / max) * 100}%` }} />
             </span>
-            <b className="figure">{l.text}</b>
+            <b className="figure">
+              <SignedFigure value={l.total} />
+            </b>
           </li>
         ))}
       </ul>
