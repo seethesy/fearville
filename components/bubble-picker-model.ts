@@ -20,6 +20,7 @@
 import { CURSES, curseDef, role, type Team } from '../lib/game/types/roles.ts';
 import { TEAM_NAMES, TEAM_ORDER } from '../lib/game/types/setup.ts';
 import type { Option } from '../lib/game/types/state.ts';
+import { inRoleOrder } from '../lib/game/role-order.ts';
 import { choosable } from '../lib/game/eligibility.ts';
 
 /** Bubble colour: `.alignment-tag` palette, or one neutral colour. */
@@ -198,7 +199,10 @@ export function buildBubbles({
   const none = all.filter((b) => b.none);
   if (none.length) groups.push({ key: 'none', title: '', bubbles: none });
   for (const team of TEAM_ORDER) {
-    const bubbles = all.filter((b) => !b.none && b.team === team);
+    const bubbles = inRoleOrder(
+      all.filter((b) => !b.none && b.team === team),
+      (b) => b.value,
+    );
     if (bubbles.length)
       groups.push({ key: team, title: TEAM_NAMES[team], bubbles });
   }

@@ -10,6 +10,7 @@ import { RoleIcon } from '@/components/role-icon';
 import { useRoleName } from '@/components/role-text';
 import { Sheet } from '@/components/ui/sheet';
 import { TEAM_NAMES, TEAM_ORDER } from '@/lib/game/types/setup';
+import { inRoleOrder } from '@/lib/game/role-order';
 import type { scriptRoles } from '@/lib/game/types';
 
 type Role = ReturnType<typeof scriptRoles>[number];
@@ -40,7 +41,7 @@ export function RoleTiles({
       role="group"
       aria-label={label}
     >
-      {roles.map((r) => (
+      {inRoleOrder(roles, (r) => r.id).map((r) => (
         <button
           key={r.id}
           type="button"

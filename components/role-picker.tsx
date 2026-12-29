@@ -13,6 +13,7 @@ import {
   TEAM_ORDER,
   TEAM_NAMES,
 } from '@/lib/game/types';
+import { inRoleOrder } from '@/lib/game/role-order';
 import type { GameView } from '@/lib/game/view';
 import { toneOf } from './bubble-picker-model';
 import { tileRoom } from './fit-name';
@@ -53,7 +54,7 @@ export function RolePicker({
   });
   const { roles, curses } = value;
   const needed = game.roleDistribution;
-  const all = scriptRoles(game.script);
+  const all = inRoleOrder(scriptRoles(game.script), (r) => r.id);
   const teams = TEAM_ORDER.filter((t) => all.some((r) => r.team === t));
   const counts: RoleCount[] = [
     ...teams.map((team) => ({

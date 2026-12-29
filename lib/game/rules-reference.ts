@@ -23,6 +23,7 @@ import {
   type RoleDef,
 } from './types.ts';
 import { GLOSSARY } from './glossary.ts';
+import { inRoleOrder } from './role-order.ts';
 import { tutorial } from '../tutorials/content.ts';
 
 /** A script's catalog: Standard and Plus share one, with Plus roles marked. */
@@ -413,7 +414,7 @@ export function scriptSections(
 ): ReferenceSection[] {
   const ids = scriptSectionIds(script);
   const order = nightOrder(script);
-  const roles = referenceRoles(script);
+  const roles = inRoleOrder(referenceRoles(script), (r) => r.id);
   return [
     ...referenceTeams(script).map((team) => ({
       id: teamAnchor(script, team.id),

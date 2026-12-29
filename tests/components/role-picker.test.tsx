@@ -8,6 +8,7 @@ import {
   TableOnline,
   type TableActionFetch,
 } from '@/hooks/use-table-actions';
+import { role } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 
 type RoleSet = NonNullable<GameView['roleSet']>;
@@ -164,6 +165,33 @@ const CURSES = [
   ['fractured', 'Fractured', 'Known'],
   ['amnesiac', 'Amnesiac', 'Known'],
 ] as const;
+
+/** The Standard Villagers by what they do, weakest first in each. */
+const VILLAGERS = [
+  ...['carpenter', 'hoflibrarian', 'teacher'],
+  ...['mortician', 'judge', 'tracker', 'apothecary', 'detective', 'watchman'],
+  ...['doctor', 'hunter'],
+];
+
+test('the tiles stand by main category, then from the weakest to the strongest', async () => {
+  const table = { ...inject('tables').lobby, script: 'horrors' as const };
+  await render(<RolePicker game={table} refresh={async () => {}} />);
+  const ids = (group: string) =>
+    [
+      ...page
+        .getByRole('group', { name: group })
+        .element()
+        .querySelectorAll('.role-button'),
+    ].map((el) => el.getAttribute('aria-label')!);
+  const names = (list: string[]) => list.map((id) => role(id)!.name);
+  // Two that are equally strong stand by name, whatever it is.
+  expect(new Set(ids('Villagers'))).toEqual(new Set(names(VILLAGERS)));
+  const settled = (list: string[]) =>
+    list.filter((n) => !names(['apothecary', 'detective']).includes(n));
+  expect(settled(ids('Villagers'))).toEqual(settled(names(VILLAGERS)));
+  expect(ids('Haunts')).toEqual(names(['banshee', 'basilisk', 'sphinx']));
+  expect(ids('Horrors')).toEqual(names(['monster', 'wraith']));
+});
 
 test('a curse says on its tile and its card whether its player is told', async () => {
   await open(() => Response.json({}));

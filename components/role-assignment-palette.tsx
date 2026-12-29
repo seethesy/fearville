@@ -7,6 +7,7 @@
 import { useId, type ReactNode } from 'react';
 import type { useDragPlace } from '@/hooks/use-drag-place';
 import { curseDef, role } from '@/lib/game/types';
+import { inRoleOrder } from '@/lib/game/role-order';
 import { cn } from '@/lib/utils';
 import { toneOf } from './bubble-picker-model';
 import { CurseMark } from './curse-mark';
@@ -126,7 +127,9 @@ export function ToPlace({
       </p>
       <div className="place-chips">
         {takeOff}
-        {roles.map((id) => chip({ kind: 'role', id, from: '' }))}
+        {inRoleOrder(roles, (id) => id).map((id) =>
+          chip({ kind: 'role', id, from: '' }),
+        )}
         {curses.map((id) => chip({ kind: 'curse', id, from: '' }))}
       </div>
     </section>

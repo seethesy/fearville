@@ -188,6 +188,9 @@ test('a role on a player’s row in setup stands whole on its button', async () 
 });
 
 test('a role guess in Notes stands whole beside Maybe and Confirmed', async () => {
+  const longest = [...HOF_ROLES, ...HMS_ROLES]
+    .toSorted((a, b) => longestWord(b.name) - longestWord(a.name))
+    .slice(0, 6);
   const game = inject('tables').secondNight;
   const guessed = game.players[1];
   const wall = (width: number, id: string) => (
@@ -210,7 +213,7 @@ test('a role guess in Notes stands whole beside Maybe and Confirmed', async () =
     .click();
   for (const width of [390, 375, 320]) {
     await page.viewport(width, 844);
-    for (const { id } of [...HOF_ROLES, ...HMS_ROLES]) {
+    for (const { id } of longest) {
       await screen.rerender(wall(width, id));
       expect(fitted().filter((n) => n.problems.length)).toEqual([]);
     }

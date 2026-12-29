@@ -21,7 +21,7 @@ import { GlossaryText } from './glossary-text';
 import { CurseIcon, RoleIcon } from './role-icon';
 import { RoleAbility, RoleName, useRoleName } from './role-text';
 import { useReferenceNav } from './rules-navigation';
-import { RoleStrength } from './strength-pips';
+import { RoleStrength } from './role-strength';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { UiText } from './ui-text';
 

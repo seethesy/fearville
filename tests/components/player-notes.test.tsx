@@ -7,7 +7,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { NotesPlayers } from '@/components/player-notes/players';
 import { NotesRoles } from '@/components/player-notes/roles';
-import type { Notebook } from '@/lib/game/types';
+import { role, type Notebook } from '@/lib/game/types';
 
 const empty: Notebook = { text: '', roles: {}, players: {} };
 
@@ -201,4 +201,15 @@ test('a role’s mark is its tile alone, with no check and no slash on it', asyn
     for (const part of ['::before', '::after'])
       expect(getComputedStyle(tile, part).content).toBe('none');
   }
+});
+
+test('the roles stand in each team by what they do, weakest first', async () => {
+  await openRoles();
+  const names = [
+    ...document.querySelectorAll('[data-team="townsfolk"] .role-tile-name'),
+  ].map((el) => el.textContent);
+  const place = (id: string) => names.indexOf(role(id)!.name);
+  const order = ['carpenter', 'teacher', 'judge', 'watchman', 'doctor'];
+  expect(order.map(place)).toEqual(order.map(place).toSorted((a, b) => a - b));
+  expect(place('carpenter')).toBe(0);
 });

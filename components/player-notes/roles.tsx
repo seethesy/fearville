@@ -8,6 +8,7 @@ import { FitName, tileRoom } from '@/components/fit-name';
 import { RoleIcon } from '@/components/role-icon';
 import { RoleAbility, useRoleName } from '@/components/role-text';
 import { Sheet } from '@/components/ui/sheet';
+import { inRoleOrder } from '@/lib/game/role-order';
 import { scriptRoles } from '@/lib/game/types';
 import type { Notebook } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
@@ -34,7 +35,7 @@ export function NotesRoles({
   ready: boolean;
   update: (next: Notebook) => void;
 }) {
-  const roles = scriptRoles(game.script);
+  const roles = inRoleOrder(scriptRoles(game.script), (r) => r.id);
   const nameOf = useRoleName();
   const [filter, setFilter] = useState<number[]>([]);
   // Roles marked since the filter was last changed: they stay in sight, so

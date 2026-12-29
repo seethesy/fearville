@@ -29,7 +29,7 @@ import { curseDef, role } from '@/lib/game/types';
 import { cn } from '@/lib/utils';
 import { curseWord } from './curse-mark';
 import { useLiveText } from './text-context';
-import { RoleStrength } from './strength-pips';
+import { RoleStrength } from './role-strength';
 import {
   buildBubbles,
   describe,

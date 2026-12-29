@@ -12,6 +12,7 @@ import { FitName, tileRoom } from '@/components/fit-name';
 import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
 import { postAction } from '@/hooks/use-live-save';
 import { useTableActions } from '@/hooks/use-table-actions';
+import { inRoleOrder } from '@/lib/game/role-order';
 import { role, type Option } from '@/lib/game/types';
 import { cn } from '@/lib/utils';
 import { type TableContext } from './display.tsx';
@@ -84,7 +85,7 @@ export function SetupDecisionCards({
           style={tileRoom(roleNames(d.options))}
         >
           <legend className="sr-only">Villager roles not in play</legend>
-          {d.options.map((o) => {
+          {inRoleOrder(d.options, (o) => o.value).map((o) => {
             const on = d.values.includes(o.value);
             const why = on
               ? ''
@@ -133,7 +134,7 @@ export function SetupDecisionCards({
           role="radiogroup"
           aria-label="Villager roles not in play"
         >
-          {d.options.map((o) => (
+          {inRoleOrder(d.options, (o) => o.value).map((o) => (
             <RoleButton
               key={o.value}
               id={o.value}
