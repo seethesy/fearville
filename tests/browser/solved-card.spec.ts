@@ -235,6 +235,14 @@ for (const [name, viewport] of [
               score.lastElementChild!.getBoundingClientRect().bottom,
           );
         expect(under).toBeLessThanOrEqual(side);
+        // A case's score is printed on the newspaper's paper, in its red.
+        if (pattern === 'grid') {
+          const paper = (part: string) =>
+            card(page)
+              .locator(part)
+              .evaluate((it) => getComputedStyle(it).backgroundColor);
+          expect(await paper('.score-card')).toBe(await paper('.gazette'));
+        }
         expect(top).toBeGreaterThanOrEqual(0);
         expect(bottom).toBeLessThanOrEqual(viewport.height);
         // Whole, but for a case's newspaper on the smallest phone, which
