@@ -20,6 +20,7 @@ import { useLiveText } from '@/components/text-context';
 import { Sheet } from '@/components/ui/sheet';
 import {
   referenceSections,
+  referenceTarget,
   scriptOf,
   scriptSections,
   sectionOf,
@@ -36,6 +37,7 @@ type Jump = { id: string; section: string; focus: boolean };
 type OtherScript = { id: ReferenceScript; name: string; count: number };
 
 type ReferenceNav = {
+  includePlus: boolean;
   sections: ReferenceSection[];
   query: string;
   search: ReferenceSearch | null;
@@ -186,6 +188,7 @@ function useSide(sections: ReferenceSection[], searching: boolean) {
 
 export function ReferenceNavProvider({
   script,
+  includePlus,
   scripts,
   onScript,
   riteGuides,
@@ -195,6 +198,7 @@ export function ReferenceNavProvider({
   children,
 }: {
   script: ReferenceScript;
+  includePlus: boolean;
   /** Every script on offer, for matches in the ones that are not shown. */
   scripts: { id: string; name: string }[];
   onScript: (script: ReferenceScript) => void;
@@ -210,7 +214,7 @@ export function ReferenceNavProvider({
   const pending = useRef<(Jump & { tries: number }) | null>(null);
   const [, renderJump] = useReducer((jumps: number) => jumps + 1, 0);
   const sectionsOf = (id: ReferenceScript) =>
-    referenceSections({ script: id, riteGuides }, live);
+    referenceSections({ script: id, riteGuides, includePlus }, live);
   const sections = sectionsOf(script);
   const search = searchReference(sections, query);
   const parts = useOpenParts(sections, !!search);
@@ -230,7 +234,10 @@ export function ReferenceNavProvider({
         .filter(({ id }) => id !== script)
         .map((other) => {
           const id = other.id as ReferenceScript;
-          const found = searchReference(scriptSections(id, live), query);
+          const found = searchReference(
+            scriptSections(id, live, includePlus),
+            query,
+          );
           return { id, name: other.name, count: found?.total ?? 0 };
         })
         .filter(({ count }) => count > 0)
@@ -245,10 +252,11 @@ export function ReferenceNavProvider({
 
   // Bring an anchor onto the page: show its script, clear a search that
   // hides it, open its card or its popup, and scroll to it once it shows.
-  const jump = (id: string, focus = false) => {
+  const jump = (anchor: string, focus = false) => {
+    const id = referenceTarget(anchor);
     let shown = sections;
     if (!sectionOf(shown, id)) {
-      const other = scriptOf(id);
+      const other = scriptOf(id, includePlus);
       if (!other) return;
       shown = sectionsOf(other);
       onScript(other);
@@ -298,6 +306,7 @@ export function ReferenceNavProvider({
   );
 
   const value: ReferenceNav = {
+    includePlus,
     sections,
     query,
     search,

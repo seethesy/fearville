@@ -58,6 +58,12 @@ async function readNav(page: Page) {
 /** The same five destinations, one marked current, and no second navigation. */
 async function expectDestinations(page: Page, current: string, where: string) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const brand = page.getByRole('link', { name: 'Fearville', exact: true });
+  await expect(brand).toHaveAttribute('href', '/');
+  await expect(brand.locator('img')).toBeVisible();
+  await expect(brand.locator('span')).toBeVisible({
+    visible: page.viewportSize()!.width > 800,
+  });
   // By spoken name: a phone shows the icons alone.
   await expect(nav(page).getByRole('link')).toHaveCount(DESTINATIONS.length);
   for (const [i, name] of DESTINATIONS.entries())
@@ -106,10 +112,20 @@ test('On a phone every hub page and the Puzzle Room share one bar of icons', asy
   await ownRateLimit(page);
   await signInDemo(page);
   await page.setViewportSize(PHONE);
+  let brandBox;
   let first: Awaited<ReturnType<typeof readNav>> | undefined;
   for (const { path, current } of PAGES) {
     await page.goto(path);
     await expectDestinations(page, current, path);
+    for (const width of [375, PHONE.width]) {
+      await page.setViewportSize({ ...PHONE, width });
+      const brand = page.locator('.hub-brand');
+      await expect(brand.locator('span')).toBeHidden();
+      const box = await brand.locator('img').boundingBox();
+      expect(box).toMatchObject({ width: 36, height: 36 });
+      brandBox ??= box;
+      expect(box, `${path} at ${width}: same logo placement`).toEqual(brandBox);
+    }
     const bar = await readNav(page);
     // The bar lies along the bottom edge, from side to side.
     expect(bar.position, `${path}: bar position`).toBe('fixed');
@@ -227,7 +243,7 @@ test('On a PC every hub page and the Puzzle Room share one sidebar', async ({
     // sit below them.
     const side = page.locator('.shell-side');
     const mark = (await side
-      .getByRole('link', { name: 'Fearville home' })
+      .getByRole('link', { name: 'Fearville', exact: true })
       .boundingBox())!;
     expect(mark.y).toBeLessThan(bar.box.top);
     const help = (await side

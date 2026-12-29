@@ -1,4 +1,7 @@
 'use client';
+import { Brand } from '@/components/hub/shell';
+import { LoadingTable } from '@/components/page-loading';
+import { LoadError } from '@/components/loading';
 import AppLink from '@/components/app-link';
 import { useAccount } from '@/components/hub/account-context';
 import type { TableState } from './state';
@@ -10,9 +13,10 @@ export function TableEntry({
   error,
   connectionError,
   game,
+  refresh,
 }: Pick<
   TableState,
-  'authError' | 'lobbyClosed' | 'error' | 'connectionError' | 'game'
+  'authError' | 'lobbyClosed' | 'error' | 'connectionError' | 'game' | 'refresh'
 >) {
   const { state } = useAccount();
   const copy = authError
@@ -22,32 +26,31 @@ export function TableEntry({
         code: game?.code,
       })
     : null;
+  if (!copy && !error && !connectionError) return <LoadingTable />;
   return (
     <main className="entry">
-      <header className="brand">
-        <span className="brand-mark">F</span>FEARVILLE
-      </header>
+      <Brand />
       <section className="panel entry-panel">
-        <h1>{copy ? copy.heading : 'Connecting to your table…'}</h1>
+        <h1>{copy ? copy.heading : 'Cannot connect to the table'}</h1>
         {copy ? (
-          <p role="alert">{copy.message}</p>
+          <>
+            <p role="alert">{copy.message}</p>
+            {copy.links.map((link) => (
+              <AppLink className="quiet-link" href={link.href} key={link.href}>
+                {link.label}
+              </AppLink>
+            ))}
+          </>
         ) : (
-          (error || connectionError) && (
-            <p className="error" role="alert">
-              {error || connectionError}
-            </p>
-          )
-        )}
-        {copy ? (
-          copy.links.map((link) => (
-            <AppLink className="quiet-link" href={link.href} key={link.href}>
-              {link.label}
+          <>
+            <LoadError
+              message={error || connectionError}
+              retry={() => void refresh()}
+            />
+            <AppLink className="quiet-link" href="/">
+              Create or join a session →
             </AppLink>
-          ))
-        ) : (
-          <AppLink className="quiet-link" href="/">
-            Create or join a session →
-          </AppLink>
+          </>
         )}
       </section>
     </main>

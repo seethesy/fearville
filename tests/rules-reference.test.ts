@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   REFERENCE_SCRIPTS,
+  READ_ALOUD,
   entryOf,
   nightOrder,
   nightPlaces,
@@ -13,7 +14,7 @@ import {
   scriptOf,
   scriptSections,
   sharedSections,
-  versionSummary,
+  referenceTarget,
 } from '../lib/game/rules-reference.ts';
 import { CURSES, HMS_ROLES, HOF_ROLES } from '../lib/game/types.ts';
 import { GLOSSARY } from '../lib/game/glossary.ts';
@@ -28,7 +29,6 @@ void test('the reference holds the shared rules, then one script', () => {
   );
   assert.deepEqual(ids(sharedSections(GUIDES)), [
     'how-to-play',
-    'using-fearville',
     'glossary',
     'night-rite',
   ]);
@@ -48,18 +48,16 @@ void test('each script holds its own sections, in page order', () => {
     'roles-horrors-minion',
     'roles-horrors-demon',
     'hof-curses',
-    'hof-rules',
-    'hof-night-order',
-    'hof-counts',
+    'roles-horrors-plus',
+    'read-horrors',
   ]);
   assert.deepEqual(ids(scriptSections('holyMoonStars')), [
     'roles-holyMoonStars-townsfolk',
     'roles-holyMoonStars-minion',
     'roles-holyMoonStars-demon',
     'dc-curses',
-    'dc-rules',
-    'dc-night-order',
-    'dc-counts',
+    'roles-holyMoonStars-plus',
+    'read-holyMoonStars',
   ]);
 });
 
@@ -75,15 +73,12 @@ void test('each script lists every role of both versions, Plus ones marked', () 
   );
 });
 
-void test('each script says once which player counts Standard and Plus cover', () => {
-  assert.deepEqual(versionSummary('horrors'), {
-    roles: 30,
-    standardRange: '5–10',
-    standardRoles: 18,
-    plusRange: '8–20',
-    plusRoles: 12,
-  });
-  assert.equal(versionSummary('holyMoonStars').plusRange, '8–20');
+void test('bookmarks reach a remaining section of the right script', () => {
+  assert.equal(referenceTarget('using-seat'), 'how-to-play');
+  assert.equal(referenceTarget('dc-night-order-first'), 'dc-curses');
+  assert.equal(referenceTarget('hof-counts'), 'hof-curses');
+  assert.equal(referenceTarget('hof-rule-fear'), 'hof-curses');
+  assert.equal(referenceTarget('glossary-fear'), 'glossary-fear');
 });
 
 void test('the script of an anchor is found from its id', () => {
@@ -115,7 +110,7 @@ void test('every role, curse and glossary term has its anchor in a section', () 
 
 void test('the sides of each script add up to all of its roles and curses', () => {
   const names = (script: 'horrors' | 'holyMoonStars') =>
-    referenceSides(script).map((s) => s.name);
+    referenceSides(scriptSections(script)).map((s) => s.name);
   assert.deepEqual(names('horrors'), [
     'All',
     'Villagers',
@@ -123,6 +118,7 @@ void test('the sides of each script add up to all of its roles and curses', () =
     'Haunts',
     'Horrors',
     'Curses',
+    'Plus',
   ]);
   assert.deepEqual(names('holyMoonStars'), [
     'All',
@@ -130,12 +126,13 @@ void test('the sides of each script add up to all of its roles and curses', () =
     'Haunts',
     'Horrors',
     'Curses',
+    'Plus',
   ]);
   for (const [script, roles] of [
     ['horrors', HOF_ROLES],
     ['holyMoonStars', HMS_ROLES],
   ] as const) {
-    const [all, ...sides] = referenceSides(script);
+    const [all, ...sides] = referenceSides(scriptSections(script));
     assert.equal(all.count, roles.length + CURSES.length);
     assert.equal(
       sides.reduce((n, s) => n + s.count, 0),
@@ -189,4 +186,52 @@ void test('a role’s rulings are the script rules that name it', () => {
     for (const { title, body } of rulingsOn('horrors', name))
       assert.ok(`${title} ${body}`.includes(name), name);
   assert.deepEqual(on('Nobody'), []);
+});
+
+void test('Standard has only its 18 roles and five curses, Plus adds one sorted group', () => {
+  for (const { id: script } of REFERENCE_SCRIPTS) {
+    const standard = referenceSections({ script, includePlus: false });
+    const full = referenceSections({ script });
+    assert.equal(referenceSides(standard)[0].count, 23);
+    assert.equal(referenceSides(full)[0].count, 35);
+    assert.ok(!standard.some((section) => section.side === 'plus'));
+    const roles = referenceRoles(script);
+    const plus = roles.filter((role) => role.plus);
+    const sorted = ['townsfolk', 'traveler', 'minion', 'demon'].flatMap(
+      (team) =>
+        plus
+          .filter((role) => role.team === team)
+          .map((role) => 'role-' + role.id),
+    );
+    assert.deepEqual(
+      full.find((section) => section.side === 'plus')?.items.map((i) => i.id),
+      sorted,
+    );
+    assert.deepEqual(
+      standard,
+      full.filter((section) => section.side !== 'plus'),
+    );
+    for (const role of plus) {
+      assert.equal(scriptOf('role-' + role.id, false), undefined);
+      for (const { name } of [...roles.filter((r) => !r.plus), ...CURSES])
+        for (const ruling of rulingsOn(script, name, false))
+          assert.ok(!ruling.body.includes(role.name), ruling.body);
+    }
+  }
+});
+
+void test('both scripts end in four paragraphs to read to new players', () => {
+  for (const { id: script } of REFERENCE_SCRIPTS) {
+    const last = referenceSections({ script }).at(-1);
+    assert.equal(last?.title, 'Read to new players');
+    assert.equal(READ_ALOUD[script].length, 4);
+    assert.match(last!.items[0].text, /Good wins when the Horror dies/);
+    assert.match(last!.items[0].text, /one last vote/);
+    assert.match(
+      last!.items[0].text,
+      script === 'horrors'
+        ? /Welcome to Fearville/
+        : /Welcome to Divine Celestials/,
+    );
+  }
 });

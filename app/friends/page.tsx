@@ -1,4 +1,5 @@
 'use client';
+import { LoadingList, LoadError } from '@/components/loading';
 import { useCallback, useEffect, useState } from 'react';
 import AppLink from '@/components/app-link';
 import { useAccount } from '@/components/hub/account-context';
@@ -54,7 +55,7 @@ function useSocial(account: string | undefined) {
 
 export default function Friends() {
   useSectionTutorial('friends');
-  const { state } = useAccount();
+  const { state, error: accountError, refresh: retryAccount } = useAccount();
   const account = state?.account;
   const { view, now = 0, error, refresh } = useSocial(account?.id);
   const [failed, setFailed] = useState('');
@@ -99,11 +100,25 @@ export default function Friends() {
           </section>
         </>
       )}
-      {account && (
+      {(!state || (account && !view)) && (
+        <>
+          <div className="campfire" />
+          <div className="campfire-page">
+            {!state && accountError ? (
+              <LoadError message={accountError} retry={retryAccount} />
+            ) : error ? (
+              <LoadError message={error} retry={refresh} />
+            ) : (
+              <LoadingList />
+            )}
+          </div>
+        </>
+      )}
+      {account && view && (
         <>
           <Campfire
             me={{ id: account.id, avatar: state.profile?.avatar }}
-            friends={view?.friends ?? []}
+            friends={view.friends}
             now={now}
             onOpen={({ id }) => setOpen(id)}
           />
@@ -113,37 +128,33 @@ export default function Friends() {
                 {failed || error}
               </p>
             )}
-            {view && (
-              <>
-                <Letters
-                  {...others}
-                  view={view}
-                  onJoin={setJoining}
-                  onPart={setParting}
-                />
-                <FriendList
-                  friends={view.friends}
-                  now={now}
-                  first={!lettersIn(view)}
-                  onOpen={({ id }) => setOpen(id)}
-                  onAdd={() => setAdding(true)}
-                />
-                <OtherPlayers
-                  {...others}
-                  title="Requests sent"
-                  accounts={view.outgoing}
-                  action="dismiss"
-                  label="Cancel"
-                />
-                <OtherPlayers
-                  {...others}
-                  title="Blocked"
-                  accounts={view.blocked}
-                  action="unblock"
-                  label="Unblock"
-                />
-              </>
-            )}
+            <Letters
+              {...others}
+              view={view}
+              onJoin={setJoining}
+              onPart={setParting}
+            />
+            <FriendList
+              friends={view.friends}
+              now={now}
+              first={!lettersIn(view)}
+              onOpen={({ id }) => setOpen(id)}
+              onAdd={() => setAdding(true)}
+            />
+            <OtherPlayers
+              {...others}
+              title="Requests sent"
+              accounts={view.outgoing}
+              action="dismiss"
+              label="Cancel"
+            />
+            <OtherPlayers
+              {...others}
+              title="Blocked"
+              accounts={view.blocked}
+              action="unblock"
+              label="Unblock"
+            />
           </div>
         </>
       )}

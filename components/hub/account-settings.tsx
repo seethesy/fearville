@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { AccountPanel } from '@/components/account-panel';
-import { SettingsGroup, SettingsPanel } from './settings';
+import { SettingsGroup, SettingsPanel, SignOutButton } from './settings';
 import { ResetTutorials } from '@/components/tutorials/help-menu';
 import { FeedbackButtons } from '@/components/feedback/dialog';
 import {
@@ -42,18 +42,12 @@ export function AccountSettings({
             </div>
           </SettingsGroup>
           <SettingsGroup title="Account">
+            <SignOutButton disabled={busy} />
             <div className="setting-row">
               <p className="muted">{email}</p>
               <AccountPanel />
             </div>
             <div className="setting-row setting-actions">
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => void act('signout')}
-              >
-                Sign out
-              </button>
               <button
                 className="danger"
                 disabled={busy}

@@ -160,11 +160,6 @@
   width: 100%;
   margin-top: 6px;
 }
-.puzzle-loading {
-  margin: 0;
-  color: var(--mute);
-  font-size: 0.875rem;
-}
 .puzzle-arcade button.quiet-link {
   min-height: 44px;
   margin: 0;
@@ -1785,4 +1780,64 @@
 }
 .rank-list:empty {
   display: none;
+}
+
+/* Keep the same player grid, tool dock and board sizes while the server deals.
+   Reserve the real instructions' height on wide screens. */
+.puzzle-loading,
+.puzzle-loading .loading-shapes {
+  display: contents;
+}
+.puzzle-loading .puzzle-how {
+  visibility: hidden;
+}
+.puzzle-loading .puzzle-tools span {
+  height: 54px;
+}
+.puzzle-loading .puzzle-clock {
+  box-shadow: none;
+  background: var(--line);
+}
+.puzzle-loading .loading-blocks,
+.puzzle-loading .loading-vials,
+.loading-street,
+.loading-altar {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+.puzzle-loading .loading-blocks {
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 1fr;
+}
+.loading-blocks span:nth-child(1),
+.loading-blocks span:nth-child(5) {
+  grid-column: span 2;
+}
+.loading-blocks span:nth-child(2) {
+  grid-row: span 2;
+}
+.puzzle-loading .loading-vials {
+  grid-template-columns: repeat(5, 1fr);
+  justify-items: center;
+  row-gap: 32px;
+  padding-block: 8%;
+}
+.loading-vials span {
+  width: min(60%, 60px);
+  border-radius: 8px 8px 40px 40px;
+}
+.loading-street {
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: 2fr 1fr 1fr;
+  min-height: clamp(280px, 44dvh, 460px);
+}
+.loading-altar {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: 80px 1fr;
+  min-height: 340px;
+}
+.loading-altar .loading-card {
+  grid-column: 1/-1;
+  align-content: center;
 }

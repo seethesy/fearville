@@ -82,8 +82,11 @@ for (const [label, viewport] of [
       ).toBeVisible();
       await expect(page.getByRole('link', { name: 'Privacy' })).toBeVisible();
 
-      // The gate carries the name: no word stands above it.
-      await expect(page.locator('.hub-brand span')).toBeHidden();
+      const brand = page.getByRole('link', { name: 'Fearville', exact: true });
+      await expect(brand.locator('img')).toBeVisible();
+      await expect(brand.locator('span')).toBeVisible({
+        visible: label === 'desktop',
+      });
 
       // Tables of this kind are joined with a code, never offered here.
       const main = page.getByRole('main');

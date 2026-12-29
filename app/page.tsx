@@ -12,7 +12,7 @@ import { goTo } from '@/lib/page-change';
 
 export default function Home() {
   const text = useText();
-  const { state, error } = useAccount();
+  const { state } = useAccount();
   const [signIn, setSignIn] = useState(false);
   const signedIn = !!state?.account;
   // Signed in to save a puzzle: back to the Puzzle Room, which saves it.
@@ -23,13 +23,6 @@ export default function Home() {
     else if (waitingSave()) goTo('/puzzles?tab=saved');
   }, [signedIn]);
   const play = <Play signIn={signIn} onSignIn={setSignIn} />;
-  if (!state && !error)
-    return (
-      <div className="hub hub-loading">
-        <Brand />
-        <output>Opening the gates…</output>
-      </div>
-    );
   if (state?.account)
     return (
       <HubShell active="Play" className="play-shell">

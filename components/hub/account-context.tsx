@@ -221,6 +221,23 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   const accountId = state?.account?.id;
   useEffect(() => {
     if (!accountId) return;
+    // Back can revive an older document after sign-out. Keep its private
+    // content out of view until a fresh load checks the session again.
+    const hide = (event: PageTransitionEvent) => {
+      if (event.persisted) document.body.hidden = true;
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted && document.body.hidden) location.reload();
+    };
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', restore);
+    return () => {
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', restore);
+    };
+  }, [accountId]);
+  useEffect(() => {
+    if (!accountId) return;
     const say = () => {
       void fetch('/api/accounts/presence', {
         method: 'POST',

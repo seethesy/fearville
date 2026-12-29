@@ -257,8 +257,13 @@
     margin-right: auto;
     padding: 0;
   }
-  .shell-brand .hub-brand {
-    font-size: 1.5rem;
+  .hub-brand span {
+    display: none;
+  }
+  .hub-brand {
+    min-height: 46px;
+    min-width: 44px;
+    vertical-align: middle;
   }
   .shell-brand .hub-brand img {
     width: 36px;
@@ -470,10 +475,6 @@
   .table-shell .shell-status {
     display: flex;
     padding: 0;
-  }
-  /* The reconnecting line takes the wordmark's place; the mark stays. */
-  .shell-side:has(.connection) .hub-brand span {
-    display: none;
   }
   .shell-side:has(.connection) .shell-brand {
     flex-shrink: 0;

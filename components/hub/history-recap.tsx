@@ -1,4 +1,5 @@
 'use client';
+import { LoadingList, LoadError } from '@/components/loading';
 import { useCallback, useEffect, useState } from 'react';
 import { SquareTranscript } from '@/components/online/square-transcript';
 import { SessionRecaps } from '@/components/session-recap';
@@ -23,29 +24,23 @@ export function HistoryRecap({ id }: { id: string }) {
   useEffect(() => {
     void read();
   }, [read]);
-  if (error)
-    return (
-      <div className="history-recap">
-        <p className="error" role="alert">
-          {error}
-        </p>
-        <button
-          className="secondary"
-          onClick={() => {
+  return (
+    <div className="history-recap">
+      {error ? (
+        <LoadError
+          message={error}
+          retry={() => {
             setError('');
             void read();
           }}
-        >
-          Try again
-        </button>
-      </div>
-    );
-  if (!recap) return <output className="muted">Loading the recap…</output>;
-  return (
-    <div className="history-recap">
-      <SessionRecaps game={recap} expanded />
+        />
+      ) : !recap ? (
+        <LoadingList />
+      ) : (
+        <SessionRecaps game={recap} expanded />
+      )}
       {/* An Online Play game: what the table said in public, beside it. */}
-      {recap.recaps[0]?.square && (
+      {recap?.recaps[0]?.square && (
         <SquareTranscript game={id} players={recap.recaps[0].players} />
       )}
     </div>

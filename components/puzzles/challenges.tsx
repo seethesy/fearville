@@ -1,4 +1,5 @@
 'use client';
+import { LoadError, LoadingList } from '@/components/loading';
 import { useState, useEffect } from 'react';
 import { Users } from 'lucide-react';
 import AppLink from '@/components/app-link';
@@ -44,6 +45,7 @@ export function ChallengeButton({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!open) return;
     if (!signed) {
@@ -62,7 +64,7 @@ export function ChallengeButton({
     return () => {
       live = false;
     };
-  }, [attempt, open, signed]);
+  }, [attempt, open, signed, retry]);
   const close = () => {
     rememberResult(null);
     history.replaceState({ ...history.state, challengePicker: undefined }, '');
@@ -136,10 +138,18 @@ export function ChallengeButton({
                 Send
               </button>
             </>
+          ) : error ? (
+            <LoadError
+              message={error}
+              retry={() => {
+                setError('');
+                setRetry((n) => n + 1);
+              }}
+            />
           ) : (
-            !error && <p>Loading friends…</p>
+            <LoadingList />
           )}
-          {error && <p role="alert">{error}</p>}
+          {friends && error && <p role="alert">{error}</p>}
         </DialogContent>
       </Dialog>
     </>

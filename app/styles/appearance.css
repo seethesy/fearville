@@ -45,6 +45,11 @@
   font-size: 1.375rem;
   line-height: 1.2;
 }
+.avatar-choice-label span {
+  margin-left: 6px;
+  color: var(--soft);
+  font: 500 0.875rem var(--font-geist-sans);
+}
 /* Scoped to the picker so hub fieldset and button styles don't apply. */
 .avatar-choices :is(.avatar-options, .avatar-colors) {
   display: grid;
@@ -134,10 +139,20 @@
   background: var(--ink);
   color: var(--gold);
 }
+/* The captions share one grid cell, sized for the longest one even when
+   it wraps. Only the current character's message is visible and announced. */
 .avatar-taken {
+  display: grid;
+  overflow-wrap: anywhere;
   margin: 4px 0 14px;
   color: var(--gold);
   font-size: 0.875rem;
+}
+.avatar-taken > * {
+  grid-area: 1 / 1;
+}
+.avatar-taken > span {
+  visibility: hidden;
 }
 /* Saving, in view wherever the page is scrolled. */
 .panel.avatar-save {

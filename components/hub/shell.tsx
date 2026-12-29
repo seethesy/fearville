@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { SettingsPanel } from './settings';
+import { SettingsPanel, SignOutButton } from './settings';
 import {
   Play,
   Puzzle,
@@ -35,7 +35,7 @@ const navigation = [
 ];
 export function Brand() {
   return (
-    <AppLink className="hub-brand" href="/" aria-label="Fearville home">
+    <AppLink className="hub-brand" href="/" aria-label="Fearville">
       <img src="/fearville-logo.webp" alt="" width="44" height="44" />
       <span>Fearville</span>
     </AppLink>
@@ -61,6 +61,7 @@ export function SettingsAction() {
             <DialogTitle>Settings</DialogTitle>
           </DialogHeader>
           <SettingsPanel />
+          <SignOutButton />
         </DialogContent>
       </Dialog>
     </>
