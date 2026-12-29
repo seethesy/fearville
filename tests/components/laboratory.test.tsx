@@ -62,9 +62,7 @@ test('a locked vial is refused by tap and by key, says why and stays focusable',
   const { refused, sent } = await open();
   await expect
     .element(vial(4))
-    .toHaveAccessibleName(
-      'Vial 4: 4 units of blue with stars; full and locked',
-    );
+    .toHaveAccessibleName('Vial 4: 4 units of blue with nets; full and locked');
   await vial(4).click();
   expect(refused).toHaveBeenCalledTimes(1);
   expect(refused.mock.lastCall![0]).toMatch(/full of one liquid and locked/);
@@ -91,7 +89,7 @@ test('a pour that locks a vial is announced once the server accepts it, and an u
   server.answer(true);
   await expect
     .element(announced)
-    .toHaveTextContent(/^Vial 2 is full of red with bubbles and locked\.$/);
+    .toHaveTextContent(/^Vial 2 is full of red with threads and locked\.$/);
   // The same shelves in the next poll change nothing; an undo clears it.
   server.show([[0], [1, 1, 1, 1], [0, 0, 0], [2, 2, 2, 2], []]);
   await expect.element(announced).toHaveTextContent(/^Vial 2 is full/);
