@@ -50,6 +50,7 @@ export type PuzzleScore = {
 export type Results = {
   pattern: Pattern;
   level: number;
+  /** How many the player has completed; the scores are 0 when none is. */
   played: number;
   best: number;
   average: number;
@@ -57,7 +58,7 @@ export type Results = {
   meanTime: number;
   /** The sum of the scores behind `played`. */
   total?: number;
-  /** How many counted puzzles the player has conceded. */
+  /** How many the player has conceded, which count nowhere else. */
   conceded?: number;
 };
 export type AttemptState = {
@@ -165,4 +166,13 @@ export type RankRow = {
   value: number;
   place: number;
   mine: number;
+};
+/** One page of the Leaderboard. */
+export type RankList = {
+  rows: RankRow[];
+  /** The player's own row, wherever it stands. */
+  own?: RankRow;
+  more: boolean;
+  /** Global leaves the player out: their record is not Public. */
+  hidden?: boolean;
 };

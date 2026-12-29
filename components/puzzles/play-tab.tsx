@@ -12,7 +12,7 @@ import { LevelSlider } from './level-slider';
  * Each game's big picture (`<game>.webp` in public/puzzle-room/), whole. A
  * game without one is shown by its name.
  */
-const PICTURE: Partial<
+export const PICTURE: Partial<
   Record<RoomGame, readonly [width: number, height: number]>
 > = {
   board: [800, 800],

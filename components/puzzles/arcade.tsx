@@ -10,7 +10,7 @@ import {
   type PuzzleSource,
 } from '@/lib/puzzles/types';
 import type { Pattern } from '@/lib/rite/types';
-import { isPattern, type RoomGame } from '@/lib/puzzles/games';
+import { isPattern, isScored, type RoomGame } from '@/lib/puzzles/games';
 import {
   addressOf,
   gameFrom,
@@ -27,11 +27,11 @@ import {
   rememberGame,
 } from './device';
 import { useChosenLevel } from './chosen-level';
+import { Leaderboard } from './leaderboard';
 import { useOfferedGames } from './offered';
 import { PlayingScreen } from './playing';
 import { CampaignTab } from './campaign-tab';
 import { ChallengeList } from './challenges';
-import { Ranks } from './ranks';
 import { ResultPanels } from './results';
 import { ContinueButton, PlayTab } from './play-tab';
 import { PuzzleRoom, type RoomTab } from './room';
@@ -45,6 +45,12 @@ const TAB_OF = {
   free: 'play',
   campaign: 'campaign',
   saved: 'saved',
+} as const;
+/** The tabs an address can open with `tab=`, by every name in use for them. */
+const LINKED_TABS = {
+  saved: 'saved',
+  leaderboard: 'leaderboard',
+  ranks: 'leaderboard',
 } as const;
 /** Marks a history entry that the Puzzle Room added when it opened a puzzle. */
 const FROM_CHOOSER = 'fearvillePuzzleFromChooser';
@@ -173,7 +179,9 @@ export function PuzzleArcade() {
         level: levelFrom(query.get('level'), query.get('difficulty')),
       });
       setWantedGame(linked ?? rememberedGame());
-      if (query.get('tab') === 'saved') setTab('saved');
+      const opened = query.get('tab') ?? '';
+      if (Object.hasOwn(LINKED_TABS, opened))
+        setTab(LINKED_TABS[opened as keyof typeof LINKED_TABS]);
       setRemembered(true);
       follow();
     }, 0);
@@ -283,6 +291,7 @@ export function PuzzleArcade() {
     );
 
   const campaigns = CAMPAIGNS.filter((kind) => games.includes(kind));
+  const scored = games.filter(isScored);
   const campaign =
     campaigns.find((kind) => kind === game) ?? campaigns.at(0) ?? 'board';
   const turn = campaigns.indexOf(campaign) + 1;
@@ -392,10 +401,15 @@ export function PuzzleArcade() {
       ),
     },
     {
-      id: 'ranks',
-      label: 'Ranks',
+      id: 'leaderboard',
+      label: 'Leaderboard',
       content: () => (
-        <Ranks initial={game && isPattern(game) ? game : undefined} />
+        <Leaderboard
+          games={scored.length ? scored : CAMPAIGNS}
+          game={game}
+          onGame={chooseGame}
+          signedIn={shelf?.signedIn}
+        />
       ),
     },
   ];

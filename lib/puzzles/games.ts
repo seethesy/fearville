@@ -22,6 +22,9 @@ export const isGame = (value: unknown): value is RoomGame =>
 export const isPattern = (game: RoomGame): game is Pattern =>
   Object.hasOwn(PATTERNS, game);
 
+/** Whether a game's solves are scored: it has results and a Leaderboard. */
+export const isScored = (game: RoomGame) => game !== 'ritual';
+
 /** The remote switch of a game (lib/flags/catalog.ts). */
 export const gameSwitch = (game: RoomGame) =>
   `${isPattern(game) ? 'rite' : 'puzzle'}.${game}`;
