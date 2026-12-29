@@ -59,6 +59,10 @@ export function SettingsPanel() {
         <SettingSwitch setting="largerText" label="Larger text" />
         <KeepAwakeToggle />
         <RoleTipsToggle />
+        <SettingSwitch
+          setting="askOnce"
+          label="Ask before one-time abilities"
+        />
       </SettingsGroup>
       {signedIn && <PrivacySettings />}
       {state && !signedIn && (

@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, newPlayer } from '../lib/game/types.ts';
+import {
+  newGame,
+  newPlayer,
+  scriptRoles,
+  type RoleScript,
+} from '../lib/game/types.ts';
+import { hms } from '../lib/game/rules/shared.ts';
 import { beginNight, execute, nightChoiceTask } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 const host = { id: 'host', host: true };
@@ -195,4 +201,67 @@ void test('the Storyteller’s answer names the card it answers, masked for an A
       );
     }
   }
+});
+
+/** A role's choice on night 2, with a dead player and somebody haunted. */
+function secondNight(script: RoleScript, id: string, amnesiac = false) {
+  const g = newGame('ONCE', 'Host');
+  g.script = script;
+  g.players = Array.from({ length: 8 }, (_, i) =>
+    newPlayer('Player ' + (i + 1), i + 1),
+  );
+  for (const p of g.players) p.role = p.shown = 'doctor';
+  const [me, , , dead, other] = g.players;
+  me.role = me.shown = id;
+  if (amnesiac) me.curse = 'amnesiac';
+  dead.alive = dead.publicAlive = false;
+  g.night = g.day = 1;
+  if (id === 'nightmare')
+    hms(g).nightmare = { player: me.id, bound: other.id, used: false };
+  beginNight(g, 1);
+  return { g, me, seen: view(g, { id: me.id, host: false }, 1, 2) };
+}
+void test('every once-per-game night choice carries the question asked before it, and no other does', () => {
+  const asks = new Map<string, string>();
+  for (const script of ['horrorsPlus', 'celestialsPlus'] as RoleScript[])
+    for (const r of scriptRoles(script)) {
+      const choice = secondNight(script, r.id).seen.nightChoice;
+      if (!choice) continue;
+      assert.equal(!!choice.once, /once per game/i.test(choice.label), r.id);
+      if (choice.once) asks.set(r.id, choice.once.ask);
+    }
+  assert.deepEqual(Object.fromEntries(asks), {
+    exorcist: 'Visit {who}?',
+    hexer: 'Visit {who} with the curse {pick}?',
+    comet: 'Visit {who}?',
+    gravedigger: 'Visit {who}?',
+    illomen: 'Visit {who} with the curse {pick}?',
+    medium: 'Visit {who}?',
+    necromancer: 'Visit {who}?',
+    nightmare: 'Send Player 5’s visit to {who}?',
+    nova: 'Save both of your living neighbors tonight?',
+    priest: 'Visit {who}?',
+    // Only with a second player.
+    supernova: 'Visit {who}?',
+  });
+});
+void test('an Amnesiac’s view never says that their ability is once per game', () => {
+  const exorcist = secondNight('horrorsPlus', 'exorcist');
+  assert.ok(exorcist.seen.nightChoice!.once);
+  for (const [script, id] of [
+    ['horrorsPlus', 'exorcist'],
+    ['horrorsPlus', 'doctor'],
+    ['celestialsPlus', 'comet'],
+  ] as [RoleScript, string][]) {
+    const { seen } = secondNight(script, id, true);
+    assert.ok(seen.nightChoice, id);
+    assert.ok(!('once' in seen.nightChoice), id);
+    assert.doesNotMatch(JSON.stringify(seen), /once per game/i, id);
+  }
+});
+void test('only the player whose choice it is sees the question', () => {
+  const { g, me } = secondNight('horrorsPlus', 'exorcist');
+  for (const p of g.players)
+    if (p !== me)
+      assert.ok(!view(g, { id: p.id, host: false }, 1, 2).nightChoice?.once);
 });

@@ -4,7 +4,7 @@
 import type { TestProject } from 'vitest/node';
 import { logOf } from '../../lib/ai-games/log';
 import { NO_CHOICES } from '../../lib/game/dawn-plan';
-import { execute, tasks } from '../../lib/game/engine';
+import { beginNight, execute, tasks } from '../../lib/game/engine';
 import { dawnPlan } from '../../lib/game/engine/announce';
 import { enqueueDeath } from '../../lib/game/rules/night';
 import { message, tell } from '../../lib/game/engine/shared';
@@ -251,7 +251,27 @@ function declarationViews() {
   };
 }
 
+/** The second night of a Horrors Plus table as the first seat, whose role or
+ * curse is given, sees it. */
+function secondNight(role: string, amnesiac = false) {
+  const g = newGame('ONCE', 'Host');
+  g.script = 'horrorsPlus';
+  g.players = [role, 'hexer', 'judge', 'doctor', 'watchman', 'monster'].map(
+    (id, i) => ({ ...newPlayer('P' + (i + 1), i + 1), role: id, shown: id }),
+  );
+  if (amnesiac) g.players[0].curse = 'amnesiac';
+  g.night = g.day = 1;
+  const now = Date.now();
+  beginNight(g, now);
+  const seat = (i: number) =>
+    view(g, { id: g.players[i].id, host: false }, 1, now);
+  return { first: seat(0), hexer: seat(1) };
+}
+
 const tables = () => ({
+  exorcist: secondNight('exorcist'),
+  amnesiacExorcist: secondNight('exorcist', true).first,
+  amnesiacDoctor: secondNight('doctor', true).first,
   declarations: declarationViews(),
   claims: claimViews(),
   messages: messageViews(),

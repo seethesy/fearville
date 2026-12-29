@@ -246,6 +246,7 @@ function roleChoiceSpec(
         optional: true,
         label:
           'Once per game: choose a player to lift their curse, if they have one, or pass to save it.',
+        once: { ask: 'Visit {who}?' },
         eligible: (q) => living(q) && notMe(q),
       };
     case 'hexer':
@@ -254,6 +255,7 @@ function roleChoiceSpec(
         optional: true,
         label:
           'Once per game: choose a Villager and a curse they carry for the rest of the game, or pass to save it.',
+        once: { ask: 'Visit {who} with the curse {pick}?' },
         eligible: (q) => living(q) && notMe(q),
         pick: cursePick(),
       };

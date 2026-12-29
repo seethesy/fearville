@@ -10,6 +10,7 @@ import { PlayerAvatar } from '@/components/player-avatar';
 import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
 import { GlossaryText } from '@/components/glossary-text';
 import { Sheet } from '@/components/ui/sheet';
+import { useSetting } from '@/components/hub/setting-switch';
 import type { Control } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { type TableContext } from './display.tsx';
@@ -45,12 +46,15 @@ function questionOf(control: Control, label: string, target: string) {
     };
   return {
     title: `${label}?`,
-    text: ['hagDeclare', 'researcherDeclare'].includes(control.action)
-      ? 'Everyone will be told.'
-      : control.description,
+    text: isPublic(control) ? 'Everyone will be told.' : control.description,
     yes: label,
   };
 }
+
+/** Whether a deed is said to the whole town. The player can choose not to be
+ * asked about those; what is done in private always asks. */
+const isPublic = ({ action }: Control) =>
+  action in CLAIMS || ['hagDeclare', 'researcherDeclare'].includes(action);
 
 /** Whether a control of a player's belongs in the declaration sheet. */
 export const isDeed = (control: Control) => control.action in DEEDS;
@@ -217,6 +221,8 @@ function Deed({
   const fields = control.fields.filter((f) => f.key !== 'confirm');
   const final =
     control.fields.some((f) => f.key === 'confirm') || control.danger;
+  const askOnce = useSetting('askOnce').on;
+  const asks = final && (askOnce || !isPublic(control));
   const target = game.players.find((p) => p.id === values.target);
   const label = DEEDS[control.action]?.(target?.name ?? '') ?? control.title;
   const question = questionOf(control, label, target?.name ?? '');
@@ -273,7 +279,7 @@ function Deed({
             disabled={
               !!missing || !!control.reason || !online || pending !== 'idle'
             }
-            onClick={() => (final && !asking ? setAsking(true) : void send())}
+            onClick={() => (asks && !asking ? setAsking(true) : void send())}
           >
             <ActionLabel state={pending}>
               {asking

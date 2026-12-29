@@ -9,6 +9,11 @@ import type { ChoiceClock } from '@/components/night-choice/fuse';
 import { NightGuesses, type Guess } from '@/components/night-choice/guesses';
 import { ChoiceHead } from '@/components/night-choice/head';
 import { ChoiceTiles } from '@/components/night-choice/tiles';
+import {
+  OnceQuestion,
+  spendsOnce,
+} from '@/components/night-choice/once-question';
+import { useSetting } from '@/components/hub/setting-switch';
 import type { GameView } from '@/lib/game/view';
 import type { SentChoice } from '@/lib/game/sent-choice';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -154,10 +159,15 @@ export function TableNightChoice({
     prompt.label ||
     `Choose ${prompt.count === 2 ? 'two different players' : 'a player'}.`;
   const [pendingAction, setBusy] = useState(false);
+  // Asking once more before an ability is spent for the whole game.
+  const asks =
+    useSetting('askOnce').on && spendsOnce(prompt.once, picked.length);
+  const [asking, setAsking] = useState(false);
   const busy = pendingAction || !online;
   const [error, setError] = useState('');
   async function send(ids: string[], pass = false) {
     if (expired) return;
+    setAsking(false);
     setBusy(true);
     setError('');
     const choice: SentChoice = pass
@@ -376,13 +386,25 @@ export function TableNightChoice({
           type="button"
           className={'primary' + (pendingAction ? ' action-pending' : '')}
           disabled={busy || !ready}
-          onClick={() => void send(picked)}
+          // Sending the same choice again was already agreed to.
+          onClick={() => (asks && !error ? setAsking(true) : void send(picked))}
         >
           <ActionLabel state={pendingAction ? 'sending' : 'idle'}>
             {!ready ? missing : error ? 'Send again' : confirm}
           </ActionLabel>
         </button>
       </div>
+      {prompt.once && (
+        <OnceQuestion
+          open={asking}
+          once={prompt.once}
+          who={named}
+          pick={chosenPick ?? ''}
+          {...{ clock, online }}
+          onClose={() => setAsking(false)}
+          onConfirm={() => void send(picked)}
+        />
+      )}
     </>
   );
 }

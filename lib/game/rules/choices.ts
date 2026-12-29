@@ -21,6 +21,10 @@ export type ChoiceSpec = {
   min?: number; // fewer picks than `count` are allowed (Werewolf)
   guessLimit?: number; // most guesses allowed (the Dreameater's one)
   label: string;
+  // A use of an ability the player has once per game: what they are asked
+  // before it is spent, with {who} and {pick} for the choice. `from` is the
+  // fewest picks that spend it (the Supernova's second player).
+  once?: { ask: string; from?: number };
   flag?: string; // label of an optional yes/no the player may tick
   // A list the player picks one value from (Hexer: the curse).
   pick?: { label: string; options: { value: string; label: string }[] };

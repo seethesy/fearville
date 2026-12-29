@@ -391,6 +391,14 @@ export async function withTimer(
     }
     return view;
   };
+  await rewriteViews(page, patch);
+}
+
+/** Pass each view the page receives, by socket or by polling, through `patch`. */
+export async function rewriteViews(
+  page: Page,
+  patch: (view: Record<string, unknown>) => Record<string, unknown>,
+) {
   await page.route('**/api/game?*', async (route: Route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     const response = await route.fetch();

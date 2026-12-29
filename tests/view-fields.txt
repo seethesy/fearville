@@ -183,6 +183,9 @@ nightChoice.kind: null | string
 nightChoice.label: string
 nightChoice.members: array
 nightChoice.min: null | number
+nightChoice.once: object
+nightChoice.once.ask: string
+nightChoice.once.from: number
 nightChoice.optional: boolean
 nightChoice.options: array
 nightChoice.options[]: object

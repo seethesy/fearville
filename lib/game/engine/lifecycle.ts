@@ -141,6 +141,7 @@ export function nightChoiceTask(g: Game, player?: string) {
     label: spec.label,
     flag: spec.flag,
     pick: spec.pick,
+    once: spec.once,
     options: g.players
       .filter((p) => !p.departed)
       .sort((a, b) => a.seat - b.seat)
