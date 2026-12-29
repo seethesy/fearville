@@ -8,6 +8,7 @@
 import { healthy } from '../engine.ts';
 import { HOF_RETIRED_ROLES, role, scriptRoles } from '../types.ts';
 import type { Game } from '../types.ts';
+import { INTRODUCTIONS } from '../rules/waking.ts';
 import { AUTOMATIC_SCRIPT } from './table.ts';
 import { planDeal, type Deal } from './deal.ts';
 import type { DirectorState } from './director.ts';
@@ -105,6 +106,14 @@ export function coverageFor(
     events.declarations += g.messages.filter(
       (m) => m.to === 'all' && /I am Vengeful and I declare/.test(m.text),
     ).length;
+    // Told with the start of the game, before the server's first step.
+    events.introductions += new Set(
+      Object.values(g.startTold ?? {})
+        .flat()
+        .map((told) => told.task)
+        .filter((task) => INTRODUCTIONS.includes(task)),
+    ).size;
+    if (g.players.some((p) => p.curse === 'fractured')) events.fractured++;
     for (const { step, before } of r.steps) {
       if (step.kind === 'death') {
         events.deaths++;
@@ -121,14 +130,12 @@ export function coverageFor(
         if (step.role === 'vigilante') events.kills++;
         continue;
       }
+      if (step.kind === 'day-end')
+        events.fractured += Object.keys(step.roles ?? {}).length;
       if (step.kind !== 'night-task') continue;
       const id = taskRole(step.task);
       if (id === 'fractured') {
         events.fractured++;
-        continue;
-      }
-      if (id === 'minioninfo' || id === 'demoninfo') {
-        events.introductions++;
         continue;
       }
       const seat = step.task.slice(step.task.indexOf(':') + 1);

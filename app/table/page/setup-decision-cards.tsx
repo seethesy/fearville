@@ -1,7 +1,7 @@
 'use client';
 // The Setup step: one card per setup decision the role set needs before the
-// first night (Horror masks, the Fractured second role, the Sinful Villager,
-// each target and ward), with a chip that turns into a check once it is
+// first night (Horror masks, the Fractured player's second role and first
+// night, the Sinful Villager, each target and ward), with a chip that turns into a check once it is
 // made. Role picks are the Roles step's tiles, player picks the players'
 // pictures with their roles; an option that is not allowed stays gray with
 // its reason. Each pick saves at once (`saveSetup`); nothing is filled in.
@@ -126,13 +126,15 @@ export function SetupDecisionCards({
         </fieldset>
       );
     }
-    if (d.kind === 'fractured')
+    if (d.kind === 'fractured' || d.kind === 'firstNight')
       return (
         <div
           className="role-grid fit-tiles"
           style={tileRoom(roleNames(d.options))}
           role="radiogroup"
-          aria-label="Villager roles not in play"
+          aria-label={
+            d.kind === 'fractured' ? 'Villager roles not in play' : d.title
+          }
         >
           {inRoleOrder(d.options, (o) => o.value).map((o) => (
             <RoleButton

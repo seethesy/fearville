@@ -35,6 +35,8 @@ const GAME_KEYS = new Set<string>(
     script: true,
     nightChoices: true,
     nightResults: true,
+    nightHold: true,
+    nightByHand: true,
     hms: true,
     dawnAnnouncement: true,
     assignmentSeed: true,
@@ -105,6 +107,7 @@ const PLAYER_KEYS = new Set<string>(
     curse: true,
     fractured: true,
     fracturedTonight: true,
+    fracturedNext: true,
   } satisfies Record<keyof Player, true>),
 );
 const RECAP_PLAYER_KEYS = new Set<string>(

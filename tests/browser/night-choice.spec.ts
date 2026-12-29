@@ -113,9 +113,7 @@ test('a night choice shows every player’s picture, picked by keyboard', async 
     'aria-pressed',
     'true',
   );
-  await expect(dialog.locator('output')).toHaveText(
-    'Sent. Waiting for Storyteller confirmation.',
-  );
+  await expect(dialog.locator('output')).toHaveText('Sent.');
 });
 
 test('the point of view switcher is a keyboard bubble picker that fits a phone', async ({

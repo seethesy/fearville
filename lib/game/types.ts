@@ -64,6 +64,7 @@ export {
   type Log,
   type NightChoice,
   type NightResult,
+  type NightHold,
   type DeathItem,
   type Claim,
   type DawnChange,

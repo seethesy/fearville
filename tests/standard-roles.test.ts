@@ -125,7 +125,7 @@ void test('Standard tables with a Vigilante, a Pastor and a Succubus play to the
     assert.ok(times > 0, `no game had a ${what}`);
 });
 
-void test('at a Standard table the server runs, the Vigilante is offered the declaration and their kill ends the game when it finds the Horror', async () => {
+void test('at a Standard table the server runs, every seat is offered the declaration and the Vigilante’s kill ends the game when it finds the Horror', async () => {
   const [secret] = secretsFor('horrors-9-locked-doors', 1, 'vigilante');
   const p = pilot({ seats: 9, secret: () => secret });
   let now = await start(p, NOW);
@@ -133,11 +133,13 @@ void test('at a Standard table the server runs, the Vigilante is offered the dec
     execute: 'others',
     until: () => p.table.game.day === 1 && p.table.game.phase !== 'night',
   });
-  const offered = p.seats.filter((n) =>
-    seen(p.table, n, now).controls.some((c) => c.action === 'vigilanteDeclare'),
-  );
-  const holder = p.table.game.players.find((x) => x.role === 'vigilante')!;
-  assert.deepEqual(offered, [holder.seat]);
+  // Every seat has the same button; only the Vigilante's declaration is true.
+  for (const n of p.seats)
+    assert.ok(
+      seen(p.table, n, now).controls.some(
+        (c) => c.action === 'vigilanteDeclare' && !c.reason,
+      ),
+    );
   await playOut(p, now, { execute: 'monster', kill: 1 });
   const g = p.table.game;
   assert.equal(g.director?.pause, undefined);

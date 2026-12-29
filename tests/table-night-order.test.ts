@@ -7,6 +7,7 @@ import {
   lanternState,
   nightTimeline,
   openLine,
+  resultsWait,
   stillChoosing,
   taskTitle,
   type NightTask,
@@ -135,4 +136,15 @@ void test('the players still choosing are named once each', () => {
     ]),
     ['p1'],
   );
+});
+
+void test('answers wait from the first finished task until the last', () => {
+  const intro = task('minioninfo', true);
+  const deaths = task('deaths', false);
+  assert.equal(resultsWait([intro, task('judge:a', false), deaths]), false);
+  assert.equal(
+    resultsWait([intro, task('judge:a', true), task('halo:b', false), deaths]),
+    true,
+  );
+  assert.equal(resultsWait([intro, task('judge:a', true), deaths]), false);
 });

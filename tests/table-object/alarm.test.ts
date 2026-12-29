@@ -141,3 +141,28 @@ test('a pause of the night choices keeps the alarm away until the Storyteller re
   await table.act(table.host, { action: 'resume', phaseToken: '0:1:night' });
   expect(await table.wakesAt()).toBe(start + 340_000);
 });
+
+test('when the choice timer runs out the app takes up the night, and does it once', async () => {
+  const table = await openTable('night-1', (game, now) => {
+    game.nightChoiceDeadline = now + 60_000;
+    // Of all who may choose, only the first of the night has.
+    const first = game.nightChoiceTasks![0];
+    const chosen = game.players.find((p) => p.role === 'judge')!;
+    game.nightChoices = {
+      [first.key]: { id: 'sent', target: chosen.id, target2: '' },
+    };
+  });
+  const start = (await table.stored())!;
+  const first = start.game.nightChoiceTasks![0].key;
+  expect(start.game.done).not.toContain(first);
+  clock(start.game.nightChoiceDeadline! + 1);
+  await runDurableObjectAlarm(table.stub).catch(() => true);
+  const after = (await table.stored())!;
+  // Their task is finished, and the next one waits for the Storyteller.
+  expect(after.game.done).toEqual([...start.game.done, first]);
+  const told = after.game.messages.length;
+  await runDurableObjectAlarm(table.stub).catch(() => true);
+  const again = (await table.stored())!;
+  expect(again.game.done).toEqual(after.game.done);
+  expect(again.game.messages).toHaveLength(told);
+});

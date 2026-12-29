@@ -295,6 +295,21 @@ export const ok = (p: Player) => p.id === ST || healthy(p);
 export function seats(g: Game) {
   return g.players.filter((p) => !p.departed).sort((a, b) => a.seat - b.seat);
 }
+// The Carpenter's number: the fewest seats between two players who
+// register as Evil, counted the short way round the table, so neighbors are
+// 1 apart. A Sinful Villager counts; Travelers (Neutral) do not. Null when
+// fewer than two players register as Evil.
+export function carpenterGap(g: Game): number | null {
+  const s = seats(g);
+  const evil = s.flatMap((q, i) =>
+    checkedAlignment(g, q) === 'evil' ? [i] : [],
+  );
+  let best = Infinity;
+  for (const a of evil)
+    for (const b of evil)
+      if (a < b) best = Math.min(best, b - a, s.length - (b - a));
+  return Number.isFinite(best) ? best : null;
+}
 // Nearest living neighbors in seat order (one each way).
 export function livingNeighbors(g: Game, p: Player) {
   // Divine Celestials: a living neighbor is an immediately

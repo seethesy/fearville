@@ -1,6 +1,7 @@
 import { uuid, phaseName, type Game, type Phase } from '../types.ts';
 import { log } from './shared.ts';
 import { rulesFor } from './script.ts';
+import { releaseResults } from '../rules/night-results.ts';
 /**
  * The fields a snapshot leaves out, so a restore leaves them as they are:
  * the running record of the table, what players wrote for themselves,
@@ -42,6 +43,9 @@ export function setPhase(g: Game, phase: Phase, at: number, seconds?: number) {
   }
   g.phase = phase;
   delete g.nightChoicePausedAt;
+  // However the night ends, what it told the players reaches them with it.
+  releaseResults(g, at);
+  delete g.nightByHand;
   if (phase === 'ended') {
     g.gameEndedAt ??= at;
     g.players.forEach((p) => (p.publicAlive = p.alive));

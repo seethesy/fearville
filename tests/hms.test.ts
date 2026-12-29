@@ -20,6 +20,7 @@ import { savedGame } from '../lib/game/saved-state.ts';
 import { HMS_ROLES, HMS_FIRST, HMS_OTHER, role } from '../lib/game/types.ts';
 import { settled } from './night-answer.ts';
 import { nightOrWinner } from './end-day.ts';
+import { tonightPicks } from '../lib/staging/fixtures.ts';
 
 const host = { id: 'host', host: true };
 let clock = 0;
@@ -35,7 +36,8 @@ const after = (g: Game) =>
     ) + 1000);
 
 // Seat order follows the role list. Curses: [seat index, curse]; a Fractured
-// player's second role is `fractured`. Fixtures start with a rules override,
+// player's second role is `fractured`, and each night starts with the dealt
+// one unless `prepare` picks the other. Fixtures start with a rules override,
 // so a table need not match the standard counts.
 const FILLERS = ['polestar', 'eclipse', 'halo', 'quasar', 'comet', 'oracle'];
 function game(
@@ -73,7 +75,8 @@ function game(
   for (const [i, k] of Object.entries(curses)) {
     const p = g.players[Number(i)];
     p.curse = k;
-    if (k === 'fractured') p.fractured = fractured;
+    if (k === 'fractured')
+      Object.assign(p, { fractured, fracturedNext: p.role });
   }
   const used = g.players.flatMap((p) => [p.role, p.fractured ?? '']);
   g.bluffs =
@@ -228,6 +231,7 @@ function toNight(g: Game, execution?: number) {
     host,
     {
       action: 'finishDay',
+      ...tonightPicks(g),
       override: true,
       reason: 'testing',
       ruling: 'continue',
@@ -1071,13 +1075,15 @@ void test('a Fractured player learns both roles and is told each night which one
     ['astronaut', 'insomniac', 'medium', 'prophet', 'astrophage', 'miasma'],
     { 0: 'fractured' },
     'stargazer',
+    (g) => {
+      P(g, 1).fracturedNext = 'stargazer';
+    },
   );
   const v = view(g, { id: P(g, 1).id, host: false }, 1, clock);
   assert.equal(v.character?.name, 'Astronaut or Stargazer');
+  // Told as the night begins, so their choice is open with everyone's.
   assert.equal(order(g)[0], 'fractured:1');
-  // No choice until the Storyteller tells them tonight's role.
-  assert.equal(nightChoiceTask(g, P(g, 1).id), null);
-  resolve(g, { role: 'stargazer' });
+  assert.ok(g.done.includes('fractured:' + P(g, 1).id));
   assert.match(lastMessage(g, 1), /Tonight you have the Stargazer/);
   assert.ok(order(g).includes('stargazer:1'));
   assert.ok(!order(g).includes('astronaut:1'));
@@ -1088,6 +1094,38 @@ void test('a Fractured player learns both roles and is told each night which one
   assert.equal(view(g, host, 1, clock).nightConfirmation?.impaired, true);
   finishNight(g);
   assert.equal(P(g, 1).fracturedTonight, undefined);
+});
+
+void test('a night can’t start before the Storyteller has picked every Fractured player’s role', () => {
+  const g = game(EIGHT, { 0: 'fractured' }, 'medium');
+  finishNight(g);
+  execute(
+    g,
+    host,
+    { action: 'overridePhase', phase: 'dayReview', reason: 'testing' },
+    later(),
+  );
+  execute(g, host, { action: 'noExecution' }, later());
+  const control = () =>
+    view(g, host, 1, clock).controls.find((c) => c.action === 'finishDay')!;
+  assert.match(control().description, /Pick tonight’s role for P1/);
+  assert.throws(
+    () => execute(g, host, { action: 'finishDay', override: true }, later()),
+    /Pick tonight’s role for P1 \(Fractured\) first\./,
+  );
+  const field = control().fields[0];
+  assert.equal(field.required, true);
+  assert.deepEqual(
+    field.options!.map((o) => o.value),
+    ['medium', 'stargazer'],
+  );
+  assert.throws(
+    () => execute(g, host, { action: 'finishDay', [field.key]: 'halo' }, 1),
+    /one of the Fractured player’s two roles/,
+  );
+  execute(g, host, { action: 'finishDay', [field.key]: 'medium' }, later());
+  assert.equal(g.phase, 'night');
+  assert.match(lastMessage(g, 1), /Tonight you have the Medium/);
 });
 
 void test('an Amnesiac gets generic prompts and raw results', () => {
@@ -2351,8 +2389,6 @@ function reached(roleAt4: string, prepare?: (g: Game) => void) {
   finishNight(g);
   toNight(g, 4);
   choose(g, 3, { target: P(g, 4).id });
-  upTo(g, 'medium');
-  resolve(g);
   return g;
 }
 const promptFor = (g: Game, seat: number) =>
@@ -2366,23 +2402,28 @@ void test('a dead Villager the Medium reaches gets their choice prompt at once a
     assert.ok(prompt, `${r}: a prompt opens`);
     assert.ok(prompt.deadline! > clock, `${r}: with its own timer`);
     choose(g, 4, { target: P(g, 6).id });
+    upTo(g, 'medium');
+    resolve(g);
+    assert.equal(
+      g.messages.filter((m) => m.to === P(g, 4).id && /The Medium/.test(m.text))
+        .length,
+      1,
+      `${r}: told once`,
+    );
     upTo(g, r);
     resolve(g);
     assert.ok(g.done.includes(`${r}:${P(g, 4).id}`), r);
   }
 });
 
-void test('a dead Fractured Villager the Medium reaches is told tonight’s role, then gets its prompt', () => {
+void test('a dead Fractured Villager the Medium reaches is told tonight’s role and gets its prompt', () => {
   const g = game(AFTERLIFE, { 3: 'fractured' }, 'eclipse');
   finishNight(g);
   toNight(g, 4);
   choose(g, 3, { target: P(g, 4).id });
-  upTo(g, 'medium');
-  resolve(g);
-  assert.equal(tasks(g).find((t) => !t.done)?.key, 'fractured:' + P(g, 4).id);
-  assert.equal(promptFor(g, 4), null, 'no prompt before the role is told');
-  resolve(g, { role: 'halo' });
-  assert.ok(promptFor(g, 4), 'the told role’s prompt opens');
+  assert.ok(g.done.includes('fractured:' + P(g, 4).id));
+  assert.match(lastMessage(g, 4), /Tonight you have the Halo/);
+  assert.ok(promptFor(g, 4), 'the role’s prompt opens');
   choose(g, 4, { target: P(g, 6).id });
   upTo(g, 'halo');
   resolve(g);

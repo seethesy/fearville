@@ -294,7 +294,8 @@ export function PlayerNight({
               />
             }
             foot={
-              tonight.state === 'choosing' && (
+              tonight.state === 'choosing' &&
+              !tonight.prompt.final && (
                 <button
                   type="button"
                   className="secondary choice-change"

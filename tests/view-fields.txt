@@ -143,11 +143,15 @@ messages[].card.parts: array
 messages[].card.parts[]: object
 messages[].card.parts[].curse: string
 messages[].card.parts[].kind: string
+messages[].card.parts[].label: string
 messages[].card.parts[].players: array
 messages[].card.parts[].players[]: object
 messages[].card.parts[].players[].id: string
 messages[].card.parts[].players[].name: string
+messages[].card.parts[].players[].role: string
 messages[].card.parts[].role: string
+messages[].card.parts[].roles: array
+messages[].card.parts[].roles[]: string
 messages[].card.parts[].side: string
 messages[].card.parts[].text: string
 messages[].card.title: string
@@ -177,6 +181,7 @@ nightChoice.conditional: boolean
 nightChoice.count: number
 nightChoice.deadline: null | number
 nightChoice.fearOptions: null
+nightChoice.final: boolean
 nightChoice.flag: null | string
 nightChoice.guessLimit: null
 nightChoice.guesses: null | string
@@ -712,11 +717,15 @@ messages[].card.parts: array
 messages[].card.parts[]: object
 messages[].card.parts[].curse: string
 messages[].card.parts[].kind: string
+messages[].card.parts[].label: string
 messages[].card.parts[].players: array
 messages[].card.parts[].players[]: object
 messages[].card.parts[].players[].id: string
 messages[].card.parts[].players[].name: string
+messages[].card.parts[].players[].role: string
 messages[].card.parts[].role: string
+messages[].card.parts[].roles: array
+messages[].card.parts[].roles[]: string
 messages[].card.parts[].side: string
 messages[].card.parts[].text: string
 messages[].card.title: string
@@ -1201,6 +1210,7 @@ storytellerAbility: null | string
 tasks: array
 tasks[]: object
 tasks[].asksChoice: boolean
+tasks[].auto: boolean
 tasks[].concerns: array
 tasks[].concerns[]: string
 tasks[].done: boolean

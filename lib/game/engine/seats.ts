@@ -22,6 +22,7 @@ import {
   openChoiceWindow,
   validateChoice,
 } from '../rules/choices.ts';
+import { finalChoice } from '../rules/curses.ts';
 import { savedGame } from '../saved-state.ts';
 import { moveToSeat, seatsForMove } from '../seat-order.ts';
 import { requireThat, person, message, log, masksTaskKey } from './shared.ts';
@@ -214,13 +215,13 @@ export function executeSeatCommand(
     );
 
     g.nightChoices ??= {};
+    requireThat(
+      !finalChoice(task.role) || !g.nightChoices[task.key],
+      'Your choice is sent. You can’t change it.',
+    );
     g.nightChoices[task.key] = validateChoice(g, task, c);
     afterNightChoice(g, task, now);
-    if (g.director)
-      return g.nightChoices[task.key].pass ? 'Pass sent.' : 'Choice sent.';
-    return g.nightChoices[task.key].pass
-      ? 'Pass sent. The Storyteller will confirm.'
-      : 'Choice sent. Waiting for the Storyteller to confirm.';
+    return g.nightChoices[task.key].pass ? 'Pass sent.' : 'Choice sent.';
   }
   // Automatic play: a seat whose renewed window ran out asks for another.
   // Nobody can ask for it, and nothing is ever chosen for it.

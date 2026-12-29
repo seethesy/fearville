@@ -288,3 +288,21 @@ test('a task that was put off comes back before the dawn', async () => {
   await page.getByRole('button', { name: 'Go on' }).click();
   expect(sent()[0].action).toBe('nightDefer');
 });
+
+test('what the app finished is marked as done by it, and the answers wait for the last task', async () => {
+  const { game } = await open('stopped');
+  const judge = page.getByRole('listitem').filter({ hasText: /^Judge/ });
+  await expect.element(judge).toHaveTextContent('Done by the app');
+  // The path says what came of it: whom they compared and what they were told.
+  await expect.element(judge).toHaveTextContent('P2, P4 · “Same alignment”');
+  expect(game.tasks.find((t) => t.role === 'judge')).toMatchObject({
+    done: true,
+    auto: true,
+  });
+  await expect
+    .element(page.getByRole('heading', { name: 'Lamplighter' }))
+    .toBeVisible();
+  await expect
+    .element(page.getByText('Players get tonight’s results together'))
+    .toBeVisible();
+});

@@ -20,12 +20,16 @@ import {
 import {
   resolveFractured,
   curseVisit,
+  giveNextRole,
   openRoleChoice,
 } from '../rules/curses.ts';
 import type { ResolveAbilityContext } from '../engine/script.ts';
 import { requireThat, person, nameOf, tell } from '../engine/shared.ts';
 import {
   type Task,
+  ST,
+  hms,
+  hofActs,
   clean,
   enforce,
   roleName,
@@ -555,6 +559,48 @@ function resolveNightReport(
   );
   return text;
 }
+/** Whether a Medium's visit to this player reaches them: a dead Villager. */
+export const mediumLands = (g: Game, target: Player) =>
+  hms(g).nightStartDead.includes(target.id) &&
+  team(target.role) === 'townsfolk';
+/** Whether this Medium has already reached somebody tonight. */
+export const reachedTonight = (g: Game, medium: Player) =>
+  g.hms?.channel?.night === g.night && g.hms.channel.a === medium.id;
+/**
+ * The Medium reaches a dead Villager: a private chat until dawn, and tonight
+ * their night ability, which resolves in its own slot. A Fractured player is
+ * told tonight's role with it. `deadline` is when a choice of theirs closes,
+ * for one that still opens.
+ */
+export function reach(
+  g: Game,
+  medium: Player,
+  target: Player,
+  now: number,
+  deadline?: number,
+) {
+  const s = hms(g);
+  const fractured = target.curse === 'fractured' && !!target.fractured;
+  // A Fractured Villager's roles both count.
+  const roles = fractured ? [target.role, target.fractured!] : [actsAs(target)];
+  const can = roles.some((r) => grantableTonight(g, target, r));
+  delete s.medium;
+  if (can) s.medium = { medium: medium.id, target: target.id, night: g.night };
+  if (medium.id !== ST)
+    s.channel = { id: uuid(), a: medium.id, b: target.id, night: g.night };
+  const reached = `${can ? 'You may use your night ability tonight.' : 'Your ability cannot be used tonight.'} You can talk privately with them until dawn.`;
+  tell(
+    g,
+    target.id,
+    `The Medium has reached you. ${reached}`,
+    messageCard('The Medium has reached you', [words(reached)]),
+    now,
+  );
+  if (!can) return;
+  giveNextRole(g, target, now);
+  const r = hofActs(target);
+  if (r) openRoleChoice(g, target, r, now, deadline);
+}
 // Once per game, a dead Villager. The use is spent on submission; anything
 // else (a Haunt, the Horror, a Nightmare redirect onto the living) reaches
 // nobody.
@@ -564,7 +610,7 @@ function resolveMedium(
   now: number,
   context: ResolveAbilityContext,
 ): string {
-  const { s, p, fine, send, H, told, isST, pass, once } = context;
+  const { s, p, fine, send, H, told, pass, once } = context;
   if (pass) {
     sendWords(context, 'You save your ability for another night.');
     return 'Medium passed.';
@@ -576,32 +622,17 @@ function resolveMedium(
     c,
   );
   once();
-  const landed =
-    s.nightStartDead.includes(target.id) && team(target.role) === 'townsfolk';
-  if (fine && landed) {
-    // A Fractured Villager's roles both count: the Storyteller tells
-    // them tonight's role first, and that role's choice opens then.
-    const fractured = target.curse === 'fractured' && !!target.fractured;
-    const roles = fractured
-      ? [target.role, target.fractured!]
-      : [actsAs(target)];
-    const can = roles.some((r2) => grantableTonight(g, target, r2));
-    if (can) {
-      s.medium = { medium: p.id, target: target.id, night: g.night };
-      // A role with a night choice opens it now, with its own timer; it
-      // resolves in that role's slot later tonight.
-      if (!fractured) openRoleChoice(g, target, roles[0], now);
-    }
-    if (!isST)
-      s.channel = { id: uuid(), a: p.id, b: target.id, night: g.night };
-    const reached = `${can ? 'You may use your night ability tonight.' : 'Your ability cannot be used tonight.'} You can talk privately with them until dawn.`;
-    tell(
-      g,
-      target.id,
-      `The Medium has reached you. ${reached}`,
-      messageCard('The Medium has reached you', [words(reached)]),
-      now,
-    );
+  const landed = mediumLands(g, target);
+  // Whoever the choice reached was told when it was sent. Another player here
+  // is the Storyteller's correction, and is reached instead.
+  const early = reachedTonight(g, p) && s.channel!.b === target.id;
+  if (!early && reachedTonight(g, p)) {
+    delete s.channel;
+    delete s.medium;
+  }
+  if (early || (fine && landed)) {
+    if (!early) reach(g, p, target, now);
+    const can = s.medium?.target === target.id;
     send(
       `You have reached ${target.name}. You can talk privately until dawn.`,
       [

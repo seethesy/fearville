@@ -1,5 +1,4 @@
 import { hostFixtureFetch } from './host-fixture.ts';
-import { nightChoiceWindowClosed } from './wait-for.ts';
 import { claimSeats } from './claim-seats.ts';
 import test from 'node:test';
 import type { Body, Command, GameView, Reply, SessionAnswer } from './api.ts';
@@ -97,17 +96,7 @@ for (const script of ['horrors', 'holyMoonStars'] as const)
     // A 7-player table of either script has one curse for
     // the Storyteller.
     await act({ action: 'start', curse_vengeful: g.players[3].id });
-    assert.equal(
-      (await call('/api/game', seats[6].token)).nightIntroduction,
-      null,
-    );
-    // Storyteller night tasks wait for the players' night-choice window.
-    g = await nightChoiceWindowClosed(
-      () => call('/api/game', host.token),
-      g.version,
-    );
-    await act({ action: 'night', task: 'minioninfo' });
-    await act({ action: 'night', task: 'demoninfo' });
+    // They go out with the start, before anybody chooses and with no tap.
     const horror = await call('/api/game', seats[6].token);
     const haunt = await call('/api/game', seats[5].token);
     const good = await call('/api/game', seats[0].token);

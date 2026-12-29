@@ -38,6 +38,7 @@ import {
   healthy,
 } from '../engine/shared.ts';
 import {
+  carpenterGap,
   hms,
   seats,
   seatNeighbors,
@@ -79,6 +80,7 @@ export { savedTonight } from './death.ts';
 import { hofPrevented } from './death.ts';
 import {
   openRoleChoice,
+  giveNextRole,
   curseVisit,
   placeCurse,
   resolveFractured,
@@ -375,21 +377,6 @@ export function trackedVisits(g: Game, target: string) {
     ),
   ];
 }
-// The Carpenter's number: the fewest seats between two players who
-// register as Evil, counted the short way round the table, so neighbors are
-// 1 apart. A Sinful Villager counts; Travelers (Neutral) do not. Null when
-// fewer than two players register as Evil.
-export function carpenterGap(g: Game): number | null {
-  const s = seats(g);
-  const evil = s.flatMap((q, i) =>
-    checkedAlignment(g, q) === 'evil' ? [i] : [],
-  );
-  let best = Infinity;
-  for (const a of evil)
-    for (const b of evil)
-      if (a < b) best = Math.min(best, b - a, s.length - (b - a));
-  return Number.isFinite(best) ? best : null;
-}
 // The Lamplighter detects fear and nothing else: a curse is not fear, even
 // one that spoils an ability that night.
 export const apothecaryAnswer = (q: Player) => (q.feared ? 'Yes' : 'No');
@@ -482,13 +469,17 @@ export type ResolveContext = {
 // ability acts in its own slot tonight (the Medium's slot is before all of
 // them); a day ability can be used tomorrow. Starting and on-death abilities,
 // and spent once-per-game ones, do nothing, and the player isn't told.
-// Returns the Storyteller summary.
-function wake(g: Game, medium: Player, target: Player, now: number): string {
+// `deadline` is when a choice of theirs closes, for one that still opens.
+export function wake(
+  g: Game,
+  medium: Player,
+  target: Player,
+  now: number,
+  deadline?: number,
+) {
   const s = hms(g);
   s.woken = { medium: medium.id, target: target.id, night: g.night };
-  const shown = roleName(target.role);
-  if (!wakesAbility(target))
-    return `${target.name} wakes, but their ability (${shown}) can’t be used: no effect.`;
+  if (!wakesAbility(target)) return;
   const woken =
     'Until the end of tomorrow, you can use your ability as if you were alive. You are still dead in every other way: you can’t vote as a living player or be nominated.';
   tell(
@@ -498,13 +489,23 @@ function wake(g: Game, medium: Player, target: Player, now: number): string {
     messageCard('The Medium has woken you', [words(woken)]),
     now,
   );
-  // A Fractured player is first told tonight's role (their task comes next).
+  // A Fractured player is told tonight's role with it.
+  giveNextRole(g, target, now);
   const r = hofActs(target);
-  if (r) openRoleChoice(g, target, r, now);
+  if (r) openRoleChoice(g, target, r, now, deadline);
   if (actsAs(target) === 'sphinx')
     (g.nightChoiceDeadlines ??= {})['sphinx:' + target.id] =
-      now + (g.timers.nightChoice ?? 60) * 1000;
-  return HOF_DAY_ABILITIES.includes(r)
+      deadline ?? now + (g.timers.nightChoice ?? 60) * 1000;
+}
+/** Whether this Medium has already woken somebody tonight. */
+export const wokeTonight = (g: Game, medium: Player) =>
+  g.hms?.woken?.night === g.night && g.hms.woken.medium === medium.id;
+/** What waking `target` came to, for the Storyteller. */
+function wakeSummary(target: Player) {
+  const shown = roleName(target.role);
+  if (!wakesAbility(target))
+    return `${target.name} wakes, but their ability (${shown}) can’t be used: no effect.`;
+  return HOF_DAY_ABILITIES.includes(hofActs(target))
     ? `${target.name} (${shown}) wakes and may use their ability tomorrow.`
     : `${target.name} (${shown}) wakes and acts in their own slot tonight.`;
 }
@@ -665,6 +666,27 @@ function resolveExorcist(g: Game, c: Command, ctx: ResolveContext): string {
     ? `Exorcist lifts ${target.name}’s ${curseLabel(actual)} curse.`
     : `Exorcist visits ${target.name}: ${curseLabel(given)}.${impairedNote(ctx)}`;
 }
+function resolveMedium(g: Game, c: Command, ctx: ResolveContext): string {
+  const { p, H, fine, send } = ctx;
+  const target = H[0];
+  requireThat(target.id !== p.id, 'The Medium visits another player.');
+  enforce(
+    hms(g).nightStartDead.includes(target.id),
+    'Choose a player who was dead at the start of the night.',
+    c,
+  );
+  send(`You visit ${target.name} tonight.`, [
+    playersPart([target], 'You visit tonight'),
+  ]);
+  // Whoever the choice reached woke when it was sent. Another player here is
+  // the Storyteller's correction, and wakes instead.
+  const early = wokeTonight(g, p) && hms(g).woken!.target === target.id;
+  if (!early) {
+    if (wokeTonight(g, p)) delete hms(g).woken;
+    if (fine) wake(g, p, target, ctx.now);
+  }
+  return `Medium visits ${target.name}: ${early || fine ? wakeSummary(target) : 'impaired: nobody wakes.'}`;
+}
 // Resolves one Horrors of Fearville night ability. Returns the Storyteller
 // summary; information for the player goes through ctx.send.
 export function hofResolve(
@@ -684,18 +706,8 @@ export function hofResolve(
     case 'fractured':
       ctx.came?.({ answer: roleName(clean(c.role)) });
       return resolveFractured(g, p, c, ctx.now, send);
-    case 'hofmedium': {
-      requireThat(target.id !== p.id, 'The Medium visits another player.');
-      enforce(
-        s.nightStartDead.includes(target.id),
-        'Choose a player who was dead at the start of the night.',
-        c,
-      );
-      send(`You visit ${target.name} tonight.`, [
-        playersPart([target], 'You visit tonight'),
-      ]);
-      return `Medium visits ${target.name}: ${fine ? wake(g, p, target, ctx.now) : 'impaired: nobody wakes.'}`;
-    }
+    case 'hofmedium':
+      return resolveMedium(g, c, ctx);
     case 'basilisk':
       if (fine) {
         target.feared = true;

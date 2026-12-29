@@ -41,7 +41,6 @@ export {
   seenVisitors,
   morticianFinds,
   trackedVisits,
-  carpenterGap,
   apothecaryAnswer,
   pairClueHolds,
   neighborClueHolds,
@@ -58,6 +57,7 @@ export {
   placeCurse,
   cursePick,
 } from './hof/night.ts';
+export { carpenterGap } from './rules/shared.ts';
 export {
   hofPrevented,
   pastorFor,

@@ -44,6 +44,7 @@ import { riteSetupIssues } from '../lib/rite/engine.ts';
 import { fixedIds } from './fixed-ids.ts';
 import type { DawnChoices } from '../lib/game/dawn-plan.ts';
 import { dawnPlan } from '../lib/game/engine/announce.ts';
+import { executeAtTable, playNight } from '../lib/game/engine/night-run.ts';
 import { settledIn } from './night-answer.ts';
 import {
   allowed,
@@ -61,9 +62,18 @@ import { seeded, storytellerPicks } from './setup-picks.ts';
 /** The engine as the model calls it; a test can plant a fault in it. */
 export type Engine = Pick<typeof engine, 'execute' | 'tick'> &
   Pick<typeof views, 'view'>;
+// The app finishes the night's tasks that need no decision after every
+// command and whenever a timer fires, as the table does.
 const REAL: Engine = {
-  execute: engine.execute,
-  tick: engine.tick,
+  execute: (g, actor, command, now) => {
+    const summary = executeAtTable(g, actor, command, now);
+    playNight(g, now);
+    return summary;
+  },
+  tick: (g, now) => {
+    const ticked = engine.tick(g, now);
+    return playNight(g, now) || ticked;
+  },
   view: views.view,
 };
 
@@ -452,6 +462,9 @@ class Table {
       if (choice && !choice.choice && this.random() < 0.8)
         if (this.choose(actor, this.random)) return true;
     }
+    // A night on pause waits until the Storyteller lets it go on.
+    if (g.nightChoicePausedAt !== undefined && this.use(HOST, ['resume']))
+      return true;
     const { nightChoiceDeadline } = this.look(HOST);
     const wait = (nightChoiceDeadline ?? 0) - this.now;
     if (wait > 0) {

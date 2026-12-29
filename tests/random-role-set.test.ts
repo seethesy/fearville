@@ -59,7 +59,7 @@ function randomize(g: Game, seed: number, now: number) {
 const picks = (g: Game) =>
   Object.fromEntries(
     Object.entries(storytellerPicks(g)).filter(([key]) =>
-      /^(bluff\d|curse_|fracturedRole$|redHerring$|charge_)/.test(key),
+      /^(bluff\d|curse_|fractured(Role|Next)$|redHerring$|charge_)/.test(key),
     ),
   );
 

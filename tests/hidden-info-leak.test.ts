@@ -162,6 +162,21 @@ function planted(source: Game): Game {
       answer: token('storytellerLog', 'host'),
       untrue: true,
     };
+  // What the night's tasks have come to waits for the last of them. Nobody
+  // reads it before that, not even the player it is for.
+  if (g.phase === 'night')
+    g.nightHold = {
+      messages: g.players.map((p) => ({
+        id: `held-${p.id}`,
+        from: 'host',
+        to: p.id,
+        text: token('message', `held-${p.id}`),
+        at: NOW,
+        kind: 'info',
+      })),
+      faces: {},
+      told: g.startTold,
+    };
   g.log.push({
     id: 'private-log',
     text: token('storytellerLog', 'host'),

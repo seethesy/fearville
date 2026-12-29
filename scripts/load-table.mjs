@@ -11,7 +11,7 @@ import { openStreet } from '../lib/rite/grid/answers.ts';
 import { pour } from '../lib/rite/lab.ts';
 import { put } from '../lib/rite/placing.ts';
 import { claimSeats } from '../tests/claim-seats.ts';
-import { startPicks } from '../tests/start-picks.ts';
+import { nightPicks, startPicks } from '../tests/start-picks.ts';
 import { dealCommands } from '../lib/staging/role-set.ts';
 
 export function targetURL(input) {
@@ -435,7 +435,7 @@ async function play(table, options) {
     await waitFor(() => host.view.phase === 'nomination');
     await host.control('advance');
     await host.control('noExecution');
-    await host.control('finishDay');
+    await host.control('finishDay', nightPicks(host.view));
   }
 }
 /**

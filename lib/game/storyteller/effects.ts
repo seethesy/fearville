@@ -28,7 +28,8 @@ export type Step =
       player: string;
       target: string;
     }
-  | { kind: 'day-end' };
+  /** Its roles are the Fractured players' for the night it begins. */
+  | { kind: 'day-end'; roles?: StepFields };
 export type StepKind = Step['kind'];
 
 /** The name a server step is recorded under in the game's own history. */
@@ -116,7 +117,7 @@ export function applyStep(g: Game, step: Step, now: number): string {
       break;
     }
     case 'day-end':
-      summary = finishDay(g, now);
+      summary = finishDay(g, now, command('finishDay', step.roles));
       break;
     default:
       throw Error('Unknown server step.');
