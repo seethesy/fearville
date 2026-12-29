@@ -52,7 +52,7 @@ for (const [width, viewport] of [
       await card.getByRole('button', { name: 'Rules', exact: true }).click();
       await expect(card).toBeHidden();
       const entry = page.getByRole('dialog', { name: role! });
-      await expect(entry).toContainText('Night order');
+      await expect(entry).toContainText(/ · (Good|Evil|Neutral)/);
       // Nothing about the role in the address.
       expect(new URL(page.url()).hash).toBe('');
       await page.keyboard.press('Escape');

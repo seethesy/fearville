@@ -1,5 +1,6 @@
 // The roles and curses on the rules reference: icon tiles three across, the
-// filter by side, the search, and the popup that says everything about one.
+// filter by side, the search, and the popup that says what one does.
+import '../shown-role-order.ts';
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
@@ -12,14 +13,15 @@ import {
   skipTutorials,
 } from './support';
 import {
-  SCRIPT_RULES,
   curseAnchor,
   referenceRoles,
   referenceSides,
+  scriptSections,
   type ReferenceScript,
 } from '../../lib/game/rules-reference.ts';
 import { roleTips } from '../../lib/game/role-tips.ts';
-import { CURSES } from '../../lib/game/types.ts';
+import { CURSES, role } from '../../lib/game/types.ts';
+import { roleTypeLine } from '../../components/bubble-picker-model.ts';
 
 const SCRIPTS = [
   ['horrors', 'Horrors of Fearville'],
@@ -68,7 +70,9 @@ test('Rules: the filter shows each side’s roles, and the counts add up', async
   }
 });
 
-test('Rules: a role’s popup says everything about it', async ({ page }) => {
+test('Rules: a role’s popup says what it is, what it does and how to play it', async ({
+  page,
+}) => {
   await skipTutorials(page);
   await page.setViewportSize(PHONE);
   await page.goto('/rules');
@@ -101,12 +105,19 @@ test('Rules: a role’s popup says everything about it', async ({ page }) => {
       expect(text, title).toContain(squash(description));
       for (const tip of roleTips(script, id))
         expect(text, title).toContain(squash(tip));
-      for (const rule of SCRIPT_RULES[script])
-        if (rule.body.includes(entry!.name))
-          expect(text, title).toContain(squash(rule.body));
-      if ('minPlayers' in entry! && entry.minPlayers)
-        expect(text, title).toContain(`${entry.minPlayers} players or more`);
-      expect(text.toLowerCase(), title).toContain('night order');
+      const line = popup(page).locator('.role-entry-side');
+      await expect(line).toHaveText(
+        'hidden' in entry!
+          ? `Curse · ${entry.hidden ? 'Hidden' : 'Known'}`
+          : roleTypeLine(id),
+      );
+      expect(
+        await line.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      // The tips are the only part under a heading of their own.
+      await expect(popup(page).getByRole('heading', { level: 3 })).toHaveText(
+        roleTips(script, id).length ? ['Tips'] : [],
+      );
       await popup(page).getByRole('button', { name: 'Next' }).click();
     }
     expect(seen.size).toBe(entries.length);
@@ -121,26 +132,32 @@ test('Rules: previous and next stay in the side, and closing goes back to the ti
   page,
 }) => {
   await skipTutorials(page);
+  // The Travelers as their tiles stand.
+  const ids = scriptSections('horrors')
+    .find((s) => s.side === 'traveler')!
+    .items.map((item) => item.id.replace('role-', ''));
+  const title = (at: number) => {
+    const { name, plus } = role(ids.at(at)!)!;
+    return plus ? `${name} Plus` : name;
+  };
   for (const size of [PHONE, DESKTOP]) {
     await page.setViewportSize(size);
     await page.goto('/rules');
     await chooseScript(page, 'Horrors of Fearville');
     await side(page, 'Travelers').click();
-    await page.locator('#role-executioner').press('Enter');
-    const entry = (name: string) =>
-      page.getByRole('dialog', { name, exact: true });
-    await expect(entry('Executioner')).toBeVisible();
-    await expectFocusTrapped(entry('Executioner'), 8);
-    await entry('Executioner')
-      .getByRole('button', { name: 'Previous' })
-      .click();
-    await expect(entry('Juror Plus')).toContainText('4 of 4');
-    await entry('Juror Plus').getByRole('button', { name: 'Next' }).click();
-    await entry('Executioner').getByRole('button', { name: 'Next' }).click();
-    await expect(entry('Drifter')).toContainText('2 of 4');
+    await page.locator(`#role-${ids[0]}`).press('Enter');
+    const entry = (at: number) =>
+      page.getByRole('dialog', { name: title(at), exact: true });
+    await expect(entry(0)).toBeVisible();
+    await expectFocusTrapped(entry(0), 8);
+    await entry(0).getByRole('button', { name: 'Previous' }).click();
+    await expect(entry(-1)).toContainText('4 of 4');
+    await entry(-1).getByRole('button', { name: 'Next' }).click();
+    await entry(0).getByRole('button', { name: 'Next' }).click();
+    await expect(entry(1)).toContainText('2 of 4');
     await page.keyboard.press('Escape');
     await expect(popup(page)).toHaveCount(0);
-    await expect(page.locator('#role-drifter')).toBeFocused();
+    await expect(page.locator(`#role-${ids[1]}`)).toBeFocused();
     await expect(tiles(page)).toHaveCount(4);
   }
 });

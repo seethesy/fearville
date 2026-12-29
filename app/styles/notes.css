@@ -163,6 +163,32 @@
 .notes-last-role button {
   flex: none;
 }
+/* A role opened from the tiles: what it does, then its tips. */
+.notes-role-about {
+  display: grid;
+  gap: 14px;
+}
+.notes-role-about p {
+  margin: 0;
+}
+.notes-role-about section {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+.notes-role-about section h3 {
+  margin: 0 0 6px;
+  color: var(--bright);
+}
+.notes-role-about ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  list-style: disc;
+}
+.notes-role-about li {
+  padding: 3px 0;
+  line-height: 1.5;
+}
 .notes-role-lead .role-icon {
   display: block;
   width: 46px;

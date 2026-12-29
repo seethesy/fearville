@@ -20,7 +20,7 @@
 import { CURSES, curseDef, role, type Team } from '../lib/game/types/roles.ts';
 import { TEAM_NAMES, TEAM_ORDER } from '../lib/game/types/setup.ts';
 import type { Option } from '../lib/game/types/state.ts';
-import { inRoleOrder } from '../lib/game/role-order.ts';
+import { inRoleOrder, roleCategory } from '../lib/game/role-order.ts';
 import { choosable } from '../lib/game/eligibility.ts';
 
 /** Bubble colour: `.alignment-tag` palette, or one neutral colour. */
@@ -96,6 +96,16 @@ export const teamName = (team: Team) => TEAM_ONE[team];
 /** "Villager · Good", "Horror · Evil", "Traveler · Own win condition". */
 export const teamLabel = (team: Team) =>
   `${TEAM_ONE[team]} · ${ALIGNMENT[toneOf(team)]}`;
+
+/** A role's type line: "Villager · Good · Knowledge", and "Traveler · Neutral"
+ * for a Traveler, which has no main category. */
+export function roleTypeLine(id: string) {
+  const team = role(id)?.team;
+  if (!team) return '';
+  const tone = toneOf(team);
+  const side = tone === 'traveler' ? 'Neutral' : ALIGNMENT[tone];
+  return [TEAM_ONE[team], side, roleCategory(id)].filter(Boolean).join(' · ');
+}
 
 const isCurse = (id: string) => CURSES.some((k) => k.id === id);
 

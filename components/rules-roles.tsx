@@ -1,29 +1,26 @@
 'use client';
 // Every role and curse of a script on the rules reference: a filter by side
 // over notched icon tiles, three across, and the popup a tile opens, which
-// says everything about its role.
+// says what its role does and how to play it.
 import { useRef, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   entryOf,
-  nightPlaces,
   referenceSides,
   referenceTeams,
-  rulingsOn,
   type ReferenceScript,
 } from '@/lib/game/rules-reference';
-import { roleTips } from '@/lib/game/role-tips';
-import { teamName, toneOf } from './bubble-picker-model';
+import { roleTypeLine, teamName, toneOf } from './bubble-picker-model';
 import { BubblePicker } from './bubble-picker';
 import { curseWord } from './curse-mark';
 import { FitName, tileRoom } from './fit-name';
 import { GlossaryText } from './glossary-text';
 import { CurseIcon, RoleIcon } from './role-icon';
+import { RoleTipsList } from './role-tips';
 import { RoleAbility, RoleName, useRoleName } from './role-text';
 import { useReferenceNav } from './rules-navigation';
 import { RoleStrength } from './role-strength';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
-import { UiText } from './ui-text';
 
 /** Marks a role dealt only in a script's Plus version. */
 export function PlusBadge() {
@@ -52,16 +49,11 @@ function look(anchor: string, script: ReferenceScript) {
       side: 'Curse',
       sideText: `Curse · ${curseWord({ hidden })}`,
       plus: false,
-      minPlayers: undefined,
       text: description as ReactNode,
-      rulings: rulingsOn(script, name),
       curse: true,
     };
   }
-  const { id, name, team, plus, minPlayers, description } = entry.role;
-  const alignment = referenceTeams(script).find(
-    (t) => t.id === team,
-  )?.alignment;
+  const { id, name, team, plus, description } = entry.role;
   return {
     id,
     tone: toneOf(team),
@@ -69,11 +61,9 @@ function look(anchor: string, script: ReferenceScript) {
     word: name,
     icon: <RoleIcon role={id} tone="team" />,
     side: teamName(team),
-    sideText: `${teamName(team)} · ${alignment}`,
+    sideText: roleTypeLine(id),
     plus: !!plus,
-    minPlayers,
     text: (<RoleAbility id={id} fallback={description} />) as ReactNode,
-    rulings: rulingsOn(script, name),
     curse: false,
   };
 }
@@ -169,56 +159,11 @@ function EntryBody({
   const shown = look(anchor, script);
   if (!shown) return null;
   const { id, curse } = shown;
-  const places = nightPlaces(script, id);
-  const tips = roleTips(script, id);
   return (
     <>
       <p className="role-entry-text">{shown.text}</p>
       {strength && <RoleStrength id={id} script={script} curse={curse} />}
-      {shown.minPlayers && (
-        <p>Only dealt at tables of {shown.minPlayers} players or more.</p>
-      )}
-      <section>
-        <h3>Night order</h3>
-        {places.length ? (
-          <ul>
-            {places.map(({ night, step, of, text }) => (
-              <li key={night + step}>
-                {night}: step {step} of {of}
-                {text && `. ${text}`}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Not in the night order.</p>
-        )}
-      </section>
-      {shown.rulings.length > 0 && (
-        <section>
-          <h3>Rulings</h3>
-          {shown.rulings.map((rule) => (
-            <p key={rule.id}>
-              <GlossaryText text={rule.body} />
-            </p>
-          ))}
-        </section>
-      )}
-      {tips.length > 0 && (
-        <section>
-          <h3>Tips</h3>
-          <ul>
-            {tips.map((tip, i) => (
-              <li key={tip}>
-                <UiText
-                  id={`tips.${script}.${id}.${i}`}
-                  fallback={tip}
-                  inline
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <RoleTipsList id={id} script={script} />
     </>
   );
 }

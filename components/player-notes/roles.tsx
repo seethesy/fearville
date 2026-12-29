@@ -4,8 +4,10 @@
 // marks, which the tile itself shows with no symbol on it; the bar at the foot
 // names the last one and opens its ability.
 import { useState } from 'react';
+import { roleTypeLine } from '@/components/bubble-picker-model';
 import { FitName, tileRoom } from '@/components/fit-name';
 import { RoleIcon } from '@/components/role-icon';
+import { RoleTipsList } from '@/components/role-tips';
 import { RoleAbility, useRoleName } from '@/components/role-text';
 import { Sheet } from '@/components/ui/sheet';
 import { inRoleOrder } from '@/lib/game/role-order';
@@ -164,10 +166,13 @@ export function NotesRoles({
             </div>
           }
         >
-          <p className="muted">{TEAM_NAMES[current.team]}</p>
-          <p>
-            <RoleAbility id={current.id} fallback={current.description} />
-          </p>
+          <div className="notes-role-about">
+            <p className="muted">{roleTypeLine(current.id)}</p>
+            <p>
+              <RoleAbility id={current.id} fallback={current.description} />
+            </p>
+            <RoleTipsList id={current.id} script={game.script} />
+          </div>
         </Sheet>
       )}
     </div>

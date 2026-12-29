@@ -9,6 +9,7 @@ import {
   roleRating,
   subcategoryRatings,
 } from '@/lib/game/hof/strength';
+import { roleCategory } from '@/lib/game/role-order';
 import { curseDef, role } from '@/lib/game/types';
 import { teamName, toneOf } from './bubble-picker-model';
 import { CurseMark, curseTold } from './curse-mark';
@@ -87,7 +88,9 @@ export function RoleCard({
       <div className="role-card-head">
         <RoleIcon role={id} tone="team" />
         <strong>{name}</strong>
-        <span className="role-card-team">{teamName(r.team)}</span>
+        <span className="role-card-team">
+          {[teamName(r.team), roleCategory(id)].filter(Boolean).join(' · ')}
+        </span>
         {rating?.lean ? (
           <span className="role-card-strength">
             <b>{rating.lean}</b>

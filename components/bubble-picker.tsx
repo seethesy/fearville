@@ -35,6 +35,7 @@ import {
   describe,
   nextIndex,
   tabStop,
+  roleTypeLine,
   teamLabel,
   type Bubble,
   type BubblePlayer,
@@ -409,8 +410,9 @@ function BubbleCard({
         <strong>{b.name}</strong>
         {storyteller && b.team && (
           <span className="bubble-card-team" data-tone={b.tone}>
-            {isPlayer ? `${r!.name} · ` : ''}
-            {teamLabel(b.team)}
+            {isPlayer
+              ? `${r!.name} · ${teamLabel(b.team)}`
+              : roleTypeLine(r!.id)}
           </span>
         )}
         {storyteller && curse && (

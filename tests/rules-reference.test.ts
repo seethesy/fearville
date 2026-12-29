@@ -4,12 +4,9 @@ import assert from 'node:assert/strict';
 import {
   REFERENCE_SCRIPTS,
   entryOf,
-  nightOrder,
-  nightPlaces,
   referenceRoles,
   referenceSections,
   referenceSides,
-  rulingsOn,
   scriptOf,
   scriptSections,
   sharedSections,
@@ -151,42 +148,4 @@ void test('a tile’s anchor names its role or curse', () => {
   assert.equal(entryOf('dc-curse-drunk')?.curse?.name, 'Drunk');
   assert.equal(entryOf('role-nobody'), undefined);
   assert.equal(entryOf('glossary-fear'), undefined);
-});
-
-void test('every step of the night order belongs to a role, a curse or the whole table', () => {
-  for (const [script, roles] of [
-    ['horrors', HOF_ROLES],
-    ['holyMoonStars', HMS_ROLES],
-  ] as const) {
-    const order = nightOrder(script);
-    const owned = { 'First night': new Set(), 'Other nights': new Set() };
-    for (const { id, name } of [...roles, ...CURSES])
-      for (const place of nightPlaces(script, id)) {
-        owned[place.night].add(place.step);
-        const steps = place.night === 'First night' ? order.first : order.other;
-        assert.equal(place.of, steps.length);
-        // A step says what happens, or is the role's own turn.
-        assert.equal(steps[place.step - 1], place.text ?? name);
-      }
-    const unowned = [
-      ...order.first.filter((_, i) => !owned['First night'].has(i + 1)),
-      ...order.other.filter((_, i) => !owned['Other nights'].has(i + 1)),
-    ];
-    assert.deepEqual(
-      [...new Set(unowned)],
-      ['Queued deaths resolve'],
-      `${script}: a step no popup tells`,
-    );
-  }
-});
-
-void test('a role’s rulings are the script rules that name it', () => {
-  const on = (name: string) => rulingsOn('horrors', name).map((r) => r.body);
-  assert.ok(
-    on('Vigilante').some((body) => body.includes('declaring publicly')),
-  );
-  for (const { name } of HOF_ROLES)
-    for (const { title, body } of rulingsOn('horrors', name))
-      assert.ok(`${title} ${body}`.includes(name), name);
-  assert.deepEqual(on('Nobody'), []);
 });

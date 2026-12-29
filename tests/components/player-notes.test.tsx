@@ -213,3 +213,16 @@ test('the roles stand in each team by what they do, weakest first', async () => 
   expect(order.map(place)).toEqual(order.map(place).toSorted((a, b) => a - b));
   expect(place('carpenter')).toBe(0);
 });
+
+test('a role opens with its type line, its ability and its tips', async () => {
+  await openRoles();
+  await roleTile('Teacher').click();
+  await page.getByRole('button', { name: 'Read ability' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Teacher' });
+  await expect
+    .element(sheet.getByText('Villager · Good · Knowledge'))
+    .toBeVisible();
+  await expect
+    .element(sheet.getByRole('heading', { name: 'Tips' }))
+    .toBeVisible();
+});
