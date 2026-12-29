@@ -6,6 +6,7 @@ import {
   parseMusicPlace,
   type MusicPlace,
 } from '../../lib/sound/music.ts';
+import { audioSession } from './audio-session.ts';
 import {
   audioContext,
   audioMuted,
@@ -64,6 +65,7 @@ const PLACE_KEY = 'fearville-music';
 
 let page: 'silent' | 'table' | 'plays' = 'silent';
 let tablePlays: boolean | undefined;
+let held = false;
 let state: 'off' | 'playing' | 'paused' = 'off';
 let master: GainNode | undefined;
 let ducker: GainNode | undefined;
@@ -119,6 +121,12 @@ export function tableMusic(plays: boolean | undefined) {
   update();
 }
 
+/** Pause the soundtrack while the alarm rings; it goes on where it was. */
+export function holdMusic(on: boolean) {
+  held = on;
+  update();
+}
+
 /** The page has loaded; until it has, a track would slow it down. */
 function pageLoaded() {
   if (document.readyState === 'complete') return true;
@@ -137,7 +145,7 @@ function update() {
   }
   const context = audioContext();
   if (!context || !setup(context)) return;
-  if (audioMuted()) pause();
+  if (audioMuted() || held) pause();
   else if (state === 'off') {
     if (pageLoaded()) begin();
   } else if (state === 'paused') resume();
@@ -357,32 +365,6 @@ function prime(deck: Deck) {
   }
 }
 
-// ── Audio session ───────────────────────────────────────────────────────────
-// On iOS (Safari and the app shell) a playing media element moves the page's
-// audio session to playback, which the silent switch does not silence. While
-// the soundtrack plays the session is ambient instead: the switch silences it
-// as it does event sounds. Browsers without the Audio Session API skip this.
-let sessionBefore: string | undefined;
-function audioSession(on: boolean) {
-  const session = (
-    globalThis.navigator as
-      | (Navigator & { audioSession?: { type: string } })
-      | undefined
-  )?.audioSession;
-  if (!session) return;
-  try {
-    if (on && sessionBefore === undefined) {
-      sessionBefore = session.type;
-      session.type = 'ambient';
-    } else if (!on && sessionBefore !== undefined) {
-      session.type = sessionBefore;
-      sessionBefore = undefined;
-    }
-  } catch {
-    /* The default session. */
-  }
-}
-
 // ── Order ───────────────────────────────────────────────────────────────────
 /** The next track to load, skipping any that failed. */
 function pick(avoid?: number) {
@@ -462,7 +444,7 @@ function begin() {
   hold(deck, 1);
   current = deck;
   lastTrack = track;
-  audioSession(true);
+  audioSession('music', true);
   void resumeAudio();
   play(deck);
   step();
@@ -616,7 +598,7 @@ function flushLeaving() {
   clearTimeout(releaseTimer);
   for (const deck of leaving) release(deck);
   leaving = [];
-  if (state === 'off') audioSession(false);
+  if (state === 'off') audioSession('music', false);
 }
 
 onAudioChange(update);
@@ -641,7 +623,7 @@ if (typeof window !== 'undefined') {
 if (typeof document !== 'undefined' && document.addEventListener) {
   const gesture = () => {
     if (!wanted() || !master) return;
-    audioSession(true);
+    audioSession('music', true);
     wake();
     for (const deck of decks) prime(deck);
   };

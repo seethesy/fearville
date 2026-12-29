@@ -23,8 +23,8 @@ const STEPS: [FixtureId, string, string][] = [
   ['discovery', 'Start discussion', 'advance'],
   ['discussion', 'Open nominations', 'advance'],
   ['nomination', 'End the day', 'advance'],
-  ['defense', 'Open voting', 'advance'],
-  ['voting', 'Close voting', 'advance'],
+  ['defense', 'Start the vote', 'advance'],
+  ['voting', 'Close the vote', 'advance'],
   ['day-review', 'No execution', 'noExecution'],
 ];
 

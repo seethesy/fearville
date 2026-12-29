@@ -138,10 +138,8 @@ export function voteCommand(
         typeof c.yes === 'boolean' || c.yes === null,
         'Choose yes, no, or abstain.',
       );
-      const first = !Object.hasOwn(g.active.votes, p.id);
       g.active.votes[p.id] = c.yes;
-      if (actor.host) g.active.entered = true;
-      if (finishVotingIfReady(g, now, !actor.host && first))
+      if (finishVotingIfReady(g, now))
         return 'Vote recorded. Everyone eligible has answered; voting is complete.';
       return c.yes
         ? 'Record a yes vote. If dead, this spends your remaining vote when the ballot closes.'

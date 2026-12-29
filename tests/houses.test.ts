@@ -1700,7 +1700,6 @@ void test('leaving Discovery clears the directory and every request, for every s
     house: houseOf(g, 'p1').id,
   });
   const ways: [string, (g: Game) => void][] = [
-    ['the timer', (g) => void tick(g, 500_000)],
     [
       'the Storyteller',
       (g) => void execute(g, host, { action: 'advance' }, 200_000),

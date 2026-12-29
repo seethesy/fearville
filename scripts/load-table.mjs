@@ -431,6 +431,7 @@ async function play(table, options) {
         .filter((bot) => eligible.includes(bot.view.me))
         .map((bot) => bot.act({ action: 'vote', ballot, yes: false })),
     );
+    await host.control('advance');
     await waitFor(() => host.view.phase === 'nomination');
     await host.control('advance');
     await host.control('noExecution');

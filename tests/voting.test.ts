@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, newPlayer } from '../lib/game/types.ts';
+import { newGame, newPlayer, type Game } from '../lib/game/types.ts';
 import { execute, tick } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { voteChoice } from '../lib/game/view/fields.ts';
@@ -23,7 +23,7 @@ function setup() {
   };
   return g;
 }
-void test('public votes close immediately after all eligible non-nominees answer', () => {
+void test('votes are public, and the Storyteller closes the vote once all eligible non-nominees answered', () => {
   const g = setup();
   g.players[4].alive = false;
   g.players[4].ghost = false;
@@ -49,6 +49,8 @@ void test('public votes close immediately after all eligible non-nominees answer
     { action: 'vote', yes: false, ballot: 'ballot' },
     200,
   );
+  assert.equal(g.phase, 'voting');
+  execute(g, host, { action: 'advance' }, 200);
   assert.equal(g.active, null);
   assert.equal(g.phase, 'nomination');
   assert.equal(g.deadline, 60200);
@@ -83,12 +85,15 @@ void test('nominee and stale ballots are rejected; waiting ballots keep their ti
     /changed/,
   );
   assert.equal(tick(g, 500), false);
-  tick(g, 100000);
+  assert.equal(tick(g, 160_000), false);
+  assert.equal(g.active!.id, 'ballot');
+  execute(g, host, { action: 'advance' }, 160_000);
   assert.equal(g.active, null);
   assert.equal(g.ballots[0].count, 0);
 });
-void test('departed players do not delay completion or contribute votes', () => {
+void test('at a table the server runs, departed players do not delay completion or contribute votes', () => {
   const g = setup();
+  g.director = {} as Game['director'];
   g.players[4].departed = true;
   g.active!.votes[g.players[4].id] = true;
   for (const i of [1, 2, 3])
@@ -101,8 +106,13 @@ void test('departed players do not delay completion or contribute votes', () => 
   assert.equal(g.active, null);
   assert.equal(g.ballots[0].count, 0);
 });
-void test('abstentions are public responses and timeouts record missing eligible votes', () => {
-  const g = setup();
+void test('at a table the server runs, abstentions are public responses and timeouts record missing eligible votes', () => {
+  const automatic = () => {
+    const g = setup();
+    g.director = {} as Game['director'];
+    return g;
+  };
+  const g = automatic();
   execute(
     g,
     { id: g.players[1].id, host: false },
@@ -116,7 +126,7 @@ void test('abstentions are public responses and timeouts record missing eligible
   assert.equal(g.ballots[0].votes[g.players[2].id], null);
   assert.ok(!Object.hasOwn(g.ballots[0].votes, g.players[0].id));
   assert.equal(g.deadline, 160000);
-  const all = setup();
+  const all = automatic();
   for (const p of all.players.slice(1))
     execute(all, { id: p.id, host: false }, { action: 'vote', yes: null }, 100);
   assert.equal(all.phase, 'nomination');
@@ -254,6 +264,7 @@ void test('the threshold a vote shows follows a death during the vote and is the
       { action: 'vote', yes: i < 3, ballot: 'ballot' },
       100,
     );
+  execute(g, host, { action: 'advance' }, 100);
   assert.equal(g.active, null);
   assert.equal(g.ballots[0].threshold, 2);
   assert.equal(g.ballots[0].count, 2);

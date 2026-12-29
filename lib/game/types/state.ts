@@ -29,8 +29,8 @@ export const dayStep: Partial<Record<Phase, string>> = {
   discovery: 'Start discussion',
   discussion: 'Open nominations',
   nomination: 'End the day',
-  defense: 'Open voting',
-  voting: 'Close voting',
+  defense: 'Start the vote',
+  voting: 'Close the vote',
 };
 export type Player = {
   avatar?: string;
@@ -87,9 +87,6 @@ export type Nomination = {
   threshold: number;
   count?: number;
   invalid?: string[];
-  /** The Storyteller entered or cleared an answer in this vote, so it does
-   * not close by itself on an answer they entered. */
-  entered?: true;
   /** At a closed vote: the answer a role replaced in the count. Only the
    * Storyteller is ever sent it. */
   sway?: Sway;

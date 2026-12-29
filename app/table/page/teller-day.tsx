@@ -89,7 +89,7 @@ export function StorytellerDay({
         />
       ) : (
         <NextActionCard
-          quiet={!!won || (voting && waiting)}
+          quiet={!!won || (voting && waiting && !timer?.up)}
           bar={(voting || !!result) && compact}
           next={result ? afterResult(game, result, day.next) : day.next}
           actions={result ? [] : own}

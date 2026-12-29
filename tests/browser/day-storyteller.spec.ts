@@ -162,7 +162,7 @@ for (const [label, viewport] of [
       // The step waits while players do; answering for all of them in one
       // step makes it the page's one primary button. The rows replace the
       // Storyteller's own vote dialog.
-      const step = page.getByRole('button', { name: 'Close voting' });
+      const step = page.getByRole('button', { name: 'Close the vote' });
       const primary = page.locator('button.primary:visible');
       await expect(step).toBeEnabled();
       await expect(primary).toHaveCount(0);
@@ -171,7 +171,7 @@ for (const [label, viewport] of [
       ).toHaveCount(0);
       await votes.getByRole('button', { name: 'Everyone waiting: No' }).click();
       await counts(5, 6, 0, 0);
-      await expect(primary).toHaveText(['Close voting']);
+      await expect(primary).toHaveText(['Close the vote']);
       await expect(
         votes.getByRole('button', { name: /^Everyone waiting/ }),
       ).toHaveCount(0);

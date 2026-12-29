@@ -53,7 +53,6 @@ export function nominationCommand(
         'This player has not answered yet.',
       );
       delete b.votes[p.id];
-      b.entered = true;
       return `Clear ${p.name}’s answer on ${person(g, b.target).name}. They are waiting again.`;
     }
     case 'fillVotes': {
@@ -66,7 +65,6 @@ export function nominationCommand(
       const waiting = stillWaiting(g);
       requireThat(waiting.length, 'Nobody is waiting.');
       for (const p of waiting) b.votes[p.id] = c.yes;
-      b.entered = true;
       return `Everyone waiting ${c.yes === null ? 'abstains' : 'votes no'} on ${person(g, b.target).name}: ${waiting.map((p) => p.name).join(', ')}.`;
     }
   }

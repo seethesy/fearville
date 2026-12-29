@@ -115,6 +115,7 @@ export function useTonight(game: GameView, now: number) {
   // The choice as sent: this device's until the server's copy catches up
   // (or the view stops carrying it), then the server's.
   const choice = shownChoice(prompt?.choice, local);
+  const waiting = state === 'choosing' && !current?.choice;
   const shown =
     !!prompt &&
     !!choice &&
@@ -130,7 +131,9 @@ export function useTonight(game: GameView, now: number) {
         ? `ability:${sentKey(prompt)}:${choiceSignature(choice)}`
         : null,
     /** A choice is open and nothing has been sent yet. */
-    waiting: state === 'choosing' && !current?.choice,
+    waiting,
+    /** Which choice that is, by night, round and task. */
+    waitingFor: waiting && current ? sentKey(current) : null,
     /** Record that this device sent `choice` for `p`. */
     onSent: (p: Prompt, sent: SentChoice) => {
       setEditing('');
@@ -264,6 +267,7 @@ export function PlayerNight({
     <div className="night-screen" ref={screen}>
       <section
         id={cardId}
+        data-slot="tonight-card"
         className={'tonight-card' + (flash ? ' rite-flash' : '')}
         aria-label="Tonight"
         data-state={game.automatic?.reopen ? 'ended' : tonight.state}

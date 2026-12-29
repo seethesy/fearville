@@ -355,7 +355,7 @@ class Driver {
     this.run({ action: 'nominate', by: alive[0].id, target: alive[1].id });
   }
   vote(count: number) {
-    // Each on their own phone, so the last answer closes the vote.
+    // Each on their own phone; the vote stays open for the Storyteller.
     for (const p of eligibleVoters(this.g).slice(0, count))
       this.run({ action: 'vote', yes: true }, { id: p.id, host: false });
   }
@@ -489,7 +489,8 @@ export function buildFixture(
       return d.g;
     }
     d.vote(Infinity);
-    d.run({ action: 'advance' });
+    d.run({ action: 'advance' }); // voting -> nomination
+    d.run({ action: 'advance' }); // nomination -> dayReview
     return d.g;
   }
   if (pattern || id === 'night-2-no-rite') {

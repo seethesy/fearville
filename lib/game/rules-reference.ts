@@ -94,12 +94,12 @@ export const usingFearville = (script?: string): RuleArticle[] => [
   {
     id: 'using-game-flow',
     title: 'Follow the Game tab.',
-    body: 'Discovery, discussion, nominations, defense, and voting use shared timers. At night, a choice you have to make appears in the Tonight card on your Game tab; it goes only to the Storyteller, who resolves abilities. In the iPhone app, the Storyteller asks in Messages and you reply there.',
+    body: 'Discovery, discussion, nominations, defense, and voting use shared timers. When the time is up, the phase stays open until the Storyteller starts the next one; the AI Storyteller moves on by itself. At night, a choice you have to make appears in the Tonight card on your Game tab; it goes only to the Storyteller, who resolves abilities. In the iPhone app, the Storyteller asks in Messages and you reply there.',
   },
   {
     id: 'using-vote',
     title: 'Vote openly.',
-    body: 'Choose Yes, No or Abstain on the Game tab (the vote dialog starts on Abstain); everyone can see your answer. At this table, the nominee does not vote. Voting closes when all eligible players answer or the timer ends, whichever comes first. You can change your ballot until then. A counted Yes spends a dead player’s remaining vote; No does not. The Storyteller confirms the day’s outcome.',
+    body: 'Choose Yes, No or Abstain on the Game tab (the vote dialog starts on Abstain); everyone can see your answer. At this table, the nominee does not vote. You can change your ballot until the Storyteller closes the vote. The AI Storyteller closes it when all eligible players have answered or the timer ends. A counted Yes spends a dead player’s remaining vote; No does not. The Storyteller confirms the day’s outcome.',
   },
   {
     id: 'using-seat',

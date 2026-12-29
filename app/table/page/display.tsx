@@ -10,7 +10,7 @@ import {
 } from '@/lib/flags/catalog';
 import type { Pattern } from '@/lib/rite/types';
 import { formatTimer } from '@/lib/game/timer-format';
-import { phaseClock } from './phase.ts';
+import { phaseClock, timeIsUp } from './phase.ts';
 import { ActionLabel } from '@/components/action-label';
 export function tableDisplay(
   state: TableState & { game: GameView },
@@ -46,6 +46,7 @@ export function tableDisplay(
     nightChoices: choosing,
     seconds,
     remaining,
+    up: timeIsUp(game, now + offset),
   });
 
   const name = (id: string) =>

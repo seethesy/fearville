@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { installCapacitorBridge } from '../lib/native/capacitor.ts';
 import {
   allowHaptics,
   bridgeVersion,
@@ -90,7 +91,9 @@ void test('browser fallbacks: vibration, Web Share, clipboard, visibility and ne
   });
   haptic('tap');
   haptic('error');
-  assert.deepEqual(vibrations, [10, [30, 40, 30]]);
+  haptic('waiting');
+  haptic('alarm');
+  assert.deepEqual(vibrations, [10, [30, 40, 30], [80, 100, 80], 350]);
   assert.equal(await share({ title: 'T', url: 'u' }), 'shared');
   assert.equal(shared.length, 1);
 
@@ -244,9 +247,33 @@ void test('nothing vibrates while the player has Vibration off', () => {
   const buzzes: unknown[] = [];
   setGlobal('navigator', { vibrate: (time: unknown) => buzzes.push(time) });
   allowHaptics(false);
-  haptic('tap');
+  for (const kind of ['tap', 'error', 'waiting', 'alarm'] as const)
+    haptic(kind);
   assert.deepEqual(buzzes, []);
   allowHaptics(true);
   haptic('tap');
   assert.deepEqual(buzzes, [10]);
+});
+
+void test('the app shell plays each kind with its own plugin call, the waiting one twice', async () => {
+  const felt: string[] = [];
+  const plugin = {
+    impact: async ({ style }: { style: string }) => felt.push(style),
+    notification: async ({ type }: { type: string }) => felt.push(type),
+    vibrate: async ({ duration }: { duration: number }) =>
+      felt.push(`${duration} ms`),
+  };
+  const page = new EventTarget() as EventTarget & Record<string, unknown>;
+  page.Capacitor = {
+    isNativePlatform: () => true,
+    isPluginAvailable: (name: string) => name === 'Haptics',
+    Plugins: { Haptics: plugin },
+  };
+  setGlobal('window', page);
+  installCapacitorBridge();
+  for (const kind of ['tap', 'error', 'alarm'] as const) haptic(kind);
+  assert.deepEqual(felt.splice(0), ['LIGHT', 'ERROR', '350 ms']);
+  haptic('waiting');
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.deepEqual(felt, ['HEAVY', 'HEAVY']);
 });

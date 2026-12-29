@@ -195,6 +195,9 @@
 .teller-counts p[data-enough] {
   color: var(--gold);
 }
+.teller-counts .teller-all-in {
+  color: var(--bright);
+}
 .teller-day .teller-sway {
   margin: 4px 0 0;
   color: var(--curse);
@@ -425,6 +428,10 @@
   font-size: 1.75rem;
   line-height: 1;
 }
+/* Time is up: nothing to take off or hold, only time to add. */
+.clock-controls.is-up {
+  grid-template-columns: 1fr 1.4fr 1fr 1fr;
+}
 /* Beside the page's title: at night, and on the table's other pages. */
 .phase-band > .clock-controls {
   grid-column: 3;
@@ -444,6 +451,14 @@
 .winners-prompt {
   display: grid;
   gap: 10px;
+}
+/* The phase's time is up and waits for the step: it lights up. */
+.next-action.is-due .primary {
+  min-height: 64px;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 4px var(--gold-top),
+    0 0 22px 4px color-mix(in srgb, var(--gold) 55%, transparent);
 }
 .next-action .action-label svg {
   flex: none;

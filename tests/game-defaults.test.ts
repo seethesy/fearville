@@ -49,6 +49,7 @@ void test('a finished vote restarts nominations at the full nomination time', ()
       { action: 'vote', yes: false, ballot: g.active!.id },
       1_000,
     );
+  execute(g, host, { action: 'advance' }, 1_000);
   assert.equal(g.active, null);
   assert.equal(g.phase, 'nomination');
   assert.equal(g.remaining, 60);

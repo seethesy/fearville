@@ -147,7 +147,7 @@ void test('a private message vibrates its recipient only, and the sender’s own
   assert.equal(privateArrival(hostBefore, view(g, host, 3, NOW + 2)), true);
 });
 
-void test('a night prompt vibrates the player, and a night choice arriving vibrates the Storyteller', () => {
+void test('a night choice arriving vibrates the Storyteller; a player’s own choice is left to its reminder', () => {
   const g = buildFixture('discussion', NOW);
   const seat = view(g, seatOf(g.players[0].id), 1, NOW);
   const prompt = {
@@ -156,8 +156,7 @@ void test('a night prompt vibrates the player, and a night choice arriving vibra
       typeof seat.nightChoice
     >,
   };
-  assert.equal(privateArrival(seat, prompt), true);
-  assert.equal(privateArrival(prompt, prompt), false);
+  assert.equal(privateArrival(seat, prompt), false);
 
   const st = view(g, host, 1, NOW);
   const waiting = {

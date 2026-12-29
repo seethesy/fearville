@@ -106,8 +106,10 @@ serialization. CI's HTTP suites use Miniflare with a SQLite Durable Object
 binding and exercise all existing game flows, 18-player load bursts,
 simultaneous votes and 19 accepted Rite/chat commands.
 
-Phase timers, night-choice expiry and optional Rite deadlines use one
-alarm scheduled to the earliest pending deadline. GET does not tick or save.
+Night-choice expiry, optional Rite deadlines and the phase timers of a table
+the server runs use one alarm scheduled to the earliest pending deadline. A
+phase with a human Storyteller waits at 0:00 for them, so its deadline sets no
+alarm. GET does not tick or save.
 Alarm processing catches up expired phases and turns, commits and schedules
 the next deadline; a persisted clock watermark prevents repeatedly waking
 for a view-only expiry. Failed D1 synchronization also schedules a retry.
