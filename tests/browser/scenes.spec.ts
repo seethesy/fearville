@@ -180,6 +180,39 @@ test('a page load carries the moon on from the page before', async ({
   expect(sky).toBeGreaterThan(-60);
 });
 
+test('the Puzzle Room’s header: the whole moon, and tabs that stay in place', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await skipTutorials(page);
+  await page.goto('/puzzles');
+  const tabs = page.getByRole('group', { name: 'Puzzle Room sections' });
+  const moon = page.locator('.scene-moon');
+  for (const size of [SMALL_PHONE, PHONE, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(size);
+    await expect(moon).toBeInViewport({ ratio: 1 });
+    await expect(moon).toHaveCSS('opacity', '0.62');
+  }
+  await page.setViewportSize(PHONE);
+  const buttons = await tabs.getByRole('button').all();
+  expect(buttons).toHaveLength(4);
+  for (const button of buttons) {
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    const { y, height } = (await tabs.boundingBox())!;
+    expect(y).toBe(47);
+    expect(y + height).toBe(87);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  }
+  // Under Reduce motion the moon and the clouds stand still.
+  await buttons[0].click();
+  expect(
+    await scene(page).evaluate(
+      (el) => el.getAnimations({ subtree: true }).length,
+    ),
+  ).toBe(0);
+});
+
 test('a page works under the plain night sky when its pictures fail', async ({
   page,
 }) => {

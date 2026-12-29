@@ -209,6 +209,22 @@ function StarMeter({ best }: { best: PuzzleScore }) {
   );
 }
 
+/** The app's own moon, in the place of the one painted behind the crypt. */
+function CryptMoon() {
+  return (
+    <span className="campaign-moon">
+      <img
+        src="/scenes/moon.webp"
+        alt=""
+        draggable={false}
+        onError={(event) => {
+          event.currentTarget.parentElement!.hidden = true;
+        }}
+      />
+    </span>
+  );
+}
+
 /** The player's portrait on a wooden sign, beside the level that is next. */
 function PlayerSign({ level }: { level: number }) {
   const { state } = useAccount();
@@ -331,6 +347,7 @@ export function CampaignTab({
               height={1688}
               draggable={false}
             />
+            {chapter.length === CHAPTER && <CryptMoon />}
             {chapter.map((level) => (
               <LevelStone
                 key={level}

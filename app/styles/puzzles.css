@@ -21,14 +21,22 @@
   text-decoration: none;
 }
 .puzzle-room-tabs {
+  justify-content: space-between;
+  gap: 12px;
   min-width: 0;
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
   padding: 0;
   border: 0;
+  box-shadow: inset 0 -1px var(--line);
 }
+/* Each is as wide as its word; the line runs on between them. */
 .puzzle-room-tabs > button {
+  position: relative;
+  flex: none;
+  padding: 4px 0;
+  border-bottom-color: transparent;
   text-shadow: 0 2px 6px var(--night);
 }
 .puzzle-room-panel {
@@ -174,12 +182,6 @@
   color: var(--gold);
   font-size: 0.9375rem;
   font-weight: 700;
-}
-@media (max-width: 800px) {
-  /* The shell's top row is close enough above it. */
-  .puzzle-chooser {
-    margin-top: -14px;
-  }
 }
 /* From 1000px the picture stands beside its controls. */
 @media (min-width: 1000px) {
@@ -555,6 +557,7 @@
   z-index: 2;
 }
 .campaign-map {
+  --sky-fade: linear-gradient(#0000 1%, #000 11%, #000 84%, #0000 92%);
   position: relative;
   width: 100%;
   min-height: 0;
@@ -566,7 +569,7 @@
   display: block;
   width: 100%;
   height: auto;
-  mask-image: linear-gradient(#0000 1%, #000 11%, #000 84%, #0000 92%);
+  mask-image: var(--sky-fade);
 }
 .campaign-level {
   scroll-margin-block: 60px 6px;
@@ -671,8 +674,7 @@
   }
   .campaign-land {
     mask-image:
-      linear-gradient(#0000 1%, #000 11%, #000 84%, #0000 92%),
-      linear-gradient(90deg, #0000, #000 12%, #000 88%, #0000);
+      var(--sky-fade), linear-gradient(90deg, #0000, #000 12%, #000 88%, #0000);
     mask-composite: intersect;
   }
 }
@@ -740,13 +742,12 @@
   display: grid;
   justify-items: center;
   align-content: start;
-  padding-top: 170px;
-  background: url('/scenes/moon.webp') 50% 0 / 200px no-repeat;
+  /* Clear of the scene's moon. */
+  padding-top: calc(52 * var(--u));
 }
-@media (max-height: 700px) {
+@media (min-width: 801px) {
   .puzzle-cover {
-    padding-top: 74px;
-    background-position: 50% -70px;
+    padding-top: 44px;
   }
 }
 .puzzle-cover-plate {
@@ -1612,10 +1613,6 @@
   border-top: 1px solid var(--edge);
 }
 
-.puzzle-room-tabs > button {
-  min-width: 0;
-  padding-inline: 4px;
-}
 .puzzle-ranks {
   display: grid;
   gap: 14px;
