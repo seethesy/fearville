@@ -43,6 +43,8 @@ export type SoundOptions = {
   rate?: number;
   /** Fade out this event's earlier sound, so quick repeats do not pile up. */
   replace?: boolean;
+  /** Reserve a start on the audio clock when a gesture spans several sounds. */
+  startAt?: (now: number) => number;
 };
 
 /** Window event for each sound request the player accepts (tests watch it). */
@@ -174,6 +176,7 @@ function start(
   context: AudioContext,
   level: number,
   rate: number,
+  startAt?: SoundOptions['startAt'],
 ) {
   const source = context.createBufferSource();
   const gain = context.createGain();
@@ -182,7 +185,7 @@ function start(
   gain.gain.value = level;
   source.connect(gain);
   gain.connect(context.destination);
-  source.start();
+  source.start(startAt?.(context.currentTime));
   return { source, gain };
 }
 
@@ -233,7 +236,7 @@ export function playSound(
     if (!audioActivated()) return silent;
     const context = audioContext();
     if (!context) return silent;
-    const handle = play(event, url, context, level, now, rate);
+    const handle = play(event, url, context, level, now, rate, options.startAt);
     if (options.replace) {
       replaceable.get(event)?.stop(REPLACE_FADE_MS);
       replaceable.set(event, handle);
@@ -251,6 +254,7 @@ function play(
   level: number,
   asked: number,
   rate = 1,
+  startAt?: SoundOptions['startAt'],
 ): SoundHandle {
   let stopped = false;
   let playing: ReturnType<typeof start> | undefined;
@@ -259,7 +263,7 @@ function play(
     if (stopped || !buffer || audioMuted()) return;
     if (Date.now() - asked > LATE_MS || context.state !== 'running') return;
     try {
-      playing = start(buffer, context, level, rate);
+      playing = start(buffer, context, level, rate, startAt);
       if (OVER_MUSIC.has(event)) unduck = duckMusic(buffer.duration);
     } catch {
       playing = undefined;

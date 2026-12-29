@@ -75,6 +75,7 @@ async function page(t: test.TestContext, change: Partial<PuzzleSource> = {}) {
     >;
   return {
     db,
+    attempt,
     line,
     wire,
     words,
@@ -390,4 +391,30 @@ void test('conceding a paused puzzle whose connection was lost only then keeps i
   p.line.push(p.solution[0]);
   await p.wait(1000);
   assert.deepEqual([p.row().seq, p.row().conceded], [1, null]);
+});
+
+void test('a late failed save cannot undo a newer pause acknowledgement', async (t) => {
+  const p = await page(t);
+  const view = p.attempt;
+  const older = Promise.withResolvers<Awaited<ReturnType<Send>>>();
+  let calls = 0;
+  const line = new AttemptLine(view, 'here', async (body) => {
+    if (++calls === 1) return older.promise;
+    return {
+      status: 200,
+      state: await playAttempt(p.db, owner, wordFrom(body), Date.now()),
+    };
+  });
+  line.enter();
+  line.push(p.solution[0]);
+  await p.wait(500);
+  line.push(p.solution[1]);
+  line.pause();
+  await p.wait(100);
+  assert.equal(p.row().seq, 2);
+  older.resolve({ status: 0 });
+  await p.wait(100);
+  assert.equal(line.view().offline, false);
+  assert.equal(line.view().waiting, false);
+  assert.equal(line.view().running, false);
 });

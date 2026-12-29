@@ -28,6 +28,15 @@
   --soft: #dccab6;
   --mute: #b9a490;
 
+  /* Pair marks and ward sigils on dark stone. */
+  --sigil-cyan: #65e4ee;
+  --sigil-violet: #ce9bff;
+  --sigil-gold: #ffda63;
+  --sigil-rose: #ff829e;
+  --sigil-green: #94e681;
+  --sigil-blue: #81adff;
+  --sigil-orange: #ff9f61;
+
   /* Lantern light: lit, chosen, yours or next. Gold is for figures, links and
      words; fire, the orange, is for marks, lines and icons. */
   --gold: #ffc27a;

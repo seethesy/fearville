@@ -16,6 +16,8 @@ import './rite.css';
 import './admin.css';
 import './styles/ai-games.css';
 import './styles/puzzles.css';
+import './styles/souls.css';
+import './styles/seal.css';
 import './styles/table-puzzle.css';
 import './styles/puzzle-conceded.css';
 import './styles/puzzle-sharing.css';
