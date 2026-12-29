@@ -1,9 +1,14 @@
-// Undo and Reset under a puzzle: their shape, the question before a reset,
-// where the focus goes, and what a screen reader is told.
+// Undo and Reset under a puzzle: their shape, the question before a reset and
+// where the focus goes; and what only a screen reader is told of a reset, a
+// pour and a blocked slide.
 import '../../app/styles/puzzles.css';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import {
+  HowToPlayButton,
+  HowToPlayText,
+} from '@/components/puzzles/how-to-play';
 import { PuzzlePlayer } from '@/components/puzzles/player';
 import { STORY_SEEN_KEY } from '@/components/rite/case/story';
 import type { AttemptLine, LineView } from '@/lib/puzzles/line';
@@ -206,10 +211,65 @@ test('the clock runs on behind the question, and a pause closes it for good', as
   await expect.element(question).not.toBeInTheDocument();
 });
 
+const vial = (n: number) =>
+  page.getByRole('button', { name: new RegExp(`^Vial ${n}\\b`) });
+const heardOf = (words: string) => heard.filter((text) => text.includes(words));
+
+test('a blocked slide is heard once each time, also twice in a row, and moves nothing', async () => {
+  await render(<PuzzlePlayer pattern="board" puzzle={BOARD} />);
+  const frame = () =>
+    document.querySelector('.escape-frame')!.getBoundingClientRect().toJSON();
+  const still = frame();
+  const carriage = page.getByRole('button', { name: /^Red carriage/ });
+  (carriage.element() as HTMLElement).focus();
+  for (const times of [1, 2]) {
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect
+      .poll(() => heardOf('That slide is blocked.'))
+      .toHaveLength(times);
+    expect(frame()).toEqual(still);
+  }
+  const told = page.getByText('That slide is blocked.');
+  expect(told.element().closest('.sr-only')).not.toBeNull();
+  await expect.element(page.getByText('0', { exact: true })).toBeVisible();
+});
+
+test('a pour is heard once each time, the same one again too, and moves nothing', async () => {
+  await render(<PuzzlePlayer pattern="lab" puzzle={LAB} />);
+  const board = () =>
+    document.querySelector('.lab-shelves')!.getBoundingClientRect().toJSON();
+  const still = board();
+  const said = 'Poured vial 1 into vial 2.';
+  await vial(1).click();
+  await vial(2).click();
+  await expect.poll(() => heardOf('Poured')).toEqual([said]);
+  expect(board()).toEqual(still);
+  const told = page.getByText(said);
+  expect(told.element().closest('.sr-only')).not.toBeNull();
+  await button('Undo').click();
+  await expect.element(vial(2)).toHaveAccessibleName(/1 unit of red/);
+  await vial(1).click();
+  await vial(2).click();
+  await expect.poll(() => heardOf('Poured')).toEqual([said, said]);
+});
+
+test('the rules say what stays out of the Leaderboard, where a puzzle has a score', async () => {
+  const screen = await render(<HowToPlayText pattern="board" />);
+  const line = page.getByText(
+    'Campaign levels and replays stay out of the Leaderboard.',
+  );
+  await expect.element(line).toBeInTheDocument();
+  await screen.rerender(<HowToPlayText pattern="ritual" />);
+  await expect.element(line).not.toBeInTheDocument();
+  await screen.rerender(<HowToPlayButton pattern="lab" />);
+  (button('How to play').element() as HTMLElement).click();
+  await expect
+    .element(page.getByRole('dialog').getByText(/stay out of the Leaderboard/))
+    .toBeVisible();
+});
+
 test('a laboratory puts its vials back', async () => {
   await render(<PuzzlePlayer pattern="lab" puzzle={LAB} />);
-  const vial = (n: number) =>
-    page.getByRole('button', { name: new RegExp(`^Vial ${n}\\b`) });
   await expect.element(button('Reset')).toHaveAttribute('aria-disabled');
   await vial(1).click();
   await vial(2).click();

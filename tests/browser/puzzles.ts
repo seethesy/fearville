@@ -149,6 +149,12 @@ export const gamePicture = (page: Page, pattern: PuzzlePattern) =>
     .getByRole('group', { name: 'Games' })
     .getByRole('button', { name: PUZZLE_NAMES[pattern], exact: true });
 /** The Play tab's own button; the tab has the same name. */
+/** Words that only a screen reader gets, said once so far. */
+export async function expectToldOnly(page: Page, words: string | RegExp) {
+  const told = page.getByText(words);
+  await expect(told).toHaveCount(1);
+  expect(await told.evaluate((el) => !!el.closest('.sr-only'))).toBe(true);
+}
 /** Press Reset under the puzzle and say yes to its question. */
 export async function resetPuzzle(page: Page) {
   await page.getByRole('button', { name: 'Reset', exact: true }).click();

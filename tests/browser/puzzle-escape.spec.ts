@@ -12,6 +12,7 @@ import {
   escapeBlock,
   escapeKey,
   escapeRoom,
+  expectToldOnly,
   freeEscapeBlock,
   metric,
   openPuzzle,
@@ -137,11 +138,12 @@ for (const [name, viewport, touch] of [
     }) => {
       const now = await openBoard(page, 6);
       const { block, step } = blockedEscapeBlock(now);
+      const frame = await box(page.locator('.escape-board'));
       await swipeEscape(page, now, block, step, { touch });
       await expect(page.locator('[data-refused-by]')).toHaveCount(1);
-      await expect(page.locator('.puzzle-feedback')).toContainText(
-        'That slide is blocked',
-      );
+      await expectToldOnly(page, 'That slide is blocked.');
+      await expect(page.locator('.puzzle-feedback')).toHaveCount(0);
+      expect(await box(page.locator('.escape-board'))).toEqual(frame);
       expect(await placeOf(page, block.id)).toBe(`${block.x},${block.y}`);
       await expect(metric(page, 'Moves')).toHaveText('0');
       await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();

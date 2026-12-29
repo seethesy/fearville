@@ -41,6 +41,7 @@ import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
 import { EscapeEnding, useEscapeEnding } from '@/components/rite/escape-ending';
 import { playSound } from '@/components/hub/sound';
 import type { SoundEvent } from '@/lib/sound/events';
+import { haptic } from '@/lib/native/bridge';
 import { useLine } from './attempt';
 import { PuzzleClock } from './clock';
 
@@ -140,10 +141,15 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
           slideSound(slideLength(run.position.blocks, next.blocks)),
       );
   };
-  /** A move the puzzle does not allow: its reason, and the refusal sound. */
+  /** A move the puzzle does not allow: the refusal sound and vibration. */
+  const buzz = () => {
+    playSound('rite.illegal');
+    haptic('error');
+  };
+  /** The same with its reason, where the board alone does not show it. */
   const refused = (reason: string) => {
     setNotice(reason);
-    playSound('rite.illegal');
+    buzz();
   };
   const move = (step: string, block = '') => {
     if (run.solved || asking) return;
@@ -220,6 +226,7 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
     undo,
     restart,
     check: () => void check(),
+    buzz,
     refused,
   };
 }
@@ -383,7 +390,7 @@ export function PuzzlePlayer(props: PlayerProps) {
                 if (block)
                   play.move(slideStep(block, { x, y }), nudge ? id : '');
               }}
-              onBlocked={() => refused('That slide is blocked.')}
+              onBlocked={play.buzz}
             />
           </div>
         )}
@@ -393,6 +400,7 @@ export function PuzzlePlayer(props: PlayerProps) {
             vials={position.vials}
             disabled={done}
             onPour={({ from, to }) => play.move(pourStep(from, to))}
+            say={play.say}
             onPicked={() => play.setNotice('')}
             onRefused={refused}
             onRest={setRested}
