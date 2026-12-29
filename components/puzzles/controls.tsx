@@ -15,20 +15,23 @@ import { Grimoire } from '@/components/rite/night-rite/grimoire';
 import { RitualControl } from '@/components/rite/night-rite/divination';
 import { SectionTabs } from '@/components/rite/section-tabs';
 import { useVialTaps } from '@/hooks/use-vials';
-import { lockNotice, sameShelves } from '@/lib/rite/vials';
+import { numberOf, pourNotice } from '@/lib/rite/vials';
 
 export function LaboratoryPuzzle({
   vials,
   disabled,
   onPour,
+  say,
   onPicked,
   onRefused,
   onRest,
 }: {
   vials: Vial[];
   disabled: boolean;
-  /** A pour the shelves allow; `after` is the shelves after it. */
-  onPour: (pour: Pour, after: Vial[]) => void;
+  /** A pour the shelves allow. */
+  onPour: (pour: Pour) => void;
+  /** Tells a screen reader what the pour did: nothing on screen says it. */
+  say: (text: string) => void;
   /** A vial was picked or put back: an earlier refusal is past. */
   onPicked: () => void;
   /** Says why a vial cannot be picked or poured. */
@@ -36,10 +39,6 @@ export function LaboratoryPuzzle({
   /** Called with the vials once every pour into them has played. */
   onRest: (vials: Vial[]) => void;
 }) {
-  // The last pour in words, shown only while the shelves are as it left them,
-  // so an undone pour is not still announced.
-  const [poured, setPoured] = useState<{ text: string; after: Vial[] }>();
-  const number = (id: string) => vials.findIndex((vial) => vial.id === id) + 1;
   const shelves = useRef<HTMLDivElement>(null);
   const { from, takePour, tap } = useVialTaps({
     vials,
@@ -47,12 +46,8 @@ export function LaboratoryPuzzle({
     onPicked,
     onRefused,
     onPour: (pour, after) => {
-      const { from: source, to: target } = pour;
-      onPour(pour, after);
-      setPoured({
-        text: `Poured vial ${number(source)} into vial ${number(target)}. ${lockNotice(vials, after)}`.trim(),
-        after,
-      });
+      onPour(pour);
+      say(pourNotice(pour, vials, after));
     },
   });
   return (
@@ -63,17 +58,13 @@ export function LaboratoryPuzzle({
         disabled={disabled}
         takePour={takePour}
         onRest={onRest}
-        onSelect={(vial) => {
-          setPoured(undefined);
-          tap(vial);
-        }}
+        onSelect={tap}
       />
-      <output className="puzzle-selection">
+      {/* Quiet once a pour is made, so that the pour itself is heard. */}
+      <output className="puzzle-selection" aria-live={from ? 'polite' : 'off'}>
         {from
-          ? `Vial ${number(from)} selected. Choose where to pour.`
-          : poured && sameShelves(poured.after, vials)
-            ? poured.text
-            : 'Choose a vial to begin a pour.'}
+          ? `Vial ${numberOf(vials, from)} selected. Choose where to pour.`
+          : 'Choose a vial to begin a pour.'}
       </output>
     </div>
   );

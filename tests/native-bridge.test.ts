@@ -10,11 +10,13 @@ import {
   nativeCue,
   nativeKeepAwake,
   onLifecycle,
+  openShareSheet,
   openSignIn,
   secureStorage,
   share,
   NATIVE_EVENT,
 } from '../lib/native/bridge.ts';
+import { installCapacitorBridge } from '../lib/native/capacitor.ts';
 
 const g = globalThis as Record<string, unknown>;
 const original = {
@@ -210,6 +212,50 @@ void test('an older shell without a capability, or a failing call, falls back sa
   assert.deepEqual(capabilities(), []);
   fakeWindow({ version: 1, capabilities: ['share'] });
   assert.equal(isNativeShell(), false, 'a host without call() is ignored');
+});
+
+void test('the share sheet says when it is missing or did not open, and copies nothing', async () => {
+  const content = { title: 'T', text: 'Try it.', url: 'u' };
+  setGlobal('window', undefined);
+  setGlobal('navigator', {
+    clipboard: { writeText: () => assert.fail('the caller decides') },
+  });
+  assert.equal(await openShareSheet(content), 'unavailable');
+  const refuse = (name: string) => async () => {
+    throw Object.assign(new Error(name), { name });
+  };
+  setGlobal('navigator', { share: refuse('NotAllowedError') });
+  assert.equal(await openShareSheet(content), 'unavailable');
+  setGlobal('navigator', { share: refuse('AbortError') });
+  assert.equal(await openShareSheet(content), 'cancelled');
+});
+
+void test('the app tells a share sheet that was closed from one that failed', async () => {
+  let refusal = '';
+  const opened: unknown[] = [];
+  const plugins = {
+    Share: {
+      share: async (content: unknown) => {
+        opened.push(content);
+        if (refusal) throw new Error(refusal);
+      },
+    },
+  };
+  const win = fakeWindow();
+  win.Capacitor = {
+    isNativePlatform: () => true,
+    isPluginAvailable: (name: string) => Object.hasOwn(plugins, name),
+    Plugins: plugins,
+  };
+  setGlobal('navigator', {});
+  installCapacitorBridge();
+  const content = { title: 'T', text: 'Try it.', url: 'u' };
+  assert.equal(await openShareSheet(content), 'shared');
+  assert.deepEqual(opened, [content]);
+  refusal = 'Share canceled';
+  assert.equal(await openShareSheet(content), 'cancelled');
+  refusal = "Can't share while sharing is in progress";
+  assert.equal(await openShareSheet(content), 'unavailable');
 });
 
 void test('a shell that offers system sign-in declares the auth capability', () => {

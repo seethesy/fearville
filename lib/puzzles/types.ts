@@ -1,6 +1,7 @@
 import type { Level } from '../rite/levels.ts';
 import type { PuzzleRequest } from '../rite/puzzle.ts';
 import type { Pattern } from '../rite/types.ts';
+import type { RoomGame } from './games.ts';
 import type { OpenPuzzle } from './run.ts';
 
 /** The games with a campaign. */
@@ -10,11 +11,15 @@ export const CAMPAIGN_GAMES = [
   'grid',
 ] as const satisfies Pattern[];
 
-/** Which puzzle to open: a new or named one, a campaign level, a saved one. */
-export type PuzzleSource =
+/**
+ * Which puzzle to open: a new or named one, a campaign level, a saved one. A
+ * campaign's `stage` is its place in the campaign and says nothing of how
+ * difficult it is.
+ */
+export type PuzzleSource<Game = RoomGame> =
   | {
       source: 'free';
-      pattern: Pattern;
+      pattern: Game;
       level: Level;
       practice?: boolean;
       replayOf?: string;
@@ -22,7 +27,7 @@ export type PuzzleSource =
       revision?: number;
       edition?: PuzzleRequest['edition'];
     }
-  | { source: 'campaign'; pattern: Pattern; stage: number }
+  | { source: 'campaign'; pattern: Game; stage: number }
   | { source: 'challenge'; challenge: string }
   | { source: 'saved'; save: string };
 
@@ -45,11 +50,16 @@ export type PuzzleScore = {
 export type Results = {
   pattern: Pattern;
   level: number;
+  /** How many the player has completed; the scores are 0 when none is. */
   played: number;
   best: number;
   average: number;
   fastest: number;
   meanTime: number;
+  /** The sum of the scores behind `played`. */
+  total?: number;
+  /** How many the player has conceded, which count nowhere else. */
+  conceded?: number;
 };
 export type AttemptState = {
   score?: PuzzleScore;
@@ -62,7 +72,15 @@ export type AttemptState = {
   active: number;
   running: boolean;
   solved: boolean;
+  /** Given up: the player has seen the answer, and the attempt is over. */
+  conceded?: boolean;
 };
+/**
+ * How a conceded puzzle is solved, as only the answer to conceding it says:
+ * the steps since the last reset as the server has them, and those that go on
+ * from there to the end (lib/puzzles/solution.ts).
+ */
+export type ConcededAnswer = { steps: string[]; solution: string[] };
 /** An attempt as the player's browser opens it: never its answer. */
 export type AttemptView = AttemptState & {
   id: string;
@@ -112,6 +130,8 @@ export type Challenge = {
   level: Level;
   target: number;
   result: number | null;
+  /** The recipient gave the puzzle up. */
+  conceded?: boolean;
   incoming: boolean;
   available: boolean;
 };
@@ -146,4 +166,13 @@ export type RankRow = {
   value: number;
   place: number;
   mine: number;
+};
+/** One page of the Leaderboard. */
+export type RankList = {
+  rows: RankRow[];
+  /** The player's own row, wherever it stands. */
+  own?: RankRow;
+  more: boolean;
+  /** Global leaves the player out: their record is not Public. */
+  hidden?: boolean;
 };

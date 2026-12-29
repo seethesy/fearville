@@ -1,5 +1,6 @@
 import '../../app/hub.css';
 import '../../app/styles/puzzles.css';
+import '../../app/styles/puzzle-stars.css';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -12,7 +13,8 @@ import { SavedTab } from '@/components/puzzles/saved-tab';
 import { PuzzleLoading } from '@/components/puzzles/puzzle-loading';
 import { PuzzleRoom, type RoomTab } from '@/components/puzzles/room';
 import type { SoundRequest } from '@/components/hub/sound';
-import type { Pattern } from '@/lib/rite/types';
+import { PuzzleArcade } from '@/components/puzzles/arcade';
+import type { RoomGame } from '@/lib/puzzles/games';
 import { LEVELS, type Level } from '@/lib/rite/levels';
 
 let sounds: SoundRequest[] = [];
@@ -20,6 +22,7 @@ const hear = (event: Event) =>
   sounds.push((event as CustomEvent<SoundRequest>).detail);
 beforeEach(() => {
   sounds = [];
+  localStorage.clear();
   window.addEventListener('fearville:sound', hear);
   vi.stubGlobal('fetch', () =>
     Promise.resolve(Response.json({ account: null })),
@@ -57,13 +60,14 @@ const drag = (from: number, to: number) =>
     { sourcePosition: spot(from), targetPosition: spot(to), steps: 12 },
   );
 
-async function openSlider(start: Level = 1) {
+async function openSlider(start: Level = 1, highest?: Level) {
   const onChange = vi.fn();
   function Slider() {
     const [level, setLevel] = useState(start);
     return (
       <LevelSlider
         level={level}
+        highest={highest}
         onChange={(next) => {
           onChange(next);
           setLevel(next);
@@ -200,20 +204,80 @@ test('the marker and the lit part of the bar show the level without its colour',
   expect(box('.level-slider-touch').height).toBeGreaterThanOrEqual(44);
 });
 
-const GAMES: Pattern[] = ['board', 'lab', 'grid'];
+test('locked positions show a padlock, and no tap or drag sets one', async () => {
+  const onChange = await openSlider(2, 4);
+  expect(document.querySelectorAll('.level-slider-lock')).toHaveLength(6);
+  await expect.element(page.getByText('5 to 10 locked')).toBeVisible();
+  for (const level of [5, 7, 10]) await press(level);
+  expect(onChange).not.toHaveBeenCalled();
+  await expect.element(slider).toHaveValue('2');
+  // Nothing follows a finger that went down on a locked position.
+  await drag(8, 3);
+  expect(onChange).not.toHaveBeenCalled();
+  // A drag from an open one stops at the last that is open.
+  await drag(2, 9);
+  await expect.element(slider).toHaveValue('4');
+  expect(onChange.mock.calls.flat()).toEqual([3, 4]);
+  for (const level of [1, 2, 3, 4]) {
+    await press(level);
+    await expect.element(slider).toHaveValue(String(level));
+  }
+  expect(levelsHeard()).toEqual([4, 1, 2, 3, 4]);
+
+  // A finger is followed the same way.
+  const touch = find('.level-slider-touch');
+  touch.setPointerCapture = () => {};
+  const tap = (level: number) => {
+    const { left, top } = touch.getBoundingClientRect();
+    const at = spot(level);
+    for (const type of ['pointerdown', 'pointerup'])
+      touch.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          isPrimary: true,
+          pointerId: 9,
+          pointerType: 'touch',
+          clientX: left + at.x,
+          clientY: top + at.y,
+        }),
+      );
+  };
+  tap(6);
+  await expect.element(slider).toHaveValue('4');
+  tap(2);
+  await expect.element(slider).toHaveValue('2');
+});
+
+test('the keys stop at the last open level, and a screen reader is told so', async () => {
+  await openSlider(1, 4);
+  const input = slider.element() as HTMLInputElement;
+  expect([input.min, input.max]).toEqual(['1', '4']);
+  await expect.element(slider).toHaveAttribute('aria-valuetext', '1 of 10');
+  await expect
+    .element(slider)
+    .toHaveAccessibleDescription('Levels 5 to 10 locked');
+  await userEvent.keyboard('{Tab}{End}');
+  await expect.element(slider).toHaveAttribute('aria-valuetext', '4 of 10');
+  await userEvent.keyboard('{ArrowRight}{PageUp}');
+  await expect.element(slider).toHaveValue('4');
+  await userEvent.keyboard('{ArrowLeft}{Home}');
+  await expect.element(slider).toHaveValue('1');
+});
+
+const GAMES: RoomGame[] = ['board', 'lab', 'grid'];
 function Tab({
   games = GAMES,
   level: start = 1,
   onPlay = () => {},
   ...extra
 }: {
-  games?: Pattern[];
+  games?: RoomGame[];
   level?: Level;
-  onPlay?: (game: Pattern, level: Level) => void;
+  onPlay?: (game: RoomGame, level: Level) => void;
   continued?: React.ReactNode;
   stats?: React.ReactNode;
 }) {
-  const [game, setGame] = useState<Pattern | undefined>(games[0]);
+  const [game, setGame] = useState<RoomGame | undefined>(games[0]);
   const [level, setLevel] = useState<Level>(start);
   return (
     <PlayTab
@@ -439,6 +503,146 @@ test('a saved puzzle whose game is off stays in the list and cannot be opened', 
     .getByRole('button', { name: 'Remove Ritual of Divination, level 4' })
     .click();
   expect(onRemove).toHaveBeenCalledWith('a');
+});
+
+/** The whole Puzzle Room, its server answering with these games. */
+async function openRoom(games: { pattern: RoomGame; levels: number[] }[]) {
+  const asked: Record<string, unknown>[] = [];
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      asked.push(JSON.parse(init.body as string));
+      return Promise.resolve(
+        Response.json({ error: 'No puzzles yet.' }, { status: 400 }),
+      );
+    }
+    return Promise.resolve(
+      url === '/api/puzzles'
+        ? Response.json({ games })
+        : url.startsWith('/api/puzzles/attempts')
+          ? Response.json({
+              signedIn: false,
+              unclaimed: false,
+              unfinished: [],
+              saved: [],
+              campaign: [],
+            })
+          : Response.json({ account: null }),
+    );
+  });
+  const { unmount } = await render(
+    <AccountProvider>
+      <PuzzleArcade />
+    </AccountProvider>,
+  );
+  return { asked, unmount };
+}
+const TODAY = GAMES.map((pattern) => ({ pattern, levels: [...LEVELS] }));
+const ALL = [
+  ...TODAY,
+  { pattern: 'souls' as const, levels: [1, 2, 3, 4] },
+  { pattern: 'seal' as const, levels: [1, 2, 3, 4] },
+];
+
+test('the two games of the Puzzle Room alone keep to levels 1 to 4 and leave the other games’ level as it was', async () => {
+  localStorage.setItem('fearville-puzzles-level-v1', '8');
+  const first = await openRoom(ALL);
+  await expect.element(slider).toHaveValue('8');
+  for (const name of ['Lost Souls', 'Seal of Warding']) {
+    await button(name).click();
+    await expect.element(page.getByRole('heading', { name })).toBeVisible();
+    await expect.element(slider).toHaveAttribute('aria-valuetext', '4 of 10');
+    await button('Escape Fearville').click();
+    await expect.element(slider).toHaveAttribute('aria-valuetext', '8 of 10');
+  }
+  // Each open level is the one that is asked for; a locked one asks nothing.
+  await button('Lost Souls').click();
+  for (const level of [1, 2, 3]) {
+    await press(9);
+    await press(level);
+    await page
+      .getByRole('button', { name: 'Play', exact: true })
+      .last()
+      .click();
+    await vi.waitFor(() => expect(first.asked).toHaveLength(level));
+    expect(first.asked[level - 1]).toMatchObject({
+      source: 'free',
+      pattern: 'souls',
+      level,
+    });
+    await expect
+      .element(page.getByRole('alert'))
+      .toHaveTextContent('No puzzles yet.');
+    await button('Go to the Puzzle Room').click();
+  }
+  await button('Escape Fearville').click();
+  await expect.element(slider).toHaveValue('8');
+  await button('Lost Souls').click();
+  await expect.element(slider).toHaveValue('3');
+  expect(localStorage.getItem('fearville-puzzles-level-v1')).toBe('8');
+  await first.unmount();
+
+  // The next visit finds both as they were.
+  await openRoom(ALL);
+  await expect
+    .element(page.getByRole('heading', { name: 'Lost Souls' }))
+    .toBeVisible();
+  await expect.element(slider).toHaveValue('3');
+  await button('Escape Fearville').click();
+  await expect.element(slider).toHaveValue('8');
+});
+
+test('a game that is off is not shown, even as the last one chosen', async () => {
+  localStorage.setItem('fearville-puzzles-game-v1', 'souls');
+  localStorage.setItem('fearville-puzzles-level-v1', '6');
+  await openRoom(TODAY);
+  await expect
+    .element(page.getByRole('heading', { name: 'Escape Fearville' }))
+    .toBeVisible();
+  await expect.element(slider).toHaveValue('6');
+  await expect.element(slider).toHaveAttribute('max', '10');
+  await expect.element(button('Lost Souls')).not.toBeInTheDocument();
+  await expect.element(button('Seal of Warding')).not.toBeInTheDocument();
+  expect(document.querySelector('.level-slider-lock')).toBeNull();
+});
+
+test('a direct link to a locked level asks for that game and level, and shows no other board', async () => {
+  const here = location.href;
+  localStorage.setItem('fearville-puzzles-level-v1', '8');
+  history.replaceState(null, '', '/puzzles?pattern=souls&level=5&seed=moor');
+  const { asked, unmount } = await openRoom(ALL);
+  await expect
+    .element(page.getByRole('alert'))
+    .toHaveTextContent('No puzzles yet.');
+  await expect
+    .element(page.getByRole('heading', { name: 'Lost Souls' }))
+    .toBeVisible();
+  expect(asked).toEqual([
+    expect.objectContaining({ pattern: 'souls', level: 5, seed: 'moor' }),
+  ]);
+  expect(document.querySelector('.escape-board')).toBeNull();
+  // It leaves the level the other games are played at.
+  expect(localStorage.getItem('fearville-puzzles-level-v1')).toBe('8');
+  await unmount();
+  history.replaceState(null, '', here);
+});
+
+test('at 320px six games and the locked levels stay on the screen', async () => {
+  await page.viewport(320, 568);
+  const { container } = await render(
+    <div style={{ padding: '0 16px' }}>
+      <Tab games={['souls', 'seal', ...GAMES, 'ritual']} level={4} />
+    </div>,
+  );
+  for (const larger of [false, true]) {
+    document.documentElement.classList.toggle('larger-text', larger);
+    expect(container.scrollWidth).toBeLessThanOrEqual(320);
+    for (const name of document.querySelectorAll('.puzzle-game-name'))
+      expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    expect(box('.level-slider-note').right).toBeLessThanOrEqual(
+      box('.level-slider-head .figure').left,
+    );
+  }
+  document.documentElement.classList.remove('larger-text');
 });
 
 for (const [pattern, shape] of [

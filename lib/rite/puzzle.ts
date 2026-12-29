@@ -55,8 +55,8 @@ export type StandalonePuzzle = {
     rules?: RitualRule[];
   };
 };
-export type PuzzleRequest = {
-  pattern: Pattern;
+export type PuzzleRequest<Game = Pattern> = {
+  pattern: Game;
   level: Level;
   seed: string;
   revision?: number;
@@ -66,14 +66,15 @@ export type PuzzleRequest = {
    */
   edition?: typeof CASES;
 };
-export function puzzleRequest(raw: unknown): PuzzleRequest {
+/** A request for a puzzle of one of `games`, each by its name for a player. */
+export function requestFor<Game extends string>(
+  raw: unknown,
+  games: Readonly<Record<Game, string>>,
+): PuzzleRequest<Game> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
     throw new UserError('Choose a puzzle.');
   const value = raw as Record<string, unknown>;
-  if (
-    typeof value.pattern !== 'string' ||
-    !Object.hasOwn(PATTERNS, value.pattern)
-  )
+  if (typeof value.pattern !== 'string' || !Object.hasOwn(games, value.pattern))
     throw new UserError('Choose a valid puzzle.');
   if (
     typeof value.seed !== 'string' ||
@@ -92,7 +93,7 @@ export function puzzleRequest(raw: unknown): PuzzleRequest {
   if (value.edition !== undefined && value.edition !== CASES)
     throw new UserError('This link needs a newer version of Fearville.');
   return {
-    pattern: value.pattern as Pattern,
+    pattern: value.pattern as Game,
     level: requestedLevel(value),
     seed: value.seed.trim(),
     ...(value.revision === undefined
@@ -103,6 +104,7 @@ export function puzzleRequest(raw: unknown): PuzzleRequest {
       : {}),
   };
 }
+export const puzzleRequest = (raw: unknown) => requestFor(raw, PATTERNS);
 export function createPuzzle(
   request: PuzzleRequest,
   snapshot: GenerationSnapshot,
@@ -110,7 +112,7 @@ export function createPuzzle(
   const { pattern, level, seed } = request;
   const offered = offeredLevels(pattern);
   if (!offered.includes(level))
-    throw new UserError(notOffered(pattern, level, offered));
+    throw new UserError(notOffered(PATTERNS[pattern], level, offered));
   const options = levelProfile(snapshot.settings.levels, level);
   const difficulty = difficultyOf(level);
   const result: StandalonePuzzle = {

@@ -1,6 +1,8 @@
 // Plays Escape Fearville's ending over a board, from the timeline in
 // lib/rite/escape-ending.ts. Every part is drawn or laid out once, then moved
-// by transform and opacity alone. The parts that leave the board (the
+// by transform and opacity alone. A part is on the page only while it can
+// show, and is laid out small and scaled up: the browser keeps a picture of
+// its own for every part that moves, as big as the part is laid out. The parts that leave the board (the
 // carriage, its dust, the ripples and glints) play in a layer over the whole
 // screen, so nothing clips them and the page never grows; it takes no taps.
 import {
@@ -16,13 +18,16 @@ import {
   moments,
   RING_RADII,
   ringShare,
+  ringTimes,
   RIPPLES,
+  rippleGone,
   rippleRadius,
   rippleReaches,
   rippleStrength,
   rippleWidth,
+  setsOff,
 } from '@/lib/rite/escape-ending';
-import { drawRing, LAYERS } from './escape-light';
+import { drawRing, dropCanvases, LAYERS, RING_SHEET } from './escape-light';
 
 type Point = { x: number; y: number };
 const middle = (box: DOMRect): Point => ({
@@ -52,46 +57,103 @@ const light = (className: string) => {
   return element;
 };
 
+/**
+ * A part that is on the page only for some of the scene. `add` makes it, with
+ * animations timed from the start of the scene.
+ */
+type Cue = {
+  from: number;
+  to: number;
+  add: () => { element: HTMLElement; animation: Animation };
+};
+
+/** Plays `cues` from now on; returns what stops them. */
+function run(cues: readonly Cue[]) {
+  const start = performance.now();
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  const shown = new Set<HTMLElement>();
+  const drop = (element: HTMLElement) => {
+    shown.delete(element);
+    element.remove();
+    if (element instanceof HTMLCanvasElement) dropCanvases([element]);
+  };
+  const show = ({ to, add }: Cue) => {
+    const now = performance.now() - start;
+    if (now >= to) return;
+    const { element, animation } = add();
+    if (now > 0) animation.currentTime = now;
+    shown.add(element);
+    timers.push(setTimeout(() => drop(element), to - now));
+  };
+  for (const cue of cues)
+    if (cue.from <= 0) show(cue);
+    else timers.push(setTimeout(() => show(cue), cue.from));
+  return () => {
+    timers.forEach(clearTimeout);
+    shown.forEach(drop);
+  };
+}
+
 const STEPS = 48;
 const WHOLE = { duration: ENDING.total, fill: 'both' } as const;
 
-function glow(layer: HTMLElement, centre: Point) {
-  part(layer, light('escape-ending-glow'), centre, 192).animate(
-    moments(STEPS).map((t) => ({
-      transform: `scale(${glowScale(t)})`,
-      opacity: glowStrength(t),
-    })),
-    WHOLE,
-  );
+function glow(layer: HTMLElement, centre: Point): Cue {
+  const add = () => {
+    const element = part(layer, light('escape-ending-glow'), centre, 192);
+    const animation = element.animate(
+      moments(STEPS).map((t) => ({
+        transform: `scale(${glowScale(t)})`,
+        opacity: glowStrength(t),
+      })),
+      WHOLE,
+    );
+    return { element, animation };
+  };
+  return { from: 0, to: 110 + ENDING.glow, add };
 }
+
+/** The first ripple's parts are ready as the scene starts. */
+const early = (n: number, from: number) => (n ? from : 0);
 
 function ripples(
   layer: HTMLElement,
   centre: Point,
   width: number,
   end: number,
-) {
-  for (const n of RIPPLES)
-    for (const [ring, radius] of RING_RADII.entries()) {
-      const { canvas, reach } = drawRing(ring, rippleWidth(radius, n, end));
+): Cue[] {
+  const cue = (n: number, ring: number): Cue => {
+    const { from, to } = ringTimes(n, ring, width, end);
+    const add = () => {
+      const band = rippleWidth(RING_RADII[ring], n, end);
+      const { canvas, reach } = drawRing(ring, band);
       canvas.className = 'escape-ending-ripple';
-      part(layer, canvas, centre, 2 * end * reach).animate(
+      const element = part(layer, canvas, centre, RING_SHEET);
+      const animation = element.animate(
         moments(STEPS).map((t) => {
           const r = rippleRadius(t, n, width);
           return {
-            transform: `scale(${r / end})`,
+            transform: `scale(${(2 * r * reach) / RING_SHEET})`,
             opacity: rippleStrength(t, n, width, end) * ringShare(r, ring),
           };
         }),
         WHOLE,
       );
-    }
+      return { element, animation };
+    };
+    return { from: ring ? from : early(n, from), to, add };
+  };
+  return RIPPLES.flatMap((n) => RING_RADII.map((_, ring) => cue(n, ring)));
 }
 
 /** The glints ride their ripple; one that goes out shines on elsewhere. */
-function glints(layer: HTMLElement, centre: Point, width: number, end: number) {
-  for (const n of RIPPLES)
-    for (let i = 0; i < GLINTS; i++) {
+function glints(
+  layer: HTMLElement,
+  centre: Point,
+  width: number,
+  end: number,
+): Cue[] {
+  const cue = (n: number, i: number): Cue => {
+    const add = () => {
       const frames = glintLives(n, i).flatMap(({ from, to, angle, off }) => {
         const start = Math.max(0, from);
         return Array.from({ length: 9 }, (_, step) => {
@@ -104,20 +166,28 @@ function glints(layer: HTMLElement, centre: Point, width: number, end: number) {
           };
         });
       });
-      part(layer, light('escape-ending-glint'), centre, glintSize(i)).animate(
-        frames,
-        WHOLE,
-      );
-    }
+      const glint = light('escape-ending-glint');
+      const element = part(layer, glint, centre, glintSize(i));
+      return { element, animation: element.animate(frames, WHOLE) };
+    };
+    const from = early(n, setsOff(n));
+    return { from, to: rippleGone(n, width, end), add };
+  };
+  return RIPPLES.flatMap((n) =>
+    Array.from({ length: GLINTS }, (_, i) => cue(n, i)),
+  );
 }
 
+/** How long a puff of the carriage's dust lasts. */
+const DUST = 560;
+
 /** The red carriage runs through the gate and off the screen, raising dust. */
-function carriage(layer: HTMLElement, own: HTMLElement) {
+function carriage(layer: HTMLElement, own: HTMLElement): Cue[] {
   const box = own.getBoundingClientRect();
   const away = window.innerWidth - box.left + 4;
-  const run = document.createElement('span');
-  run.className = 'escape-piece escape-ending-carriage';
-  Object.assign(run.style, {
+  const wagon = document.createElement('span');
+  wagon.className = 'escape-piece escape-ending-carriage';
+  Object.assign(wagon.style, {
     left: `${box.left}px`,
     top: `${box.top}px`,
     width: `${box.width}px`,
@@ -125,10 +195,10 @@ function carriage(layer: HTMLElement, own: HTMLElement) {
   });
   const body = document.createElement('span');
   for (const child of own.childNodes) body.appendChild(child.cloneNode(true));
-  run.appendChild(body);
-  layer.appendChild(run);
+  wagon.appendChild(body);
+  layer.appendChild(wagon);
   const timing = { duration: ENDING.exit, delay: ENDING.glow };
-  run.animate(
+  wagon.animate(
     Array.from({ length: 25 }, (_, i) => ({
       transform: `translateX(${carriageWay(i / 24) * away}px)`,
     })),
@@ -142,28 +212,30 @@ function carriage(layer: HTMLElement, own: HTMLElement) {
     })),
     timing,
   );
-  for (let i = 0; i < 20; i++) {
+  return Array.from({ length: 20 }, (_, i): Cue => {
+    const delay = ENDING.glow + (ENDING.exit * i) / 20;
     const at = {
       x: box.left + box.width * 0.18 + carriageWay(i / 20) * away,
       y: box.top + box.height * 0.84,
     };
-    part(layer, light('escape-ending-dust'), at, 16 + (i % 4) * 6).animate(
-      [
-        { transform: 'scale(0.3)', opacity: 0 },
-        { opacity: 0.56, offset: 0.06 },
-        {
-          transform: `translate(${-16 - (i % 5) * 6}px, ${-10 - (i % 4) * 7}px) scale(1.6)`,
-          opacity: 0,
-        },
-      ],
-      {
-        duration: 560,
-        delay: ENDING.glow + (ENDING.exit * i) / 20,
-        easing: 'ease-out',
-        fill: 'both',
-      },
-    );
-  }
+    const add = () => {
+      const puff = light('escape-ending-dust');
+      const element = part(layer, puff, at, 16 + (i % 4) * 6);
+      const animation = element.animate(
+        [
+          { transform: 'scale(0.3)', opacity: 0 },
+          { opacity: 0.56, offset: 0.06 },
+          {
+            transform: `translate(${-16 - (i % 5) * 6}px, ${-10 - (i % 4) * 7}px) scale(1.6)`,
+            opacity: 0,
+          },
+        ],
+        { duration: DUST, delay, easing: 'ease-out', fill: 'both' },
+      );
+      return { element, animation };
+    };
+    return { from: delay, to: delay + DUST, add };
+  });
 }
 
 /** The blocks lift a little as the first ripple passes under them, then dim. */
@@ -198,8 +270,9 @@ function blocks(
   });
 }
 
-/** The frame's light comes up step by step and stays as its CSS leaves it. */
+/** The frame's light comes up step by step. */
 function lightUp(canvases: readonly HTMLCanvasElement[], width: number) {
+  for (const canvas of canvases) canvas.style.opacity = '';
   const steps = moments(STEPS * 2).map((t) => frameLight(t, width));
   return LAYERS.map((layer, i) =>
     canvases[i].animate(
@@ -236,10 +309,12 @@ export function playEscapeEnding(
   screen.appendChild(layer);
 
   const own = clear ? frame.querySelector<HTMLElement>('[data-key]') : null;
-  if (own) carriage(layer, own);
-  glow(layer, centre);
-  ripples(layer, centre, width, end);
-  glints(layer, centre, width, end);
+  const stop = run([
+    ...(own ? carriage(layer, own) : []),
+    glow(layer, centre),
+    ...ripples(layer, centre, width, end),
+    ...glints(layer, centre, width, end),
+  ]);
   const running = [
     ...lightUp(canvases, width),
     ...(clear
@@ -260,6 +335,10 @@ export function playEscapeEnding(
   window.addEventListener('scroll', follow, { capture: true, passive: true });
   return () => {
     window.removeEventListener('scroll', follow, { capture: true });
+    stop();
+    // The light goes out from the strength it has reached.
+    for (const canvas of canvases)
+      canvas.style.opacity = getComputedStyle(canvas).opacity;
     for (const animation of running) animation.cancel();
     screen.remove();
   };

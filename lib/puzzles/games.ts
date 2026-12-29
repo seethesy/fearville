@@ -1,0 +1,41 @@
+import { LEVELS, type Level } from '../rite/levels.ts';
+import { PATTERNS, type Pattern } from '../rite/types.ts';
+
+/**
+ * The games of the Puzzle Room alone. They are never a vigil's puzzle, so they
+ * stand apart from `PATTERNS`, which the Night Rite deals from and sets up.
+ */
+export const ROOM_ONLY = {
+  souls: 'Lost Souls',
+  seal: 'Seal of Warding',
+} as const;
+export type RoomOnlyGame = keyof typeof ROOM_ONLY;
+/** Every game the Puzzle Room knows, by the name links and stored rows use. */
+export type RoomGame = Pattern | RoomOnlyGame;
+export const GAME_NAMES: Record<RoomGame, string> = {
+  ...PATTERNS,
+  ...ROOM_ONLY,
+};
+
+export const isGame = (value: unknown): value is RoomGame =>
+  typeof value === 'string' && Object.hasOwn(GAME_NAMES, value);
+export const isPattern = (game: RoomGame): game is Pattern =>
+  Object.hasOwn(PATTERNS, game);
+
+/** Whether a game's solves are scored: it has results and a Leaderboard. */
+export const isScored = (game: RoomGame) => game !== 'ritual';
+
+/** The remote switch of a game (lib/flags/catalog.ts). */
+export const gameSwitch = (game: RoomGame) =>
+  `${isPattern(game) ? 'rite' : 'puzzle'}.${game}`;
+
+/** The levels of a game of the Puzzle Room alone; the others are locked. */
+const ROOM_ONLY_LEVELS: readonly Level[] = [1, 2, 3, 4];
+/**
+ * The levels a game can ever be played at. A pattern's own (`offeredLevels` in
+ * lib/rite/bank.ts) follow the boards in store; this is the scale it is on.
+ */
+export const gameLevels = (game: RoomGame): readonly Level[] =>
+  isPattern(game) ? LEVELS : ROOM_ONLY_LEVELS;
+/** The level every campaign's puzzles are played at, whatever their stage. */
+export const CAMPAIGN_LEVEL: Level = 1;

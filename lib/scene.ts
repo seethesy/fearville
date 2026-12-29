@@ -22,14 +22,14 @@ export type Place =
 
 /**
  * The moon in each place: its middle (x, y) in a picture 390 wide, and its
- * size next to the lake's, the largest. Over the dark hill it is just out of
- * sight above the page. The day, the court and both endings are painted sky
- * and all: their moon is behind the picture, small, and rises from there at
- * night.
+ * size next to the lake's, the largest. Over the dark hill it is small, 46
+ * wide and whole behind the page's top row, where nothing is written. The day,
+ * the court and both endings are painted sky and all: their moon is behind the
+ * picture, small, and rises from there at night.
  */
 export const MOON: Record<Place, readonly [number, number, number]> = {
   gate: [195, 146, 0.55],
-  hill: [195, -60, 0.4],
+  hill: [195, 28, 1 / 6],
   campfire: [246, 104, 0.44],
   signpost: [134, 82, 0.26],
   lake: [195, 240, 1],

@@ -21,14 +21,22 @@
   text-decoration: none;
 }
 .puzzle-room-tabs {
+  justify-content: space-between;
+  gap: 12px;
   min-width: 0;
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
   padding: 0;
   border: 0;
+  box-shadow: inset 0 -1px var(--line);
 }
+/* Each is as wide as its word; the line runs on between them. */
 .puzzle-room-tabs > button {
+  position: relative;
+  flex: none;
+  padding: 4px 0;
+  border-bottom-color: transparent;
   text-shadow: 0 2px 6px var(--night);
 }
 .puzzle-room-panel {
@@ -142,6 +150,14 @@
   object-fit: cover;
   filter: brightness(0.62) saturate(0.8);
 }
+.puzzle-game-name {
+  display: block;
+  padding: 0 4px;
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
 .puzzle-game[aria-pressed='true'] {
   border-color: var(--gold);
   box-shadow:
@@ -169,12 +185,6 @@
   color: var(--gold);
   font-size: 0.9375rem;
   font-weight: 700;
-}
-@media (max-width: 800px) {
-  /* The shell's top row is close enough above it. */
-  .puzzle-chooser {
-    margin-top: -14px;
-  }
 }
 /* From 1000px the picture stands beside its controls. */
 @media (min-width: 1000px) {
@@ -251,6 +261,24 @@
 .level-slider-mark[data-lit] {
   background: var(--night);
 }
+/* A locked position: a padlock in place of its mark. */
+.level-slider-lock {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  background: var(--well);
+  color: var(--mute);
+}
+.level-slider-note {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 0.8125rem;
+}
 .level-slider-bar input {
   position: absolute;
   inset: 0;
@@ -297,7 +325,7 @@
 }
 
 /* Playing screen. The top row holds Back, the puzzle's name with its level
-   under it, and Copy replay link (How to play on phones). */
+   under it, and Share (How to play on phones). */
 .puzzle-play-screen {
   gap: 16px;
 }
@@ -331,20 +359,8 @@
 .puzzle-how-button {
   display: none;
 }
-.puzzle-copy {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
-}
-.puzzle-top-copy {
+.puzzle-top-share {
   justify-self: end;
-}
-.puzzle-copy-note {
-  color: var(--mute);
-  font-size: 0.8125rem;
-}
-.puzzle-copy-note:not(:has(.tap-note:not(:empty))) {
-  display: none;
 }
 .puzzle-play.night-rite {
   width: 100%;
@@ -515,8 +531,15 @@
 .campaign-name {
   position: relative;
   z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   max-width: 440px;
   margin: 0 auto;
+}
+.campaign-name > [aria-live] {
+  flex-basis: 100%;
 }
 .campaign-name h2 {
   margin: 0;
@@ -543,6 +566,7 @@
   z-index: 2;
 }
 .campaign-map {
+  --sky-fade: linear-gradient(#0000 1%, #000 11%, #000 84%, #0000 92%);
   position: relative;
   width: 100%;
   min-height: 0;
@@ -554,7 +578,7 @@
   display: block;
   width: 100%;
   height: auto;
-  mask-image: linear-gradient(#0000 1%, #000 11%, #000 84%, #0000 92%);
+  mask-image: var(--sky-fade);
 }
 .campaign-level {
   scroll-margin-block: 60px 6px;
@@ -657,13 +681,9 @@
   .campaign-maps {
     width: clamp(340px, (100dvh - 60px) * 0.53, 440px);
   }
-  .campaign-name {
-    text-align: center;
-  }
   .campaign-land {
     mask-image:
-      linear-gradient(#0000 1%, #000 11%, #000 84%, #0000 92%),
-      linear-gradient(90deg, #0000, #000 12%, #000 88%, #0000);
+      var(--sky-fade), linear-gradient(90deg, #0000, #000 12%, #000 88%, #0000);
     mask-composite: intersect;
   }
 }
@@ -731,13 +751,12 @@
   display: grid;
   justify-items: center;
   align-content: start;
-  padding-top: 170px;
-  background: url('/scenes/moon.webp') 50% 0 / 200px no-repeat;
+  /* Clear of the scene's moon. */
+  padding-top: calc(52 * var(--u));
 }
-@media (max-height: 700px) {
+@media (min-width: 801px) {
   .puzzle-cover {
-    padding-top: 74px;
-    background-position: 50% -70px;
+    padding-top: 44px;
   }
 }
 .puzzle-cover-plate {
@@ -802,15 +821,13 @@
 }
 .puzzle-tools {
   display: flex;
-  flex-wrap: wrap;
   gap: 10px;
 }
-.puzzle-undo {
-  flex: 1 1 0;
-}
-.puzzle-reset {
+/* Undo and Reset: the same square with an icon alone. */
+.puzzle-tool {
   flex: none;
   width: 58px;
+  height: 58px;
   padding: 0;
 }
 /* The button that checks an answer, with Reset beside it. */
@@ -825,12 +842,12 @@
   flex: 1;
   min-width: 0;
 }
-/* The Solved card has its own copy button. */
-.puzzle-play-screen:has(.puzzle-solved) .puzzle-top-copy {
+/* The Solved card has its own Share. */
+.puzzle-play-screen:has(.puzzle-solved) .puzzle-top-share {
   visibility: hidden;
 }
 /* Solved: the board fades and a gold frame offers the next step. The Escape
-   board keeps its lit frame bright instead (motion.css). */
+   board dims its blocks instead (motion.css). */
 .puzzle-player-complete:not([data-pattern='board'])
   .puzzle-board
   > :not(.solved-burst) {
@@ -865,10 +882,6 @@
   display: grid;
   gap: 10px;
 }
-.puzzle-solved-actions .puzzle-copy {
-  justify-items: stretch;
-  text-align: center;
-}
 .puzzle-solved .quiet-link {
   justify-self: center;
 }
@@ -891,7 +904,7 @@
 }
 /* Under the metrics, How to play and the tools, whole on the first screen. */
 .puzzle-play .lab-viewport .lab-shelves {
-  height: clamp(300px, calc(100dvh - 480px), 480px);
+  height: clamp(300px, calc(100dvh - 492px), 480px);
 }
 @media (min-width: 801px) {
   .puzzle-play .puzzle-player {
@@ -920,9 +933,6 @@
   .puzzle-play .puzzle-tools,
   .puzzle-play .puzzle-solved {
     grid-area: tools;
-  }
-  .puzzle-play .puzzle-undo {
-    max-width: 220px;
   }
   .puzzle-play .puzzle-solved {
     justify-self: start;
@@ -1138,7 +1148,7 @@
     display: inline-flex;
   }
   .puzzle-back-label,
-  .puzzle-top-copy {
+  .puzzle-top-share {
     display: none;
   }
   .puzzle-play-title h1 {
@@ -1169,13 +1179,10 @@
     margin-top: auto;
   }
   .puzzle-play .puzzle-tools {
-    flex-wrap: nowrap;
+    justify-content: space-between;
     padding: 14px 3px 4px;
     background: linear-gradient(transparent, var(--slate-end) 14px);
     box-shadow: 0 7px 0 var(--slate-end);
-  }
-  .puzzle-play .puzzle-tools button {
-    min-height: 54px;
   }
   .puzzle-play .puzzle-solved {
     margin-top: auto;
@@ -1353,7 +1360,9 @@
   .puzzle-player[data-pattern='grid'] {
     position: static;
   }
-  .puzzle-play-screen:has(.case-board) .puzzle-play-top {
+  /* Room for the clock, which a conceded puzzle does not show. */
+  .puzzle-play-screen:has(.case-board):not(:has(.puzzle-conceded))
+    .puzzle-play-top {
     grid-template-columns: 46px minmax(0, 1fr) 46px 100px;
   }
   .puzzle-play .puzzle-player[data-pattern='grid'] .puzzle-metrics {
@@ -1461,24 +1470,46 @@
   color: var(--gold);
 }
 
-.puzzle-play .puzzle-player:has(.score-card) {
+/* The card of a scored puzzle lies in the middle of the board, over it and all
+   of the light of its ending (z-index 7 at most in motion.css). It is as tall
+   as what it holds and scrolls inside itself where that is more than fits: a
+   column without a set height, so no browser has space to hand to its rows.
+   A conceded puzzle's card stays beside the solution, which it must not cover. */
+.puzzle-play
+  .puzzle-player:not([data-pattern='ritual'], .puzzle-conceded):has(
+    .puzzle-solved
+  ) {
   position: relative;
-}
-.puzzle-play .puzzle-player[data-pattern] .puzzle-solved:has(.score-card) {
-  grid-area: auto;
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  z-index: 4;
-  width: min(95%, 420px);
-  height: fit-content;
-  max-height: min(100%, 78dvh);
-  overflow: auto;
-  gap: 7px;
-  padding: 14px;
-}
-.puzzle-play .puzzle-player:has(.score-card) {
   min-height: min(610px, 80dvh);
+}
+.puzzle-play
+  .puzzle-player:not([data-pattern='ritual'], .puzzle-conceded)
+  .puzzle-solved {
+  grid-area: auto;
+  justify-self: auto;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: min(95%, 420px);
+  max-height: min(100%, 78dvh);
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+}
+.puzzle-play
+  .puzzle-player:not([data-pattern='ritual'], .puzzle-conceded)
+  .puzzle-solved
+  > * {
+  flex: none;
+}
+/* An empty live region takes no row. */
+.puzzle-solved > div:empty {
+  margin-top: -7px;
 }
 .puzzle-play .puzzle-player[data-pattern] .puzzle-solved-actions {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1506,9 +1537,6 @@
 .puzzle-solved-actions button {
   min-width: 0;
   padding-inline: 5px;
-  overflow-wrap: anywhere;
-}
-.puzzle-copy-note {
   overflow-wrap: anywhere;
 }
 .score-card {
@@ -1542,7 +1570,6 @@
   font: 400 3rem/1 var(--font-figures);
   color: var(--gold);
 }
-.score-stars,
 .gazette {
   font: 400 1.5rem/1.2 var(--font-heading);
   color: var(--gold);
@@ -1557,8 +1584,7 @@
 .gazette > div:first-child {
   border-bottom: 3px double var(--paper-ink);
 }
-.puzzle-solved:has(.gazette)
-  :is(p:not(.error), .score-stars, .score-stars span, .score-total) {
+.puzzle-solved:has(.gazette) :is(p:not(.error), .score-total) {
   color: var(--paper-red);
   filter: none;
 }
@@ -1579,40 +1605,10 @@
 .puzzle-solved:has(.gazette) dl div {
   border-color: var(--paper-mark);
 }
-.score-stars span,
-.campaign-stars {
-  color: var(--gold);
-  filter: drop-shadow(0 0 4px var(--amber-deep));
-}
-.campaign-stars {
-  position: absolute;
-  left: 50%;
-  translate: -50%;
-  bottom: 95%;
-  white-space: nowrap;
-  background: var(--night);
-  padding: 2px 4px;
-  border-radius: var(--shape-small);
-  font-size: calc(14 * var(--u));
-}
-
 .campaign-level[data-state='solved'] .campaign-slab {
   font: 400 calc(14 * var(--u))/1 var(--font-figures);
 }
 
-.challenge-friends {
-  display: grid;
-  gap: 10px;
-  max-height: 48dvh;
-  overflow: auto;
-  padding: 6px;
-}
-.challenge-friends button[aria-pressed='true'] {
-  background: var(--amber-deep);
-  outline: 3px double var(--gold);
-  text-decoration: underline;
-  box-shadow: var(--glow);
-}
 .puzzle-challenges {
   max-height: 34dvh;
   overflow: auto;
@@ -1620,166 +1616,6 @@
 .puzzle-challenges > div {
   padding-block: 8px;
   border-top: 1px solid var(--edge);
-}
-
-.puzzle-room-tabs > button {
-  min-width: 0;
-  padding-inline: 4px;
-}
-.puzzle-ranks {
-  display: grid;
-  gap: 14px;
-  width: min(100%, 820px);
-  margin: auto;
-  min-width: 0;
-}
-.rank-heading,
-.rank-pages {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  text-align: center;
-}
-.rank-heading button {
-  padding-inline: 10px;
-}
-.rank-filters {
-  display: grid;
-  position: relative;
-  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr));
-  gap: 4px;
-}
-.rank-filters .bubble-dropdown {
-  position: static;
-  min-width: 0;
-}
-.rank-filters .bubble-dropdown .bubble-popover {
-  width: 100%;
-  max-width: none;
-}
-.rank-filters .bubble-trigger {
-  max-width: none;
-  justify-content: center;
-  padding: 4px;
-  gap: 2px;
-  border-inline: 4px double var(--paper-soft);
-  border-radius: var(--shape-small);
-  background: var(--paper);
-  color: var(--paper-ink);
-}
-.rank-filters .bubble-trigger .bubble-value {
-  color: inherit;
-  font-size: clamp(0.8125rem, 3.55vw, 1.125rem);
-  line-height: 1.1;
-  text-align: center;
-}
-.rank-filters .bubble-chevron {
-  color: inherit;
-  width: 14px;
-}
-@media (max-width: 420px) {
-  .rank-filters .bubble-chevron {
-    display: none;
-  }
-}
-.rank-podium {
-  display: flex;
-  gap: 5px;
-  align-items: end;
-  justify-content: center;
-}
-.rank-player {
-  display: grid;
-  grid-template-columns: 2em 40px 1fr auto;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 2px;
-  overflow-wrap: anywhere;
-  border-bottom: 1px solid var(--edge);
-}
-.rank-step {
-  display: contents;
-}
-.rank-step span {
-  grid-column: 1;
-  grid-row: 1;
-}
-.rank-player :is(.portrait-stage, .player-avatar) {
-  width: 38px;
-  height: 38px;
-}
-.rank-step span,
-.rank-player strong {
-  font: 400 1.25rem/1.2 var(--font-figures);
-  color: var(--gold);
-}
-.rank-player[data-mine] {
-  background: var(--amber-deep);
-}
-.rank-podium .rank-player {
-  width: 33%;
-  display: flex;
-  flex-direction: column;
-  text-align: center;
-  min-width: 0;
-  padding: 0;
-}
-.rank-podium .rank-player > svg {
-  color: var(--gold);
-  width: 34px;
-  height: 34px;
-}
-.rank-podium :is(.portrait-stage, .player-avatar) {
-  width: clamp(52px, 16vw, 88px);
-  height: clamp(52px, 16vw, 88px);
-}
-.rank-podium .rank-step {
-  display: grid;
-  place-content: start center;
-  padding: 6px 0;
-  width: 100%;
-  min-height: 84px;
-  border-radius: var(--shape-small) var(--shape-small) 0 0;
-  background: linear-gradient(var(--soft), var(--mute));
-  box-shadow: inset 0 3px var(--soft);
-}
-.rank-podium .rank-step span {
-  color: var(--gold-ink);
-  font-size: 1.75rem;
-}
-.rank-podium strong {
-  color: var(--gold-ink);
-  font-size: clamp(1rem, 4vw, 1.5rem);
-}
-.rank-podium .rank-player:first-child {
-  order: 1;
-}
-.rank-podium .rank-player:first-child .rank-step {
-  min-height: 110px;
-  background: var(--button-gold);
-  box-shadow: var(--button-gold-line);
-}
-.rank-podium .rank-player:nth-child(3) {
-  order: 2;
-}
-.rank-podium .rank-player:nth-child(3) .rank-step {
-  min-height: 68px;
-  background: linear-gradient(var(--gold-mid), var(--gold-end));
-  box-shadow: inset 0 3px var(--gold-top);
-}
-.rank-self {
-  position: sticky;
-  bottom: 0;
-  background: var(--slate);
-  border: 1px solid var(--gold);
-}
-.rank-list {
-  max-height: 46dvh;
-  overflow: auto;
-}
-.rank-list:empty {
-  display: none;
 }
 
 /* Keep the same player grid, tool dock and board sizes while the server deals.
@@ -1790,9 +1626,6 @@
 }
 .puzzle-loading .puzzle-how {
   visibility: hidden;
-}
-.puzzle-loading .puzzle-tools span {
-  height: 54px;
 }
 .puzzle-loading .puzzle-clock {
   box-shadow: none;

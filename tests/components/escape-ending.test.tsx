@@ -54,3 +54,19 @@ test('on a board that shows the way clear the carriage leaves and stays gone unt
   expect(all('.escape-ending, .escape-light')).toBe(0);
   await expect.element(carriage).toBeVisible();
 });
+
+test('the frame’s light goes out once the result is there, and a board that opens on its result has none', async () => {
+  const screen = await render(board('playing', true));
+  expect(all('.escape-light canvas')).toBe(3);
+  await screen.rerender(board('over', true));
+  expect(all('.escape-ending')).toBe(0);
+  await expect.poll(() => all('.escape-light, canvas')).toBe(0);
+  await expect.element(wood).toHaveStyle({ opacity: '0.6' });
+  await screen.unmount();
+
+  await render(board('over', true));
+  expect(all('.escape-light, canvas')).toBe(0);
+  // The Storyteller's board has no result over it.
+  await render(board('lit', true));
+  expect(all('.escape-light canvas')).toBe(3);
+});

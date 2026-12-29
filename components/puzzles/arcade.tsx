@@ -11,7 +11,7 @@ import {
   type PuzzleSource,
 } from '@/lib/puzzles/types';
 import type { Pattern } from '@/lib/rite/types';
-import type { Level } from '@/lib/rite/levels';
+import { isPattern, isScored, type RoomGame } from '@/lib/puzzles/games';
 import {
   addressOf,
   gameFrom,
@@ -21,19 +21,19 @@ import {
   type PuzzleAddress,
 } from './address';
 import { useAttempts, type OpenAttempt } from './attempt';
+import { keptResult, NO_RESULT } from './kept-result';
 import {
   rememberResult,
   waitingResult,
   rememberedGame,
-  rememberedLevel,
   rememberGame,
-  rememberLevel,
 } from './device';
+import { useChosenLevel } from './chosen-level';
+import { Leaderboard } from './leaderboard';
 import { useOfferedGames } from './offered';
 import { PlayingScreen } from './playing';
 import { CampaignTab } from './campaign-tab';
 import { ChallengeList } from './challenges';
-import { Ranks } from './ranks';
 import { ResultPanels } from './results';
 import { ContinueButton, PlayTab } from './play-tab';
 import { PuzzleRoom, type RoomTab } from './room';
@@ -47,6 +47,12 @@ const TAB_OF = {
   free: 'play',
   campaign: 'campaign',
   saved: 'saved',
+} as const;
+/** The tabs an address can open with `tab=`, by every name in use for them. */
+const LINKED_TABS = {
+  saved: 'saved',
+  leaderboard: 'leaderboard',
+  ranks: 'leaderboard',
 } as const;
 /** Marks a history entry that the Puzzle Room added when it opened a puzzle. */
 const FROM_CHOOSER = 'fearvillePuzzleFromChooser';
@@ -69,6 +75,11 @@ function onwardFrom(attempt: AttemptView) {
       wanted: { source, pattern, stage: stage + 1 },
     };
 }
+/** Solved or conceded, as far as the server has said. */
+const over = ({ line }: OpenAttempt) => {
+  const { solved, conceded } = line.view();
+  return solved || conceded;
+};
 const CAMPAIGNS: readonly Pattern[] = CAMPAIGN_GAMES;
 
 /**
@@ -83,13 +94,17 @@ export function PuzzleArcade() {
   // A choice has no replay URL until the server has dealt the puzzle.
   const [dealing, setDealing] = useState(false);
   const [tab, setTab] = useState('play');
-  const [level, setLevel] = useState<Level>(1);
-  const [wantedGame, setWantedGame] = useState<Pattern>();
+  const [wantedGame, setWantedGame] = useState<RoomGame>();
   /** This device's last game and level have been read. */
   const [remembered, setRemembered] = useState(false);
   const { games, levels, answered } = useOfferedGames();
   const game =
     wantedGame && games.includes(wantedGame) ? wantedGame : games.at(0);
+  const {
+    level,
+    choose: chooseLevel,
+    start: startLevels,
+  } = useChosenLevel(game);
   const {
     attempt,
     setAttempt,
@@ -120,11 +135,7 @@ export function PuzzleArcade() {
   const [left, setLeft] = useState<PuzzleAddress>();
   const [removeError, setRemoveError] = useState('');
 
-  const chooseLevel = useCallback((level: Level) => {
-    setLevel(level);
-    rememberLevel(level);
-  }, []);
-  const chooseGame = useCallback((game: Pattern) => {
+  const chooseGame = useCallback((game: RoomGame) => {
     setWantedGame(game);
     rememberGame(game);
   }, []);
@@ -148,17 +159,17 @@ export function PuzzleArcade() {
     setView(wanted);
     setLeft(wanted);
     setTab(TAB_OF[wanted.source]);
-    if (wanted.source === 'free') chooseLevel(wanted.level);
+    if (wanted.source === 'free') chooseLevel(wanted.pattern, wanted.level);
     if ('pattern' in wanted) chooseGame(wanted.pattern);
     focusNext.current = 'title';
     const back = waitingResult();
+    const { puzzleResult, puzzleUnheard } = keptResult();
     const id =
-      window.history.state?.puzzleResult ??
-      (back?.search === location.search ? back.id : undefined);
+      puzzleResult ?? (back?.search === location.search ? back.id : undefined);
     if (back?.challenge && id === back.id)
       keepAddress(location.href, { ...history.state, challengePicker: id });
     if (back) rememberResult(null);
-    void open(id ? { id } : wanted, 'url').then(
+    void open(id ? { id, unheard: puzzleUnheard } : wanted, 'url').then(
       (next) => next && setAttempt(next),
     );
   }, [cancel, chooseGame, chooseLevel, open, setAttempt]);
@@ -167,13 +178,15 @@ export function PuzzleArcade() {
     const initialize = setTimeout(() => {
       const query = new URLSearchParams(window.location.search);
       setFromTable(query.get('from') === 'table');
-      setLevel(
-        levelFrom(query.get('level'), query.get('difficulty')) ??
-          rememberedLevel() ??
-          1,
-      );
-      setWantedGame(gameFrom(query.get('pattern')) ?? rememberedGame());
-      if (query.get('tab') === 'saved') setTab('saved');
+      const linked = gameFrom(query.get('pattern'));
+      startLevels({
+        game: linked,
+        level: levelFrom(query.get('level'), query.get('difficulty')),
+      });
+      setWantedGame(linked ?? rememberedGame());
+      const opened = query.get('tab') ?? '';
+      if (Object.hasOwn(LINKED_TABS, opened))
+        setTab(LINKED_TABS[opened as keyof typeof LINKED_TABS]);
       setRemembered(true);
       follow();
     }, 0);
@@ -182,14 +195,14 @@ export function PuzzleArcade() {
       clearTimeout(initialize);
       window.removeEventListener('popstate', follow);
     };
-  }, [follow]);
+  }, [follow, startLevels]);
 
   // Each screen starts at the top, with focus on its heading (playing) or on
   // the small picture of the game just left (choosing).
   useEffect(() => {
     const target = focusNext.current;
     if (!target) return;
-    if (attempt?.view.solved) {
+    if (attempt?.view.solved || attempt?.view.conceded) {
       focusNext.current = null;
       return;
     }
@@ -232,7 +245,7 @@ export function PuzzleArcade() {
     show(next);
     keepAddress(puzzleUrl(addressOf(next.view)), {
       ...window.history.state,
-      puzzleResult: undefined,
+      ...NO_RESULT,
     });
   };
   const back = () => {
@@ -251,6 +264,15 @@ export function PuzzleArcade() {
     addAddress('/puzzles');
     follow();
   };
+  /** After a conceded puzzle: a free one, at a level this game has. */
+  const another = (view: AttemptView): PuzzleSource => ({
+    source: 'free',
+    pattern: view.pattern,
+    level:
+      view.source === 'campaign' && levels(view.pattern)?.includes(level)
+        ? level
+        : view.level,
+  });
   const unfinished = shelf?.unfinished.find((row) => row.pattern === game);
 
   if (view) {
@@ -274,9 +296,10 @@ export function PuzzleArcade() {
         onBack={back}
         onward={attempt ? onwardFrom(attempt.view) : undefined}
         onOnward={(wanted) => void replace(wanted, true)}
+        another={attempt ? another(attempt.view) : undefined}
         onAgain={() =>
           void replace(
-            attempt && view.source !== 'campaign' && attempt.line.view().solved
+            attempt && view.source !== 'campaign' && over(attempt)
               ? {
                   source: 'free',
                   pattern: attempt.view.pattern,
@@ -292,8 +315,9 @@ export function PuzzleArcade() {
     );
   }
   const campaigns = CAMPAIGNS.filter((kind) => games.includes(kind));
+  const scored = games.filter(isScored);
   const campaign =
-    game && campaigns.includes(game) ? game : (campaigns.at(0) ?? 'board');
+    campaigns.find((kind) => kind === game) ?? campaigns.at(0) ?? 'board';
   const turn = campaigns.indexOf(campaign) + 1;
   const trouble = failed && !shelf ? NO_SHELF : '';
   const tabs: RoomTab[] = [
@@ -308,7 +332,7 @@ export function PuzzleArcade() {
           ready={remembered && (!wantedGame || wantedGame === game || answered)}
           onGame={chooseGame}
           level={level}
-          onLevel={chooseLevel}
+          onLevel={(next) => game && chooseLevel(game, next)}
           levels={levels(game)}
           challenges={
             <ChallengeList
@@ -326,7 +350,8 @@ export function PuzzleArcade() {
           }}
           stats={
             shelf?.results &&
-            game !== 'ritual' && (
+            game !== 'ritual' &&
+            (!game || isPattern(game)) && (
               <ResultPanels
                 rows={shelf.results.filter((r) => r.pattern === game)}
                 level={level}
@@ -339,7 +364,7 @@ export function PuzzleArcade() {
                 active={unfinished.active}
                 disabled={!!pending}
                 onClick={() => {
-                  chooseLevel(unfinished.level);
+                  chooseLevel(unfinished.pattern, unfinished.level);
                   void play({ source: 'free', ...unfinished });
                 }}
               />
@@ -406,7 +431,18 @@ export function PuzzleArcade() {
           />
         ),
     },
-    { id: 'ranks', label: 'Ranks', content: () => <Ranks initial={game} /> },
+    {
+      id: 'leaderboard',
+      label: 'Leaderboard',
+      content: () => (
+        <Leaderboard
+          games={scored.length ? scored : CAMPAIGNS}
+          game={game}
+          onGame={chooseGame}
+          signedIn={shelf?.signedIn}
+        />
+      ),
+    },
   ];
   return (
     <PuzzleRoom

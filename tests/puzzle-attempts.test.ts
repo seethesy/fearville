@@ -9,6 +9,7 @@ import {
   type Owner,
 } from '../lib/puzzles/attempts.ts';
 import {
+  challengedFriends,
   sendChallenges,
   waitingChallenges,
   dismissChallenge,
@@ -560,8 +561,12 @@ void test('friends challenge the same board once and blocks hide both scores', a
   await assert.rejects(
     sendChallenges(r.db, 'ann', first.id, ['stranger'], 2000),
   );
+  const told = (who: string) => challengedFriends(r.db, who, first.id);
+  assert.deepEqual(await told('ann'), []);
   await send();
   await send();
+  assert.deepEqual(await told('ann'), ['bob']);
+  assert.deepEqual(await told('bob'), [], 'only the sender is told');
   const rows = (await r.shelf(bob, 3000)).challenges!;
   assert.equal(rows.length, 1);
   assert.equal(rows[0].target, result.score?.total);

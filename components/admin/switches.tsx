@@ -26,6 +26,8 @@ type Overview = { catalog: SwitchDef[]; environments: Environment[] };
 const GROUP_NOTES: Partial<Record<SwitchDef['group'], string>> = {
   'Puzzle games':
     'Each switch covers its game in the Puzzle Room and in the Night Rite. Turning off the whole Night Rite above leaves the Puzzle Room open.',
+  'Puzzle Room':
+    'These games have no puzzles yet. Turned on, the Puzzle Room shows them and refuses to open one.',
 };
 
 export function RemoteSwitches() {

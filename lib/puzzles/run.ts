@@ -53,6 +53,18 @@ export const placeStep = (placements: Triple[]) =>
 export const altarStep = (altar: Altar) =>
   '=' + altar.map((entry) => entry.value).join('');
 
+/** Where every piece stands, as text: two positions of a puzzle compare by it. */
+const written = ({ blocks, vials, placements, altar }: Position) =>
+  [
+    blocks.map((block) => slideStep(block, block)),
+    vials.map((vial) => vial.layers.join('.')),
+    placeStep(placements),
+    altarStep(altar),
+  ].join(' ');
+/** Whether the puzzle stands as it was dealt, so that a reset changes nothing. */
+export const atStart = (puzzle: OpenPuzzle, at: Position) =>
+  written(at) === written(startPosition(puzzle));
+
 /** An attempt in play: where it stands, and what brought it there. */
 export type Run = {
   position: Position;

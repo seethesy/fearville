@@ -1,0 +1,49 @@
+/* Conceding a puzzle (components/puzzles/concede.tsx, conceded.tsx): the
+   button on the pause screen, the board that solves itself, and its card. */
+.puzzle-cover-plate > .puzzle-concede {
+  min-height: 44px;
+  margin: -4px 0 -10px;
+}
+.puzzle-conceded-note {
+  margin: 0;
+  color: var(--bright);
+  font-weight: 600;
+  text-align: center;
+}
+.puzzle-skip {
+  flex: 1 1 0;
+}
+/* The solved board is what the player asked to see: it does not fade. Until
+   the solution has loaded the board as it was left does. */
+.puzzle-play
+  .puzzle-conceded[data-pattern]:not([data-unanswered])
+  .puzzle-board
+  > * {
+  opacity: 1;
+}
+.puzzle-play
+  .puzzle-conceded.puzzle-player[data-pattern]
+  .puzzle-solved-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 801px) {
+  .puzzle-play .puzzle-conceded-note {
+    grid-area: metrics;
+    text-align: left;
+  }
+  .puzzle-play .puzzle-skip {
+    max-width: 220px;
+  }
+}
+@media (max-width: 800px) {
+  /* The card comes right under the board it speaks of. */
+  .puzzle-play .puzzle-conceded .puzzle-solved {
+    margin-top: 0;
+  }
+  .puzzle-play .puzzle-conceded .puzzle-board {
+    flex: none;
+  }
+  .puzzle-play .puzzle-conceded[data-pattern='grid'] .puzzle-dock {
+    padding: 0 12px;
+  }
+}

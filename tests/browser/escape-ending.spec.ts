@@ -1,8 +1,9 @@
 // Escape Fearville's ending (components/rite/escape-ending.tsx): once the
 // block that cleared the way has landed, the board's centre glows, the harp
 // starts and the carriage runs off the screen while three ripples light the
-// frame step by step; then the result shows over a frame that stays lit.
+// frame step by step; then the result shows and the light goes out.
 import { expect, test, type Page } from '@playwright/test';
+import { MOTION } from '../../lib/motion.ts';
 import { ENDING, ESCAPE_LANDING } from '../../lib/rite/escape-ending.ts';
 import type { Block, BoardSize } from '../../lib/rite/types.ts';
 import {
@@ -91,20 +92,42 @@ async function brightness(page: Page) {
     return sum / (data.length / 4);
   }, picture.toString('base64'));
 }
-/** The result shows over the lit frame, and nothing is left of the scene. */
+/**
+ * What the browser has to hold for the scene: the canvases' pixels, how many
+ * parts move, and the longest side of one. Each part gets a picture of its
+ * own as big as it is laid out, so one as wide as the screen costs an iPhone
+ * more than all the others.
+ */
+const cost = (page: Page) =>
+  page.evaluate(() => {
+    const parts = [
+      ...document.querySelectorAll<HTMLElement>(
+        '.escape-ending > div > *, .escape-light canvas',
+      ),
+    ];
+    const canvases = parts.filter((part) => part instanceof HTMLCanvasElement);
+    return {
+      pixels: canvases.reduce((sum, c) => sum + c.width * c.height, 0),
+      parts: parts.length,
+      side: Math.max(
+        ...parts
+          .filter((part) => part.closest('.escape-ending'))
+          .map((part) => Math.max(part.offsetWidth, part.offsetHeight)),
+      ),
+    };
+  });
+/** The result shows, the light is out and nothing is left of the scene. */
 async function expectResult(page: Page) {
   await expect(result(page)).toBeVisible();
   await expect(
     result(page).getByRole('heading', { name: 'Solved' }),
   ).toBeFocused();
-  await expect(frame(page)).toHaveAttribute('data-ending', 'lit');
+  await expect(frame(page)).toHaveAttribute('data-ending', 'over');
   await expect(page.locator('.escape-ending')).toHaveCount(0);
   await expect(page.locator('.puzzle-tools')).toHaveCount(0);
   await expect(page.locator('.escape-board [data-key]')).toBeHidden();
-  for (const layer of ['haze', 'all'])
-    await expect(
-      page.locator(`.escape-light [data-layer="${layer}"]`),
-    ).toHaveCSS('opacity', '1');
+  await page.clock.runFor(MOTION.endingLightOut);
+  await expect(page.locator('.escape-light')).toHaveCount(0);
 }
 
 for (const [name, viewport] of [
@@ -118,7 +141,7 @@ for (const [name, viewport] of [
       reducedMotion: 'no-preference',
     });
 
-    test('the frame’s light grows with each ripple, the result follows, and the light stays until the board is played again', async ({
+    test('the frame’s light grows with each ripple, the result follows, and the light goes out', async ({
       page,
     }) => {
       await open(page);
@@ -164,6 +187,10 @@ for (const [name, viewport] of [
         expect(light[n + 1], `after ripple ${n + 1}`).toBeGreaterThan(
           light[n] + 8,
         );
+        const { pixels, parts, side } = await cost(page);
+        expect(pixels).toBeLessThan(name === 'phone' ? 2_000_000 : 3_500_000);
+        expect(parts).toBeLessThan(70);
+        expect(side).toBeLessThanOrEqual(256);
       }
       await expectNoSidewaysScroll(page);
       await at(page, ENDING.total - 1, last);
@@ -173,14 +200,13 @@ for (const [name, viewport] of [
       await expectResult(page);
       expect(ENDING.total).toBeLessThanOrEqual(1800);
 
-      // Still at full strength ten seconds later, and nothing plays again.
+      // Dark again beside the card, and nothing plays again.
       await page.clock.runFor(10_000);
       await expect(page.locator('.escape-ending')).toHaveCount(0);
-      expect(await brightness(page)).toBeGreaterThan(light[3] - 4);
+      expect(await brightness(page)).toBeLessThan(dark + 8);
 
-      // Playing again puts the light out; the next solve has its own ending.
+      // Played again, the next solve has its own ending.
       await result(page).getByRole('button', { name: 'Replay' }).click();
-      await expect(page.locator('.escape-light')).toHaveCount(0);
       await expect(page.locator('.escape-board [data-key]')).toBeVisible();
       await expect(metric(page, 'Moves')).toHaveText('0');
       await solve(page);
@@ -254,7 +280,9 @@ test.describe('skipping', () => {
 test.describe('under Reduce motion', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'reduce' });
 
-  test('the result shows at once with the frame lit', async ({ page }) => {
+  test('the result shows at once with the carriage gone and the blocks dimmed', async ({
+    page,
+  }) => {
     await open(page);
     await page.locator('.escape-board [data-glide="a"]').press('ArrowDown');
     await expectResult(page);

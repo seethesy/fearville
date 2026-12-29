@@ -376,7 +376,8 @@ test.describe('phone', () => {
       const resetBox = await box(reset);
       expect(checkBox.bottom).toBeLessThanOrEqual(PHONE.height);
       expect(resetBox.bottom).toBeLessThanOrEqual(PHONE.height);
-      expect(resetBox.right).toBeLessThanOrEqual(checkBox.left);
+      expect(resetBox.left).toBeGreaterThanOrEqual(checkBox.right);
+      expect(resetBox.width).toBe(resetBox.height);
     });
 
   for (const level of LEVELS)
@@ -494,11 +495,17 @@ test.describe('phone', () => {
     expect(area.bottom).toBeLessThanOrEqual(PHONE.height + 1);
 
     await solved.getByRole('button', { name: 'Share' }).click();
-    await expect(solved).toContainText('Replay link copied.');
+    const popup = page.getByRole('dialog', { name: 'Share puzzle' });
+    await popup.getByRole('button', { name: 'Copy link' }).click();
+    await expect(
+      popup.getByRole('button', { name: 'Link copied' }),
+    ).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toMatch(
       /\/puzzles\?pattern=grid&level=2&seed=browser-1&revision=\d+&edition=2$/,
     );
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
 
     const total = await solved.locator('.score-total').innerText();
     await page.reload();
@@ -584,9 +591,12 @@ test.describe('desktop', () => {
       expect(area.top).toBeLessThan(board.bottom);
     }
     expect(board.bottom).toBeLessThanOrEqual(DESKTOP.height);
-    // Copy replay link sits in the top row.
-    await page.getByRole('button', { name: 'Copy replay link' }).click();
-    await expect(page.getByText('Replay link copied.')).toBeVisible();
+    // Share sits in the top row.
+    await page.getByRole('button', { name: 'Share' }).click();
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Link copied' }),
+    ).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       page.url(),
     );
@@ -626,6 +636,31 @@ test.describe('a game switched off', () => {
   });
   test.afterAll(async () => {
     await setSwitch(test.info().project.use.baseURL!, 'rite.ritual', 'on');
+  });
+
+  test('on a phone a link to Lost Souls opens no other game’s board', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await skipTutorials(page);
+    await ownRateLimit(page);
+    await page.goto('/puzzles?pattern=souls&level=2&seed=browser-1');
+    await expect(
+      page.getByRole('heading', { name: 'Lost Souls' }),
+    ).toBeVisible();
+    await expect(page.locator('.puzzle-unopened')).toContainText(
+      'This puzzle is not available right now.',
+    );
+    await expectNoSidewaysScroll(page);
+    await page.getByRole('button', { name: 'Go to the Puzzle Room' }).click();
+    await expect(playButton(page)).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Lost Souls' })).toHaveCount(
+      0,
+    );
+    await expect(gamePicture(page, 'board')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   test('has no picture, and a link to it says it is unavailable and offers the Puzzle Room', async ({

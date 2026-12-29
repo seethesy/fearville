@@ -1,0 +1,311 @@
+/* The Puzzle Room's Leaderboard (components/puzzles/leaderboard.tsx and
+   standings.tsx): the choices, the podium, the list and the player's own row
+   above the bottom bar. */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 560px);
+  margin: 0 auto;
+}
+.board fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Friends or Global: the lit half is the one that shows. */
+.board .board-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.board-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+.board-switch button[aria-pressed='true'] {
+  background: var(--button-gold);
+  color: var(--gold-ink);
+}
+
+/* The games, three to a row on a phone and all in one from 600px. */
+.board .board-games {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.board-games button {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: var(--well);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--soft);
+  font: 400 clamp(0.875rem, 3.9vw, 1rem) / 1.05 var(--font-heading);
+}
+.board-games img {
+  display: block;
+  width: 100%;
+  height: 58px;
+  object-fit: cover;
+  filter: brightness(0.62) saturate(0.8);
+}
+.board-games span {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 42px;
+  padding: 4px 3px 6px;
+  overflow-wrap: anywhere;
+}
+.board-games button[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px var(--fire);
+  color: var(--bright);
+}
+.board-games button[aria-pressed='true'] img {
+  filter: none;
+}
+@media (min-width: 600px) {
+  .board .board-games {
+    grid-template-columns: repeat(var(--games), minmax(0, 1fr));
+  }
+  .board-games img {
+    height: 84px;
+  }
+}
+
+.board .board-scores {
+  margin-top: 8px;
+}
+
+/* The level: an arrow at each end of its name, and all of them under it once
+   the name is pressed. */
+.board .board-level {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+}
+.board-level button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--shape-small);
+  background: none;
+  color: var(--gold);
+}
+.board-level .board-level-name {
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+.board-levels {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-column: 1 / -1;
+  gap: 6px;
+}
+.board-levels button {
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--soft);
+  font-weight: 800;
+}
+.board-levels button:first-child {
+  grid-column: span 2;
+}
+.board-levels button[aria-pressed='true'] {
+  background: var(--button-gold);
+  color: var(--gold-ink);
+}
+
+/* The podium, written first, second, third and shown second, first, third. */
+.board-podium,
+.board-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.board-podium {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 6px;
+  margin-top: 12px;
+  text-align: center;
+}
+.board-podium li {
+  --face: 64px;
+  --step: 78px;
+  display: flex;
+  grid-row: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.board-podium li:nth-child(1) {
+  --face: 82px;
+  --step: 96px;
+  grid-column: 2;
+}
+.board-podium li:nth-child(2) {
+  grid-column: 1;
+}
+.board-podium li:nth-child(3) {
+  --step: 66px;
+  grid-column: 3;
+}
+.board-podium li > svg {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 12px;
+  color: var(--gold);
+  fill: var(--gold);
+}
+.board-podium :is(.portrait-stage, .player-avatar) {
+  width: var(--face);
+  height: var(--face);
+}
+/* Up to two lines of a name; the rest is cut. */
+.board-podium .board-name {
+  display: -webkit-box;
+  max-width: 100%;
+  margin: 8px 0 5px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.board-step {
+  display: block;
+  width: 100%;
+  min-height: var(--step);
+  padding: 9px 2px 0;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(var(--raised), var(--slate-end));
+  box-shadow: inset 0 2px var(--edge);
+  color: var(--bright);
+  font: 400 clamp(1.0625rem, 5vw, 1.25rem) / 1.1 var(--font-figures);
+}
+.board-step b {
+  display: block;
+  color: var(--gold);
+  font-size: 1.625rem;
+  font-weight: 400;
+}
+.board-podium li[data-mine] .board-step {
+  background: linear-gradient(var(--amber), var(--amber-deep));
+}
+.board-podium li[data-empty] {
+  opacity: 0.55;
+}
+
+/* Everybody else, and the player's own row above the bottom bar. */
+.board-list {
+  overflow: hidden;
+  border-radius: 0 0 var(--shape-panel) var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+}
+.board-list li,
+.board-own {
+  display: grid;
+  grid-template-columns: minmax(28px, auto) 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+.board-place {
+  color: var(--mute);
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+:is(.board-list, .board-own) :is(.portrait-stage, .player-avatar) {
+  width: 34px;
+  height: 34px;
+}
+:is(.board-list, .board-own) .board-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.board-list, .board-own) b {
+  color: var(--gold);
+  font: 400 1.4375rem/1 var(--font-figures);
+}
+.board-list li[data-mine],
+.board-own {
+  background: var(--amber-deep);
+}
+.board-own {
+  position: sticky;
+  bottom: var(--bar-space);
+  z-index: 20;
+  border-top: 2px solid var(--fire);
+}
+/* Its own row is in view: the copy keeps its place and shows nothing. */
+.board-own:not([data-away]) {
+  visibility: hidden;
+}
+/* From edge to edge on a phone. */
+@media (max-width: 800px) {
+  .board-own {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    padding-inline: 16px;
+  }
+}
+
+.board-note {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px 16px;
+  border-radius: 0 0 var(--shape-panel) var(--shape-panel);
+  background: var(--frame-quiet);
+  box-shadow: var(--frame-quiet-line);
+  color: var(--soft);
+  text-align: center;
+}
+.board-note .loading-view {
+  width: 100%;
+  text-align: start;
+}
+.board-note p {
+  margin: 0;
+}
+:is(.board-list, .board-pages) + .board-note {
+  margin-top: 14px;
+  border-radius: var(--shape-panel);
+}
+.board-pages {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}

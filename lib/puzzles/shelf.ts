@@ -6,11 +6,15 @@ import {
 import { challenges } from './challenges.ts';
 import type { Level } from '../rite/levels.ts';
 import type { Pattern } from '../rite/types.ts';
-import { EDITION, OWNED, SHOWN, type Owner } from './attempts.ts';
+import { EDITION, OWNED, SHOWN, UNFINISHED, type Owner } from './attempts.ts';
 import { campaignLength } from './campaign.ts';
 import type { PuzzleShelf, Results, PuzzleScore } from './types.ts';
 
 type Unfinished = PuzzleShelf['unfinished'][number];
+
+/** The time a solved puzzle is scored by; a conceded one has none. */
+const SOLVE_MS =
+  'CASE WHEN total IS NOT NULL THEN COALESCE(score_ms,active) END';
 
 /**
  * What a player finds in the Puzzle Room: the puzzle each game has left
@@ -27,7 +31,7 @@ export async function puzzleShelf(
   const [left, saved, stages, waiting, stats] = await Promise.all([
     db
       .prepare(
-        `SELECT pattern,level,seed,revision,ref,${EDITION} AS edition,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND solved IS NULL AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
+        `SELECT pattern,level,seed,revision,ref,${EDITION} AS edition,active FROM puzzle_attempts WHERE ${OWNED} AND source='free' AND ${UNFINISHED} AND ${SHOWN} AND expires>?3 ORDER BY updated DESC, created DESC LIMIT 50`,
       )
       .bind(...mine, now)
       .all<
@@ -44,7 +48,7 @@ export async function puzzleShelf(
       .all<{ id: string; pattern: Pattern; level: Level; solved: number }>(),
     db
       .prepare(
-        `SELECT pattern,ref,score,solved,active FROM puzzle_attempts WHERE ${OWNED} AND source='campaign' AND (expires IS NULL OR expires>?3) ORDER BY updated DESC`,
+        `SELECT pattern,ref,score,solved,conceded,active FROM puzzle_attempts WHERE ${OWNED} AND source='campaign' AND (expires IS NULL OR expires>?3) ORDER BY updated DESC`,
       )
       .bind(...mine, now)
       .all<{
@@ -52,6 +56,7 @@ export async function puzzleShelf(
         ref: string;
         score: string | null;
         solved: number | null;
+        conceded: number | null;
         active: number;
       }>(),
     owner.account && guest
@@ -64,7 +69,7 @@ export async function puzzleShelf(
       : null,
     db
       .prepare(
-        `SELECT pattern,level,COUNT(*) played, MAX(total) best, AVG(total) average, MIN(COALESCE(score_ms,active)) fastest, AVG(COALESCE(score_ms,active)) meanTime FROM puzzle_attempts WHERE ${OWNED} AND replay=0 AND source!='campaign' AND ref IS NOT 'practice' AND total IS NOT NULL AND (expires IS NULL OR expires>?3) GROUP BY pattern,level`,
+        `SELECT pattern,level,COUNT(total) played,COALESCE(MAX(total),0) best,COALESCE(AVG(total),0) average,COALESCE(MIN(${SOLVE_MS}),0) fastest,COALESCE(AVG(${SOLVE_MS}),0) meanTime,COALESCE(SUM(total),0) total,COUNT(conceded) conceded FROM puzzle_attempts WHERE ${OWNED} AND replay=0 AND source!='campaign' AND ref IS NOT 'practice' AND (total IS NOT NULL OR conceded IS NOT NULL) AND (expires IS NULL OR expires>?3) GROUP BY pattern,level`,
       )
       .bind(...mine, now)
       .all<Results>(),
@@ -112,7 +117,7 @@ export async function puzzleShelf(
             (a, b) => a - b,
           ),
           unfinished: rows
-            .filter((row) => row.solved === null)
+            .filter((row) => row.solved === null && row.conceded === null)
             .map((row) => ({ stage: Number(row.ref), active: row.active })),
         };
       }),

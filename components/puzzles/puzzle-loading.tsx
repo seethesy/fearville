@@ -1,5 +1,5 @@
 import { Line, Loading, LoadingCard } from '@/components/loading';
-import type { Pattern } from '@/lib/rite/types';
+import { isPattern, type RoomGame } from '@/lib/puzzles/games';
 import { HowToPlayText } from './how-to-play';
 
 function Pieces({ count }: { count: number }) {
@@ -9,7 +9,7 @@ function Pieces({ count }: { count: number }) {
 }
 
 /** A saved or challenge link can arrive before we know which game it opens. */
-function Board({ pattern }: { pattern?: Pattern }) {
+function Board({ pattern }: { pattern?: RoomGame }) {
   switch (pattern) {
     case 'board':
       return (
@@ -55,7 +55,7 @@ function Board({ pattern }: { pattern?: Pattern }) {
   }
 }
 
-export function PuzzleLoading({ pattern }: { pattern?: Pattern }) {
+export function PuzzleLoading({ pattern }: { pattern?: RoomGame }) {
   return (
     <Loading className="puzzle-loading">
       <div className="puzzle-player" data-pattern={pattern}>
@@ -63,14 +63,14 @@ export function PuzzleLoading({ pattern }: { pattern?: Pattern }) {
           {pattern !== 'grid' && <Line width="65%" />}
           <span className="puzzle-clock loading-fill" />
         </div>
-        {pattern && <HowToPlayText pattern={pattern} />}
+        {pattern && isPattern(pattern) && <HowToPlayText pattern={pattern} />}
         <div className="puzzle-board">
           <Board pattern={pattern} />
         </div>
         <div className="puzzle-dock">
           <div className="puzzle-tools">
-            <span className="puzzle-undo loading-fill" />
-            <span className="puzzle-reset loading-fill" />
+            <span className="puzzle-tool loading-fill" />
+            <span className="puzzle-tool loading-fill" />
           </div>
         </div>
       </div>

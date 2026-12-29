@@ -151,7 +151,7 @@ function PrivacySettings() {
       <VisibilityPicker
         choice="stats"
         label="Record visibility"
-        note="Public also lists you in Everyone’s puzzle ranks. Anyone can still find your username."
+        note="Public also lists you on the Global Leaderboard in the Puzzle Room. Anyone can still find your username."
       />
       <VisibilityPicker
         choice="history"

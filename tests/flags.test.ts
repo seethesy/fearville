@@ -114,6 +114,8 @@ void test('switch values validate; unknown or broken rows never take features do
   assert.deepEqual(p.off, [
     'rite',
     'rite.ritual',
+    'puzzle.souls',
+    'puzzle.seal',
     'ai',
     'ai.text',
     'ai.text.influence',
@@ -134,6 +136,8 @@ void test('a switch that starts off is off until a row turns it on', () => {
   const on = flags({
     ai: 'on',
     'rite.ritual': 'on',
+    'puzzle.souls': 'on',
+    'puzzle.seal': 'on',
     'ai.text': 'on',
     'ai.text.influence': 'on',
   });
@@ -144,6 +148,8 @@ void test('a switch that starts off is off until a row turns it on', () => {
   assert.deepEqual(publicFlags(flags({ ai: 'off' })).off, [
     'ai',
     'rite.ritual',
+    'puzzle.souls',
+    'puzzle.seal',
     'ai.text',
     'ai.text.influence',
   ]);
@@ -337,6 +343,8 @@ void test('scored choices have a switch of their own and never outlive the pilot
   assert.deepEqual(publicFlags(neutral).off, [
     'ai.scoring',
     'rite.ritual',
+    'puzzle.souls',
+    'puzzle.seal',
     'ai.text',
     'ai.text.influence',
   ]);

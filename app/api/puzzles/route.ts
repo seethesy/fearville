@@ -1,13 +1,12 @@
 import { openPuzzle } from '@/lib/puzzles/attempts';
 import { UserError } from '@/lib/http';
 import { checkOrigin, errorResponse, json, limited } from '@/lib/http';
-import { puzzleRequest, createPuzzle } from '@/lib/rite/puzzle';
+import { createPuzzle } from '@/lib/rite/puzzle';
 import { readFlags } from '@/lib/flags/flags';
-import {
-  PUZZLE_GAME_OFF,
-  puzzleGameOn,
-  puzzleGamesOn,
-} from '@/lib/flags/catalog';
+import { roomGamesOn } from '@/lib/flags/catalog';
+import { gameLevels, isPattern } from '@/lib/puzzles/games';
+import { playable } from '@/lib/puzzles/gate';
+import { roomRequest } from '@/lib/puzzles/request';
 import { offeredLevels } from '@/lib/rite/bank';
 import { readGeneration } from '@/lib/rite/generation-store';
 
@@ -15,9 +14,11 @@ import { readGeneration } from '@/lib/rite/generation-store';
 export async function GET(request: Request) {
   try {
     return json({
-      games: puzzleGamesOn(await readFlags()).map((pattern) => ({
+      games: roomGamesOn(await readFlags()).map((pattern) => ({
         pattern,
-        levels: offeredLevels(pattern),
+        levels: isPattern(pattern)
+          ? offeredLevels(pattern)
+          : gameLevels(pattern),
       })),
     });
   } catch (error) {
@@ -30,9 +31,9 @@ export async function POST(request: Request) {
     await limited(request, 'standalone-puzzles', 20);
     const raw = await request.text();
     if (raw.length > 2048) throw new UserError('Request is too large.');
-    const input = puzzleRequest(JSON.parse(raw));
-    if (!puzzleGameOn(await readFlags(), input.pattern))
-      throw new UserError(PUZZLE_GAME_OFF);
+    const asked = roomRequest(JSON.parse(raw));
+    const game = playable(await readFlags(), asked.pattern, asked.level);
+    const input = { ...asked, pattern: game };
     const snapshot = await readGeneration(input.revision);
     const puzzle = createPuzzle(input, snapshot);
     const { pattern, seed, level, revision, difficulty, edition } = puzzle;

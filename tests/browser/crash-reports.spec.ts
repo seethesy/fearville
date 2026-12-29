@@ -81,6 +81,17 @@ async function standInForSentry(page: Page) {
   return { requests, reports };
 }
 
+/**
+ * The page's scripts, the crash watcher's among them, can start after its load
+ * event. They have once React has taken the page over.
+ */
+const listening = (page: Page) =>
+  page.waitForFunction(() =>
+    Object.keys(document.querySelector('main')!).some((key) =>
+      key.startsWith('__react'),
+    ),
+  );
+
 /** Throw `count` errors that nothing catches, each from its own task. */
 const throwErrors = (page: Page, message: string, count = 1) =>
   page.evaluate(
@@ -150,6 +161,39 @@ test('an uncaught error in the app’s code sends one report with the build, the
   expect(report.contexts.browser.name).toBe('Chrome');
   expect(report.contexts.browser.version).toMatch(/^\d+/);
   expect(report.contexts.os.name).toMatch(/^(Windows|Linux|macOS)$/);
+});
+
+test('the app shell’s word that iOS stopped the last page sends one report, with that page’s path alone', async ({
+  page,
+}) => {
+  const { reports } = await standInForSentry(page);
+  // The shell's plugins, as Capacitor puts them on the page. Its word waits
+  // for the page that listens (FearvilleStoppedPages).
+  await page.addInitScript(() => {
+    const listen = (event: string, tell: (data: unknown) => void) => {
+      if (event === 'pageStopped')
+        tell({ path: '/puzzles?seed=private&name=private#private' });
+    };
+    Object.assign(window, {
+      Capacitor: {
+        isNativePlatform: () => true,
+        isPluginAvailable: (name: string) => name === 'FearvilleNavigation',
+        Plugins: { FearvilleNavigation: { addListener: listen } },
+      },
+    });
+  });
+  await page.goto('/privacy');
+  await expectReports(page, reports, 1);
+  const [{ exception, tags }] = reports;
+  expect(exception.values).toEqual([
+    {
+      type: 'WebPageStopped',
+      value: 'iOS stopped the page',
+      mechanism: { type: 'app-shell', handled: false },
+    },
+  ]);
+  expect(tags).toEqual({ path: '/puzzles', app: 'ios' });
+  expect(JSON.stringify(reports)).not.toContain('private');
 });
 
 test('a rejection nothing handles and an error page each send one report', async ({
@@ -254,6 +298,7 @@ test('a page that keeps failing stops after ten reports', async ({ page }) => {
   const { reports } = await standInForSentry(page);
   const errors = thrownErrors(page);
   await page.goto('/privacy');
+  await listening(page);
   await throwErrors(page, 'Again', 11);
   await expect.poll(() => reports.length).toBe(10);
   await throwErrors(page, 'And again');
@@ -268,6 +313,7 @@ test('a page that keeps failing stops after ten reports', async ({ page }) => {
 
   // A new page load starts again.
   await page.reload();
+  await listening(page);
   await throwErrors(page, 'Again');
   await expect.poll(() => reports.length).toBe(11);
 });

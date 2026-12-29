@@ -7,6 +7,19 @@ import type { WhatsNewEntry } from './types.ts';
 // was built. See docs/features.md#whats-new.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-29',
+    id: '2026-12-29',
+    points: [
+      'The Puzzle Room’s Ranks are now the Leaderboard: see the best three on a podium by Highscore, Fastest or Total, among friends or globally.',
+      'Stuck on a puzzle? Concede it from the pause screen and watch it solve itself. Your own results show how many you completed and conceded.',
+      'Challenge a friend face to face: pick who to duel and send your score to beat. Share a puzzle from your phone’s share sheet, or by link, text or email.',
+      'Campaign levels show gold stars in an arc on the map, in a level’s popup and when you solve it. Other puzzles show just your score.',
+      'Reset now asks before it puts a puzzle back to the start. Undo and Reset are matching buttons at the two ends of the row, with less text around the puzzles.',
+      'Escape Fearville’s ending is lighter on your phone. If the page ever reloads, you land on your result with the same score.',
+      'The Puzzle Room’s header is shorter, with the moon and drifting clouds behind it.',
+    ],
+  },
+  {
     date: '2026-12-26',
     id: '2026-12-26-f',
     points: [
