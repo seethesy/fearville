@@ -288,7 +288,8 @@ test.describe('phone', () => {
       const resetBox = await box(reset);
       expect(checkBox.bottom).toBeLessThanOrEqual(PHONE.height);
       expect(resetBox.bottom).toBeLessThanOrEqual(PHONE.height);
-      expect(resetBox.right).toBeLessThanOrEqual(checkBox.left);
+      expect(resetBox.left).toBeGreaterThanOrEqual(checkBox.right);
+      expect(resetBox.width).toBe(resetBox.height);
     });
 
   for (const level of LEVELS)

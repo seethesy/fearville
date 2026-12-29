@@ -149,6 +149,15 @@ export const gamePicture = (page: Page, pattern: PuzzlePattern) =>
     .getByRole('group', { name: 'Games' })
     .getByRole('button', { name: PUZZLE_NAMES[pattern], exact: true });
 /** The Play tab's own button; the tab has the same name. */
+/** Press Reset under the puzzle and say yes to its question. */
+export async function resetPuzzle(page: Page) {
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  const question = page.getByRole('alertdialog', {
+    name: 'Reset this puzzle?',
+  });
+  await question.getByRole('button', { name: 'Reset' }).click();
+  await expect(question).toHaveCount(0);
+}
 export const playButton = (page: Page) =>
   page
     .locator('.puzzle-room-panel')

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { RotateCcw, Undo2 } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import type { Pattern, Vial } from '@/lib/rite/types';
 import { boardSize } from '@/lib/rite/board';
 import { sameShelves } from '@/lib/rite/vials';
@@ -10,6 +10,7 @@ import { clockText } from '@/lib/puzzles/clock';
 import type { AttemptLine, LineView } from '@/lib/puzzles/line';
 import {
   altarStep,
+  atStart,
   canUndo,
   CHECK,
   placeStep,
@@ -34,6 +35,8 @@ import { CaseStory, useCaseStory } from '@/components/rite/case/story';
 import { CasePuzzle } from './case';
 import { LaboratoryPuzzle, DivinationPuzzle } from './controls';
 import { HowToPlayText } from './how-to-play';
+import { PuzzleTools, ResetButton } from './tools';
+import { Spoken, useSpoken } from '@/components/rite/spoken';
 import { SolvedBurst, useSolvedMoment } from '@/components/rite/solved-moment';
 import { EscapeEnding, useEscapeEnding } from '@/components/rite/escape-ending';
 import { playSound } from '@/components/hub/sound';
@@ -112,6 +115,7 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
   // swipe: the block, and the attempt before the first of them.
   const [nudging, setNudging] = useState<{ block: string; before: Run }>();
   const [notice, setNotice] = useState('');
+  const { said, say } = useSpoken();
   const [asking, setAsking] = useState(false);
   // When this attempt was solved: names the solve, so that its solved moment
   // plays once.
@@ -183,7 +187,7 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
     settle(next ?? startRun(puzzle));
     setSolvedAt(0);
     setReset(reset + 1);
-    setNotice('Puzzle reset.');
+    say('Puzzle reset.');
   };
   const check = async () => {
     const checked = takeStep(puzzle, run, CHECK, line ? undefined : judge);
@@ -206,6 +210,8 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
     run,
     notice,
     setNotice,
+    said,
+    say,
     asking,
     solvedAt,
     reset,
@@ -333,17 +339,8 @@ export function PuzzlePlayer(props: PlayerProps) {
       ? 'No connection. Your answer is checked as soon as it is back.'
       : 'No connection. Play on: your moves are sent as soon as it is back.'
     : '';
-  const resetButton = (
-    <button
-      type="button"
-      className="secondary puzzle-reset"
-      aria-label="Reset"
-      disabled={done || asking}
-      onClick={play.restart}
-    >
-      <RotateCcw size={22} aria-hidden="true" />
-    </button>
-  );
+  const resetOff = done || asking || atStart(puzzle, position);
+  const resetButton = <ResetButton off={resetOff} onReset={play.restart} />;
   return (
     <div
       className={`puzzle-player ${result ? 'puzzle-player-complete' : ''}`}
@@ -413,11 +410,7 @@ export function PuzzlePlayer(props: PlayerProps) {
             reset={resetButton}
             notice={
               <div aria-live="polite">
-                {stuck ? (
-                  <p className="puzzle-feedback">{stuck}</p>
-                ) : (
-                  <span className="sr-only">{notice}</span>
-                )}
+                {stuck && <p className="puzzle-feedback">{stuck}</p>}
               </div>
             }
             onPlace={(placements) => play.move(placeStep(placements))}
@@ -452,24 +445,16 @@ export function PuzzlePlayer(props: PlayerProps) {
             moment plays they fade out under the rising card; an Escape
             board's fade before its card shows. */}
         {undoes && (!result || solving) && (
-          <div
-            className="puzzle-tools"
-            inert={done || undefined}
-            aria-hidden={done || undefined}
-          >
-            <button
-              type="button"
-              className="secondary puzzle-undo"
-              disabled={!run.trail.length}
-              onClick={play.undo}
-            >
-              <Undo2 size={20} aria-hidden="true" />
-              Undo
-            </button>
-            {resetButton}
-          </div>
+          <PuzzleTools
+            undoOff={!run.trail.length}
+            resetOff={resetOff}
+            leaving={done}
+            onUndo={play.undo}
+            onReset={play.restart}
+          />
         )}
       </div>
+      <Spoken said={play.said} />
       {result && (
         <section
           className="puzzle-solved"

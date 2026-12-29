@@ -60,7 +60,6 @@ export function CasePuzzle({
       onNotes={onNotes}
       foot={
         <div className="case-check">
-          {reset}
           <button
             type="button"
             className="primary"
@@ -70,6 +69,7 @@ export function CasePuzzle({
             Check solution
             {checks > 0 && <small>{checks} used</small>}
           </button>
+          {reset}
         </div>
       }
       after={notice}

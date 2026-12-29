@@ -72,7 +72,9 @@ for (const viewport of [PHONE, { width: 320, height: 640 }])
           ).toBe(true);
       });
       // A notice covers the line under the shelves and moves nothing.
-      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+      const pair = illegalPour(await readShelves(page))!;
+      await page.locator('.lab-shelves .vial').nth(pair.from).click();
+      await page.locator('.lab-shelves .vial').nth(pair.to).click();
       await expect(page.locator('.puzzle-feedback')).toBeVisible();
       expect(await box(page.locator('.lab-shelves'))).toEqual(shelves);
     });
