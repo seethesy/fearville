@@ -3,6 +3,12 @@
 // from client components.
 import { UserError } from '../http/response.ts';
 import { PATTERNS, type Pattern } from '../rite/types.ts';
+import {
+  ROOM_ONLY,
+  gameSwitch,
+  type RoomGame,
+  type RoomOnlyGame,
+} from '../puzzles/games.ts';
 import { SCRIPTS, type RoleScript } from '../game/types/setup.ts';
 
 /** on: available. off: unavailable for new games/requests. kill: off, and running features end. */
@@ -35,6 +41,7 @@ export type SwitchDef = {
   group:
     | 'Night Rite'
     | 'Puzzle games'
+    | 'Puzzle Room'
     | 'Scripts'
     | 'Online Play'
     | 'AI Storyteller'
@@ -57,11 +64,20 @@ export const SWITCHES: SwitchDef[] = [
   // above ends the Night Rite alone; the Puzzle Room never asks for it.
   ...(Object.entries(PATTERNS) as [Pattern, string][]).map(
     ([pattern, label]) => ({
-      key: 'rite.' + pattern,
+      key: gameSwitch(pattern),
       label,
       group: 'Puzzle games' as const,
       killable: true,
       ...(pattern === 'ritual' ? { initial: 'off' as const } : {}),
+    }),
+  ),
+  // The games of the Puzzle Room alone, off until they can be dealt and scored.
+  ...(Object.entries(ROOM_ONLY) as [RoomOnlyGame, string][]).map(
+    ([game, label]) => ({
+      key: gameSwitch(game),
+      label,
+      group: 'Puzzle Room' as const,
+      initial: 'off' as const,
     }),
   ),
   ...(Object.entries(SCRIPTS) as [RoleScript, string][]).map(
@@ -315,13 +331,20 @@ export type AnyFlags = Flags | PublicFlags | null | undefined;
  * game. For a puzzle in a Night Rite, `patternEnabled` and `publicEnabled`
  * ask for both.
  */
-export function puzzleGameOn(f: AnyFlags, pattern: Pattern): boolean {
-  const key = 'rite.' + pattern;
+export function puzzleGameOn(f: AnyFlags, game: RoomGame): boolean {
+  const key = gameSwitch(game);
   return f && 'switches' in f ? enabled(f, key) : publicOn(f, key);
 }
-/** The puzzle games that are on, in their usual order. */
+/** The puzzle games of the Night Rite that are on, in their usual order. */
 export const puzzleGamesOn = (f: AnyFlags) =>
   (Object.keys(PATTERNS) as Pattern[]).filter((p) => puzzleGameOn(f, p));
+/** Every game the Puzzle Room shows. */
+export const roomGamesOn = (f: AnyFlags): RoomGame[] => [
+  ...puzzleGamesOn(f),
+  ...(Object.keys(ROOM_ONLY) as RoomOnlyGame[]).filter((game) =>
+    puzzleGameOn(f, game),
+  ),
+];
 /**
  * The puzzles a Night Rite set up with `wanted` can use: those of them that
  * are on, or every game that is on when none of them is.

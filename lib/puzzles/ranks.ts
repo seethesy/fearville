@@ -1,6 +1,7 @@
 import { UserError } from '../http/response.ts';
 import { shownName, withProfile } from '../social/names.ts';
-import { CAMPAIGN_GAMES, type RankList, type RankRow } from './types.ts';
+import { isGame, isScored } from './games.ts';
+import type { RankList, RankRow } from './types.ts';
 
 /**
  * The Leaderboard's scores. `at` says when a player reached the value: for a
@@ -38,7 +39,8 @@ export async function ranks(
   const page = Number(query.get('page'));
   const scope = query.get('players') ?? 'friends';
   if (
-    !CAMPAIGN_GAMES.some((game) => game === pattern) ||
+    !isGame(pattern) ||
+    !isScored(pattern) ||
     !Object.hasOwn(metrics, key) ||
     !Number.isInteger(level) ||
     level < 0 ||

@@ -16,6 +16,7 @@ import {
 import { boardKey } from '../lib/puzzles/key.ts';
 import {
   altarStep,
+  atStart,
   answers,
   placeStep,
   replay,
@@ -98,6 +99,19 @@ void test('Undo counts as one more move and a reset keeps the counts', () => {
   const checked = play(grid, [guess, 'c', 'r', 'c']);
   assert.deepEqual([checked?.moves, checked?.checks], [1, 2]);
   assert.ok(checked!.position.placements.every((row) => row.character === -1));
+});
+
+void test('there is something to reset only while a puzzle stands otherwise than dealt', () => {
+  for (const pattern of ['board', 'lab', 'grid', 'ritual'] as const) {
+    const puzzle = deal(pattern, 'start', 3);
+    const [step] = answerSteps(puzzle);
+    const start = play(puzzle, [])!;
+    const moved = play(puzzle, [step])!;
+    assert.equal(atStart(puzzle, start.position), true, pattern);
+    assert.equal(atStart(puzzle, moved.position), false, pattern);
+    const reset = takeStep(puzzle, moved, 'r') ?? startRun(puzzle);
+    assert.equal(atStart(puzzle, reset.position), true, pattern);
+  }
 });
 
 void test('an attempt comes back from its steps since the last reset', () => {

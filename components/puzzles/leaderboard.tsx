@@ -2,9 +2,9 @@
 /* oxlint-disable next/no-img-element -- Local drawn art. */
 import { useState, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight, Globe, Users } from 'lucide-react';
-import { LEVELS } from '@/lib/rite/levels';
-import { PATTERNS, type Pattern } from '@/lib/rite/types';
+import { GAME_NAMES, gameLevels, type RoomGame } from '@/lib/puzzles/games';
 import { rememberBoard, rememberedBoard, type BoardChoice } from './device';
+import { PICTURE } from './play-tab';
 import { Standings } from './standings';
 
 const PLAYERS = [
@@ -16,8 +16,7 @@ const SCORES = [
   { id: 'fastest', label: 'Fastest' },
   { id: 'total', label: 'Total' },
 ] as const;
-/** What the level row steps through; 0 is every level together. */
-const STEPS = [0, ...LEVELS];
+/** Level 0 is every level together. */
 const nameOf = (level: number) => (level ? 'Level ' + level : 'All levels');
 
 /**
@@ -25,17 +24,17 @@ const nameOf = (level: number) => (level ? 'Level ' + level : 'All levels');
  * opens all of them, so any one is two taps away.
  */
 function LevelStep({
+  steps,
   level,
   onLevel,
 }: {
+  steps: readonly number[];
   level: number;
   onLevel: (level: number) => void;
 }) {
   const [open, setOpen] = useState(false);
   const turn = (by: number) =>
-    onLevel(
-      STEPS[(STEPS.indexOf(level) + by + STEPS.length) % STEPS.length] ?? 0,
-    );
+    onLevel(steps.at((steps.indexOf(level) + by) % steps.length) ?? 0);
   return (
     <fieldset className="board-level" aria-label="Level">
       <button
@@ -58,7 +57,7 @@ function LevelStep({
       </button>
       {open && (
         <div className="board-levels">
-          {STEPS.map((step) => (
+          {steps.map((step) => (
             <button
               type="button"
               key={step}
@@ -87,10 +86,10 @@ export function Leaderboard({
   signedIn = true,
 }: {
   /** The games that keep a Leaderboard. */
-  games: readonly Pattern[];
+  games: readonly RoomGame[];
   /** The Puzzle Room's chosen game, which may be one without. */
-  game: Pattern | undefined;
-  onGame: (game: Pattern) => void;
+  game: RoomGame | undefined;
+  onGame: (game: RoomGame) => void;
   signedIn?: boolean;
 }) {
   const [choice, setChoice] = useState(rememberedBoard);
@@ -102,7 +101,10 @@ export function Leaderboard({
     setChoice(all);
     rememberBoard(all);
   };
-  const { players, score, level } = choice;
+  const { players, score } = choice;
+  const steps = [0, ...gameLevels(game)];
+  // A level this game does not have shows them all.
+  const level = steps.includes(choice.level) ? choice.level : 0;
   const query = new URLSearchParams({
     metric: score,
     level: String(level),
@@ -140,14 +142,16 @@ export function Leaderboard({
               onGame(kind);
             }}
           >
-            <img
-              src={`/puzzle-room/${kind}-small.webp`}
-              alt=""
-              width={330}
-              height={220}
-              draggable={false}
-            />
-            <span>{PATTERNS[kind]}</span>
+            {PICTURE[kind] && (
+              <img
+                src={`/puzzle-room/${kind}-small.webp`}
+                alt=""
+                width={330}
+                height={220}
+                draggable={false}
+              />
+            )}
+            <span>{GAME_NAMES[kind]}</span>
           </button>
         ))}
       </fieldset>
@@ -163,7 +167,11 @@ export function Leaderboard({
           </button>
         ))}
       </fieldset>
-      <LevelStep level={level} onLevel={(next) => choose({ level: next })} />
+      <LevelStep
+        steps={steps}
+        level={level}
+        onLevel={(next) => choose({ level: next })}
+      />
       <Standings
         key={query}
         query={query}

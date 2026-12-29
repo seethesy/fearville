@@ -1,5 +1,5 @@
-import type { Pattern } from '@/lib/rite/types';
 import { isLevel, type Level } from '@/lib/rite/levels';
+import { isPattern, type RoomGame } from '@/lib/puzzles/games';
 import { gameFrom, levelFrom } from './address';
 
 // What the Puzzle Room keeps on this device: the last game and level chosen,
@@ -25,11 +25,18 @@ function keep(key: string, value: string) {
   }
 }
 
-export const rememberedLevel = () =>
-  levelFrom(read(LEVEL_KEY), read(DIFFICULTY_KEY));
-export const rememberLevel = (level: Level) => keep(LEVEL_KEY, String(level));
+/** A game with locked levels keeps its own; the others share one. */
+const levelKey = (game: RoomGame) =>
+  isPattern(game) ? LEVEL_KEY : `fearville-puzzles-level-${game}-v1`;
+export const rememberedLevel = (game: RoomGame = 'board') =>
+  levelFrom(
+    read(levelKey(game)),
+    isPattern(game) ? read(DIFFICULTY_KEY) : null,
+  );
+export const rememberLevel = (game: RoomGame, level: Level) =>
+  keep(levelKey(game), String(level));
 export const rememberedGame = () => gameFrom(read(GAME_KEY));
-export const rememberGame = (game: Pattern) => keep(GAME_KEY, game);
+export const rememberGame = (game: RoomGame) => keep(GAME_KEY, game);
 
 const BOARD_KEY = 'fearville-puzzles-leaderboard-v1';
 export type BoardChoice = {

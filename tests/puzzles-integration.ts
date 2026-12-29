@@ -294,6 +294,35 @@ void test('The Puzzle Room', async (t) => {
     });
 
     await step(
+      'a game with four levels is offered with them, and refuses the others',
+      async () => {
+        const wanted = { ...free, pattern: 'souls', level: 1 };
+        const off = await ann.attempts(wanted);
+        assert.equal(off.status, 400);
+        assert.match(off.data.error, /not available right now/);
+        await setSwitch(base, 'puzzle.souls', 'on');
+        try {
+          const { data } = await ann.call('/api/puzzles');
+          const { games } = data as unknown as {
+            games: { pattern: string; levels: number[] }[];
+          };
+          assert.deepEqual(games.at(-1), {
+            pattern: 'souls',
+            levels: [1, 2, 3, 4],
+          });
+          const locked = await ann.attempts({ ...wanted, level: 5 });
+          assert.equal(locked.status, 400);
+          assert.match(locked.data.error, /Lost Souls has no level 5 yet/);
+          const empty = await ann.attempts(wanted);
+          assert.equal(empty.status, 400);
+          assert.match(empty.data.error, /Lost Souls has no puzzles yet/);
+        } finally {
+          await resetSwitch(base, 'puzzle.souls');
+        }
+      },
+    );
+
+    await step(
       'new settings make new puzzles and leave the old ones be',
       async () => {
         const before = (

@@ -1,4 +1,3 @@
-import { PATTERNS, type Pattern } from '@/lib/rite/types';
 import {
   DIFFICULTIES,
   DIFFICULTY_LEVEL,
@@ -7,6 +6,7 @@ import {
   type PuzzleDifficulty,
 } from '@/lib/rite/levels';
 import { CASES } from '@/lib/rite/edition';
+import { isGame } from '@/lib/puzzles/games';
 import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
 
 /** The puzzle an address asks to play; a free one is named by its seed. */
@@ -23,9 +23,7 @@ export const levelFrom = (level: string | null, name: string | null) => {
 };
 /** A game from a link or the browser's memory. */
 export const gameFrom = (pattern: string | null) =>
-  pattern && Object.hasOwn(PATTERNS, pattern)
-    ? (pattern as Pattern)
-    : undefined;
+  isGame(pattern) ? pattern : undefined;
 const whole = (text: string | null) => {
   const value = Number(text ?? undefined);
   return Number.isSafeInteger(value) && value >= 0 ? value : undefined;
