@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, newPlayer } from '../lib/game/types.ts';
+import { newGame, newPlayer, type Game } from '../lib/game/types.ts';
 import { nextDeadline, tick, setPhase } from '../lib/game/engine.ts';
 import {
   beginRiteNight,
@@ -10,8 +10,9 @@ import {
 } from '../lib/rite/engine.ts';
 import type { BoardState, LabState } from '../lib/rite/types.ts';
 
-void test('a fake clock alarm advances every phase without a client poll', () => {
+void test('at a table the server runs, a fake clock alarm advances every phase without a client poll', () => {
   const g = newGame('ALARMS', 'Host');
+  g.director = {} as Game['director'];
   g.timers.discussion = 2;
   g.timers.nomination = 3;
   setPhase(g, 'discovery', 1000, 1);
@@ -24,7 +25,15 @@ void test('a fake clock alarm advances every phase without a client poll', () =>
   assert.equal(g.phase, 'nomination');
   tick(g, 7000);
   assert.equal(g.phase, 'dayReview');
-  assert.equal(nextDeadline(g, 7000), null);
+});
+void test('a phase at a Storyteller’s table waits at 0:00 and asks for no alarm', () => {
+  const g = newGame('ALARMS', 'Host');
+  setPhase(g, 'discovery', 1000, 1);
+  for (const at of [1999, 2000, 62_000]) {
+    assert.equal(nextDeadline(g), null);
+    assert.equal(tick(g, at), false);
+    assert.equal(g.phase, 'discovery');
+  }
 });
 void test('night choices wake once per deadline; paused and sandbox tables have no game alarm', () => {
   const g = newGame('ALARMS', 'Host');

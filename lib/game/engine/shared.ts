@@ -118,3 +118,10 @@ export function candidate(g: Game) {
     tied: top.length > 1,
   };
 }
+/**
+ * Whether the server runs the table, with nobody to press a button: it moves
+ * the day on when a phase's time is up and closes a vote that has every
+ * answer. With a human Storyteller a phase stays open at 0:00, its passed
+ * deadline kept, until they start the next one.
+ */
+export const runsItself = (g: Game) => !!(g.director || g.automatic);

@@ -109,7 +109,7 @@ export const HOST_TOUR: Tutorial[] = [
       },
       {
         title: 'Timers',
-        body: 'Take 15 seconds off, pause or resume, or add 15 seconds. At night the same buttons move the players’ time to choose. Timers keep running on the server even if your screen sleeps.',
+        body: 'Take 15 seconds off, pause or resume, or add 15 seconds. At night the same buttons move the players’ time to choose. Timers keep running on the server even if your screen sleeps. When a phase’s time is up, it waits for you to start the next one.',
         target: 'timer-actions',
         illustration: 'clock',
       },

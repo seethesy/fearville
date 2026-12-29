@@ -138,7 +138,7 @@ export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
     add(
       'vote',
       'Cast your vote',
-      'Votes are public. Voting closes when everyone eligible answers or the timer ends. The nominee cannot vote. A dead player spends their token only on a counted yes.',
+      'Votes are public and can change until voting closes. The nominee cannot vote. A dead player spends their token only on a counted yes.',
       [
         ...(a.host
           ? [

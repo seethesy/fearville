@@ -114,7 +114,11 @@ export function PhaseBanner({
               {day}
             </span>
           )}
-          {timer?.note && <span className="phase-note">{timer.note}</span>}
+          {timer?.note && (
+            <span className="phase-note" data-up={timer.up || undefined}>
+              {timer.note}
+            </span>
+          )}
           {!page && <TableFacts game={game} />}
         </div>
         <h1>{page ?? own ?? stageTitle(game, counted) ?? title}</h1>

@@ -19,8 +19,8 @@ type Active = NonNullable<GameView['active']>;
 
 /**
  * The Storyteller's vote page: how many said Yes, No and Abstain and how
- * many still have to answer, in view while the rows scroll; then a row for
- * each player with their answer to enter, change or clear; then one step
+ * many still have to answer, or that all votes are in, in view while the rows
+ * scroll; then a row for each player with their answer to enter, change or clear; then one step
  * that answers for everyone still waiting.
  */
 export function TellerVote({
@@ -55,6 +55,9 @@ export function TellerVote({
         <p data-enough={more ? undefined : ''}>
           {more ? `${more} more to execute` : 'Enough to execute'}
         </p>
+        {!tally.groups.waiting.length && (
+          <p className="teller-all-in">All votes are in</p>
+        )}
         {differs && <p className="teller-sway">{differs}</p>}
       </div>
       <ul className="panel teller-votes">

@@ -4,6 +4,7 @@ import {
   TEAM_ORDER,
   isCelestialsScript,
 } from '../../../lib/game/types/setup.ts';
+import { dayStep } from '../../../lib/game/types/state.ts';
 import type { GameView } from '@/lib/game/view';
 
 // The words and the clock of the phase banner, the table's one title band.
@@ -61,10 +62,29 @@ export type PhaseClock = {
   /** Whole seconds left, never below 0. */
   seconds: number;
   /** Said beside the clock when it is not the phase's own running timer. */
-  note: 'Paused' | 'Night choices' | null;
+  note: 'Paused' | 'Night choices' | 'Time’s up' | null;
   /** The last 20 seconds. */
   urgent: boolean;
+  /** The phase waits at 0:00 for the Storyteller. */
+  up: boolean;
 };
+
+/**
+ * Whether a phase of the day waits at 0:00 for the Storyteller to start the
+ * next one. A table that runs itself moves on by itself and never waits, and
+ * a Sandbox has no timers. `at` is the server's time.
+ */
+export function timeIsUp(
+  game: Pick<GameView, 'phase' | 'deadline' | 'automatic'>,
+  at: number,
+) {
+  return (
+    game.phase in dayStep &&
+    !game.automatic &&
+    game.deadline !== null &&
+    game.deadline <= at
+  );
+}
 
 /**
  * The clock's state, or null when no timer runs and none is paused: then no
@@ -75,6 +95,7 @@ export function phaseClock({
   nightChoices,
   seconds,
   remaining,
+  up = false,
 }: {
   /** A deadline is counting down. */
   running: boolean;
@@ -83,13 +104,22 @@ export function phaseClock({
   seconds: number;
   /** Seconds kept by a paused timer. */
   remaining: number;
+  /** The phase's time is up and it waits for the Storyteller (`timeIsUp`). */
+  up?: boolean;
 }): PhaseClock | null {
   if (!running && remaining <= 0) return null;
   const left = Math.max(0, seconds);
   return {
     seconds: left,
-    note: nightChoices ? 'Night choices' : running ? null : 'Paused',
+    note: nightChoices
+      ? 'Night choices'
+      : up
+        ? 'Time’s up'
+        : running
+          ? null
+          : 'Paused',
     urgent: left <= 20,
+    up,
   };
 }
 

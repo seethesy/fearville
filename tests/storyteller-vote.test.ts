@@ -202,37 +202,24 @@ void test('a cleared answer counts as waiting again, on the player’s own phone
   assert.equal(g.active!.votes[P(g, 3).id], false);
 });
 
-void test('the vote closes by itself on a player’s last answer, never on one the Storyteller entered', () => {
-  // Entered for everyone: the Storyteller closes it.
-  const entered = voting();
-  for (const n of [1, 3, 4, 5, 6]) enter(entered, n, n < 5);
-  assert.equal(entered.phase, 'voting');
-  assert.equal(tick(entered, 200), false);
-  // A player changing an answer now does not close it either.
-  answer(entered, 3, false, 300);
-  assert.equal(entered.phase, 'voting');
-  execute(entered, host, { action: 'advance' }, 400);
-  assert.equal(entered.phase, 'nomination');
-  assert.equal(entered.ballots[0].count, 2);
-
-  // Players answer on their own phones: it closes as the last one arrives,
-  // also when the Storyteller entered one of the others.
+void test('a vote with every answer in stays open until the Storyteller closes it', () => {
+  // Answered by the players, or some of it entered by the Storyteller.
   for (const helped of [false, true]) {
-    const own = voting();
-    if (helped) enter(own, 1, true);
-    else answer(own, 1, true);
-    for (const n of [3, 4, 5]) answer(own, n, true);
-    assert.equal(own.phase, 'voting');
-    answer(own, 6, false);
-    assert.equal(own.phase, 'nomination');
-    assert.equal(own.ballots[0].count, 4);
+    const g = voting();
+    if (helped) enter(g, 1, true);
+    else answer(g, 1, true);
+    for (const n of [3, 4, 5, 6]) answer(g, n, true);
+    assert.equal(g.phase, 'voting');
+    assert.equal(tick(g, 200), false);
+    assert.equal(tick(g, g.deadline! + 60_000), false);
+    assert.equal(g.phase, 'voting');
+    // An answer can still change, also at 0:00.
+    answer(g, 3, false, g.deadline! + 61_000);
+    assert.equal(g.phase, 'voting');
+    execute(g, host, { action: 'advance' }, g.deadline! + 62_000);
+    assert.equal(g.phase, 'nomination');
+    assert.equal(g.ballots[0].count, 4);
   }
-
-  // The clock still closes it.
-  const late = voting();
-  for (const n of [1, 3, 4, 5, 6]) enter(late, n, true);
-  tick(late, late.deadline!);
-  assert.equal(late.phase, 'nomination');
 });
 
 void test('of a fill and an answer that arrive together the later one stays, and no vote counts twice', () => {

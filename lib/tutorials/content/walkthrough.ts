@@ -140,7 +140,7 @@ export const WALKTHROUGH: Tutorial[] = [
       },
       {
         title: 'Voting',
-        body: 'When someone is nominated, vote before the timer ends. Votes are public. Dead players keep a single vote for the rest of the game.',
+        body: 'When someone is nominated, vote before the Storyteller closes the vote. Votes are public. Dead players keep a single vote for the rest of the game.',
         target: 'flow-panel',
         illustration: 'vote',
       },

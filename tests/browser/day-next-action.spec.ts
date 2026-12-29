@@ -57,8 +57,8 @@ const DAY = [
   ['discovery', 'Discovery', 'Start discussion', true],
   ['discussion', 'Discussion', 'Open nominations', true],
   ['nomination', 'Nominations', 'End the day', true],
-  ['defense', 'Defense', 'Open voting', true],
-  ['voting', 'Execute Player 2?', 'Close voting', false],
+  ['defense', 'Defense', 'Start the vote', true],
+  ['voting', 'Execute Player 2?', 'Close the vote', false],
   ['day-review', 'Enough votes', 'Execute Player 2', false],
 ] as const;
 
@@ -253,8 +253,8 @@ for (const [label, size] of [
         (window as { stayed?: boolean }).stayed = true;
       });
       for (const [phase, next] of [
-        ['Defense', 'Open voting'],
-        ['Execute Player 2?', 'Close voting'],
+        ['Defense', 'Start the vote'],
+        ['Execute Player 2?', 'Close the vote'],
         ['Nominations', 'Back to nominations'],
       ]) {
         await expect(heading(page)).toHaveText(phase);

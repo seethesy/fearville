@@ -130,11 +130,11 @@ for (const [label, viewport] of [
 
       // The Storyteller runs the vote, and nominations reopen.
       await viewAs(page, 'Storyteller');
-      await page.getByRole('button', { name: 'Open voting' }).click();
+      await page.getByRole('button', { name: 'Start the vote' }).click();
       await expect(
         page.getByRole('region', { name: 'Live votes' }),
       ).toBeVisible();
-      await page.getByRole('button', { name: 'Close voting' }).click();
+      await page.getByRole('button', { name: 'Close the vote' }).click();
       await expect(title(page)).toHaveText('Nominations');
 
       // Player 3 has used theirs and sees the town; Player 4 starts afresh,

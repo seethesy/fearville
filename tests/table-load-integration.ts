@@ -248,8 +248,10 @@ void test('Eighteen players act at once', async (t) => {
         }),
       ]),
     );
+    // The vote waits, with every answer in, for the Storyteller to close it.
     const afterVote = raw(host.code);
-    assert.equal(Object.keys(afterVote.ballots.at(-1)!.votes).length, 17);
+    assert.equal(afterVote.phase, 'voting');
+    assert.equal(Object.keys(afterVote.active!.votes).length, 17);
     assert.equal(
       afterVote.messages.filter((m) => m.text.startsWith('voting-')).length,
       17,

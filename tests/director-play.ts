@@ -7,7 +7,6 @@ import {
   execute,
   nextDeadline,
   nightChoiceTask,
-  tick,
 } from '../lib/game/engine.ts';
 import { nightChoiceDeadlineFor, pendingDeath } from '../lib/game/hms.ts';
 import { lanternsFixture, seatId } from '../lib/game/storyteller/fixture.ts';
@@ -18,6 +17,7 @@ import { playTurns } from './rite-play.ts';
 import { settled } from './night-answer.ts';
 import { dayLeader, ruledToday } from '../lib/game/engine/ruling.ts';
 import { followVotes, nightOrWinner } from './end-day.ts';
+import { closeFullVote, onTime } from './prompt-storyteller.ts';
 
 const host = { id: 'host', host: true };
 export const seat = (n: number) => ({ id: seatId(n), host: false });
@@ -208,16 +208,17 @@ export function replayByHand(events: readonly TableEvent[], game?: Game) {
   const g = game ?? lanternsFixture();
   for (const e of events) {
     if (e.kind === 'alarm') {
-      tick(g, e.now);
+      onTime(g, e.now);
       continue;
     }
     if (e.kind === 'act') {
-      tick(g, e.now);
+      onTime(g, e.now);
       const c = { ...e.command };
       // A round belongs to the table that issued it.
       if (c.action === 'nightChoice')
         c.round = nightChoiceTask(g, e.actor.id)?.round;
       execute(g, e.actor, c, e.now);
+      closeFullVote(g, e.now);
       continue;
     }
     const step = e.step;

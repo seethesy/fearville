@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, newPlayer } from '../lib/game/types.ts';
+import { newGame, newPlayer, type Game } from '../lib/game/types.ts';
 import { execute, tick, candidate } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { storytellerPicks } from './setup-picks.ts';
@@ -73,13 +73,15 @@ function game(
   g.redHerring = g.players[0].id;
   return g;
 }
-void test('timers catch up after disconnect and pause prevents advancement', () => {
+void test('timers of a table the server runs catch up after disconnect, and a pause holds the time', () => {
   const g = game();
+  g.director = {} as Game['director'];
   g.phase = 'discovery';
   g.deadline = 1000;
   g.remaining = 300;
   assert.equal(tick(g, 1000), true);
   assert.equal(g.phase, 'discussion');
+  delete g.director;
   execute(g, host, { action: 'pause' }, 2000);
   const left = g.remaining;
   tick(g, 9999999);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import { steps } from './cases.ts';
 import type { Body, Command, GameView, Json, Reply } from './api.ts';
 import { hostFixtureFetch } from './host-fixture.ts';
-import { nightChoiceWindowClosed, waitFor } from './wait-for.ts';
+import { nightChoiceWindowClosed } from './wait-for.ts';
 import { claimSeats } from './claim-seats.ts';
 import assert from 'node:assert/strict';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
@@ -200,14 +200,12 @@ void test('A table over HTTP, from joining to a restored session', async (t) => 
       override: true,
       reason: 'Integration flow verification',
     });
-    // The discovery and discussion timers run out on the server.
-    state = await waitFor(
-      async () => {
-        const view = (await call('/api/game', host)).data;
-        return view.phase === 'nomination' && view;
-      },
-      { message: 'Nomination phase reached' },
-    );
+    // The timers run out on the server; the Storyteller moves the day on.
+    for (const phase of ['discussion', 'nomination']) {
+      await action({ action: 'advance' });
+      state = (await call('/api/game', host)).data;
+      assert.equal(state.phase, phase);
+    }
     assert.equal(state.phase, 'nomination');
   });
 
@@ -231,6 +229,7 @@ void test('A table over HTTP, from joining to a restored session', async (t) => 
         .map((t, i) => call('/api/game', t, { action: 'vote', yes: i < 4 })),
     );
     assert.ok(voteResults.every((r) => r.status === 200));
+    await action({ action: 'advance' });
     state = (await call('/api/game', host)).data;
     assert.equal(state.ballots[0].count, 4);
     assert.equal(state.leader.target, b);

@@ -29,7 +29,7 @@ import {
   riteSetupIssues,
 } from '../../rite/engine.ts';
 import { unseatedText } from '../seat-order.ts';
-import { log, nameOf, tell } from './shared.ts';
+import { log, nameOf, runsItself, tell } from './shared.ts';
 import {
   messageCard,
   playersPart,
@@ -182,10 +182,10 @@ export function death(g: Game, p: Player, at: number, reason: string) {
   log(g, `${p.name} died (${reason}).`, at, g.phase !== 'night');
 }
 /**
- * What a day phase does when its time is up: `at` is when it ran out, and
- * `now` when that is carried out, which can be later.
+ * What a day phase does when its time is up at a table the server runs: `at`
+ * is when it ran out, and `now` when that is carried out, which can be later.
  */
-export function runOut(g: Game, at: number, now: number) {
+function runOut(g: Game, at: number, now: number) {
   switch (g.phase) {
     case 'discovery':
       setPhase(g, 'discussion', at);
@@ -212,8 +212,9 @@ export function tick(g: Game, now: number) {
   if (g.sandbox) return riteChanged;
   let changed =
     g.deadline !== null && g.deadline > now && finishVotingIfReady(g, now);
-  for (let n = 0; n < 8 && g.deadline !== null && g.deadline <= now; n++) {
+  for (let n = 0; n < 8 && runsItself(g); n++) {
     const at = g.deadline;
+    if (at === null || at > now) break;
     snapshot(g, `${phaseName[g.phase]} timer ended`, at);
     changed = true;
     runOut(g, at, now);
@@ -223,7 +224,10 @@ export function tick(g: Game, now: number) {
 }
 export function nextDeadline(g: Game, after = 0): number | null {
   if (g.sandbox || g.phase === 'lobby' || g.phase === 'ended') return null;
-  const times = [g.deadline ?? 0, ...riteDeadlines(g), ...onlineDeadlines(g)];
+  const times = [...riteDeadlines(g), ...onlineDeadlines(g)];
+  // A phase that waits for the Storyteller needs no wake: nothing changes at
+  // 0:00, and its passed deadline must not wake the table again and again.
+  if (runsItself(g)) times.push(g.deadline ?? 0);
   if (g.phase === 'night') {
     if (!heldInPause(g, g.nightChoiceDeadline ?? 0))
       times.push(g.nightChoiceDeadline ?? 0);
