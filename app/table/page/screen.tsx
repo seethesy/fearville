@@ -43,6 +43,7 @@ import { AppearancePage, RulesPage, TableSettings } from './player-pages.tsx';
 import { TableSounds } from './sounds.tsx';
 import { TimeUpAlarm } from './time-up-alarm.tsx';
 import { useTonight } from './night.tsx';
+import { ChoiceReminder } from './choice-reminder.tsx';
 import { useTabChange } from '@/hooks/use-page-motion';
 
 /** The tab panels on screen, in the shell's page area. */
@@ -286,6 +287,10 @@ export function TableScreen({
                 at={now + offset}
               />
               <TimeUpAlarm {...{ game, offset }} />
+              <ChoiceReminder
+                key={'choice:' + game.code + game.me}
+                choice={tonight.waitingFor}
+              />
               <TabsContent value="cosmetic" data-tutorial="cosmetic-panel">
                 <AppearancePage game={game} refresh={refresh} />
               </TabsContent>

@@ -107,10 +107,11 @@ export const secureStorage = {
 
 // ── Haptics ─────────────────────────────────────────────────────────────────
 
-export type Haptic = 'tap' | 'error' | 'alarm';
+export type Haptic = 'tap' | 'error' | 'waiting' | 'alarm';
 const VIBRATION: Record<Haptic, number | number[]> = {
   tap: 10,
   error: [30, 40, 30],
+  waiting: [80, 100, 80],
   // One pulse of the alarm, a little shorter than its beat.
   alarm: 350,
 };
@@ -122,7 +123,8 @@ export function allowHaptics(on: boolean) {
 }
 
 /** Light tap on votes and Rite moves; error buzz on an illegal move or
- * timeout; one long pulse for each beat of the alarm. */
+ * timeout; a double buzz for a night choice waiting off screen; one long pulse
+ * for each beat of the alarm. */
 export function haptic(kind: Haptic) {
   if (!vibrates) return;
   if (hasCapability('haptics')) {
