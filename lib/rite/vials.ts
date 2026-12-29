@@ -8,15 +8,15 @@ import type { Vial } from './types.ts';
 /** Each liquid's colour and substance, by its number in `Vial.layers`. */
 const LIQUID_NAMES = [
   'green with eyes',
-  'red with bubbles',
-  'blue with stars',
-  'purple with smoke',
-  'yellow with lightning',
-  'teal with fish',
-  'pink with spirals',
-  'ink with runes',
-  'orange with leaves',
-  'silver with crosses',
+  'red with threads',
+  'blue with nets',
+  'purple with spirals',
+  'yellow with flakes',
+  'teal with weeds',
+  'pink with loops',
+  'ink with stars',
+  'orange with sparks',
+  'silver with ripples',
 ];
 
 /** Why a locked vial cannot be picked to pour from. */
@@ -32,7 +32,7 @@ const units = (count: number) => `${count} ${count === 1 ? 'unit' : 'units'}`;
 /**
  * A vial's spoken name: its number on the shelves, its liquids from the
  * bottom up and the room left. For example "Vial 2, from the bottom: 1 unit
- * of red with bubbles, 2 units of green with eyes; room for 1 more unit".
+ * of red with threads, 2 units of green with eyes; room for 1 more unit".
  */
 export function vialName(vial: Vial, number: number, selected = false) {
   const runs: { color: number; count: number }[] = [];

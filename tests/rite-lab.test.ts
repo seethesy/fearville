@@ -315,15 +315,15 @@ void test('a vial is named by its liquids from the bottom up, its room and its l
   assert.equal(name([]), 'Vial 2: empty; room for 4 units');
   assert.equal(
     name([1, 0, 0]),
-    'Vial 2, from the bottom: 1 unit of red with bubbles, 2 units of green with eyes; room for 1 more unit',
+    'Vial 2, from the bottom: 1 unit of red with threads, 2 units of green with eyes; room for 1 more unit',
   );
   assert.equal(
     name([1, 1], 6),
-    'Vial 2: 2 units of red with bubbles; room for 4 more units',
+    'Vial 2: 2 units of red with threads; room for 4 more units',
   );
   assert.equal(
     name([9, 9, 7], 3),
-    'Vial 2, from the bottom: 2 units of silver with crosses, 1 unit of ink with runes; full',
+    'Vial 2, from the bottom: 2 units of silver with ripples, 1 unit of ink with stars; full',
   );
   assert.equal(
     name([0, 0, 0, 0, 0], 5),
@@ -331,7 +331,7 @@ void test('a vial is named by its liquids from the bottom up, its room and its l
   );
   assert.equal(
     vialName(shelves([[3]])[0], 7, true),
-    'Vial 7, selected source: 1 unit of purple with smoke; room for 3 more units',
+    'Vial 7, selected source: 1 unit of purple with spirals; room for 3 more units',
   );
 });
 

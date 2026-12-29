@@ -257,6 +257,15 @@ export function drawFullVial(
   drawSpecks(ctx, glass, light, seconds);
   ctx.restore();
 
+  // The cork stands in the mouth, behind the near side of its ring.
+  const corked = clamp((since - 0.02) / 0.34);
+  drawCork(
+    ctx,
+    width,
+    mix(-40, 1, drop(corked)),
+    (1 - corked) * -0.16,
+    Math.min(1, corked * 5),
+  );
   drawGlassFront(ctx, glass);
   ctx.save();
   ctx.globalAlpha *= 0.85 * shown;
@@ -266,14 +275,6 @@ export function drawFullVial(
   ctx.stroke();
   ctx.restore();
 
-  const corked = clamp((since - 0.02) / 0.34);
-  drawCork(
-    ctx,
-    width,
-    mix(-40, 1, drop(corked)),
-    (1 - corked) * -0.16,
-    Math.min(1, corked * 5),
-  );
   if (still) return;
   drawWisp(ctx, light, middle, clock, 0.34 * clamp((age - 0.5) / 0.8));
   if (age > 0.3 && age < 1) drawSweep(ctx, glass, (age - 0.3) / 0.7);

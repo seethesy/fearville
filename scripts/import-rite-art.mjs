@@ -94,6 +94,8 @@ async function writeManifest(sources, files) {
  * ({ name, file, width, height }) and `surfaces` ({ id, file, width, height,
  * board? }): one source at 2x each, sizes at 1x, and for an Escape board its
  * squares and gate. The 1x and 2x exports are lossy, so they stay light.
+ * `liquids` ({ liquid, file, width, height }) names the laboratory's by number,
+ * each with the one size it ships at.
  * `remove` names the surfaces nothing draws any more.
  */
 async function importSupplement(root) {
@@ -131,6 +133,14 @@ async function importSupplement(root) {
           { ...asset.board, asset: name },
         ].sort((a, b) => a.n - b.n);
     }
+  for (const { liquid, file, width, height } of pack.liquids ?? [])
+    data.liquids[liquid] = await exportImage(
+      path.join(root, file),
+      'liquids/liquid-' + liquid + '.webp',
+      width,
+      height,
+      false,
+    );
   const gone = new Set();
   for (const name of pack.remove ?? []) {
     const { src, src2x } = data.surfaces[name];
