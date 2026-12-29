@@ -112,7 +112,8 @@ function fetchBytes(url: string) {
   }
   return pending;
 }
-function decode(url: string, context: AudioContext) {
+/** The decoded file at `url`, loaded once per page; null when it fails. */
+export function soundBuffer(url: string, context: AudioContext) {
   let pending = decoded.get(url);
   if (!pending) {
     pending = fetchBytes(url)
@@ -142,7 +143,7 @@ export function preloadSounds() {
   const start = () => {
     for (const url of files) void fetchBytes(url);
     whenAudioReady((context) => {
-      for (const url of files) void decode(url, context);
+      for (const url of files) void soundBuffer(url, context);
     });
   };
   const idle = () =>
@@ -174,6 +175,14 @@ function start(
   return { source, gain };
 }
 
+/** Tell the window that a sound was asked for. */
+export function announceSound(request: SoundRequest) {
+  if (typeof window !== 'undefined' && window.dispatchEvent)
+    window.dispatchEvent(
+      new CustomEvent<SoundRequest>(SOUND_REQUEST_EVENT, { detail: request }),
+    );
+}
+
 function fallbackCue(kind: Cue) {
   const level = soundLevel('sfx') * 0.3;
   // In the app shell the cue plays natively, which respects the silent switch.
@@ -198,12 +207,7 @@ export function playSound(
     if (last !== undefined && now - last < SOUND_EVENTS[event]) return silent;
     lastPlayed.set(event, now);
     const { variant, rate } = options;
-    if (typeof window !== 'undefined' && window.dispatchEvent)
-      window.dispatchEvent(
-        new CustomEvent<SoundRequest>(SOUND_REQUEST_EVENT, {
-          detail: { event, occurrence, variant, rate },
-        }),
-      );
+    announceSound({ event, occurrence, variant, rate });
 
     const level = soundLevel('sfx');
     if (level <= 0 || audioMuted()) return silent;
@@ -250,8 +254,8 @@ function play(
   const ready = buffers.get(url);
   if (ready && context.state === 'running') begin(ready);
   else
-    void Promise.all([decode(url, context), resumeAudio()]).then(([buffer]) =>
-      begin(buffer),
+    void Promise.all([soundBuffer(url, context), resumeAudio()]).then(
+      ([buffer]) => begin(buffer),
     );
   return {
     stop(fadeMs = STOP_FADE_MS) {

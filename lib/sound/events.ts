@@ -25,6 +25,7 @@ export const SOUND_EVENTS = {
   'phase.change': DEFAULT_GAP,
   'timer.warning': DEFAULT_GAP,
   'timer.expire': DEFAULT_GAP,
+  'timer.alarm': DEFAULT_GAP,
   'nomination.open': DEFAULT_GAP,
   'vote.cast.self': DEFAULT_GAP,
   'vote.cast.public': 250,

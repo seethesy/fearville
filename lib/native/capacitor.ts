@@ -57,9 +57,11 @@ export function installCapacitorBridge() {
   if (haptics) {
     capabilities.push('haptics');
     methods['haptics.play'] = (a) =>
-      a.kind === 'error'
-        ? haptics.notification({ type: 'ERROR' })
-        : haptics.impact({ style: 'LIGHT' });
+      a.kind === 'alarm'
+        ? haptics.vibrate({ duration: 350 })
+        : a.kind === 'error'
+          ? haptics.notification({ type: 'ERROR' })
+          : haptics.impact({ style: 'LIGHT' });
   }
   if (share) {
     capabilities.push('share');

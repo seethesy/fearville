@@ -41,6 +41,7 @@ import { FirstNightNews } from './own-card.tsx';
 import { TableMoments } from './moments.tsx';
 import { AppearancePage, RulesPage, TableSettings } from './player-pages.tsx';
 import { TableSounds } from './sounds.tsx';
+import { TimeUpAlarm } from './time-up-alarm.tsx';
 import { useTonight } from './night.tsx';
 import { useTabChange } from '@/hooks/use-page-motion';
 
@@ -284,6 +285,7 @@ export function TableScreen({
                 game={game}
                 at={now + offset}
               />
+              <TimeUpAlarm {...{ game, offset }} />
               <TabsContent value="cosmetic" data-tutorial="cosmetic-panel">
                 <AppearancePage game={game} refresh={refresh} />
               </TabsContent>
