@@ -64,7 +64,6 @@ fixture; it runs one table through two cycles, all four Rite patterns, and
 cleanup. It cannot mutate staging or production.
 
 The public API accepts seats up to the table's script cap (`maxPlayers()`:
-Horrors of Fearville 10, Plus 20, Divine Celestials 18). The runner
-switches tables above 10 players to Horrors of Fearville Plus before seating
-them. `--players` accepts up to 20, Plus's cap: the Succubus, Plus's fourth
-Haunt, lets 19- and 20-player Plus tables be dealt.
+10 for Horrors of Fearville and Divine Celestials, 20 for their Plus
+versions). The runner switches tables above 10 players to Horrors of Fearville
+Plus before seating them. `--players` accepts up to 20, Plus's cap.

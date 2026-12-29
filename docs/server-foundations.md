@@ -130,6 +130,10 @@ Per-identity limits:
   mark the table already holds writes nothing and sends nobody a view.
 - Account writes: `POST /api/accounts`, 60 a minute per account
   (`'account-write'`).
+- Puzzle Room: `POST /api/puzzles/attempts` with `play`, 240 a minute per
+  account or guest (`'puzzle-play'`); its other actions count per client IP
+  (`'puzzle-open'`, 40). `POST /api/puzzles/saves`, 60 a minute per account
+  (`'puzzle-saves'`).
 
 ## Database access
 
@@ -146,10 +150,10 @@ checks it, so a lapsed row is already dead before anything deletes it.
 `pruneExpired(db, now)` in [lib/runtime/expiry.ts](../lib/runtime/expiry.ts)
 deletes them hourly from the Worker's `scheduled()` handler: account
 sessions, OAuth flows, native sign-in codes, rate-limit windows, closed-lobby
-records, admin confirmations and table credentials, plus the admin views and
-admin table grants left without their session, credential or table. A new
-table with an `expires` column joins `EXPIRING_TABLES` there and gets an
-index on that column.
+records, admin confirmations, table credentials, and puzzle attempts and
+visits, plus the admin views and admin table grants left without their
+session, credential or table. A new table with an `expires` column joins
+`EXPIRING_TABLES` there and gets an index on that column.
 
 ## Runtime environment and remote switches
 

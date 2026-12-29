@@ -2,7 +2,7 @@
 
 ## Enable access
 
-Apply all pending D1 migrations in order, including `0009_colossal_wind_dancer.sql` and `0010_immutable_admin_history.sql`, before releasing this server. Use the deployment's existing migration process; do not run the local fixture scripts against production. Migration 0009 adds roles, moderation, session provenance, XP adjustments, item ownership, audit records, UI text versions and one-use confirmations. Migration 0010 makes audit and text history immutable.
+Deploys apply pending D1 migrations before the new server goes live ([deploy-pipeline.md](deploy-pipeline.md)). Do not run the local fixture scripts against production.
 
 Configure the **server-only** runtime variable `ADMIN_EMAIL_ALLOWLIST=sybertechlabs@gmail.com`. Empty or multiple entries disable admin access. Never use a public/client environment variable. Configure Google OAuth as described in [account setup](account-setup.md), then sign in with that exact verified Google address. The validated callback assigns the reserved admin role; clients cannot assign it. Apple authentication and provider linking cannot grant admin access.
 
@@ -28,6 +28,7 @@ Enter `help` for the authoritative registry and argument syntax. Account argumen
 | `endgame <code>`                                    | Administrative cancellation without winner rewards                                                                                                                                                                                                |
 | `storyteller <code> <account>`                      | Revoke the prior host's credentials and save a host seat for the replacement account                                                                                                                                                              |
 | `text history <key>`, `text revert <key> <version>` | Inspect recent versions or publish a previous version as a new version                                                                                                                                                                            |
+| `editors`, `editor grant/revoke <account>`          | List, add or remove the trusted accounts that may edit and publish official text ([ui-text.md](ui-text.md))                                                                                                                                       |
 | `testers`, `tester grant/revoke <account>`          | List, add to or take out of the closed test in which the AI Storyteller may read public claims ([public-claims.md](public-claims.md)). Revoking stops the reading at every table the account sits at                                              |
 
 Ban, reset and endgame first show the proposed change. Confirmation uses a five-minute, single-use token bound to the admin session, command and previewed state. If the target changes, preview again. The console supports Up/Down command history and retains responses during the session. Privileged accounts cannot be moderation or progression targets.
@@ -38,11 +39,7 @@ Removing an active player uses the engine's departed-player semantics, clears pe
 
 Successful command mutations and their audit entry commit in the same D1 transaction. Failed audit insertion rolls back the mutation. Accepted command errors and confirmation previews are also recorded. Authentication failures are rejected before command execution. Database triggers prevent updating or deleting audit and text-version rows. Audit filters support action, target and date range, with 100-row pages. Treat audit contents as privileged account data and retain database backups under the normal operational policy.
 
-Enable **Edit text** in the admin shell. Click a registered text sample, edit its value, then save, reset to default, or preview/revert a version. React renders values as plain text in browsers and mobile shells. Named placeholders such as `{count}` must be preserved exactly. Concurrent saves fail with a reload instruction instead of silently replacing another edit. Reset and revert append versions; they never rewrite history. The editor displays the most recent 200 versions; an older known version ID can still be reverted using the console.
-
-The initial registry covers main-menu copy, navigation, lobby/game tab labels, player counts, the footer and walkthrough titles/steps. Rules content, role definitions and arbitrary player-generated text are outside this initial registry. Add stable keys in `lib/ui-text/registry.ts`, wire the shared web UI consumers. Never reuse a retired key; legacy native-specific keys remain reserved for compatibility with saved text versions.
-
-Active web and iPhone clients ask for published text when a page loads, when it is shown again and every 30 seconds while it is visible (every 5 seconds in edit mode), so a published edit reaches other open pages within about 60 seconds. Offline clients retain the last loaded values or bundled defaults. The public endpoint exposes only registered current values and version numbers, never audit history or editor identities.
+Editing official text (what is editable, drafts, publishing, history, reverting and how soon players see it) is described in [ui-text.md](ui-text.md). The admin account and the accounts given `editor grant` can do it. The editor displays the most recent 200 versions of a text; an older known version ID can still be reverted using the console. The public endpoint exposes only registered current values and version numbers, never audit history or editor identities.
 
 ## Moderation queue
 
