@@ -41,6 +41,7 @@ import { liveSessions, sessionsEndedMethod } from './comms.ts';
 import { endReading } from './listening.ts';
 import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
+import { playNight } from '../engine/night-run.ts';
 import { handledThroughMethod } from './timer.ts';
 import { withReceipt } from './receipts.ts';
 import { reportMethod, type SeatReport } from './reports.ts';
@@ -327,6 +328,8 @@ export class GameTable extends DurableObject {
         );
         // A seat that left the table holds no house and no place in one.
         settleOnline(g, now);
+        // The night may have waited for that seat's choice alone.
+        playNight(g, now);
       }
       await this.commit(g, actor, c.action, now, removed);
     });
@@ -348,11 +351,12 @@ export class GameTable extends DurableObject {
         const next = structuredClone(this.game!);
         const killed = enforceKills(next, await readFlags(), now);
         const ticked = tick(next, now);
+        const played = playNight(next, now);
         const ended = endSessions(next, liveSessions(this.ctx), now);
         await handledThroughMethod.call(
           this.context(),
           next,
-          ticked || killed || ended,
+          ticked || played || killed || ended,
           due,
           now,
         );

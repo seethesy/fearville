@@ -159,7 +159,11 @@ export function PlayerLobby({
           <ul className="lobby-waiting" aria-label="No seat yet">
             {waiting.map((p) => (
               <li key={p.id}>
-                <PlayerAvatar avatar={p.avatar} id={p.id} />
+                <PlayerAvatar
+                  avatar={p.avatar}
+                  backdrop={p.backdrop}
+                  id={p.id}
+                />
                 {p.id === game.me ? 'You' : p.name}
               </li>
             ))}
@@ -218,7 +222,11 @@ export function PlayerLobby({
 
       <div className="lobby-pair">
         <div className="panel">
-          <StorytellerFace name={game.hostName} avatar={game.hostAvatar} />
+          <StorytellerFace
+            name={game.hostName}
+            avatar={game.hostAvatar}
+            backdrop={game.hostBackdrop}
+          />
         </div>
         <button
           type="button"
@@ -256,7 +264,11 @@ export function PlayerLobby({
       >
         {me && (
           <div className="lobby-own">
-            <PlayerAvatar avatar={me.avatar} id={me.id} />
+            <PlayerAvatar
+              avatar={me.avatar}
+              backdrop={me.backdrop}
+              id={me.id}
+            />
             <strong>{me.name}</strong>
             <button
               type="button"
@@ -279,7 +291,7 @@ export function PlayerLobby({
         <ul className="lobby-people">
           {[...seated, ...waiting].map((p) => (
             <li key={p.id} data-mine={p.id === game.me || undefined}>
-              <PlayerAvatar avatar={p.avatar} id={p.id} />
+              <PlayerAvatar avatar={p.avatar} backdrop={p.backdrop} id={p.id} />
               <strong>
                 {p.name}
                 {p.id === game.me && <span className="sr-only"> (you)</span>}

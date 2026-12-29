@@ -512,7 +512,6 @@ void test('a recall ends every house, visit, held place, invitation, knock and c
 
 void test('a recall lasts until the Storyteller opens the houses, Discovery ends or a decision is undone', () => {
   const ways: [string, (g: Game) => void][] = [
-    ['the timer', (g) => void tick(g, 900_000)],
     [
       'the Storyteller moving on',
       (g) => void execute(g, host, { action: 'advance' }, 200),

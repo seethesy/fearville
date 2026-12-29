@@ -47,7 +47,7 @@
         - button /Player \d+ Succubus , known Haunt/:
           - strong: /Player \d+/
           - text: ""
-        - button /Player \d+ Gargoyle , known Haunt/:
+        - button /Player \d+ Nightstalker , known Haunt/:
           - strong: /Player \d+/
           - text: ""
         - button /Player \d+ You can’t choose yourself\./ [disabled]:
@@ -55,6 +55,3 @@
           - text: ""
       - status: Choose a player.
       - button "Choose a player" [disabled]
-    - link "Puzzle Room":
-      - /url: /puzzles
-      - strong: Puzzle Room

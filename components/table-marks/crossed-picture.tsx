@@ -6,11 +6,16 @@ import { PlayerAvatar } from '@/components/player-avatar';
 export function CrossedPicture({
   player,
 }: {
-  player: { id: string; avatar?: string };
+  player: { id: string; avatar?: string; backdrop?: string };
 }) {
   return (
     <span className="crossed-picture">
-      <PlayerAvatar id={player.id} avatar={player.avatar} dead />
+      <PlayerAvatar
+        id={player.id}
+        avatar={player.avatar}
+        backdrop={player.backdrop}
+        dead
+      />
       <span className="crossed-strokes" aria-hidden="true">
         <i />
         <i />

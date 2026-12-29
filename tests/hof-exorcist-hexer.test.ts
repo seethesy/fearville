@@ -1,5 +1,5 @@
 // The Exorcist (Plus Villager) lifts a curse once per game, and the
-// Hexer (Plus Haunt) places one once per game. Both act before every
+// Voodoo Doctor (Plus Haunt) places one once per game. Both act before every
 // information role, so the change affects that night's information.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,7 +24,7 @@ const later = () => (clock += 1000);
 const after = (g: Game) =>
   (clock = Math.max(clock, g.nightChoiceDeadline ?? 0) + 1000);
 
-// Seat n is P<n>: Exorcist 1, Judge 2, Doctor 3, Watchman 4, Hexer 5,
+// Seat n is P<n>: Exorcist 1, Judge 2, Doctor 3, Watchman 4, Voodoo Doctor 5,
 // Monster 6, Teacher 7, Basilisk 8.
 const ROLES = [
   'exorcist',
@@ -69,7 +69,7 @@ const form = (g: Game) =>
   view(g, host, 1, clock).controls.find((x) => x.action === 'night')!;
 // Confirms the current night task with the form's defaults plus overrides.
 // Players who did not choose get the next living players as targets, except
-// that the Exorcist and Hexer pass and the Basilisk and Monster are skipped.
+// that the Exorcist and Voodoo Doctor pass and the Basilisk and Monster are skipped.
 function resolve(g: Game, c: Record<string, unknown> = {}) {
   const t = current(g)!;
   const base: Record<string, unknown> = Object.fromEntries(
@@ -271,9 +271,9 @@ void test('a lifted shown curse is told; a former Amnesiac sees their role name;
   assert.deepEqual(inbox(s, 3), []);
 });
 
-void test('a Hexer’s Sinful makes the Judge read that Villager as Evil the same night; a Vengeful target is told', () => {
+void test('a Voodoo Doctor’s Sinful makes the Judge read that Villager as Evil the same night; a Vengeful target is told', () => {
   const g = game();
-  // The Hexer must choose a curse.
+  // The Voodoo Doctor must choose a curse.
   assert.throws(() => choose(g, 5, { target: P(g, 3).id }), /Choose a curse/);
   choose(g, 5, { target: P(g, 3).id, pick: 'sinful' });
   // Judge compares the Doctor and the Monster.
@@ -282,9 +282,9 @@ void test('a Hexer’s Sinful makes the Judge read that Villager as Evil the sam
   const fields = form(g).fields;
   assert.equal(fields.find((f) => f.key === 'curse')!.value, 'sinful');
   const out = resolve(g);
-  assert.match(out, /Hexer curses P3: Sinful/);
+  assert.match(out, /Voodoo Doctor curses P3: Sinful/);
   assert.equal(P(g, 3).curse, 'sinful');
-  // The Hexer is told nothing; a hidden curse tells nobody.
+  // The Voodoo Doctor is told nothing; a hidden curse tells nobody.
   assert.deepEqual(inbox(g, 5), []);
   assert.deepEqual(inbox(g, 3), []);
   until(g, 'judge');
@@ -299,14 +299,14 @@ void test('a Hexer’s Sinful makes the Judge read that Villager as Evil the sam
   assert.match(last(v, 4), /^You are now cursed\. [\s\S]*You are Vengeful:/);
   assert.equal(character(v, 4).curse?.id, 'vengeful');
   assert.deepEqual(inbox(v, 5), []);
-  // The Storyteller can't swap the Hexer's curse without an override.
+  // The Storyteller can't swap the Voodoo Doctor's curse without an override.
   const o = game();
   choose(o, 5, { target: P(o, 4).id, pick: 'drunk' });
   until(o, 'hexer');
   assert.throws(() => resolve(o, { curse: 'sinful' }), /different curse/);
 });
 
-void test('a Hexer’s Fractured needs the Storyteller’s second role, then the target is told their roles', () => {
+void test('a Voodoo Doctor’s Fractured needs the Storyteller’s second role, then the target is told their roles', () => {
   const g = game();
   choose(g, 5, { target: P(g, 4).id, pick: 'fractured' });
   until(g, 'hexer');
@@ -319,13 +319,13 @@ void test('a Hexer’s Fractured needs the Storyteller’s second role, then the
   assert.equal(P(g, 4).fractured, 'apothecary');
   assert.match(
     last(g, 4),
-    /^You are now cursed\. You are Fractured\. Your two roles are the Apothecary and the Watchman/,
+    /^You are now cursed\. You are Fractured\. Your two roles are the Lamplighter and the Watchman/,
   );
   // The Storyteller tells them tonight's role next.
   assert.equal(current(g)!.key, 'fractured:' + P(g, 4).id);
 });
 
-void test('a Hexer who targets a cursed Villager or a non-Villager changes nothing, is told nothing and is spent', () => {
+void test('a Voodoo Doctor who targets a cursed Villager or a non-Villager changes nothing, is told nothing and is spent', () => {
   for (const [seat, setup] of [
     [2, (g: Game) => (P(g, 2).curse = 'drunk')],
     [6, () => {}],
@@ -345,7 +345,7 @@ void test('a Hexer who targets a cursed Villager or a non-Villager changes nothi
   }
 });
 
-void test('a feared or Drunk Exorcist or Hexer changes nothing that night, and the ability is spent', () => {
+void test('a feared or Drunk Exorcist or Voodoo Doctor changes nothing that night, and the ability is spent', () => {
   // A Drunk Exorcist lifts nothing and may be given a false answer.
   const g = game((g) => {
     P(g, 1).curse = 'drunk';
@@ -357,13 +357,13 @@ void test('a feared or Drunk Exorcist or Hexer changes nothing that night, and t
   assert.equal(last(g, 1), 'P3: no curse.');
   assert.equal(P(g, 3).curse, 'sinful');
   assert.equal(P(g, 1).used, true);
-  // A Hexer feared by the Basilisk tonight places nothing.
+  // A Voodoo Doctor feared by the Basilisk tonight places nothing.
   const h = game();
   choose(h, 8, { target: P(h, 5).id });
   choose(h, 5, { target: P(h, 3).id, pick: 'drunk' });
   until(h, 'hexer');
   assert.equal(P(h, 5).feared, true);
-  assert.match(resolve(h), /no effect \(the Hexer is impaired\)/);
+  assert.match(resolve(h), /no effect \(the Voodoo Doctor is impaired\)/);
   assert.equal(P(h, 3).curse, undefined);
   assert.equal(P(h, 5).used, true);
   // A feared Exorcist lifts nothing.
@@ -401,7 +401,7 @@ void test('both are Plus only, with the tips from the issue', () => {
   ]);
   assert.deepEqual(roleTips('horrorsPlus', 'hexer'), [
     'Curse an uncursed Villager whose ability hurts your team; a Drunk curse silently ruins their results.',
-    'You aren’t told if the curse fails, and a shown curse tells its target, so a hidden curse is the quieter choice.',
+    'You aren’t told if the curse fails, and a known curse tells its target, so a hidden curse is the quieter choice.',
   ]);
   // The player sees their own tips (the Game Flow tips list).
   const g = game();

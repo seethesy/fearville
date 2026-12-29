@@ -132,9 +132,9 @@ table's block pairs. A `comms` field sent by a client is dropped.
 `settleOnline` runs after every `execute()` and on every tick, so no path
 has to remember to revoke access:
 
-- Leaving Discovery, by a timer, the Storyteller, an undo or the game's end,
-  closes every house and visit. Automatic and manual transitions give the
-  same result.
+- Leaving Discovery, by the Storyteller, the timer of a table the server
+  runs, an undo or the game's end, closes every house and visit. Automatic
+  and manual transitions give the same result.
 - A seat that left the table visits nothing and has no place held; removing
   a player settles the table at once. A house lasts while a player is
   inside or its owner's place is held; the Storyteller alone does not keep

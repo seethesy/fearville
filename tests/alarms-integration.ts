@@ -47,7 +47,7 @@ void test("A table's timers run with no client", async (t) => {
   const step = steps(t);
 
   const { host, g } = await step(
-    'an idle phase ends on time and reading does not save',
+    'an idle phase waits at 0:00 and reading does not save',
     async () => {
       const host = await call('/api/session', '', {
         action: 'create',
@@ -61,20 +61,19 @@ void test("A table's timers run with no client", async (t) => {
         });
       const g = raw(host.code);
       g.phase = 'discovery';
-      g.deadline = Date.now() + 3000;
+      g.deadline = Date.now() + 1000;
       g.timers.discussion = 60;
       put(g);
       const initial = await call('/api/game', host.token); // import fixture and schedule
-      // Inspect D1 directly while waiting. No GET, POST or connected socket causes
-      // the transition.
-      await waitFor(() => raw(host.code).phase === 'discussion', {
-        message: 'Idle phase alarm',
-        interval: 500,
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      const waiting = await call('/api/game', host.token);
+      assert.equal(waiting.phase, 'discovery');
+      assert.equal(waiting.version, initial.version, 'GET must not save/tick');
+      const moved = await call('/api/game', host.token, {
+        action: 'advance',
+        version: waiting.version,
       });
-      const advanced = await call('/api/game', host.token);
-      const again = await call('/api/game', host.token);
-      assert.ok(advanced.version > initial.version);
-      assert.equal(again.version, advanced.version, 'GET must not save/tick');
+      assert.equal(moved.game.phase, 'discussion');
       return { host, g };
     },
   );

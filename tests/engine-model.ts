@@ -21,6 +21,7 @@ import { UserError } from '../lib/http/response.ts';
 import { normalizeCommand } from '../lib/game/socket-protocol.ts';
 import { CONFIDENCES } from '../lib/game/notebook.ts';
 import { randomRoleSet } from '../lib/game/random-role-set.ts';
+import { waitingClaims } from '../lib/game/rules/shared.ts';
 import { isOnlineAction } from '../lib/game/online.ts';
 import {
   cursedCount,
@@ -43,6 +44,7 @@ import { riteSetupIssues } from '../lib/rite/engine.ts';
 import { fixedIds } from './fixed-ids.ts';
 import type { DawnChoices } from '../lib/game/dawn-plan.ts';
 import { dawnPlan } from '../lib/game/engine/announce.ts';
+import { executeAtTable, playNight } from '../lib/game/engine/night-run.ts';
 import { settledIn } from './night-answer.ts';
 import {
   allowed,
@@ -60,9 +62,18 @@ import { seeded, storytellerPicks } from './setup-picks.ts';
 /** The engine as the model calls it; a test can plant a fault in it. */
 export type Engine = Pick<typeof engine, 'execute' | 'tick'> &
   Pick<typeof views, 'view'>;
+// The app finishes the night's tasks that need no decision after every
+// command and whenever a timer fires, as the table does.
 const REAL: Engine = {
-  execute: engine.execute,
-  tick: engine.tick,
+  execute: (g, actor, command, now) => {
+    const summary = executeAtTable(g, actor, command, now);
+    playNight(g, now);
+    return summary;
+  },
+  tick: (g, now) => {
+    const ticked = engine.tick(g, now);
+    return playNight(g, now) || ticked;
+  },
   view: views.view,
 };
 
@@ -451,6 +462,9 @@ class Table {
       if (choice && !choice.choice && this.random() < 0.8)
         if (this.choose(actor, this.random)) return true;
     }
+    // A night on pause waits until the Storyteller lets it go on.
+    if (g.nightChoicePausedAt !== undefined && this.use(HOST, ['resume']))
+      return true;
     const { nightChoiceDeadline } = this.look(HOST);
     const wait = (nightChoiceDeadline ?? 0) - this.now;
     if (wait > 0) {
@@ -536,13 +550,14 @@ class Table {
         );
     }
     return (
+      // Nothing goes on while a declaration waits.
+      this.use(HOST, ['ruleClaim']) ||
       this.announceWinner() ||
       this.use(HOST, ['finishDay']) ||
       this.rule() ||
       this.use(HOST, ['advance']) ||
-      // A pardon has to be answered before the day ends, and vigils that no
-      // longer fit their settings have to be placed before the Rite opens.
-      this.use(HOST, ['magistrate']) ||
+      // Vigils that no longer fit their settings have to be placed before the
+      // Rite opens.
       (riteSetupIssues(g).length > 0 && this.vigils())
     );
   }
@@ -707,7 +722,7 @@ function suggested(fields: Field[], random?: Random) {
 
 // Every command the engine knows, and the keys their arguments go by.
 const ACTIONS =
-  'addDummy removeDummy setScript setRoleDistribution resetRoleDistribution correctVote moveSeat assignRole setPlayerStatus randomAssign choosePreset setRoleSet shuffleRoles configure saveSetup edit start pause resume extend advance dawn announceDawn night nightSkip nightDefer finishDay noExecution withdrawNomination clearVote fillVotes undo rewind end overridePhase revoke resolveDeath soberFools execute claimSeat leaveSeat mvpVote saveNotebook setAvatar returnLobby nightChoice reopenChoice chat readMessages setRanked nominate vote automaticRite automaticListening directorRetry cancelRound startAutomatic configureRite riteForce riteRedeal ritePassTurn riteNotes riteGridSubmit riteRitualPerform riteRitualPick riteLabBallot ritePass riteBoardMove riteLabPour riteLabCall bodyguardAccept bodyguardDecline vigilante vigilanteDeclare magistrate magistrateDeclare researcherDeclare hagDeclare astrophage reap polestar fateweaverPref toString'.split(
+  'addDummy removeDummy setScript setRoleDistribution resetRoleDistribution correctVote moveSeat assignRole setPlayerStatus randomAssign choosePreset setRoleSet shuffleRoles configure saveSetup edit start pause resume extend advance dawn announceDawn night nightSkip nightDefer finishDay noExecution withdrawNomination clearVote fillVotes undo rewind end overridePhase revoke resolveDeath soberFools execute claimSeat leaveSeat mvpVote saveNotebook setAvatar returnLobby nightChoice reopenChoice chat readMessages setRanked nominate vote automaticRite automaticListening directorRetry cancelRound startAutomatic configureRite riteForce riteRedeal ritePassTurn riteNotes riteGridSubmit riteRitualPerform riteRitualPick riteLabBallot ritePass riteBoardMove riteLabPour riteLabCall bodyguardAccept bodyguardDecline ruleClaim vigilante vigilanteDeclare magistrate magistrateDeclare researcherDeclare hagDeclare astrophage reap polestar fateweaverPref toString'.split(
     ' ',
   );
 const ONLINE =
@@ -744,7 +759,8 @@ const ARGUMENTS = {
   yes: coin,
   ballot: (g) => g.active?.id ?? g.ballots.at(-1)?.id,
   death: (g) => g.hms?.deathQueue[0]?.id,
-  outcome: word('kill spare'),
+  outcome: word('kill spare works nothing'),
+  claim: (g) => waitingClaims(g)[0]?.id,
   deaths: (g, random) => [player(g, random)],
   kill: (g, random) => [player(g, random)],
   spare: (g, random) => [player(g, random), 7],

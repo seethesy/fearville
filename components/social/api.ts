@@ -5,6 +5,7 @@ export type PublicAccount = {
   name: string;
   handle: string | null;
   avatar?: string;
+  backdrop?: string;
 };
 export type TableSocial = {
   account: string | null;
@@ -21,6 +22,7 @@ export type TableSocial = {
       name: string;
       handle: string | null;
       avatar?: string;
+      backdrop?: string;
     } | null;
     hostName?: string;
     canRate: boolean;

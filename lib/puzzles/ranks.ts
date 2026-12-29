@@ -1,4 +1,5 @@
 import { UserError } from '../http/response.ts';
+import { readPicture } from '../game/avatars.ts';
 import { shownName, withProfile } from '../social/names.ts';
 import { isGame, isScored } from './games.ts';
 import type { RankList, RankRow } from './types.ts';
@@ -75,7 +76,11 @@ WHERE position BETWEEN ?4 AND ?5 OR placed.account=?1 ORDER BY position`)
   const rows: RankRow[] = [];
   let own: RankRow | undefined;
   let more = false;
-  for (const { position, ...row } of results) {
+  for (const { position, ...saved } of results) {
+    const row = {
+      ...saved,
+      ...(saved.avatar !== null && readPicture(saved.avatar)),
+    };
     if (position === page * 50 + 51) more = true;
     if (position > page * 50 && position <= page * 50 + 50) rows.push(row);
     if (row.mine) own = row;

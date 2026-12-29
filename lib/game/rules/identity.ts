@@ -30,10 +30,17 @@ export const detectiveInPlay = (g: Game) =>
   );
 export const isAmnesiac = (p: Player | undefined) => p?.curse === 'amnesiac';
 // The curse a player carries, counting the Detective's Sinful Villager as
-// Sinful (the Exorcist can lift it and the Hexer can't curse them).
+// Sinful (the Exorcist can lift it and the Voodoo Doctor can't curse them).
 export const curseOf = (g: Game, p: Player) =>
   p.curse ??
   (g.redHerring && p.id === g.redHerring ? ('sinful' as const) : undefined);
+/** The role picked for a Fractured player's next night, '' while none is. */
+export const nextRole = (p: Player) =>
+  p.curse === 'fractured' &&
+  p.fractured &&
+  [p.role, p.fractured].includes(p.fracturedNext ?? '')
+    ? p.fracturedNext!
+    : '';
 export const DAY = [
   'discovery',
   'discussion',

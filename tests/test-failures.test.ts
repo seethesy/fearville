@@ -17,7 +17,7 @@ const asJobLog = (text: string) =>
 void test('failing tests are read from the unit runner’s log', () => {
   const log = `typecheck: ok (12.9s)
 unit: FAILED (41.6s)
-FAIL the Gargoyle’s glimpse (at night) waits (tests/hof-bodydouble-pastor.test.ts)
+FAIL the Nightstalker’s glimpse (at night) waits (tests/hof-bodydouble-pastor.test.ts)
 AssertionError [ERR_ASSERTION]: Expected "actual" not to be strictly deep-equal to:
 
 [
@@ -34,7 +34,7 @@ unit: 1029 passed, 2 failed (41.5s)
   assert.deepEqual(readFailures(asJobLog(log)), [
     {
       flaky: false,
-      name: 'the Gargoyle’s glimpse (at night) waits',
+      name: 'the Nightstalker’s glimpse (at night) waits',
       where: 'tests/hof-bodydouble-pastor.test.ts:459',
       error:
         'AssertionError [ERR_ASSERTION]: Expected "actual" not to be strictly deep-equal to:',

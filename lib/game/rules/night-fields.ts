@@ -52,6 +52,32 @@ function nightmareNotes(g: Game, p: Player | null, notes: string[]) {
       `The Nightmare (${nameOf(g, n.player)}) haunts this player and may redirect their visit once on a later night.`,
     );
 }
+/**
+ * The players a task's sent choice names, '' for each it leaves out. Tonight's
+ * Nightmare redirect replaces the first pick (a pass stays a pass), or for a
+ * Werewolf the one in the slot the Nightmare chose.
+ */
+export function chosenTargets(g: Game, t: Task) {
+  const s = hms(g);
+  const choice = g.nightChoices?.[t.key];
+  const p = t.player ? actorOf(g, t.player) : null;
+  const count = targetCount(t.role, g, p);
+  const chosen = [choice?.target, choice?.target2, choice?.target3]
+    .slice(0, count)
+    .map((id) => id ?? '');
+  const redirect = nightmareRedirect(g);
+  const slot = Math.min((s.nightmareRedirectSlot ?? 1) - 1, count - 1);
+  if (
+    count &&
+    t.role !== 'nightmare' &&
+    s.nightmare?.bound === p?.id &&
+    redirect &&
+    chosen[slot] &&
+    !choice?.pass
+  )
+    chosen[slot] = redirect;
+  return chosen;
+}
 export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   const s = hms(g);
   const choice = g.nightChoices?.[t.key];
@@ -82,23 +108,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       `${p.name} is a Lost Soul acting as the ${role(r)?.name} without knowing it.`,
     );
   const count = targetCount(r, g, p);
-  const chosen = [choice?.target, choice?.target2, choice?.target3].slice(
-    0,
-    count,
-  );
-  // Tonight's Nightmare redirect replaces the first pick (a pass
-  // stays a pass). For a Werewolf, the slot the Nightmare chose.
-  const redirect = nightmareRedirect(g);
-  const slot = Math.min((s.nightmareRedirectSlot ?? 1) - 1, count - 1);
-  if (
-    count &&
-    r !== 'nightmare' &&
-    s.nightmare?.bound === p?.id &&
-    redirect &&
-    chosen[slot] &&
-    !choice?.pass
-  )
-    chosen[slot] = redirect;
+  const chosen = chosenTargets(g, t);
   if (count) {
     const once =
       [
@@ -119,7 +129,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
             ? 'Chosen player' + (once ? ' (blank to pass)' : '')
             : `Chosen player ${i + 1}`,
           none.concat(targets),
-          chosen[i] ?? '',
+          chosen[i],
         ),
       );
     // A Good visitor to the Black Hole's player is feared first.

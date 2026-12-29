@@ -35,6 +35,8 @@ export type SoundOptions = {
    * native cue in the app shell, a tone elsewhere. Never with a file.
    */
   fallback?: Cue;
+  /** The event whose file plays while this one has none. */
+  standIn?: SoundEvent;
   /** Which numbered file of the event to play (`<event>.<n>`). */
   variant?: number;
   /** Playback speed, which moves the pitch with it; 1 plays it as it is. */
@@ -53,6 +55,15 @@ export type SoundRequest = {
 };
 
 const silent: SoundHandle = { stop() {} };
+
+type Quiet = (event: SoundEvent) => boolean;
+const hushes = new Set<Quiet>();
+/** Keeps the events `quiet` names silent on this device, until the returned
+ * function is called. */
+export function hushSounds(quiet: Quiet) {
+  hushes.add(quiet);
+  return () => void hushes.delete(quiet);
+}
 // A sound whose file is still loading or whose context is waking starts
 // only if that takes no longer than this; a late sound is dropped.
 const LATE_MS = 250;
@@ -112,7 +123,8 @@ function fetchBytes(url: string) {
   }
   return pending;
 }
-function decode(url: string, context: AudioContext) {
+/** The decoded file at `url`, loaded once per page; null when it fails. */
+export function soundBuffer(url: string, context: AudioContext) {
   let pending = decoded.get(url);
   if (!pending) {
     pending = fetchBytes(url)
@@ -142,7 +154,7 @@ export function preloadSounds() {
   const start = () => {
     for (const url of files) void fetchBytes(url);
     whenAudioReady((context) => {
-      for (const url of files) void decode(url, context);
+      for (const url of files) void soundBuffer(url, context);
     });
   };
   const idle = () =>
@@ -174,6 +186,14 @@ function start(
   return { source, gain };
 }
 
+/** Tell the window that a sound was asked for. */
+export function announceSound(request: SoundRequest) {
+  if (typeof window !== 'undefined' && window.dispatchEvent)
+    window.dispatchEvent(
+      new CustomEvent<SoundRequest>(SOUND_REQUEST_EVENT, { detail: request }),
+    );
+}
+
 function fallbackCue(kind: Cue) {
   const level = soundLevel('sfx') * 0.3;
   // In the app shell the cue plays natively, which respects the silent switch.
@@ -191,6 +211,7 @@ export function playSound(
   options: SoundOptions = {},
 ): SoundHandle {
   try {
+    for (const quiet of hushes) if (quiet(event)) return silent;
     if (occurrence !== undefined && !claimOccurrence(`${event}:${occurrence}`))
       return silent;
     const now = Date.now();
@@ -198,16 +219,13 @@ export function playSound(
     if (last !== undefined && now - last < SOUND_EVENTS[event]) return silent;
     lastPlayed.set(event, now);
     const { variant, rate } = options;
-    if (typeof window !== 'undefined' && window.dispatchEvent)
-      window.dispatchEvent(
-        new CustomEvent<SoundRequest>(SOUND_REQUEST_EVENT, {
-          detail: { event, occurrence, variant, rate },
-        }),
-      );
+    announceSound({ event, occurrence, variant, rate });
 
     const level = soundLevel('sfx');
     if (level <= 0 || audioMuted()) return silent;
-    const url = soundUrl(event, variant);
+    const url =
+      soundUrl(event, variant) ??
+      (options.standIn && soundUrl(options.standIn));
     if (!url) {
       if (options.fallback) fallbackCue(options.fallback);
       return silent;
@@ -250,8 +268,8 @@ function play(
   const ready = buffers.get(url);
   if (ready && context.state === 'running') begin(ready);
   else
-    void Promise.all([decode(url, context), resumeAudio()]).then(([buffer]) =>
-      begin(buffer),
+    void Promise.all([soundBuffer(url, context), resumeAudio()]).then(
+      ([buffer]) => begin(buffer),
     );
   return {
     stop(fadeMs = STOP_FADE_MS) {

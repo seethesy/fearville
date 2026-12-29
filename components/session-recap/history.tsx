@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight, Crown, Moon, Sun } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
 import { SCRIPTS } from '@/lib/game/types';
 import { PlayerAvatar } from '../player-avatar';
+import { RoleIcon } from '../role-icon';
 import { Sheet } from '../ui/sheet';
 import {
   type Recap,
@@ -121,6 +122,7 @@ export function SessionRecaps({
           shown && (
             <PlayerAvatar
               avatar={shown.player.avatar}
+              backdrop={shown.player.backdrop}
               id={shown.player.id}
               dead={shown.player.alive === false}
             />
@@ -166,7 +168,11 @@ function mvpsOf(recap: Recap) {
   return most ? recap.players.filter((p) => votes(p) === most) : [];
 }
 
-const WON = { good: 'Good won', evil: 'Evil won' };
+const WON = {
+  good: 'Good won',
+  evil: 'Evil won',
+  jester: 'The Jester won',
+};
 
 /**
  * One finished game: who won, how long it took and its MVP, over everything
@@ -197,7 +203,11 @@ function PastGame({
     <details className="panel past-game" open={expanded || undefined}>
       <summary>
         <span className="past-game-mark" data-side={side ?? undefined}>
-          <Mark aria-hidden="true" />
+          {side === 'jester' ? (
+            <RoleIcon role={side} />
+          ) : (
+            <Mark aria-hidden="true" />
+          )}
         </span>
         <span className="past-game-name">
           <strong>{side ? WON[side] : headline}</strong>
@@ -230,7 +240,11 @@ function PastGame({
                 {mvps.length}
               </b>
             ) : (
-              <PlayerAvatar avatar={mvps[0].avatar} id={mvps[0].id} />
+              <PlayerAvatar
+                avatar={mvps[0].avatar}
+                backdrop={mvps[0].backdrop}
+                id={mvps[0].id}
+              />
             )}
           </span>
         )}
@@ -258,6 +272,7 @@ function PastGame({
               >
                 <PlayerAvatar
                   avatar={p.avatar}
+                  backdrop={p.backdrop}
                   id={p.id}
                   dead={p.alive === false}
                 />

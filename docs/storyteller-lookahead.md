@@ -56,8 +56,8 @@ with a Librarian or Teacher.
 | Source | Choices | More than one clue | Next the same night | Next after a Rite | No next choice |
 | ------ | ------- | ------------------ | ------------------- | ----------------- | -------------- |
 | lab | 14 | 14 | 5 | 0 | 9 |
-| rehearsal | 164 | 164 | 43 | 0 | 121 |
-| rite | 15 | 15 | 5 | 6 | 4 |
+| rehearsal | 154 | 154 | 41 | 0 | 113 |
+| rite | 14 | 14 | 5 | 6 | 3 |
 
 ## Results
 
@@ -68,9 +68,9 @@ the chance that the next clue names a seat this one named.
 
 | Personality | Looked past | Changed | Worth, live → lookahead | Story links per pair, live → lookahead | Same seat twice, live → lookahead | Own score given up | Rankings per choice (mean, most) | Candidates scored (mean, most) | Budget ran out |
 | ----------- | ----------- | ------- | ----------------------- | -------------------------------------- | --------------------------------- | ------------------ | -------------------------------- | ------------------------------ | -------------- |
-| `measured-1` | 59 | 34 (58%) | 0.864 → 0.891 | 0.251 → 0.503 | 0.432 → 0.673 | 0.002 | 3.5, 15 | 24.5, 444 | 0 |
-| `mystery-1` | 59 | 34 (58%) | 0.776 → 0.816 | 0.299 → 0.551 | 0.432 → 0.673 | 0.004 | 3.5, 15 | 24.5, 444 | 0 |
-| `plain-1` | 59 | 32 (54%) | 0.954 → 0.970 | 0.251 → 0.492 | 0.432 → 0.672 | 0.000 | 3.5, 15 | 24.5, 444 | 0 |
+| `measured-1` | 57 | 27 (47%) | 0.874 → 0.891 | 0.342 → 0.516 | 0.508 → 0.729 | 0.002 | 3.6, 15 | 26.7, 444 | 0 |
+| `mystery-1` | 57 | 27 (47%) | 0.792 → 0.817 | 0.392 → 0.565 | 0.508 → 0.729 | 0.003 | 3.6, 15 | 26.7, 444 | 0 |
+| `plain-1` | 57 | 26 (46%) | 0.958 → 0.968 | 0.342 → 0.509 | 0.508 → 0.723 | 0.000 | 3.6, 15 | 26.7, 444 | 0 |
 
 The live policy runs one ranking per choice. Worth and story links are
 read from the same features the lookahead weighs, under fixed priors:
@@ -83,21 +83,21 @@ Why each pick connects, for every choice with a clue.
 
 | Connection | `measured-1` live | `measured-1` lookahead | `mystery-1` live | `mystery-1` lookahead | `plain-1` live | `plain-1` lookahead |
 | ---------- | --- | --- | --- | --- | --- | --- |
-| `no-prior-evidence` | 130 | 130 | 130 | 130 | 130 | 130 |
-| `unrelated` | 45 | 45 | 44 | 44 | 45 | 45 |
-| `opens-comparison` | 14 | 14 | 14 | 14 | 14 | 14 |
-| `develops-thread` | 2 | 2 | 2 | 2 | 2 | 2 |
-| `repeats-pair` | 1 | 1 | 2 | 2 | 1 | 1 |
+| `no-prior-evidence` | 122 | 122 | 122 | 122 | 122 | 122 |
+| `unrelated` | 37 | 37 | 35 | 35 | 37 | 37 |
+| `opens-comparison` | 19 | 19 | 20 | 20 | 19 | 19 |
+| `repeats-pair` | 2 | 2 | 3 | 3 | 2 | 2 |
+| `develops-thread` | 1 | 1 | 1 | 1 | 1 | 1 |
 | `reveals-thread` | 1 | 1 | 1 | 1 | 1 | 1 |
 
 The kind of role each pick names.
 
 | Role named | `measured-1` live | `measured-1` lookahead | `mystery-1` live | `mystery-1` lookahead | `plain-1` live | `plain-1` lookahead |
 | ---------- | --- | --- | --- | --- | --- | --- |
-| Villagers | 162 | 166 | 163 | 167 | 162 | 164 |
+| Villagers | 150 | 153 | 152 | 155 | 150 | 152 |
 | Fools | 0 | 0 | 0 | 0 | 0 | 0 |
-| Haunts | 12 | 9 | 12 | 9 | 12 | 10 |
-| Horrors | 13 | 12 | 13 | 12 | 13 | 13 |
+| Haunts | 12 | 11 | 12 | 11 | 12 | 11 |
+| Horrors | 8 | 8 | 7 | 7 | 8 | 8 |
 
 ## Where the branches end
 
@@ -105,8 +105,8 @@ For `measured-1`’s lookahead picks: how many branches end each way and their s
 
 | End | Branches | Weight |
 | --- | -------- | ------ |
-| next choice ranked | 184 | 93.7% |
-| no-follow-up | 15 | 6.1% |
+| next choice ranked | 174 | 93.1% |
+| no-follow-up | 19 | 6.7% |
 | terminal | 2 | 0.2% |
 
 ## Failure cases
@@ -116,7 +116,7 @@ For `measured-1`’s lookahead picks: how many branches end each way and their s
 | search budget ran out; the live pick stood | 0 | 0 | 0 |
 | gave up more than 0.05 of its own score | 0 | 0 | 0 |
 | fewer story-linked clues than the live pick | 0 | 0 | 0 |
-| both clues name the same seat more often than the live pick | 23 | 23 | 22 |
+| both clues name the same seat more often than the live pick | 22 | 22 | 21 |
 
 The first 10 for `measured-1`, in case order:
 
@@ -124,18 +124,18 @@ The first 10 for `measured-1`, in case order:
 | ---- | --------- | -------------- | --------------- |
 | detective-pair-mistaken | `s2+s7/watchman` | `s2+s4/watchman` | same seat twice 1.000 against 0.950 |
 | detective-pair-clear | `s2+s7/watchman` | `s2+s4/watchman` | same seat twice 1.000 against 0.950 |
-| horrors-6-lanterns rehearse-others-0 night 1 hoflibrarian:s4 | `s1+s3/teacher` | `s2+s3/mortician` | same seat twice 0.900 against 0.000 |
-| horrors-6-lanterns rehearse-others-24 night 1 hoflibrarian:s2 | `s3+s5/mortician` | `s4+s6/detective` | same seat twice 0.950 against 0.000 |
-| horrors-6-lanterns rehearse-monster-12 night 1 hoflibrarian:s4 | `s3+s6/detective` | `s2+s5/mortician` | same seat twice 0.950 against 0.000 |
-| horrors-6-lanterns rehearse-monster-13 night 1 hoflibrarian:s3 | `s2+s5/mortician` | `s4+s6/detective` | same seat twice 1.000 against 0.000 |
 | horrors-7-lanterns rehearse-others-0 night 1 hoflibrarian:s5 | `s2+s4/teacher` | `s1+s4/detective` | same seat twice 0.950 against 0.000 |
-| horrors-7-lanterns rehearse-others-9 night 1 hoflibrarian:s2 | `s5+s7/teacher` | `s3+s6/detective` | same seat twice 0.950 against 0.000 |
-| horrors-7-lanterns rehearse-monster-8 night 1 hoflibrarian:s7 | `s4+s6/carpenter` | `s2+s3/detective` | same seat twice 1.000 against 0.000 |
-| horrors-7-lanterns rehearse-monster-12 night 1 hoflibrarian:s2 | `s5+s7/carpenter` | `s5+s6/watchman` | same seat twice 1.000 against 0.000 |
+| horrors-7-lanterns rehearse-others-16 night 1 hoflibrarian:s1 | `s5+s6/detective` | `s2+s4/watchman` | same seat twice 1.000 against 0.000 |
+| horrors-7-lanterns rehearse-monster-8 night 1 hoflibrarian:s7 | `s3+s4/detective` | `s1+s2/watchman` | same seat twice 0.900 against 0.000 |
+| horrors-7-lanterns rehearse-monster-12 night 1 hoflibrarian:s1 | `s5+s7/teacher` | `s3+s6/carpenter` | same seat twice 0.950 against 0.000 |
+| horrors-7-lanterns rehearse-monster-15 night 1 hoflibrarian:s1 | `s6+s7/detective` | `s3+s6/detective` | same seat twice 0.950 against 0.900 |
+| horrors-9-lanterns rehearse-others-0 night 1 hoflibrarian:s5 | `s2+s7/mortician` | `s1+s2/detective` | same seat twice 1.000 against 0.000 |
+| horrors-9-lanterns rehearse-others-24 night 1 hoflibrarian:s7 | `s5+s8/teacher` | `s1+s9/mortician` | same seat twice 1.000 against 0.000 |
+| horrors-9-lanterns rehearse-monster-8 night 1 hoflibrarian:s1 | `s3+s6/mortician` | `s5+s6/pastor` | same seat twice 1.000 against 0.950 |
 
 ## Verdict
 
-Keep the live policy (`clue-utility-2`). For `measured-1`, the chance that both clues name the same seat rose by 0.241, from 0.432 to 0.673 (at most 0.05 is allowed): the gain in story links comes from aiming both clues at one player.
+Keep the live policy (`clue-utility-2`). For `measured-1`, the chance that both clues name the same seat rose by 0.221, from 0.508 to 0.729 (at most 0.05 is allowed): the gain in story links comes from aiming both clues at one player.
 
 Personality variants and live search each need an independent release
 decision. No weight or prior here is learned from players.

@@ -1,13 +1,17 @@
 'use client';
 // The Roles tab: what this player thinks is in play. A filter with counts
 // over the script's roles, four across. A tap moves a role through its three
-// marks; the bar at the foot names the last one and opens its ability.
+// marks, which the tile itself shows with no symbol on it; the bar at the foot
+// names the last one and opens its ability.
 import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { roleTypeLine } from '@/components/bubble-picker-model';
+import { FitName, tileRoom } from '@/components/fit-name';
 import { RoleIcon } from '@/components/role-icon';
+import { RoleTipsList } from '@/components/role-tips';
 import { RoleAbility, useRoleName } from '@/components/role-text';
 import { Sheet } from '@/components/ui/sheet';
-import { scriptRoles } from '@/lib/game/types';
+import { inRoleOrder } from '@/lib/game/role-order';
+import { rolesWith } from '@/lib/game/types';
 import type { Notebook } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { TEAM_NAMES, TEAM_ORDER } from '@/lib/game/types/setup';
@@ -33,7 +37,12 @@ export function NotesRoles({
   ready: boolean;
   update: (next: Notebook) => void;
 }) {
-  const roles = scriptRoles(game.script);
+  // A role of their own or one they marked stays listed, also when a Standard
+  // table was dealt a Plus role.
+  const roles = inRoleOrder(
+    rolesWith(game.script, [game.character?.id, ...Object.keys(notes.roles)]),
+    (r) => r.id,
+  );
   const nameOf = useRoleName();
   const [filter, setFilter] = useState<number[]>([]);
   // Roles marked since the filter was last changed: they stay in sight, so
@@ -53,7 +62,10 @@ export function NotesRoles({
   );
   const current = roles.find((r) => r.id === last);
   return (
-    <div className="notes-roles">
+    <div
+      className="notes-roles"
+      style={tileRoom(roles.map((r) => nameOf(r.id, r.name)))}
+    >
       <h2 className="sr-only">Roles</h2>
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A row of buttons, not form fields. */}
       <div className="notes-filter" role="group" aria-label="Show roles">
@@ -86,7 +98,7 @@ export function NotesRoles({
           listed.length > 0 && (
             <section key={team} data-team={team}>
               <h3>{TEAM_NAMES[team]}</h3>
-              <div className="role-tiles is-four">
+              <div className="role-tiles fit-tiles is-four">
                 {listed.map((r) => {
                   const { value, look, label } = lookOf(markOf(notes, r.id));
                   const name = nameOf(r.id, r.name);
@@ -94,7 +106,7 @@ export function NotesRoles({
                     <button
                       key={r.id}
                       type="button"
-                      className="role-tile notched"
+                      className="role-tile fit-box notched"
                       data-mark={look}
                       disabled={!ready}
                       aria-label={`${name}: ${label}. Change status`}
@@ -105,12 +117,7 @@ export function NotesRoles({
                       }}
                     >
                       <RoleIcon role={r.id} tone="team" />
-                      <span className="role-tile-name">{name}</span>
-                      {look === 'in' && (
-                        <span className="player-tile-check">
-                          <Check aria-hidden="true" />
-                        </span>
-                      )}
+                      <FitName name={name} className="role-tile-name" />
                     </button>
                   );
                 })}
@@ -164,10 +171,13 @@ export function NotesRoles({
             </div>
           }
         >
-          <p className="muted">{TEAM_NAMES[current.team]}</p>
-          <p>
-            <RoleAbility id={current.id} fallback={current.description} />
-          </p>
+          <div className="notes-role-about">
+            <p className="muted">{roleTypeLine(current.id)}</p>
+            <p>
+              <RoleAbility id={current.id} fallback={current.description} />
+            </p>
+            <RoleTipsList id={current.id} script={game.script} />
+          </div>
         </Sheet>
       )}
     </div>

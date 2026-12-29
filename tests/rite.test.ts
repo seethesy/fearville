@@ -720,7 +720,7 @@ void test('reward refreshes all alignments once, respects death restrictions and
   const roles = [
     'vigilante',
     'mortician',
-    'drifter',
+    'jester',
     'executioner',
     'guardian',
     'monster',
@@ -764,7 +764,7 @@ void test('both scripts queue refreshed first-night information only on the next
   for (const [script, roles, refreshed] of [
     [
       'horrors',
-      ['hoflibrarian', 'teacher', 'carpenter', 'mayor', 'drifter', 'monster'],
+      ['hoflibrarian', 'teacher', 'carpenter', 'mayor', 'jester', 'monster'],
       4,
     ],
     [
@@ -1158,4 +1158,16 @@ void test('vigils are drawn from the seed and the seats alone, never from a role
   assert.deepEqual(planVigils([...ids], ['board', 'lab'], 'seed'), plans);
   assert.deepEqual(plans.flatMap((p) => p.members).sort(), ids);
   assert.ok(plans.every((p) => p.members.length >= 2 && p.members.length <= 4));
+});
+
+void test('every seat is told alike whether the game has the Night Rite', () => {
+  const g = game();
+  const seats = [host, as(g.players[0].id), as('no-seat')];
+  const told = () => seats.map((seat) => view(g, seat, 1, 4).nightRite);
+  assert.deepEqual(told(), [true, true, true]);
+  g.rite!.config = { ...g.rite!.config, enabled: false };
+  g.rite!.squads = [];
+  assert.deepEqual(told(), [false, false, false]);
+  delete g.rite;
+  assert.deepEqual(told(), [false, false, false]);
 });

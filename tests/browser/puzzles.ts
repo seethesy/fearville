@@ -367,7 +367,7 @@ const COLORS = [
 
 /**
  * The vials on the shelves, read from their spoken names (`vialName` in
- * lib/rite/vials.ts): "Vial 2, from the bottom: 1 unit of red with bubbles,
+ * lib/rite/vials.ts): "Vial 2, from the bottom: 1 unit of red with threads,
  * 2 units of green with eyes; room for 1 more unit". `units` is what each
  * holds: its liquid and the room left.
  */

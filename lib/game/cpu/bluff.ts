@@ -18,9 +18,10 @@ import type { Claim, Draw, Option, Result, Sight } from './types.ts';
 /** Whether a player hides what they are behind another role. */
 export function lies({ mind }: Pick<Sight, 'mind'>): boolean {
   if (mind.side === 'evil') return true;
-  // The town would keep an Executioner's target or a Juror's vote from them.
+  // The town would keep an Executioner's target or a Juror's vote from them,
+  // and would never execute a Jester.
   return (
-    ['executioner', 'juror'].includes(mind.role) &&
+    ['executioner', 'juror', 'jester'].includes(mind.role) &&
     atLeast(mind.cpu.skill, 'Casual')
   );
 }
@@ -63,7 +64,7 @@ export function chooseBluff(sight: Sight, draw: Draw): void {
         if (mind.masks.includes(id)) score += 0.35;
         if (taken(id)) score -= 0.35;
       }
-      // A Gargoyle saw whose role that is, and they can say so.
+      // A Nightstalker saw whose role that is, and they can say so.
       if (held.has(id)) score -= atLeast(mind.cpu.skill, 'Casual') ? 0.7 : 0.3;
       if (atLeast(mind.cpu.skill, 'Skilled')) {
         const quiet = QUIET_STORY.includes(id);

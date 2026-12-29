@@ -44,8 +44,8 @@
       "Claiming the Hunter can steer the Horror away from you; staying quiet can bait it into a costly kill."
     ],
     "apothecary": [
-      "Check players whose information matters; a feared or Drunk result means their claims may be wrong.",
-      "Fear lasts one night but the Drunk curse lasts all game, so repeat a check to tell them apart."
+      "Check players whose information matters; a “Yes” means their ability failed tonight, so doubt what they learned.",
+      "A “No” counts for one night and says nothing about curses, so that player’s results can still be wrong."
     ],
     "tracker": [
       "Follow a suspect to see whom they visit tonight; a visit to the night’s victim can expose a killer.",
@@ -53,7 +53,11 @@
     ],
     "executioner": [
       "The Storyteller chose your target, and it is never the Horror. Push for their execution without revealing why.",
-      "Your target’s execution wins your goal even if you have died, so keep steering the talk."
+      "You win if your target is executed even after you have died, so keep steering the talk."
+    ],
+    "jester": [
+      "You want the town to execute you, so look guilty, but not like a Jester: nobody votes for one they have found out.",
+      "Only an execution counts. Dying at night or by a declaration does nothing, and a pardon or a Guardian can still stop it."
     ],
     "drifter": [
       "You win if you are alive at the end, whichever team wins, so stay useful without looking dangerous.",
@@ -61,7 +65,7 @@
     ],
     "guardian": [
       "Your ward is never the Horror but may be on any other team, so learn what they need to survive.",
-      "You die in their place, at night or at an execution; your goal is met only if they live to the end."
+      "You die in their place at night or at an execution, and you win only if your ward is alive at the end."
     ],
     "banshee": [
       "You want to be executed. Death from a night attack or a Villager ability will not trigger your fear.",
@@ -117,7 +121,7 @@
       "If you don’t vote, or you’re the nominee, your target doesn’t vote either, so vote whenever you need their voice."
     ],
     "juror": [
-      "You win once two other players you voted yes on are executed, so back the nominations most likely to pass.",
+      "Your yes counts only when that player is executed, so back the nominations most likely to pass.",
       "Your ghost vote still counts after you die, so keep watching the nominations."
     ],
     "ghoul": [
@@ -130,7 +134,7 @@
     ],
     "hexer": [
       "Curse an uncursed Villager whose ability hurts your team; a Drunk curse silently ruins their results.",
-      "You aren’t told if the curse fails, and a shown curse tells its target, so a hidden curse is the quieter choice."
+      "You aren’t told if the curse fails, and a known curse tells its target, so a hidden curse is the quieter choice."
     ],
     "exorcist": [
       "Use your one visit on a player whose results seem wrong; if they are cursed, the curse ends and you learn which.",

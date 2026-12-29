@@ -2,7 +2,7 @@
 // server's check of a saved notebook. Notes are the player's own: they never
 // change the game and are never checked against what really happened.
 import { role } from './types/roles.ts';
-import { scriptRoles } from './types/setup.ts';
+import { rolesWith } from './types/setup.ts';
 import type { Notebook, NoteMarks } from './types/state.ts';
 
 /** How sure a guess is. The stored values stay `confirmed` and `suspected`. */
@@ -167,7 +167,7 @@ export function guessableRoles(
   notes: Pick<Notebook, 'roles'>,
   current: string,
 ) {
-  const roles = scriptRoles(script);
+  const roles = rolesWith(script, [...Object.keys(notes.roles), current]);
   const listed = roles.filter(
     (r) => notes.roles[r.id] !== 0 || r.id === current,
   );

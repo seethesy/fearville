@@ -1,5 +1,6 @@
 'use client';
-// The popup that edits a profile: name, username, character, color and photo,
+// The popup that edits a profile: name, username, character, scene, color
+// and photo,
 // under one Save.
 import { useEffect, useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
@@ -15,7 +16,14 @@ import {
 } from '@/components/ui/dialog';
 import { useDone } from '@/hooks/use-tap';
 import { HANDLE_COOLDOWN } from '@/lib/accounts/preferences';
-import { DEFAULT_AVATAR, normalizeAvatar } from '@/lib/game/avatars';
+import {
+  AVATAR_BACKDROPS,
+  DEFAULT_AVATAR,
+  normalizeAvatar,
+  samePicture,
+  validBackdrop,
+  type Picture,
+} from '@/lib/game/avatars';
 import { accountAction, useAccount } from './account-context';
 
 const reasonOf = (e: unknown) =>
@@ -24,11 +32,14 @@ const reasonOf = (e: unknown) =>
 export function ProfileEditor({ onClose }: { onClose: () => void }) {
   const { state, refresh } = useAccount();
   const savedName = state?.profile?.lobbyName ?? '';
-  const savedAvatar = normalizeAvatar(state?.profile?.avatar) ?? DEFAULT_AVATAR;
+  const savedPicture: Picture = {
+    avatar: normalizeAvatar(state?.profile?.avatar) ?? DEFAULT_AVATAR,
+    backdrop: validBackdrop(state?.profile?.backdrop),
+  };
   const savedHandle = state?.account?.handle ?? '';
   const [name, setName] = useState(savedName);
   const [handle, setHandle] = useState(savedHandle);
-  const [avatar, setAvatar] = useState(savedAvatar);
+  const [picture, setPicture] = useState(savedPicture);
   const [handleError, setHandleError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -52,9 +63,15 @@ export function ProfileEditor({ onClose }: { onClose: () => void }) {
     setError('');
     setHandleError('');
     try {
-      const other = name.trim() !== savedName || avatar !== savedAvatar;
+      const other =
+        name.trim() !== savedName || !samePicture(picture, savedPicture);
       if (other)
-        await accountAction({ action: 'profile', lobbyName: name, avatar });
+        await accountAction({
+          action: 'profile',
+          lobbyName: name,
+          avatar: picture.avatar,
+          backdrop: picture.backdrop ?? AVATAR_BACKDROPS[0],
+        });
       if (newHandle !== savedHandle)
         try {
           await accountAction({ action: 'handle', handle: newHandle });
@@ -79,7 +96,8 @@ export function ProfileEditor({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError('');
     try {
-      setAvatar(await portrait(file));
+      const avatar = await portrait(file);
+      setPicture((now) => ({ ...now, avatar }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not upload.');
     } finally {
@@ -99,7 +117,11 @@ export function ProfileEditor({ onClose }: { onClose: () => void }) {
           }}
         >
           <div className="profile-preview">
-            <PlayerAvatar avatar={avatar} id="profile-preview" />
+            <PlayerAvatar
+              avatar={picture.avatar}
+              backdrop={picture.backdrop}
+              id="profile-preview"
+            />
           </div>
           <label className="field">
             Display name
@@ -155,12 +177,12 @@ export function ProfileEditor({ onClose }: { onClose: () => void }) {
             </p>
           </div>
           <AvatarChoices
-            value={avatar}
-            saved={savedAvatar}
+            value={picture}
+            saved={savedPicture}
             previewId="profile-preview"
             preview={false}
             disabled={busy}
-            onChange={setAvatar}
+            onChange={setPicture}
           />
           <label className="secondary upload-button">
             <Upload size={17} aria-hidden="true" />

@@ -102,6 +102,35 @@ test('the picked vial is drawn lifted, where its button is', async () => {
   await expect.poll(() => drawnAbove(first, rest, 14)).toBe(true);
 });
 
+test('a vial shows its colors before the pictures of its liquids have loaded', async () => {
+  vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(
+    false,
+  );
+  await render(board(shelves('012', '', '', '')));
+  const [first] = vials();
+  const box = first.getBoundingClientRect(),
+    room = field(),
+    scale = canvas().width / canvas().clientWidth;
+  /** The color down the vial's middle, `part` of the way down its button. */
+  const at = (part: number) =>
+    canvas()
+      .getContext('2d')!
+      .getImageData(
+        Math.round(
+          (box.left - room.left + box.width / 2 + SHELF_MARGIN) * scale,
+        ),
+        Math.round(
+          (box.top - room.top + box.height * part + SHELF_OVERHANG) * scale,
+        ),
+        1,
+        1,
+      ).data;
+  const [red, , blue] = at(0.62);
+  expect(red).toBeGreaterThan(blue * 2);
+  const [lowRed, green, lowBlue] = at(0.85);
+  expect(green).toBeGreaterThan(Math.max(lowRed, lowBlue) * 1.5);
+});
+
 const FULL = shelves('0000', '7777', '1212', '2121', '', '');
 
 test('a full vial shows its cork at once, and its light rests under Reduce motion', async () => {

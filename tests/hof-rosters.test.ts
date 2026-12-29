@@ -16,6 +16,7 @@ import { view } from '../lib/game/view.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { dealRoles, storytellerPicks } from './setup-picks.ts';
 import { nightOrWinner } from './end-day.ts';
+import { tonightPicks } from '../lib/staging/fixtures.ts';
 
 const host = { id: 'host', host: true };
 const retired = HOF_RETIRED_ROLES.map((r) => r.id);
@@ -84,7 +85,7 @@ for (const [script, n] of [
         { action: 'overridePhase', phase: 'dayReview' },
         later(),
       );
-      execute(g, host, { action: 'finishDay' }, later());
+      execute(g, host, { action: 'finishDay', ...tonightPicks(g) }, later());
       assert.equal(g.phase, 'night', `${script} ${seed} reaches night 2`);
       quietNight(g);
 

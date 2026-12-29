@@ -1,14 +1,7 @@
 import type { Game, Command } from '../types.ts';
 import { requireThat, person, nameOf, log, message } from '../engine/shared.ts';
-import {
-  hms,
-  clean,
-  stActor,
-  ok,
-  actsAs,
-  usageHolder,
-  noteDeclaration,
-} from '../rules/shared.ts';
+import { hms, clean, stActor, ok, actsAs } from '../rules/shared.ts';
+import { declareClaim, dropClaims } from '../rules/claims.ts';
 import { enqueueDeath, requireNoPendingDeath } from '../rules/night.ts';
 import { declare } from '../rules/vengeful.ts';
 import { isDay } from '../rules/identity.ts';
@@ -49,6 +42,7 @@ export function celestialAction(
       // Nominations stop at once; an execution already decided
       // still happens. The announcement never names the Astrophage.
       g.active = null;
+      dropClaims(g, now);
       message(g, 'all', 'The day ends early.', now);
       log(g, 'The day ends early.', now, true);
       log(g, `${p.name} (Astrophage) ended the day.`, now);
@@ -74,53 +68,8 @@ export function celestialAction(
         ? `Reaping ${marked.map((q) => q.name).join(', ')}. Resolve the deaths now.`
         : 'You reap your marks.';
     }
-    case 'polestar': {
-      // Once per game, public, before the vote closes.
-      // A Gravedigger who adopted it spends the source's use.
-      const u = me ? usageHolder(g, me, 'polestar') : null;
-      requireThat(
-        me &&
-          u &&
-          (me.role === 'polestar' || me.copy?.role === 'polestar') &&
-          me.alive &&
-          !u.used,
-        'You cannot declare a player.',
-      );
-      requireThat(
-        day && g.phase !== 'dayReview',
-        'Declare before the day’s votes close.',
-      );
-      requireThat(c.confirm === true, 'Confirm your declaration.');
-      const target = person(g, clean(c.target));
-      requireThat(
-        target.alive && target.id !== me.id,
-        'Choose another living player.',
-      );
-      u!.used = true;
-      noteDeclaration(g, me, 'shield', target.id);
-      // An Amnesiac never sees their role's name, even in public text, so
-      // their declaration names them rather than the Polestar.
-      const who = me.curse === 'amnesiac' ? me.name : 'The Polestar';
-      if (!ok(me)) {
-        log(
-          g,
-          `${me.name} (Polestar) declared ${target.name}, but is impaired.`,
-          now,
-        );
-        message(
-          g,
-          'all',
-          `${who} declares that ${target.name} can’t be executed today.`,
-          now,
-        );
-        return 'Your declaration is made.';
-      }
-      s.polestar = { player: me.id, target: target.id, day: g.day };
-      const text = `${who} declares that ${target.name} can’t be executed today.`;
-      message(g, 'all', text, now);
-      log(g, text, now, true);
-      return 'Your declaration is made.';
-    }
+    case 'polestar':
+      return declareClaim(g, actor, 'polestar', c, now);
     case 'fateweaverPref': {
       requireThat(
         me && actsAs(me) === 'fateweaver',

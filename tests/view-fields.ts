@@ -199,11 +199,12 @@ const CHOICE: NightChoice = {
 function nights(show: Show, script: FixtureScript, offset: number) {
   let now = NOW;
   const run = (command: Command) => execute(g, HOST, command, now);
-  const g = newGame('FIELDS', 'Host');
+  const g = newGame('FIELDS', 'Host', { backdrop: 'lake' });
   g.script = script;
-  g.players = Array.from({ length: 12 }, (_, i) =>
-    newPlayer(`Player ${i + 1}`, i + 1),
-  );
+  g.players = Array.from({ length: 12 }, (_, i) => ({
+    ...newPlayer(`Player ${i + 1}`, i + 1),
+    backdrop: 'lake',
+  }));
   dealRoles(g, now, offset);
   show(g, now, 'storyteller');
   run({ ...storytellerPicks(g), action: 'start' });
@@ -377,6 +378,10 @@ function lived(g: Game) {
 /** Played tables, with timers, ratings and what their people wrote. */
 function played(show: Show) {
   show(lived(fixture('night-1')));
+  // A Nightstalker while the night's timer stands still: the glimpse has no end.
+  const still = fixture('night-1');
+  still.players[0].role = still.players[0].shown = 'sphinx';
+  show(still);
   show(lived(fixture('discovery')));
   const voting = lived(fixture('voting'));
   const [abstains] = eligibleVoters(voting);
@@ -385,6 +390,15 @@ function played(show: Show) {
   const review = lived(fixture('day-review'));
   Object.assign(review.ballots[0], { invalid: [review.players[0].id] });
   review.ballots[0].votes[review.players[0].id] = null;
+  const [claimant, claimed] = review.players;
+  review.hms!.claims = [
+    {
+      id: 'claim',
+      player: claimant.id,
+      role: 'vigilante',
+      target: claimed.id,
+    },
+  ];
   show(review);
   const ended = lived(fixture('ended-no-rite'));
   ended.online = newOnline();

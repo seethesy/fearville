@@ -17,9 +17,10 @@
 // of the role that player holds, which only the Storyteller's view carries,
 // so `storyteller: false` (neutral mode, for player-facing pickers) never
 // reads a player's role: every bubble is one neutral colour.
-import { CURSES, role, type Team } from '../lib/game/types/roles.ts';
+import { CURSES, curseDef, role, type Team } from '../lib/game/types/roles.ts';
 import { TEAM_NAMES, TEAM_ORDER } from '../lib/game/types/setup.ts';
 import type { Option } from '../lib/game/types/state.ts';
+import { inRoleOrder, roleCategory } from '../lib/game/role-order.ts';
 import { choosable } from '../lib/game/eligibility.ts';
 
 /** Bubble colour: `.alignment-tag` palette, or one neutral colour. */
@@ -85,16 +86,26 @@ const TEAM_ONE: Record<Team, string> = {
 };
 const ALIGNMENT: Record<Tone, string> = {
   good: 'Good',
-  traveler: 'Own win condition',
+  traveler: 'Neutral',
   evil: 'Evil',
   curse: 'Curse',
   neutral: '',
 };
 /** One of a team: "Villager", "Haunt", "Horror", "Traveler". */
 export const teamName = (team: Team) => TEAM_ONE[team];
-/** "Villager · Good", "Horror · Evil", "Traveler · Own win condition". */
+/** "Villager · Good", "Horror · Evil", "Traveler · Neutral". */
 export const teamLabel = (team: Team) =>
   `${TEAM_ONE[team]} · ${ALIGNMENT[toneOf(team)]}`;
+
+/** A role's type line: "Villager · Good · Knowledge", and "Traveler · Neutral"
+ * for a Traveler, which has no main category. */
+export function roleTypeLine(id: string) {
+  const team = role(id)?.team;
+  if (!team) return '';
+  const tone = toneOf(team);
+  const side = tone === 'traveler' ? 'Neutral' : ALIGNMENT[tone];
+  return [TEAM_ONE[team], side, roleCategory(id)].filter(Boolean).join(' · ');
+}
 
 const isCurse = (id: string) => CURSES.some((k) => k.id === id);
 
@@ -198,7 +209,10 @@ export function buildBubbles({
   const none = all.filter((b) => b.none);
   if (none.length) groups.push({ key: 'none', title: '', bubbles: none });
   for (const team of TEAM_ORDER) {
-    const bubbles = all.filter((b) => !b.none && b.team === team);
+    const bubbles = inRoleOrder(
+      all.filter((b) => !b.none && b.team === team),
+      (b) => b.value,
+    );
     if (bubbles.length)
       groups.push({ key: team, title: TEAM_NAMES[team], bubbles });
   }
@@ -241,7 +255,9 @@ export function describe(b: Bubble, storyteller: boolean): string {
   return [
     b.note ?? '',
     storyteller && b.team ? teamLabel(b.team) : '',
-    storyteller && b.curseId ? 'Curse' : '',
+    storyteller && b.curseId
+      ? `${curseDef(b.curseId)?.hidden ? 'Hidden' : 'Known'} curse`
+      : '',
     b.reason
       ? b.blocked
         ? `Can’t pick: ${b.reason}`

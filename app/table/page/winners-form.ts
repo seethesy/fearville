@@ -2,11 +2,27 @@
 // control's own fields. No React here.
 import { role, type Control } from '../../../lib/game/types.ts';
 import type { GameView } from '../../../lib/game/view.ts';
+import type { WinningSide } from '../../../lib/game/winner.ts';
 import { toneOf } from '../../../components/bubble-picker-model.ts';
 import type { Values } from './fields.tsx';
 
-export type Side = 'good' | 'evil';
-export const SIDE_NAME: Record<Side, string> = { good: 'Good', evil: 'Evil' };
+export type Side = WinningSide;
+export const SIDE_NAME: Record<Side, string> = {
+  good: 'Good',
+  evil: 'Evil',
+  jester: 'Jester',
+};
+/** What the red button says of a side. */
+export const SIDE_WINS: Record<Side, string> = {
+  good: 'Good wins',
+  evil: 'Evil wins',
+  jester: 'The Jester wins',
+};
+/** The sides to choose from: the Jester only while one is in play. */
+export const sidesOf = (control: Control) =>
+  (control.fields.find((f) => f.key === 'winner')?.options ?? []).map(
+    (o) => o.value as Side,
+  );
 
 type Player = GameView['players'][number];
 
@@ -23,13 +39,18 @@ export function travelersOf(control: Control, players: readonly Player[]) {
   });
 }
 
-/** Everybody on the chosen side, then the Travelers who win beside it. */
+/** Everybody on the chosen side, then the Travelers who win beside it. The
+ * Jester wins alone. */
 export function winnersOf(
   control: Control,
   values: Values,
   players: readonly Player[],
 ) {
   if (!values.winner) return [];
+  if (values.winner === 'jester') {
+    const jesters = players.filter((p) => p.role === 'jester');
+    return jesters.length ? [jesters.find((p) => !p.alive) ?? jesters[0]] : [];
+  }
   return [
     ...players.filter(
       (p) => toneOf(role(p.role ?? '')?.team) === values.winner,

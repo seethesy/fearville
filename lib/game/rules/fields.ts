@@ -21,7 +21,7 @@ export const select = (
 ): Field => ({ key, label, type: 'select', options, value, required });
 export const none = [{ value: '', label: 'None' }];
 // Storyteller notes for an acting player's curse. Both scripts.
-// Confirm a Hexer's or Ill Omen's curse and pick the
+// Confirm a Voodoo Doctor's or Ill Omen's curse and pick the
 // second role for Fractured. Only an uncursed Villager is cursed.
 export function curseVisitFields(
   g: Game,
@@ -57,7 +57,7 @@ export function curseVisitFields(
         : `${target.name} is ${team(target.role) === 'townsfolk' ? 'already cursed' : 'not a Villager'}: nothing happens.`,
     );
   notes.push(
-    `Once per game. The ${who} is never told whether it worked. A shown curse (Vengeful, Fractured, Amnesiac) is told to its new holder.`,
+    `Once per game. The ${who} is never told whether it worked. A known curse (Vengeful, Fractured, Amnesiac) is told to its new holder.`,
   );
 }
 export function curseNotes(p: Player | undefined, notes: string[]) {

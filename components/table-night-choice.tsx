@@ -9,6 +9,11 @@ import type { ChoiceClock } from '@/components/night-choice/fuse';
 import { NightGuesses, type Guess } from '@/components/night-choice/guesses';
 import { ChoiceHead } from '@/components/night-choice/head';
 import { ChoiceTiles } from '@/components/night-choice/tiles';
+import {
+  OnceQuestion,
+  spendsOnce,
+} from '@/components/night-choice/once-question';
+import { useSetting } from '@/components/hub/setting-switch';
 import type { GameView } from '@/lib/game/view';
 import type { SentChoice } from '@/lib/game/sent-choice';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -121,7 +126,7 @@ export function TableNightChoice({
       ?.neighbors ?? [];
   const [question, setQuestion] = useState(prompt.choice?.text ?? '');
   const [flag, setFlag] = useState(!!prompt.choice?.flag);
-  // A list to pick one value from (Hexer: the curse).
+  // A list to pick one value from (Voodoo Doctor: the curse).
   const pickList = prompt.pick ?? null;
   const [pick, setPick] = useState(prompt.choice?.pick ?? '');
   const [guessRows, setGuessRows] = useState<Guess[]>(() =>
@@ -154,10 +159,15 @@ export function TableNightChoice({
     prompt.label ||
     `Choose ${prompt.count === 2 ? 'two different players' : 'a player'}.`;
   const [pendingAction, setBusy] = useState(false);
+  // Asking once more before an ability is spent for the whole game.
+  const asks =
+    useSetting('askOnce').on && spendsOnce(prompt.once, picked.length);
+  const [asking, setAsking] = useState(false);
   const busy = pendingAction || !online;
   const [error, setError] = useState('');
   async function send(ids: string[], pass = false) {
     if (expired) return;
+    setAsking(false);
     setBusy(true);
     setError('');
     const choice: SentChoice = pass
@@ -241,6 +251,13 @@ export function TableNightChoice({
     .filter(Boolean)
     .join(' ');
   const passed = !!prompt.choice?.pass && !picked.length;
+  // The Medium wakes a player at once, so their choice is sent only once. A
+  // player who has not been told the role reads only what the button does.
+  const finality = !prompt.final
+    ? ''
+    : roleId
+      ? 'They are woken at once. You can’t change this.'
+      : 'This is sent at once. You can’t change it.';
   return (
     <>
       <ChoiceHead clock={clock} figures={figures} roleId={roleId}>
@@ -355,13 +372,16 @@ export function TableNightChoice({
           {pendingAction
             ? 'Sending…'
             : passed
-              ? 'You passed. You can change this until the timer ends.'
+              ? prompt.final
+                ? 'You passed.'
+                : 'You passed. You can change this until the timer ends.'
               : sent
-                ? 'Sent. Waiting for Storyteller confirmation.'
+                ? 'Sent.'
                 : ready
                   ? 'Ready. Confirm your choice.'
                   : `${missing}.`}
         </output>
+        {finality && <p className="night-final">{finality}</p>}
         {prompt.optional && (
           <button
             type="button"
@@ -376,13 +396,25 @@ export function TableNightChoice({
           type="button"
           className={'primary' + (pendingAction ? ' action-pending' : '')}
           disabled={busy || !ready}
-          onClick={() => void send(picked)}
+          // Sending the same choice again was already agreed to.
+          onClick={() => (asks && !error ? setAsking(true) : void send(picked))}
         >
           <ActionLabel state={pendingAction ? 'sending' : 'idle'}>
             {!ready ? missing : error ? 'Send again' : confirm}
           </ActionLabel>
         </button>
       </div>
+      {prompt.once && (
+        <OnceQuestion
+          open={asking}
+          once={prompt.once}
+          who={named}
+          pick={chosenPick ?? ''}
+          {...{ clock, online }}
+          onClose={() => setAsking(false)}
+          onConfirm={() => void send(picked)}
+        />
+      )}
     </>
   );
 }

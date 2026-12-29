@@ -1,4 +1,9 @@
-import { hostPicture, resolvedAvatars } from '../avatars.ts';
+import {
+  hostBackdrop,
+  hostPicture,
+  resolvedAvatars,
+  validBackdrop,
+} from '../avatars.ts';
 import { riteView } from '../../rite/view.ts';
 import {
   SCRIPTS,
@@ -27,18 +32,22 @@ import {
   nightChoiceDeadlineFor,
   nightChoiceWindowDeadline,
   nightChoiceTimeLeft,
+  ownWindowDeadline,
 } from '../hms.ts';
 import { isRated } from '../../social/progression.ts';
 import { fracturedRoles } from '../rules/setup.ts';
+import { shownFace, shownTold } from '../rules/night-results.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { visibleReads } from '../engine/reads.ts';
+import { waitingClaimView } from './claims.ts';
 import { controls } from './controls.ts';
 import { declaredBy, seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
 import { aftermathFields, nightFields, type ChoiceTask } from './night.ts';
 import { recapFields } from './recaps.ts';
 import { rulingFields } from './ruling.ts';
+import { executedJester } from '../hof/jester.ts';
 import { voteFields } from './votes.ts';
 import { onlineView } from '../online.ts';
 import {
@@ -114,11 +123,13 @@ function setupFields(g: Game, a: Actor) {
         : null,
   };
 }
-// In automatic play a seat's clock is its own: another seat's renewed window
-// would show who the night is waiting for.
-function choiceDeadline(g: Game, choiceTask: ChoiceTask) {
+// A seat's clock is its own: a player the Medium woke, or another seat's
+// renewed window, would show who the night is waiting for. The Storyteller's
+// runs until the last choice closes.
+function choiceDeadline(g: Game, a: Actor, choiceTask: ChoiceTask) {
   if (g.phase !== 'night' || g.sandbox) return null;
-  if (!g.director) return nightChoiceWindowDeadline(g);
+  if (a.host) return nightChoiceWindowDeadline(g);
+  if (!g.director) return ownWindowDeadline(g, choiceTask);
   return choiceTask
     ? nightChoiceDeadlineFor(g, choiceTask)
     : (g.nightChoiceDeadline ?? 0);
@@ -146,6 +157,7 @@ function seatFields(g: Game, a: Actor) {
       name: p.name,
       seat: p.seat,
       avatar: avatars.get(p.id),
+      backdrop: validBackdrop(p.backdrop),
       deathEffect: p.deathEffect ?? 'spirit',
       publicAlive: p.publicAlive,
       departed: !!p.departed,
@@ -174,6 +186,7 @@ function seatFields(g: Game, a: Actor) {
     }));
 }
 const rulesWinner = (g: Game) => {
+  if (executedJester(g)) return 'Jester';
   const side = automaticWinner(g);
   return side === 'Good' || side === 'Evil' ? side : null;
 };
@@ -192,6 +205,7 @@ function storytellerFields(g: Game, a: Actor) {
     // but the Storyteller is ever sent it.
     ...(a.host && {
       rulesWinner: g.phase === 'lobby' ? null : rulesWinner(g),
+      waitingClaim: waitingClaimView(g),
     }),
   };
 }
@@ -233,6 +247,8 @@ export function view(
   return {
     code: g.code,
     rite: riteView(g, a, now),
+    // The same for every seat: whether this game has the Night Rite at all.
+    nightRite: !!(g.rite?.config.enabled || g.rite?.squads.length),
     online: onlineView(g, a, now),
     sandbox: !!g.sandbox,
     sandboxHost,
@@ -245,6 +261,7 @@ export function view(
     ...aftermathFields(g, a),
     hostName: g.hostName,
     hostAvatar: hostPicture(g),
+    hostBackdrop: hostBackdrop(g),
     host: a.host,
     me: a.id,
     phase: g.phase,
@@ -253,10 +270,13 @@ export function view(
     night: g.night,
     version,
     serverNow: now,
-    nightChoiceDeadline: choiceDeadline(g, choiceTask),
+    nightChoiceDeadline: choiceDeadline(g, a, choiceTask),
     // Seconds the night choices have left while the Storyteller has them
     // paused, and null otherwise. No deadline counts down meanwhile.
-    nightChoicePaused: g.sandbox || g.director ? null : nightChoiceTimeLeft(g),
+    nightChoicePaused:
+      g.sandbox || g.director
+        ? null
+        : nightChoiceTimeLeft(g, a.host ? undefined : { task: choiceTask }),
     automatic: automaticView(g, a, choiceTask, now),
     storyteller: storytellerView(g, a),
     deadline: g.deadline,
@@ -290,6 +310,8 @@ export function view(
 // in name order.
 function characterView(g: Game, a: Actor, me: Player | undefined) {
   if (a.host || g.phase === 'lobby' || !me) return null;
+  // A curse placed or lifted tonight shows with the night's other results.
+  me = shownFace(g, me);
   const perceived = me.shown || me.role;
   const side = alignment({ ...me, role: perceived });
   const curse = curseDef(me.curse);
@@ -299,7 +321,7 @@ function characterView(g: Game, a: Actor, me: Player | undefined) {
       : null;
   // What this player was told on the first night. It is in their own
   // Messages too.
-  const told = (g.startTold?.[a.id] ?? []).map((t) => t.text);
+  const told = shownTold(g, a.id);
   const curseTips = shownCurse ? roleTips('horrors', shownCurse.id) : [];
   if (shownCurse?.id === 'amnesiac')
     return {

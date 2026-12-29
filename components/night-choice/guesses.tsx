@@ -52,7 +52,11 @@ export function NightGuesses({
         const player = nameFor(row.player);
         const picture = row.player && (
           <span className="guess-picture">
-            <PlayerAvatar id={row.player} avatar={seat(row.player)?.avatar} />
+            <PlayerAvatar
+              id={row.player}
+              avatar={seat(row.player)?.avatar}
+              backdrop={seat(row.player)?.backdrop}
+            />
           </span>
         );
         return (

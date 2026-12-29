@@ -434,7 +434,7 @@ refused there.
 - **Pins next, from the secret alone** (`dealPins`). For each curse of the
   setup, which Villager role carries it and on which seat (no role and no
   seat twice); the Fractured player's second role, among the Villager
-  roles nobody holds; which uncursed Villager role is the Detective's
+  roles nobody holds, and which of the two they have on night 1; which uncursed Villager role is the Detective's
   Sinful Villager and on which other seat, whenever a Detective is dealt
   or is a Fractured second role; which role the Executioner's target
   holds, any but the Horror's and their own; and, at seven seats or more,
@@ -537,17 +537,20 @@ Each uses the counts for its size and the same bounded search. A Guardian's
 ward is fixed independently of an Executioner's target. No custom counts,
 Night Rite, Sandbox or ranked games are admitted.
 
-Rebuild the task list after every effect. A Medium wake or a change of
-active role can open a fresh private choice. The player supplies every
-target, pass and Hexer curse. A successful Fractured placement gets an
+Rebuild the task list after every effect. A Medium's choice wakes the
+dead player at once and opens their choice inside the night's own window
+(at least 30 seconds); a change of active role can open a fresh private
+choice. The player supplies every
+target, pass and Voodoo Doctor curse. A successful Fractured placement gets an
 unused Villager outside the masks. The Exorcist acts before information.
 The Mayor's two held roles and one mask use the neutral draw. Only the
 server records redirected visits and the original questions behind them.
 
 At the close of nominations a single qualifying leader opens a public
 30-second review, including games with no Magistrate. The clock starts
-when review actually opens. Only submitted declarations are ruled.
-Expiry without a pardon lets execution proceed. A leader killed during
+when review actually opens. Only submitted declarations are ruled, at once,
+in the order they were made and with the same public words whether they
+are true or false. Expiry without a pardon lets execution proceed. A leader killed during
 review is never replaced by a runner-up.
 
 Run `npm run test:unit -- tests/storyteller-plus.test.ts tests/storyteller-plus-deals.test.ts`
@@ -657,18 +660,20 @@ winner. Players nominate, vote and talk; the table's ordinary timers move
 the day from discovery to discussion, nominations and the review. The
 server takes only the steps below, and no chat or note decides any of them.
 
-| Moment                                                     | Step         | What decides it                                                                                                                                                              |
-| ---------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Introductions (night 1)                                    | `night-task` | The engine, at seven seats or more. Dawn waits one more night choice length after they are sent                                                                              |
-| Fractured                                                  | `night-task` | Which of the two roles the player has tonight: the neutral pick. The engine then opens that role's own choice                                                                |
-| Librarian, Teacher                                         | `night-task` | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                                                                                      |
-| Detective, Judge, Apothecary, Watchman, Tracker, Mortician | `night-task` | The engine's truthful answer to the seat's own choice                                                                                                                        |
-| Carpenter, Gargoyle                                        | `night-task` | The engine                                                                                                                                                                   |
-| Doctor, Basilisk                                           | `night-task` | The seat's own choice; the engine records the save or the fear                                                                                                               |
-| Monster, Wraith                                            | `night-task` | The seat's own choice (and the Wraith's hiding); the engine queues the death                                                                                                 |
-| A queued death                                             | `death`      | The engine settles it. A Monster's kill that goes through frightens one living neighbor, and a working Hunter's night death takes one living Haunt, each by the neutral pick |
-| Dawn                                                       | `dawn`       | The engine, then `automaticWinner`: a game that is already won ends at dawn                                                                                                  |
-| The day's review                                           | `day-end`    | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner                                                              |
+| Moment                                             | Step          | What decides it                                                                                                                                                              |
+| -------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Introductions (night 1)                            | `night-task`  | The engine, at seven seats or more, together with the start of the game. Dawn waits one night choice length after them                                                       |
+| Fractured                                          | `day-end`     | The neutral pick of the role the player has in the night that begins. Somebody cursed during a night is a `night-task`                                                       |
+| Librarian, Teacher                                 | `night-task`  | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                                                                                      |
+| Detective, Judge, Lamplighter, Watchman, Mortician | `night-task`  | The engine's truthful answer to the seat's own choice                                                                                                                        |
+| Carpenter                                          | `night-task`  | The engine                                                                                                                                                                   |
+| Doctor, Basilisk                                   | `night-task`  | The seat's own choice; the engine records the save or the fear                                                                                                               |
+| Succubus                                           | `night-task`  | The seat's own choice; the engine records whose vote is replaced tomorrow                                                                                                    |
+| Monster, Wraith                                    | `night-task`  | The seat's own choice (and the Wraith's hiding); the engine queues the death                                                                                                 |
+| A queued death                                     | `death`       | The engine settles it. A Monster's kill that goes through frightens one living neighbor, and a working Hunter's night death takes one living Haunt, each by the neutral pick |
+| A Vigilante's declared kill                        | `declaration` | The player declares it by day; the engine rules whether it works                                                                                                             |
+| Dawn                                               | `dawn`        | The engine, then `automaticWinner`: a game that is already won ends at dawn                                                                                                  |
+| The day's review                                   | `day-end`     | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner                                                              |
 
 Neutral rules stand in where the story would otherwise decide. Each is
 `neutralPick` over the legal options, fixed by the match's secret seed and
@@ -678,9 +683,11 @@ the players said:
 - **Monster's fear:** one of the engine's living neighbors of the victim.
   A prevented death frightens nobody.
 - **Hunter's Haunt:** one of the living Haunts, when a working Hunter dies
-  at night. A prevented death takes nobody.
+  at night. A prevented death takes nobody. The Hunter, Tracker and Nightstalker
+  are Plus roles: a Standard game holds one only if it was dealt it before,
+  and the server then plays it on to its end.
 - **Fractured:** the dealt role or the second role, each night.
-- **Impaired Detective, Judge, Apothecary:** Yes or No.
+- **Impaired Detective, Judge, Lamplighter:** Yes or No.
 - **Impaired Watchman, Tracker:** what really happened, or one other
   living seat.
 - **Impaired Mortician:** what really happened, or one Standard role's
@@ -945,7 +952,8 @@ director code. They may ask for what a real table cannot:
 | `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound                                                                                                                                                        |
 | `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery                                                                                                                                                         |
 | `tests/storyteller-standard.test.ts`  | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list                                                                                           |
-| `tests/storyteller-setups.test.ts`    | The positive list: complete, Balanced, every Standard role and curse covered, nothing Plus-only; the coverage, opportunity and lookahead reports are current and the lookahead replays the clues given                                                           |
+| `tests/standard-roles.test.ts`        | The Vigilante, Pastor and Succubus at Standard AI tables to their end, a declared kill included; a running Standard game that holds a Hunter, Tracker and Nightstalker                                                                                           |
+| `tests/storyteller-setups.test.ts`    | The positive list: complete, Balanced, no two sets of either version the same, every Standard role and curse covered, nothing Plus-only; the coverage, opportunity and lookahead reports are current and the lookahead replays the clues given                   |
 | `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event                                                                                                                                                                     |
 | `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                                                                                                                                                                        |
 | `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views                                                                                                                                                      |

@@ -1,6 +1,6 @@
 // Storyteller and player controls for Divine Celestials.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
-import { actsAs, stActor, team, usageHolder } from '../rules/shared.ts';
+import { actsAs, stActor, team } from '../rules/shared.ts';
 import { declarationControls } from '../rules/fields.ts';
 import { check, select, none } from './fields.ts';
 export function hmsControls(
@@ -103,36 +103,6 @@ export function hmsControls(
     );
   // An Amnesiac never sees their role's name, so their controls stay generic.
   const amnesiac = me.curse === 'amnesiac';
-  // The Polestar's public declaration, before the vote closes.
-  if (
-    (me.role === 'polestar' || me.copy?.role === 'polestar') &&
-    me.alive &&
-    !usageHolder(g, me, 'polestar').used &&
-    day &&
-    g.phase !== 'dayReview'
-  )
-    add(
-      'polestar',
-      amnesiac
-        ? 'Shield a player from execution'
-        : 'Polestar: shield a player from execution',
-      'Once per game. Everyone sees your declaration. The player can’t be executed today.',
-      [
-        select(
-          'target',
-          'Player',
-          ps.filter((o) =>
-            g.players.some(
-              (p) => p.id === o.value && p.alive && p.id !== me.id,
-            ),
-          ),
-          '',
-          true,
-        ),
-        ...confirm('Declare it to everyone'),
-      ],
-      true,
-    );
   if (actsAs(me) === 'fateweaver' && me.alive && !me.used)
     add(
       'fateweaverPref',

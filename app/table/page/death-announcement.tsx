@@ -144,10 +144,19 @@ export function DeathAnnouncement({
             >
               <span className="moment-death-fly">
                 <span className="moment-death-alive">
-                  <PlayerAvatar avatar={player.avatar} id={player.id} />
+                  <PlayerAvatar
+                    avatar={player.avatar}
+                    backdrop={player.backdrop}
+                    id={player.id}
+                  />
                 </span>
                 <span className="moment-death-dead">
-                  <PlayerAvatar avatar={player.avatar} id={player.id} dead />
+                  <PlayerAvatar
+                    avatar={player.avatar}
+                    backdrop={player.backdrop}
+                    id={player.id}
+                    dead
+                  />
                 </span>
                 {by && i === 0 && <span className="moment-death-sight" />}
                 <span className="moment-death-stroke is-first">

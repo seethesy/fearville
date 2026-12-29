@@ -43,12 +43,16 @@ function Letter({
 }) {
   return (
     <section
-      className={lead ? 'letter frame-gold' : 'letter panel'}
+      className={lead ? 'social-letter frame-gold' : 'social-letter panel'}
       aria-label={label}
     >
       <div className="letter-head">
         <div className="friend-avatar">
-          <PlayerAvatar avatar={picture.avatar} id={picture.id} />
+          <PlayerAvatar
+            avatar={picture.avatar}
+            backdrop={picture.backdrop}
+            id={picture.id}
+          />
         </div>
         <div>
           <h2>{title}</h2>
@@ -205,7 +209,11 @@ export function FriendList({
                     friend.online ? 'friend-avatar' : 'friend-avatar is-away'
                   }
                 >
-                  <PlayerAvatar avatar={friend.avatar} id={friend.id} />
+                  <PlayerAvatar
+                    avatar={friend.avatar}
+                    backdrop={friend.backdrop}
+                    id={friend.id}
+                  />
                 </span>
                 <span className="friend-line-name">
                   <strong>{friend.name}</strong>

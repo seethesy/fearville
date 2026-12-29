@@ -1,14 +1,20 @@
 'use client';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Lock, Upload } from 'lucide-react';
 import {
+  AVATAR_BACKDROPS,
   AVATAR_COLORS,
   avatarChoices,
   defaultAvatar,
+  isPresetAvatar,
   normalizeAvatar,
   parsePreset,
   presetAvatar,
+  samePicture,
+  validBackdrop,
+  type AvatarBackdrop,
+  type Picture,
 } from '@/lib/game/avatars';
 import type { GameView } from '@/lib/game/view';
 import { jewelStyle, PlayerAvatar } from './player-avatar';
@@ -51,9 +57,60 @@ export async function portrait(file: File) {
   }
 }
 
-// Pick one of four characters and one of eight colors, with a large preview.
-// `takenBy` names the other seat already using a pair, if any; `saved` is the
-// stored choice, so the preview can say when the current one is unsaved.
+/**
+ * The scenes, each behind the chosen character in the chosen color, in a row
+ * that scrolls sideways. They go by their place in the row, never by a name.
+ */
+function BackdropRow({
+  picture,
+  previewId,
+  disabled,
+  onChange,
+}: {
+  picture: Picture;
+  previewId: string;
+  disabled: boolean;
+  onChange: (backdrop: AvatarBackdrop) => void;
+}) {
+  // The chosen scene is in view when the row opens.
+  const row = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    const chosen = row.current?.querySelector<HTMLElement>(
+      '[aria-pressed="true"]',
+    );
+    if (row.current && chosen)
+      row.current.scrollLeft =
+        chosen.offsetLeft - (row.current.clientWidth - chosen.offsetWidth) / 2;
+  }, []);
+  // A photo has no scene behind it.
+  const preset = isPresetAvatar(picture.avatar);
+  const chosen = picture.backdrop ?? AVATAR_BACKDROPS[0];
+  return (
+    <fieldset className="avatar-backdrops" aria-label="Background" ref={row}>
+      {AVATAR_BACKDROPS.map((backdrop, i) => (
+        <button
+          type="button"
+          key={backdrop}
+          aria-label={`Background ${i + 1} of ${AVATAR_BACKDROPS.length}`}
+          aria-pressed={preset && chosen === backdrop}
+          disabled={disabled || !preset}
+          onClick={() => onChange(backdrop)}
+        >
+          <PlayerAvatar
+            avatar={preset ? picture.avatar : undefined}
+            backdrop={backdrop}
+            id={previewId}
+          />
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+// Pick one of four characters, one of ten scenes and one of eight colors, with
+// a large preview. `takenBy` names the other seat already using a character
+// and color, if any; `saved` is the stored choice, so the preview can say when
+// the current one is unsaved.
 export function AvatarChoices({
   value,
   saved,
@@ -63,45 +120,51 @@ export function AvatarChoices({
   preview = true,
   onChange,
 }: {
-  value: string;
-  saved: string;
+  value: Picture;
+  saved: Picture;
   previewId: string;
   takenBy?: (preset: string) => string | undefined;
   disabled?: boolean;
   /** Off where the page shows the choice itself. */
   preview?: boolean;
-  onChange: (value: string) => void;
+  onChange: (value: Picture) => void;
 }) {
   const characterLabel = useId();
   const { current, characters, swatches, takenLine } = avatarChoices(
-    value,
+    value.avatar,
     takenBy,
   );
+  const unsaved = !samePicture(value, saved);
   return (
     <div className="avatar-choices">
       {preview && (
         <div className="avatar-preview">
-          <PlayerAvatar avatar={value} id={previewId} />
+          <PlayerAvatar
+            avatar={value.avatar}
+            backdrop={value.backdrop}
+            id={previewId}
+          />
           <strong>{current ? current.avatar.name : 'Your photo'}</strong>
           <small>
-            {current && `on ${current.color.name} · ${current.color.pattern}`}
-            {current && value !== saved && ' · '}
-            {value !== saved && 'not saved yet'}
+            {current?.color.name}
+            {current && unsaved && ' · '}
+            {unsaved && 'not saved yet'}
           </small>
         </div>
       )}
       <p className="avatar-choice-label" id={characterLabel}>
-        Character <span>@ash_leefong</span>
+        Portrait <span>@ash_leefong</span>
       </p>
       <fieldset className="avatar-options" aria-labelledby={characterLabel}>
         {characters.map(({ avatar, pair }) => (
           <button
             type="button"
-            className="secondary"
             key={avatar.id}
+            aria-label={avatar.name + (pair ? '' : ', all colors taken')}
+            title={avatar.name}
             aria-pressed={current?.avatar.id === avatar.id}
             disabled={disabled || !pair}
-            onClick={() => pair && onChange(pair)}
+            onClick={() => pair && onChange({ ...value, avatar: pair })}
           >
             <PlayerAvatar
               avatar={
@@ -111,33 +174,33 @@ export function AvatarChoices({
                   current?.color.id ?? AVATAR_COLORS[0].id,
                 )
               }
+              backdrop={value.backdrop}
               id={previewId}
             />
-            <span>{avatar.name}</span>
             {!pair && <small>All colors taken</small>}
           </button>
         ))}
       </fieldset>
       <p className="avatar-choice-label">Background</p>
-      <fieldset className="avatar-colors" aria-label="Background">
+      <BackdropRow
+        picture={value}
+        previewId={previewId}
+        disabled={disabled}
+        onChange={(backdrop) => onChange({ ...value, backdrop })}
+      />
+      <p className="avatar-choice-label">Color</p>
+      <fieldset className="avatar-colors" aria-label="Color">
         {swatches.map(({ color, pair, holder }) => (
           <button
             type="button"
             key={color.id}
             aria-pressed={current?.color.id === color.id}
-            aria-label={`${color.name}, ${color.pattern}${holder ? `, taken by ${holder}` : ''}`}
+            aria-label={`${color.name}${holder ? `, taken by ${holder}` : ''}`}
             title={holder ? `${color.name}, taken by ${holder}` : color.name}
             disabled={disabled || !pair || !!holder}
-            onClick={() => pair && onChange(pair)}
+            onClick={() => pair && onChange({ ...value, avatar: pair })}
           >
-            <span
-              className={`avatar-swatch player-avatar is-preset avatar-pattern-${color.pattern}`}
-              style={jewelStyle(color)}
-            >
-              <span className="avatar-rim">
-                <span className="avatar-arch avatar-jewel" />
-              </span>
-            </span>
+            <span className="avatar-swatch" style={jewelStyle(color)} />
             {holder && <Lock className="avatar-swatch-lock" aria-hidden />}
           </button>
         ))}
@@ -153,7 +216,9 @@ export function AvatarChoices({
             ),
         )}
         <output>
-          {current ? takenLine : 'Choose a character to pick a color.'}
+          {current
+            ? takenLine
+            : 'Choose a character to pick a background and a color.'}
         </output>
       </div>
     </div>
@@ -175,18 +240,27 @@ export function AvatarPicker({
   onSaved?: () => void;
 }) {
   const me = game.host
-    ? { id: 'host', name: game.hostName, avatar: game.hostAvatar }
+    ? {
+        id: 'host',
+        name: game.hostName,
+        avatar: game.hostAvatar,
+        backdrop: game.hostBackdrop,
+      }
     : game.players.find((p) => p.id === game.me);
   const actionFetch = useTableActions();
   const online = useTableOnline();
-  const [choice, setChoice] = useState<string | null>(null);
+  const [choice, setChoice] = useState<Picture | null>(null);
   const [pendingAction, setBusy] = useState(false);
   const busy = pendingAction || !online;
   const [error, setError] = useState('');
   if (!me) return null;
-  const saved = normalizeAvatar(me.avatar) ?? defaultAvatar(me.id);
+  const saved: Picture = {
+    avatar: normalizeAvatar(me.avatar) ?? defaultAvatar(me.id),
+    backdrop: validBackdrop(me.backdrop),
+  };
   const selected = choice ?? saved;
-  // Photos may repeat; an avatar and color pair belongs to one seat.
+  // Photos may repeat; an avatar and color pair belongs to one seat, whatever
+  // the scene behind it.
   const ownerOf = (avatar: string) =>
     !game.host && parsePreset(avatar)
       ? game.players.find(
@@ -202,7 +276,8 @@ export function AvatarPicker({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'setAvatar',
-          avatar: selected,
+          avatar: selected.avatar,
+          backdrop: selected.backdrop ?? AVATAR_BACKDROPS[0],
           version: game.version,
           ...(game.sandboxHost ? { pov: game.me } : {}),
         }),
@@ -220,7 +295,7 @@ export function AvatarPicker({
       setBusy(false);
     }
   }
-  const changed = selected !== saved;
+  const changed = !samePicture(selected, saved);
   return (
     <section className="avatar-picker" aria-label="Your appearance">
       <AvatarChoices
@@ -249,7 +324,7 @@ export function AvatarPicker({
             setBusy(true);
             setError('');
             try {
-              setChoice(await portrait(file));
+              setChoice({ ...selected, avatar: await portrait(file) });
             } catch (e) {
               setError(
                 e instanceof Error ? e.message : 'Unable to read this photo.',
@@ -267,7 +342,7 @@ export function AvatarPicker({
       <p className="hint">
         {game.host
           ? 'Players see this picture beside your name, on your messages and when they rate the game. It locks when the game starts.'
-          : 'Players can share a character, but each character and background pair belongs to one seat. You can change yours at any time, during a game too.'}
+          : 'Players can share a character, but each character and color pair belongs to one seat. You can change yours at any time, during a game too.'}
       </p>
       {(changed || error) && (
         <div className="panel avatar-save">
@@ -278,7 +353,7 @@ export function AvatarPicker({
           )}
           <button
             className="primary full"
-            disabled={busy || !!ownerOf(selected) || !changed}
+            disabled={busy || !!ownerOf(selected.avatar) || !changed}
             onClick={() => void save()}
           >
             {busy ? 'Preparing…' : 'Save appearance'}

@@ -2,10 +2,11 @@ import {
   newGame,
   newOnline,
   role,
+  roleNameNow,
   type Game,
   type SessionRecap,
 } from './types.ts';
-import { assignAvatars, hostPicture } from './avatars.ts';
+import { assignAvatars, hostBackdrop, hostPicture } from './avatars.ts';
 import { askListening } from './online/listening.ts';
 
 export function recapOf(g: Game, ended: number): SessionRecap {
@@ -34,6 +35,7 @@ export function recapOf(g: Game, ended: number): SessionRecap {
         team: role(p.role)?.team,
         seat: p.seat,
         avatar: p.avatar,
+        ...(p.backdrop && { backdrop: p.backdrop }),
         alive: p.alive,
         notebook: g.notebooks?.[p.id],
       })),
@@ -43,6 +45,7 @@ export function recapOf(g: Game, ended: number): SessionRecap {
     votes: g.mvpVotes ?? {},
     hostName: g.hostName,
     hostAvatar: hostPicture(g),
+    ...(hostBackdrop(g) && { hostBackdrop: hostBackdrop(g) }),
     ...(g.hms?.travelerWins?.length
       ? { travelerWins: [...g.hms.travelerWins] }
       : {}),
@@ -53,6 +56,16 @@ export function recapOf(g: Game, ended: number): SessionRecap {
       : {}),
   };
 }
+
+/** A kept recap, with each role under the name it goes by now. */
+export const namedNow = (recap: SessionRecap): SessionRecap => ({
+  ...recap,
+  players: recap.players.map((p) => ({
+    ...p,
+    role: roleNameNow(p.role),
+    ...(p.shown && { shown: roleNameNow(p.shown) }),
+  })),
+});
 
 /**
  * The finished game whose MVP votes can still change: the last one, until
@@ -65,7 +78,10 @@ export function openVote(g: Game, now: number): string | undefined {
 
 export function returnToLobby(g: Game, now: number) {
   const recap = recapOf(g, now);
-  const fresh = newGame(g.code, g.hostName, g.hostAvatar);
+  const fresh = newGame(g.code, g.hostName, {
+    avatar: g.hostAvatar,
+    backdrop: g.hostBackdrop,
+  });
   // A table the server runs stays one, with the same organizer.
   if (g.automatic) fresh.automatic = { ...g.automatic };
   fresh.sandbox = g.sandbox;
@@ -110,6 +126,7 @@ export function returnToLobby(g: Game, now: number) {
       name: p.name,
       seat: p.seat,
       ...(p.avatar === undefined ? {} : { avatar: p.avatar }),
+      ...(p.backdrop === undefined ? {} : { backdrop: p.backdrop }),
       ...(p.deathEffect === undefined ? {} : { deathEffect: p.deathEffect }),
       ...(p.dummy === undefined ? {} : { dummy: p.dummy }),
       role: '',

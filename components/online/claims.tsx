@@ -158,7 +158,11 @@ function ClaimSheet({
       {kind === 'role' ? (
         <RoleTiles
           label="Which role?"
-          roles={claimRoles(game.script, game.players.length)}
+          roles={claimRoles(
+            game.script,
+            game.players.length,
+            game.character?.id,
+          )}
           value={pick}
           onPick={choose}
         />
@@ -175,6 +179,7 @@ function ClaimSheet({
                   id: p.id,
                   name: p.id === game.me ? 'You' : p.name,
                   avatar: p.avatar,
+                  backdrop: p.backdrop,
                   dead: !p.alive,
                 }}
                 chosen={p.id === pick}

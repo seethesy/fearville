@@ -166,6 +166,7 @@ test.describe('on a narrow phone', () => {
         .getByRole('dialog', { name: 'Seat 3' })
         .getByRole('button', { name: 'Leave seat' })
         .press('Enter');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(noSeatYet(page)).toBeVisible();
       await expect(count(page)).toHaveText(`${size - 1} of ${size} seated`);
       await expect(page.getByRole('list', { name: 'No seat yet' })).toHaveText(
@@ -174,8 +175,7 @@ test.describe('on a narrow phone', () => {
       await expect(action(page, 'Leave seat')).toHaveCount(0);
 
       // Sit down again; focus stays on the seat.
-      await emptySeat(page, 3).focus();
-      await page.keyboard.press('Enter');
+      await emptySeat(page, 3).press('Enter');
       await expect(ownSeat(page, 3)).toBeFocused();
       await expect(count(page)).toHaveText(`${size} of ${size} seated`);
     });

@@ -76,6 +76,8 @@ type PlayerProps = {
    * server has the solve. Without them the card offers Play again.
    */
   solvedActions?: (kept: boolean) => ReactNode;
+  /** Only the puzzle and its tools: no counts, clock, pause or score. */
+  plain?: boolean;
 };
 
 /**
@@ -271,13 +273,13 @@ function ResultTitle({
   );
 }
 export function PuzzlePlayer(props: PlayerProps) {
-  const { pattern, puzzle, line, solvedActions } = props;
+  const { pattern, puzzle, line, solvedActions, plain } = props;
   const view = useLine(line);
   const play = useRun(props);
   const { run, notice, asking, solvedAt, reset, refused } = play;
   const { position, moves, checks } = run;
   const done = run.solved;
-  const covered = !!view && !view.running && !view.solved && !done;
+  const covered = !plain && !!view && !view.running && !view.solved && !done;
   const [notes, setNotes] = useState({
     ...NO_NOTES,
     ...props.opening?.notes,
@@ -304,7 +306,7 @@ export function PuzzlePlayer(props: PlayerProps) {
     escapeKey(props, solve),
     puzzle.board && position.blocks,
   );
-  const scored = !!line && pattern !== 'ritual';
+  const scored = !!line && !plain && pattern !== 'ritual';
   const result = solved && !ending;
   // The Solved card takes the tools' place: bring it into view and move
   // focus to its heading, so the result is read out.
@@ -356,23 +358,7 @@ export function PuzzlePlayer(props: PlayerProps) {
       data-solving={solving || undefined}
       data-ending={ending || undefined}
     >
-      <div className="puzzle-metrics">
-        {!puzzle.grid && (
-          <Metric name={undoes ? 'Moves' : 'Checks'}>
-            <Tick value={undoes ? moves : checks} />
-          </Metric>
-        )}
-        {line && view && (
-          <PuzzleClock
-            view={view}
-            disabled={done}
-            onPause={() => {
-              line.pause();
-              playSound('ui.toggle');
-            }}
-          />
-        )}
-      </div>
+      {!plain && <Metrics puzzle={puzzle} run={run} line={line} view={view} />}
       <HowToPlayText pattern={pattern} />
       <div className="puzzle-board">
         {solving && <SolvedBurst />}
@@ -471,10 +457,12 @@ export function PuzzlePlayer(props: PlayerProps) {
           ref={solvedCard}
         >
           <ResultTitle id={solvedId} scored={scored} culprit={culprit} />
-          <p className={scored ? 'sr-only' : undefined}>
-            {count}
-            {view && ` in ${clockText(view.active)}`}.
-          </p>
+          {!plain && (
+            <p className={scored ? 'sr-only' : undefined}>
+              {count}
+              {view && ` in ${clockText(view.active)}`}.
+            </p>
+          )}
           {view && !view.solved && view.offline && (
             <p role="alert">
               No connection. Your result is not in yet; trying again…
@@ -495,6 +483,38 @@ export function PuzzlePlayer(props: PlayerProps) {
             </div>
           )}
         </section>
+      )}
+    </div>
+  );
+}
+
+/** The moves or checks so far, and the clock. */
+function Metrics({
+  puzzle,
+  run,
+  line,
+  view,
+}: Pick<PlayerProps, 'puzzle' | 'line'> & {
+  run: Run;
+  view: ReturnType<typeof useLine>;
+}) {
+  const undoes = canUndo(puzzle);
+  return (
+    <div className="puzzle-metrics">
+      {!puzzle.grid && (
+        <Metric name={undoes ? 'Moves' : 'Checks'}>
+          <Tick value={undoes ? run.moves : run.checks} />
+        </Metric>
+      )}
+      {line && view && (
+        <PuzzleClock
+          view={view}
+          disabled={run.solved}
+          onPause={() => {
+            line.pause();
+            playSound('ui.toggle');
+          }}
+        />
       )}
     </div>
   );

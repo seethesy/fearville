@@ -9,7 +9,7 @@
   max-width: 720px;
   position: relative;
 }
-/* The frame around a painted board: an ink line on each side of the gray-teal
+/* The frame around a painted board: an ink line on each side of the brown
    one. It is drawn outside the board, so the board keeps its size. */
 .escape-frame,
 .puzzle-altar.altar-scene,

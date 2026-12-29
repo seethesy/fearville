@@ -12,6 +12,8 @@ export type NightTask = {
   asksChoice?: boolean;
   /** What a finished task came to, in one line. */
   result?: string;
+  /** The app finished it: nothing about it was left to decide. */
+  auto?: boolean;
   /** What its player has chosen, while it waits. */
   sent?: string;
   /** It was put off, and comes back after the others. */
@@ -46,6 +48,18 @@ export function nightTimeline<T extends { done: boolean }>(
  */
 export function concernsOf(task: NightTask): string[] {
   return task.concerns ?? (task.player ? [task.player] : []);
+}
+
+/**
+ * Whether what a finished task told its player is still held back, until the
+ * last task is done. Introductions go out at nightfall and the deaths with
+ * the dawn, so neither counts.
+ */
+export function resultsWait(tasks: NightTask[]): boolean {
+  const told = tasks.filter(
+    (t) => !['minioninfo', 'demoninfo', 'deaths'].includes(t.key),
+  );
+  return told.some((t) => t.done) && told.some((t) => !t.done);
 }
 
 /** A task's name and whose it is: "Tracker" and "Player 7". */

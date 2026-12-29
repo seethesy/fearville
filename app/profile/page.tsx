@@ -174,7 +174,7 @@ export default function ProfilePage() {
     <HubShell
       active="Social"
       place="lake"
-      sailor={a && sailorOf(a.avatar, a.id, stats)}
+      sailor={a && sailorOf(a, a.id, stats)}
     >
       <div className="account-head">
         <AppLink

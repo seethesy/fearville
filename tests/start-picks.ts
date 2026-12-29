@@ -68,13 +68,26 @@ export function startPicks(game: GameView) {
   planned.forEach((id, i) => {
     values['curse_' + id] = villagers[i];
   });
-  if (values.curse_fractured)
+  if (values.curse_fractured) {
     values.fracturedRole = fields
       .find((f) => f.key === 'fracturedRole')
       ?.options?.find(
         (o) => o.value && !o.disabled && !used.has(o.value),
       )?.value;
+    values.fracturedNext = values.fracturedRole;
+  }
   const cursed = new Set(villagers.slice(0, planned.length));
   if (sinful) values.redHerring = villagers.find((id) => !cursed.has(id));
   return values;
 }
+
+/**
+ * Tonight's role of every Fractured player, which the control that ends the
+ * day asks for: the first of the two each time.
+ */
+export const nightPicks = (game: Pick<GameView, 'controls'>) =>
+  Object.fromEntries(
+    (game.controls.find((c) => c.action === 'finishDay')?.fields ?? [])
+      .filter((f) => f.key.startsWith('fractured_'))
+      .map((f) => [f.key, f.options?.find((o) => o.value)?.value ?? '']),
+  );

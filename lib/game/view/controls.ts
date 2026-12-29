@@ -1,5 +1,5 @@
 import {
-  scriptRoles,
+  dealtRoles,
   role,
   AUTOMATIC_MIN_SEATS,
   type Game,
@@ -10,12 +10,13 @@ import {
 import { eligibleVoters } from '../engine.ts';
 import { hmsControls } from '../hms-view.ts';
 import { check, select, overrideFields, input, voteChoice } from './fields.ts';
+import { claimControls } from './claims.ts';
 import { hostPhaseControls } from './host.ts';
 import { nominationControls } from './nominations.ts';
 import { hostSeatControls } from './seats.ts';
 import { automaticLobbyIssue, organizes } from '../storyteller/table.ts';
 export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
-  const SR = scriptRoles(g.script);
+  const SR = dealtRoles(g);
   const roleOptions = SR.map((r) => ({ value: r.id, label: r.name }));
   const ps = g.players
     .slice()
@@ -82,9 +83,10 @@ export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
   }
   organizerControls(g, a, result, add);
   hostPhaseControls(g, a, SR, ps, result, add, now);
+  claimControls(g, a, ps, add, result);
   hmsControls(g, a, ps, add);
   if (a.host)
-    for (const c of result) if (waitsForStoryteller(g, c)) c.waiting = true;
+    for (const c of result) if (waitsForStoryteller(c)) c.waiting = true;
   const me = g.players.find((p) => p.id === a.id);
   if (
     g.phase === 'nomination' &&
@@ -138,7 +140,7 @@ export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
     add(
       'vote',
       'Cast your vote',
-      'Votes are public. Voting closes when everyone eligible answers or the timer ends. The nominee cannot vote. A dead player spends their token only on a counted yes.',
+      'Votes are public and can change until voting closes. The nominee cannot vote. A dead player spends their token only on a counted yes.',
       [
         ...(a.host
           ? [
@@ -195,16 +197,11 @@ export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
   return result;
 }
 
-// Declarations the table waits for: a kill or a pardon a player has made, and
-// the one a Vengeful player owes. A form that only records what might still be
-// declared is not one.
-function waitsForStoryteller(g: Game, c: Control) {
-  return (
-    (c.action === 'vigilante' && !!g.hms?.vigilante) ||
-    (c.action === 'magistrate' && !!g.hms?.magistrate) ||
-    c.action === 'hagDeclare'
-  );
-}
+// Declarations the table waits for: one a player has made, and the one a
+// Vengeful player owes. A form that only records what might still be declared
+// is not one.
+const waitsForStoryteller = (c: Control) =>
+  c.action === 'ruleClaim' || c.action === 'hagDeclare';
 
 type Add = (
   action: string,

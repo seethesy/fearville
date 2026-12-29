@@ -29,11 +29,13 @@ export const dayStep: Partial<Record<Phase, string>> = {
   discovery: 'Start discussion',
   discussion: 'Open nominations',
   nomination: 'End the day',
-  defense: 'Open voting',
-  voting: 'Close voting',
+  defense: 'Start the vote',
+  voting: 'Close the vote',
 };
 export type Player = {
   avatar?: string;
+  /** The scene behind the avatar; none saved shows the first one. */
+  backdrop?: string;
   deathEffect?: import('../cosmetics').DeathEffectId;
   dummy?: boolean;
   departed?: boolean;
@@ -71,6 +73,7 @@ export type Player = {
   curse?: Curse; // Placed by the Storyteller on a Villager at setup
   fractured?: string; // Fractured curse: the second role (not dealt)
   fracturedTonight?: string; // Fractured curse: the role picked for tonight
+  fracturedNext?: string; // Fractured curse: the role picked for the next night
 };
 export type Nomination = {
   id: string;
@@ -85,9 +88,6 @@ export type Nomination = {
   threshold: number;
   count?: number;
   invalid?: string[];
-  /** The Storyteller entered or cleared an answer in this vote, so it does
-   * not close by itself on an answer they entered. */
-  entered?: true;
   /** At a closed vote: the answer a role replaced in the count. Only the
    * Storyteller is ever sent it. */
   sway?: Sway;
@@ -156,7 +156,7 @@ export type NightChoice = {
   pass?: boolean;
   flag?: boolean; // optional yes/no (Wraith: stay hidden)
   fearTarget?: string; // Saved data only. The Monster chooses only the victim.
-  pick?: string; // value from the spec's pick list (Hexer: the curse)
+  pick?: string; // value from the spec's pick list (Voodoo Doctor: the curse)
 };
 export type DeathItem = {
   id: string;
@@ -172,6 +172,18 @@ export type DeathItem = {
   bodyguard?: { player: string; decision?: boolean }; // offer after a confirmed fatal outcome
   spare?: string; // suggested reason the death does not happen
   certain?: boolean; // nothing prevents it (the Dreameater's third miss)
+  claim?: boolean; // a declaration's kill: its end is told in one public line
+};
+/** A public declaration that waits for the Storyteller's ruling. The role is
+ * the one the player says they are, never proof that they are. */
+export type Claim = {
+  id: string;
+  player: string;
+  role: string;
+  target: string;
+  // The claim was real when it was made, and spent the ability. Storyteller
+  // only: it says whether the claim is true.
+  spent?: boolean;
 };
 export type DawnChange = {
   id: string;
@@ -236,7 +248,14 @@ export type HmsState = {
   psychic?: Record<string, string>; // retired Psychic → role type visited last night (saved tables)
   hag?: Record<string, boolean>; // killed Hag → declaration still owed
   owedSince?: Record<string, number>; // Vengeful: when the owner could first declare (death by day, or the dawn after)
-  vigilante?: { player: string; target: string }; // declaration awaiting ruling
+  // Declarations awaiting their ruling, in the order they were made.
+  claims?: Claim[];
+  // How often each player has declared each role this game, true or not.
+  claimed?: Record<string, Record<string, number>>;
+  // The role each Fractured player was given last night, for the day after it.
+  dayRoles?: Record<string, string>;
+  // Saved tables only: a kill declared before `claims` held every kind.
+  vigilante?: { player: string; target: string };
   // Each player's latest public declaration, for their own day page.
   declared?: Record<
     string,
@@ -261,11 +280,13 @@ export type HmsState = {
   executed?: string[]; // everyone executed this game (Executioner)
   // the dead player the Medium woke on this night
   woken?: { medium: string; target: string; night: number };
-  travelerWins?: string[]; // Travelers who met their win condition
+  travelerWins?: string[]; // Travelers who have won, or have met their goal while the game runs
+  // The goals met before a Jester won alone: `travelerWins` holds only the Jester then.
+  goalsMet?: string[];
   // The Succubus's working visit: on that day the target's vote on
   // each nomination is replaced by the Succubus's at the tally.
   succubus?: { player: string; target: string; day: number };
-  magistrate?: { player: string; target: string }; // pardon awaiting ruling
+  magistrate?: { player: string; target: string }; // saved tables only, like `vigilante`
   pardon?: { player: string; target: string; day: number }; // a working pardon: nobody is executed that day
   juror?: Record<string, string[]>; // Juror → executed players they voted yes on
 };
@@ -353,6 +374,7 @@ export type SessionRecap = {
     team?: Team;
     seat?: number;
     avatar?: string;
+    backdrop?: string;
     alive?: boolean;
     notebook?: Notebook;
   }[];
@@ -370,6 +392,7 @@ export type SessionRecap = {
   /** Who ran the game, as the table saw them. Older recaps have neither. */
   hostName?: string;
   hostAvatar?: string;
+  hostBackdrop?: string;
   /** A finished game the AI Storyteller ran: how its story turned. */
   storyNotes?: StoryNote[];
 };
@@ -623,6 +646,13 @@ export type Game = {
   nightChoices?: Record<string, NightChoice>;
   /** What tonight's finished tasks came to, by task key. Storyteller only. */
   nightResults?: Record<string, NightResult>;
+  /** What tonight's tasks will tell the players, all at the same time. */
+  nightHold?: NightHold;
+  /**
+   * The Storyteller took a step of the night back, so the app finishes no
+   * task by itself until they have dealt with one.
+   */
+  nightByHand?: boolean;
   hms?: HmsState;
   dawnAnnouncement?: {
     id: string;
@@ -635,6 +665,7 @@ export type Game = {
   hostName: string;
   /** The Storyteller's picture at this table. A table without one shows `hostPicture`. */
   hostAvatar?: string;
+  hostBackdrop?: string;
   phase: Phase;
   day: number;
   night: number;
@@ -682,6 +713,16 @@ export type NightResult = {
   untrue?: boolean;
   passed?: boolean;
   skipped?: boolean;
+  /** The app finished it: nothing about it was the Storyteller's to decide. */
+  auto?: boolean;
+};
+/** Results of the night that no player's view shows yet. */
+export type NightHold = {
+  messages: Message[];
+  /** What each player's card showed before tonight changed their curse. */
+  faces: Record<string, Pick<Player, 'curse' | 'fractured'>>;
+  /** `startTold` as it was before, where the first night has added to it. */
+  told?: Game['startTold'];
 };
 export type Option = {
   value: string;
@@ -729,6 +770,8 @@ export type Control = {
   reason?: string;
   /** The table waits for this: a player declared, or owes a declaration. */
   waiting?: true;
+  /** A declaration anybody may make: the role, and what declaring it does. */
+  claim?: { role: string; does: string };
 };
 export const uuid = () => crypto.randomUUID();
 export function newOnline(): OnlineState {
@@ -752,9 +795,14 @@ export function newPlayer(name: string, seat: number): Player {
     notes: '',
   };
 }
-export function newGame(code: string, name: string, avatar?: string): Game {
+export function newGame(
+  code: string,
+  name: string,
+  picture?: { avatar?: string; backdrop?: string },
+): Game {
   return {
-    ...(avatar === undefined ? {} : { hostAvatar: avatar }),
+    ...(picture?.avatar && { hostAvatar: picture.avatar }),
+    ...(picture?.backdrop && { hostBackdrop: picture.backdrop }),
     script: 'horrors',
     assignmentSeed: uuid(),
     decisions: [],

@@ -27,7 +27,7 @@ export function computeAwards(result: AwardResult): Award[] {
   if (
     !result.ended ||
     result.sandbox ||
-    !['good', 'evil', 'neutral'].includes(result.winner ?? '') ||
+    !['good', 'evil', 'jester', 'neutral'].includes(result.winner ?? '') ||
     result.nights < ECONOMY.minNight ||
     players.size < ECONOMY.minPlayers
   )

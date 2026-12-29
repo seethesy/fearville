@@ -29,6 +29,11 @@
     grid-template-columns: minmax(0, 1fr) 340px;
     gap: 20px;
   }
+  /* A game without the Night Rite has nothing beside the card. */
+  .night-screen:not(:has(> .night-side)) {
+    grid-template-columns: minmax(0, 860px);
+    justify-content: center;
+  }
 }
 
 /* The question. */
@@ -253,7 +258,7 @@
   gap: 8px;
   padding-top: 4px;
 }
-.night-choice-actions > :is(.error, .night-passed) {
+.night-choice-actions > :is(.error, .night-passed, .night-final) {
   flex: 1 1 100%;
   margin: 0;
   padding: 10px 14px;
@@ -376,12 +381,12 @@
 
 /* Choosing a role (components/role-sheet.tsx): four tiles in a row. */
 .role-tiles.is-four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  --across: 4;
+  --tile-gap: 6px;
 }
 .role-tiles.is-four .role-tile {
   min-height: 92px;
-  padding: 9px 2px;
+  padding-block: 9px;
   font-size: 0.8125rem;
 }
 .role-tile[aria-pressed='true'] {
@@ -423,9 +428,4 @@
   background: var(--frame-chosen);
   box-shadow: inset 0 0 0 1.5px var(--amber-line);
   color: var(--gold);
-}
-@media (max-width: 350px) {
-  .role-tiles.is-four {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }

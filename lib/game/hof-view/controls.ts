@@ -2,11 +2,8 @@ import { declarationControls } from '../rules/fields.ts';
 export { declarationControls } from '../rules/fields.ts';
 // Storyteller and player controls for Horrors of Fearville.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
-import { nameOf, healthy } from '../engine/shared.ts';
-import { actsAs } from '../rules/shared.ts';
-import { isWoken } from '../hof/shared.ts';
-import { canPardon, aboutToBeExecuted, pardonWorks } from '../hof/votes.ts';
-import { DAY, check, select, none, roles } from './fields.ts';
+import { nameOf } from '../engine/shared.ts';
+import { DAY, select, none, roles } from './fields.ts';
 export function hofControls(
   g: Game,
   a: Actor,
@@ -28,9 +25,6 @@ export function hofControls(
         (q) => q.id === o.value && q.alive && !q.departed && q.id !== except,
       ),
     );
-  const confirm = (label: string) => [
-    { ...check('confirm', label), required: true },
-  ];
   const offer = s?.deathQueue.find(
     (d) => d.ready && d.bodyguard && d.bodyguard.decision === undefined,
   );
@@ -66,82 +60,6 @@ export function hofControls(
     ]);
   if (a.host) {
     if (!running) return;
-    const vigilantes = g.players.filter(
-      (q) =>
-        (actsAs(q) === 'vigilante' && (q.alive || isWoken(g, q)) && !q.used) ||
-        q.id === s?.vigilante?.player,
-    );
-    if (day && vigilantes.length) {
-      const pending = s?.vigilante;
-      const p = g.players.find((q) => q.id === pending?.player);
-      const works = !!p && actsAs(p) === 'vigilante' && healthy(p);
-      add(
-        'vigilante',
-        pending
-          ? 'Resolve Vigilante declaration'
-          : 'Record a Vigilante declaration',
-        pending
-          ? `${nameOf(g, pending.player)} declared they want to kill ${nameOf(g, pending.target)}. Suggested: ${works ? 'they die' : 'no effect (the Vigilante is drunk)'}.`
-          : 'Use when a player declares aloud. Once per game, by day; the target may die instantly.',
-        [
-          select(
-            'player',
-            'Vigilante',
-            ps.filter((o) => vigilantes.some((q) => q.id === o.value)),
-            pending?.player ?? vigilantes[0].id,
-            true,
-          ),
-          select(
-            'target',
-            'Declared player',
-            living(),
-            pending?.target ?? '',
-            true,
-          ),
-          select('outcome', 'Outcome', [
-            { value: '', label: 'Use suggested result' },
-            { value: 'kill', label: 'They die (override if needed)' },
-            { value: 'spare', label: 'No effect (override if needed)' },
-          ]),
-          check('override', 'Override standard rules'),
-        ],
-        true,
-      );
-    }
-    // The Magistrate's pardon.
-    const pending = s?.magistrate;
-    const doomed = aboutToBeExecuted(g);
-    const magistrates = g.players.filter(
-      (q) => canPardon(g, q) || q.id === pending?.player,
-    );
-    if (day && magistrates.length && (pending || doomed)) {
-      const p = g.players.find((q) => q.id === pending?.player);
-      add(
-        'magistrate',
-        pending
-          ? 'Resolve the Magistrate’s pardon'
-          : 'Record a Magistrate’s pardon',
-        pending
-          ? `${nameOf(g, pending.player)} pardoned ${nameOf(g, pending.target)}. Suggested: ${pardonWorks(p) ? 'they are not executed, and nobody else is today' : 'no effect (the Magistrate is feared or Drunk); the execution goes ahead'}.`
-          : `Use when a player pardons aloud. Once per game: ${nameOf(g, doomed)}, about to be executed, is not executed today, and nobody else is.`,
-        [
-          select(
-            'player',
-            'Magistrate',
-            ps.filter((o) => magistrates.some((q) => q.id === o.value)),
-            pending?.player ?? magistrates[0].id,
-            true,
-          ),
-          select('outcome', 'Outcome', [
-            { value: '', label: 'Use suggested result' },
-            { value: 'pardon', label: 'Pardoned (override if needed)' },
-            { value: 'none', label: 'No effect (override if needed)' },
-          ]),
-          check('override', 'Override standard rules'),
-        ],
-        true,
-      );
-    }
     // Retired Researcher: only on tables saved mid-game.
     const researchers = g.players.filter(
       (q) => q.role === 'researcher' && !q.used,
@@ -167,36 +85,6 @@ export function hofControls(
   }
   const me = g.players.find((q) => q.id === a.id);
   if (!me || !running) return;
-  const amnesiac = me.curse === 'amnesiac';
-  if (
-    day &&
-    (!g.director || g.phase !== 'dayReview' || !!g.deadline) &&
-    actsAs(me) === 'vigilante' &&
-    (me.alive || isWoken(g, me)) &&
-    !me.used &&
-    !s?.vigilante
-  )
-    add(
-      'vigilanteDeclare',
-      amnesiac ? 'Declare a kill' : 'Declare a kill (Vigilante)',
-      amnesiac
-        ? 'Once per game. Your declaration is public: “I declare that I want to kill…”. They may die instantly.'
-        : 'Once per game. Your declaration is public: “I am the Vigilante and I declare that I want to kill…”. They may die instantly.',
-      [
-        select('target', 'Player to kill', living(me.id), '', true),
-        ...confirm('Make this declaration publicly'),
-      ],
-      true,
-    );
-  const doomed = aboutToBeExecuted(g);
-  if (day && canPardon(g, me) && doomed)
-    add(
-      'magistrateDeclare',
-      amnesiac ? 'Pardon' : 'Pardon (Magistrate)',
-      `Once per game. Your pardon is public: “${amnesiac ? 'I' : 'I am the Magistrate and I'} pardon ${nameOf(g, doomed)}.” If it works, nobody is executed today.`,
-      confirm('Make this pardon publicly'),
-      true,
-    );
   if (day && me.role === 'researcher' && !me.used)
     add(
       'researcherDeclare',

@@ -9,6 +9,7 @@ import { phaseText, relisted, type Listed } from '@/lib/ai-games/watch';
 import { ARCHETYPES, SKILLS } from '@/lib/game/cpu/types';
 import { STYLES } from '@/lib/game/storyteller/styles';
 import { ALL_ROLES, CURSES } from '@/lib/game/types';
+import type { WinningSide } from '@/lib/game/winner';
 import {
   CurseTag,
   PageTitle,
@@ -31,7 +32,7 @@ type Live = Omit<RunRow, 'created'> & {
 type Library = Omit<Listed, 'query'> & { figures: Figures; live: Live[] };
 type Filter = {
   script: '' | 'horrors' | 'horrorsPlus';
-  winner: '' | 'good' | 'evil';
+  winner: '' | WinningSide;
 };
 const queryOf = (filter: Filter, before?: number) =>
   new URLSearchParams({
@@ -44,7 +45,7 @@ const at = (path: string, query: string) => (query ? `${path}?${query}` : path);
 /** What the figures can be split by. */
 type Split = Exclude<
   keyof Figures,
-  'games' | 'good' | 'evil' | 'days' | 'enjoyment' | 'checks'
+  'games' | 'good' | 'evil' | 'jester' | 'days' | 'enjoyment' | 'checks'
 >;
 const SPLITS: {
   id: Split;
@@ -287,7 +288,7 @@ export function AiRecord({
   }
 
   const figures = library?.figures;
-  const decided = figures ? figures.good + figures.evil : 0;
+  const decided = figures ? figures.good + figures.evil + figures.jester : 0;
   return (
     <>
       <div className="ai-top">
@@ -327,6 +328,7 @@ export function AiRecord({
             { id: '', name: 'All' },
             { id: 'good', name: 'Good' },
             { id: 'evil', name: 'Evil' },
+            { id: 'jester', name: 'Jester' },
           ]}
           value={filter.winner}
           onChange={(winner) => setFilter({ ...filter, winner })}
@@ -346,6 +348,12 @@ export function AiRecord({
               name="Evil wins"
               value={
                 <WinRate wins={figures.evil} of={decided} games={decided} />
+              }
+            />
+            <Stat
+              name="Jester wins"
+              value={
+                <WinRate wins={figures.jester} of={decided} games={decided} />
               }
             />
             <Stat name="Days" value={one(figures.days)} />

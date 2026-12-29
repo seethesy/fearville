@@ -3,7 +3,9 @@
 import {
   curseRating,
   hasStrength,
+  mainCategory,
   roleRating,
+  SUBCATEGORY_LABELS,
   type StrengthTeam,
 } from '@/lib/game/hof/strength';
 import { curseDef, role } from '@/lib/game/types';
@@ -36,8 +38,19 @@ export function StrengthPips({
   );
 }
 
+/** A rating or total that may be a minus, which a screen reader says in words. */
+export function SignedFigure({ value }: { value: number }) {
+  if (value >= 0) return value;
+  return (
+    <>
+      <span aria-hidden="true">−{-value}</span>
+      <span className="sr-only">minus {-value}</span>
+    </>
+  );
+}
+
 /**
- * A role's (or curse's) pips and category, or nothing when it has no rating.
+ * A role's (or curse's) pips and main category (a Traveler's lean), or nothing when it has no rating.
  * Storyteller-only.
  */
 export function RoleStrength({
@@ -53,9 +66,10 @@ export function RoleStrength({
   const rating = !hasStrength(script)
     ? undefined
     : curse
-      ? curseRating(id)
+      ? curseRating(id, script)
       : roleRating(id);
   if (!rating) return null;
+  const main = curse ? undefined : mainCategory(id);
   const name = (curse ? curseDef(id)?.name : role(id)?.name) ?? id;
   return (
     <span className="role-strength">
@@ -64,7 +78,13 @@ export function RoleStrength({
         team={rating.team}
         label={`${name}${curse ? ' curse' : ''} strength`}
       />
-      <span>{curse ? 'Lowers Good' : rating.category}</span>
+      <span>
+        {curse
+          ? 'Lowers Good'
+          : main
+            ? SUBCATEGORY_LABELS[main]
+            : rating.category}
+      </span>
     </span>
   );
 }

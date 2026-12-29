@@ -69,7 +69,7 @@ const verdictAfter = (page: Page) =>
     () => (window as unknown as { verdictAfter?: number }).verdictAfter ?? NaN,
   );
 
-/** The Storyteller closes voting, as the Close voting button does. */
+/** The Storyteller closes voting, as the Close the vote button does. */
 async function closeVoting(request: APIRequestContext) {
   const now = (await (await request.get('/api/game')).json()) as View;
   const response = await request.post('/api/game', {

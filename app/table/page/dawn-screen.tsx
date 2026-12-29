@@ -108,7 +108,13 @@ export function DawnScreen({
           return [
             <PlayerTile
               key={p.id}
-              player={{ id: p.id, name: p.name, avatar: p.avatar, dead: gone }}
+              player={{
+                id: p.id,
+                name: p.name,
+                avatar: p.avatar,
+                backdrop: p.backdrop,
+                dead: gone,
+              }}
               chosen={dead}
               unavailable={gone ? 'Died tonight' : undefined}
               note={

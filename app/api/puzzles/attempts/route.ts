@@ -30,6 +30,7 @@ import { readGeneration } from '@/lib/rite/generation-store';
 //      ?ranks                   a rank list (lib/puzzles/ranks.ts)
 //      ?challenged=<attempt>    { challenged }, the friends already challenged
 // POST /api/puzzles/attempts   { action: 'start', holder, source, ... }
+//                                 (source 'table': a puzzle beside a game)
 //                               { action: 'open', holder, id }
 //                               { action: 'play', holder, id, from, steps, ... }
 //                               { action: 'concede', holder, id }
@@ -67,7 +68,11 @@ export async function POST(request: Request) {
     const body = (JSON.parse(raw) ?? {}) as Record<string, unknown>;
     // Before a browser gets a name of its own, so that a new one each time
     // does not get around the limit.
-    if (body.action !== 'play') await limited(request, 'puzzle-open', 40);
+    if (body.action !== 'play') {
+      // A whole table shares one address, and each player opens their own.
+      if (body.source === 'table') await limited(request, 'puzzle-table', 240);
+      else await limited(request, 'puzzle-open', 40);
+    }
     const { owner, headers } = await player(request, body.action === 'start');
     const db = database();
     const now = Date.now();

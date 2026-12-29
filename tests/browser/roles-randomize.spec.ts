@@ -31,16 +31,15 @@ const stepButton = (page: Page, name: string) =>
     .getByRole('navigation', { name: 'Setup steps' })
     .getByRole('button', { name: new RegExp(`^${name},`) });
 
-/** A totals list as "Name n" lines. */
+/** A totals list as "Name n" lines, a minus as it is shown. */
 const lines = (list: Locator) =>
-  list
-    .getByRole('listitem')
-    .evaluateAll((items) =>
-      items.map(
-        (li) =>
-          `${li.querySelector('span')!.textContent} ${li.querySelector('b')!.textContent}`,
-      ),
-    );
+  list.getByRole('listitem').evaluateAll((items) =>
+    items.map((li) => {
+      const total = li.querySelector('b')!;
+      const shown = total.querySelector('[aria-hidden]') ?? total;
+      return `${li.querySelector('span')!.textContent} ${shown.textContent}`;
+    }),
+  );
 
 async function openRoles(page: Page) {
   await skipTutorials(page);
@@ -134,7 +133,7 @@ test('phone: one row of pickers, Randomize fills only the role set, and a tap on
   await evil.click();
   await expect(evil).toHaveAttribute('aria-expanded', 'true');
   const evilLines = await lines(totals(page, 'Evil'));
-  expect(evilLines.map((l) => l.replace(/ \d+$/, ''))).toEqual(EVIL);
+  expect(evilLines.map((l) => l.replace(/ [−\d].*$/, ''))).toEqual(EVIL);
   await good.click();
   await expect(evil).toHaveAttribute('aria-expanded', 'false');
   await expect(totals(page, 'Good')).toBeVisible();

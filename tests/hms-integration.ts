@@ -4,7 +4,7 @@ import type { ActionAnswer, Body, Command, GameView, Reply } from './api.ts';
 import { randomBytes } from 'node:crypto';
 import { hostFixtureFetch } from './host-fixture.ts';
 import { claimSeats } from './claim-seats.ts';
-import { dealRoles, startPicks } from './start-picks.ts';
+import { dealRoles, nightPicks, startPicks } from './start-picks.ts';
 import { closeNightChoices } from './wait-for.ts';
 // Divine Celestials over HTTP: script selection, private night choices,
 // Storyteller resolution, the death queue, dawn and private night deaths,
@@ -304,8 +304,16 @@ void test('An eight-player Divine Celestials table', async (context) => {
           ['plague', 'nightmare', 'medium'],
         );
         await choose(7, { target: ids[2] });
-        await closeNightChoices(read);
-        await confirmNext(t);
+        // The app works through both up to the Medium, who chose nobody.
+        t.state = await closeNightChoices(read);
+        assert.deepEqual(
+          t.state.tasks.slice(0, 3).map((x) => [x.done, !!x.auto]),
+          [
+            [true, true],
+            [true, true],
+            [false, false],
+          ],
+        );
         // The plague death waits for the night's death queue.
         assert.equal(
           (await call('/api/game', t.host)).data.players.find(
@@ -447,7 +455,12 @@ void test('An eight-player Divine Celestials table', async (context) => {
         await t.action(
           t.state.rulesWinner
             ? { action: 'end', winner: t.state.rulesWinner.toLowerCase() }
-            : { action: 'finishDay', override: true, reason: 'integration' },
+            : {
+                action: 'finishDay',
+                ...nightPicks(t.state),
+                override: true,
+                reason: 'integration',
+              },
         );
     }
     assert.equal(t.state.phase, 'ended', `${size}: reaches a game end`);

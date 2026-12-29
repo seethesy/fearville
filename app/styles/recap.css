@@ -41,6 +41,9 @@
 .past-game-mark[data-side='evil'] {
   color: var(--evil);
 }
+.past-game-mark[data-side='jester'] {
+  color: var(--traveler);
+}
 .past-game-name {
   display: grid;
   flex: 1;

@@ -8,6 +8,7 @@
 import { healthy } from '../engine.ts';
 import { HOF_RETIRED_ROLES, role, scriptRoles } from '../types.ts';
 import type { Game } from '../types.ts';
+import { INTRODUCTIONS } from '../rules/waking.ts';
 import { AUTOMATIC_SCRIPT } from './table.ts';
 import { planDeal, type Deal } from './deal.ts';
 import type { DirectorState } from './director.ts';
@@ -25,7 +26,8 @@ export type RehearsedStep = {
 /** One rehearsed game: the setup, how the table voted, and what happened. */
 export type Rehearsal = {
   setup: AutomaticSetup;
-  /** Whom the table executed each day: the Horror, or anybody else. */
+  /** Whom the table executed each day: the Horror, or anybody else but the
+   * Jester, whose execution ends the game. */
   executed: 'monster' | 'others';
   secret: string;
   steps: RehearsedStep[];
@@ -69,11 +71,11 @@ const EVENT_NAMES: Record<string, string> = {
   deaths: 'Night deaths settled',
   prevented: 'Deaths prevented',
   fears: "Monster's fear picked",
-  hunter: "Hunter's Haunt picked",
   fractured: 'Fractured role told',
   introductions: 'Evil introductions',
   executions: 'Executions',
   declarations: 'Vengeful declarations made',
+  kills: "Vigilante's kills declared",
 };
 
 export function coverageFor(
@@ -104,12 +106,19 @@ export function coverageFor(
     events.declarations += g.messages.filter(
       (m) => m.to === 'all' && /I am Vengeful and I declare/.test(m.text),
     ).length;
+    // Told with the start of the game, before the server's first step.
+    events.introductions += new Set(
+      Object.values(g.startTold ?? {})
+        .flat()
+        .map((told) => told.task)
+        .filter((task) => INTRODUCTIONS.includes(task)),
+    ).size;
+    if (g.players.some((p) => p.curse === 'fractured')) events.fractured++;
     for (const { step, before } of r.steps) {
       if (step.kind === 'death') {
         events.deaths++;
         if (step.fields.monsterFear) events.fears++;
-        if (step.fields.hunterHaunt) events.hunter++;
-        if (!step.fields.monsterFear && !step.fields.hunterHaunt) {
+        if (!step.fields.monsterFear) {
           const item = before.hms?.deathQueue.find((d) => d.id === step.death);
           const victim = before.players.find((p) => p.id === item?.player);
           if (victim?.alive && item && before.hms?.saves?.includes(victim.id))
@@ -117,14 +126,16 @@ export function coverageFor(
         }
         continue;
       }
+      if (step.kind === 'declaration') {
+        if (step.role === 'vigilante') events.kills++;
+        continue;
+      }
+      if (step.kind === 'day-end')
+        events.fractured += Object.keys(step.roles ?? {}).length;
       if (step.kind !== 'night-task') continue;
       const id = taskRole(step.task);
       if (id === 'fractured') {
         events.fractured++;
-        continue;
-      }
-      if (id === 'minioninfo' || id === 'demoninfo') {
-        events.introductions++;
         continue;
       }
       const seat = step.task.slice(step.task.indexOf(':') + 1);
@@ -233,8 +244,10 @@ export function coverageReport(
     'a migrated database, each seat answering from its own view: at night the',
     'first players it is offered, by day one nomination of the planned seat',
     'and every vote yes. Each setup is played executing the Horror and',
-    'executing others. A game counts as finished when it ended with a winner;',
-    'anything else is a failure, whatever stopped it.',
+    'executing others, though never the Jester, whose execution ends the game.',
+    'With others executed, a Vigilante also declares a kill on day two. A game',
+    'counts as finished when it ended with a winner; anything else is a failure,',
+    'whatever stopped it.',
     '',
     '## Setups',
     '',

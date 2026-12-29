@@ -425,8 +425,12 @@ void test('a hundred friends take no more queries than one', async () => {
 });
 
 void test('a finished game ended in its own word for each way it can end', () => {
-  const word = (won: number | null, team: string | null, storyteller = false) =>
-    gameOutcome({ won, team, storyteller }).word;
+  const word = (
+    won: number | null,
+    team: string | null,
+    storyteller = false,
+    winner = 'good',
+  ) => gameOutcome({ won, team, storyteller, winner }).word;
   assert.deepEqual(
     [
       word(1, 'good'),
@@ -434,8 +438,12 @@ void test('a finished game ended in its own word for each way it can end', () =>
       word(1, 'neutral'),
       word(0, 'neutral'),
       word(null, null, true),
+      // Nobody else has a part in a Jester's win.
+      word(1, 'neutral', false, 'jester'),
+      word(0, 'neutral', false, 'jester'),
+      word(0, 'good', false, 'jester'),
     ],
-    ['Won', 'Lost', 'Won', 'Neutral', 'Ran'],
+    ['Won', 'Lost', 'Won', 'Neutral', 'Ran', 'Won', 'Lost', 'Lost'],
   );
 });
 
@@ -466,4 +474,40 @@ void test('only an own game that can still be rated says so', async () => {
   assert.ok(seen.recent.every((g) => !('canRate' in g)));
   for (const key of ['host', 'played', 'ai', 'rated'])
     assert.ok(!(key in seen.recent[0]), key);
+});
+
+void test('a saved scene reaches friends beside an avatar every page can read', async () => {
+  const sqlite = town(['me', 'f'], [['me', 'f', 'accepted']]);
+  const save = (part: Record<string, unknown>) =>
+    saveProfile('f', { lobbyName: 'Fern', ...part });
+  const shown = async () => {
+    const friend = await friendOf(HOUR);
+    const { account } = await profileView('me', 'h_f');
+    const { avatar, backdrop } = await profileDefaults('f');
+    assert.deepEqual([friend.avatar, friend.backdrop], [avatar, backdrop]);
+    assert.deepEqual([account.avatar, account.backdrop], [avatar, backdrop]);
+    return [avatar, backdrop];
+  };
+  await save({ avatar: 'witch:moss' });
+  assert.deepEqual(await shown(), ['witch:moss', undefined]);
+  await save({ avatar: 'witch:moss', backdrop: 'library' });
+  assert.deepEqual(await shown(), ['witch:moss', 'library']);
+  // A page that knows no scenes saves a new color and keeps the scene.
+  await save({ avatar: 'witch:gold' });
+  assert.deepEqual(await shown(), ['witch:gold', 'library']);
+  await assert.rejects(
+    save({ avatar: 'witch:gold', backdrop: 'beach' }),
+    /backgrounds shown/,
+  );
+  await save({ avatar: 'witch:gold', backdrop: 'moonrise' });
+  assert.deepEqual(await shown(), ['witch:gold', undefined]);
+
+  // The Storyteller's own, as the table saw it, when a player rates them.
+  sqlite.exec(
+    `INSERT INTO games(id,code,host_account,host_name,winner,reason,players,days,nights,started,ended,script,recap) VALUES ('g','ABCDEF','f','Fern','good','Good',1,1,1,0,1,'horrors','{"hostAvatar":"witch:gold","hostBackdrop":"gate"}');` +
+      "INSERT INTO game_players(game,player,account,name,role,team,won,alive) VALUES ('g','p','me','Seat','judge','good',1,1)",
+  );
+  const rating = await ratingForGame('me', 'g', 1000);
+  assert.equal(rating?.hostAvatar, 'witch:gold');
+  assert.equal(rating?.hostBackdrop, 'gate');
 });

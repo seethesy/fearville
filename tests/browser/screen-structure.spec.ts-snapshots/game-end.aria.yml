@@ -67,7 +67,7 @@
     - button /Player \d+ Succubus/:
       - strong: /Player \d+/
       - text: ""
-    - button /Player \d+ Gargoyle/:
+    - button /Player \d+ Nightstalker/:
       - strong: /Player \d+/
       - text: ""
     - button /Player \d+ Monster/:
@@ -84,9 +84,6 @@
     - radio "3 of 5 stars"
     - radio "4 of 5 stars"
     - radio "5 of 5 stars"
-- region "Puzzles":
-  - link "Puzzle Room":
-    - /url: /puzzles?from=table
 - button "See the full recap"
 - button "Return home"
 - button "Return to lobby"

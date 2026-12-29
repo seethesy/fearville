@@ -57,7 +57,7 @@ const FACTS: StoredFact[] = [
     role: 'carpenter',
     sound: true,
     chosen: true,
-    truth: { s4: 'drifter', s6: 'carpenter' },
+    truth: { s4: 'jester', s6: 'carpenter' },
     rev: 1,
   },
   {
@@ -70,7 +70,7 @@ const FACTS: StoredFact[] = [
     sound: true,
     chosen: false,
     mistaken: [{ seat: 's2', role: 'watchman', via: 'designated' }],
-    truth: { s2: 'watchman', s4: 'drifter' },
+    truth: { s2: 'watchman', s4: 'jester' },
     rev: 2,
   },
 ];

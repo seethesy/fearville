@@ -152,9 +152,13 @@ function night2(g: Game, dead: number[]) {
   for (const seat of dead) kill(g, seat);
   toNight(g);
 }
-// Resolves the Medium's task (the first task tonight) with this target.
+// The Medium chooses this target, who wakes at once.
 function wake(g: Game, seat: number) {
   choose(g, 1, { target: P(g, seat).id });
+}
+// The same, and the Medium's step (the first of tonight's) is resolved.
+function visit(g: Game, seat: number) {
+  wake(g, seat);
   const t = tasks(g).find((t) => !t.done)!;
   assert.equal(t.role, 'hofmedium', 'the Medium acts first');
   return resolve(g);
@@ -182,22 +186,28 @@ void test('a dead Doctor visited by the Medium is prompted in the Doctor’s slo
   assert.equal(nightChoiceTask(g, P(g, 2).id), null, 'dead: no prompt yet');
   assert.ok(!tasks(g).some((t) => t.role === 'doctor'));
   choose(g, 5, { target: P(g, 7).id }); // the Monster attacks the Judge
-  const out = wake(g, 2);
-  assert.match(out, /Send privately to P1/);
+  wake(g, 2);
   assert.ok(isWoken(g, P(g, 2)));
-  assert.match(said(g, 1).at(-1)!, /You visit P2 tonight/);
   assert.match(said(g, 2).at(-1)!, /The Medium has woken you/);
-  // The Medium's visit is recorded like any other.
+  // The Doctor is prompted now, in their own slot, as if alive.
+  const prompt = view(g, as(g, 2), 1, clock).nightChoice!;
+  assert.match(prompt.label, /Choose a player to save tonight/);
+  choose(g, 2, { target: P(g, 7).id });
+  // The Medium's visit is recorded and answered in its own step, and wakes
+  // nobody twice.
+  assert.equal(g.hms!.visits.length, 0);
+  assert.match(resolve(g), /Send privately to P1/);
+  assert.match(said(g, 1).at(-1)!, /You visit P2 tonight/);
+  assert.equal(
+    said(g, 2).filter((t) => /The Medium has woken you/.test(t)).length,
+    1,
+  );
   assert.ok(
     g.hms!.visits.some(
       (v) =>
         v.from === P(g, 1).id && v.to === P(g, 2).id && v.role === 'hofmedium',
     ),
   );
-  // The Doctor is prompted now, in their own slot, as if alive.
-  const prompt = view(g, as(g, 2), 1, clock).nightChoice!;
-  assert.match(prompt.label, /Choose a player to save tonight/);
-  choose(g, 2, { target: P(g, 7).id });
   const order = tasks(g).map((t) => t.role);
   assert.ok(order.indexOf('doctor') < order.indexOf('monster'));
   // Run up to the Doctor's task: the Storyteller sees a working ability.
@@ -214,33 +224,41 @@ void test('a dead Doctor visited by the Medium is prompted in the Doctor’s slo
   assert.equal(P(g, 2).alive, false, 'the Doctor stays dead');
 });
 
-void test('a dead Vigilante who never used the ability can declare a kill the next day; one who already used it can’t', () => {
-  const declare = (g: Game) =>
-    view(g, as(g, 3), 1, clock).controls.some(
-      (c) => c.action === 'vigilanteDeclare',
+void test('a dead Vigilante’s kill works only the day after the Medium woke them, and only when it is unused', () => {
+  const declares = (g: Game, target: number) => {
+    execute(
+      g,
+      as(g, 3),
+      { action: 'vigilanteDeclare', target: P(g, target).id, confirm: true },
+      later(),
     );
+    const { text, result } = view(g, host, 1, clock).waitingClaim!;
+    execute(g, host, { action: 'ruleClaim' }, later());
+    settle(g);
+    return `${text} ${result}`;
+  };
   const g = game();
   dawn(g);
   kill(g, 3);
-  assert.ok(!declare(g), 'dead and not woken');
   toNight(g);
   wake(g, 3);
   assert.match(said(g, 3).at(-1)!, /The Medium has woken you/);
-  assert.ok(!declare(g), 'not at night');
   runNight(g);
   execute(g, host, { action: 'dawn' }, later());
-  assert.ok(declare(g));
-  execute(
-    g,
-    as(g, 3),
-    { action: 'vigilanteDeclare', target: P(g, 7).id, confirm: true },
-    later(),
-  );
+  assert.equal(declares(g, 7), 'P3 is the Vigilante. P7 dies.');
   assert.ok(P(g, 3).used, 'using it now spends it');
-  execute(g, host, { action: 'vigilante' }, later());
-  settle(g);
   assert.equal(P(g, 7).alive, false, 'the declared player dies');
   assert.equal(P(g, 3).alive, false);
+
+  // Dead and not woken.
+  const dead = game();
+  dawn(dead);
+  kill(dead, 3);
+  assert.equal(
+    declares(dead, 7),
+    'P3 is the Vigilante but is dead. Nothing happens.',
+  );
+  assert.ok(P(dead, 7).alive);
 
   // A spent Vigilante stays spent, and isn't told anything.
   const h = game();
@@ -249,24 +267,18 @@ void test('a dead Vigilante who never used the ability can declare a kill the ne
   kill(h, 3);
   toNight(h);
   const before = said(h, 3).length;
-  wake(h, 3);
+  visit(h, 3);
   assert.equal(said(h, 3).length, before, 'not told');
   assert.ok(
     h.log.some((l) => !l.public && /can’t be used: no effect/.test(l.text)),
   );
   runNight(h);
   execute(h, host, { action: 'dawn' }, later());
-  assert.ok(!declare(h));
-  assert.throws(
-    () =>
-      execute(
-        h,
-        as(h, 3),
-        { action: 'vigilanteDeclare', target: P(h, 7).id, confirm: true },
-        later(),
-      ),
-    /cannot declare a kill/,
+  assert.equal(
+    declares(h, 7),
+    'P3 is the Vigilante but has already used this ability. Nothing happens.',
   );
+  assert.ok(P(h, 7).alive);
 });
 
 void test('a dead Basilisk visited by the Medium fears a player that night', () => {
@@ -287,7 +299,7 @@ void test('visiting a dead Librarian or Hunter does nothing', () => {
     const g = game();
     night2(g, [seat]);
     const before = said(g, seat).length;
-    wake(g, seat);
+    visit(g, seat);
     assert.equal(said(g, seat).length, before, 'they are not told');
     assert.equal(nightChoiceTask(g, P(g, seat).id), null, 'no prompt');
     assert.ok(!tasks(g).some((t) => t.player === P(g, seat).id));
@@ -358,7 +370,7 @@ void test('a feared or Drunk Medium changes nothing', () => {
     if (impair === 'feared') assert.equal(P(g, 1).feared, true);
     const before = said(g, 2).length;
     choose(g, 5, { target: P(g, 7).id });
-    wake(g, 2);
+    visit(g, 2);
     assert.equal(said(g, 2).length, before, 'nobody is told');
     assert.equal(isWoken(g, P(g, 2)), false);
     assert.equal(nightChoiceTask(g, P(g, 2).id), null);
@@ -420,7 +432,7 @@ void test('any dead player can be woken, Evil included; a woken Amnesiac never s
   assert.doesNotMatch(said(g, 7).at(-1)!, /Judge/);
 });
 
-void test('a woken Gargoyle gets its glimpse, with its own timer', () => {
+void test('a woken Nightstalker gets its glimpse, with its own timer', () => {
   const g = game([...ROSTER.slice(0, 3), 'sphinx', ...ROSTER.slice(4)]);
   night2(g, [4]);
   assert.equal(view(g, as(g, 4), 1, clock).glimpse, null);

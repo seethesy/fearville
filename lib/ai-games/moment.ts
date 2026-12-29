@@ -4,6 +4,7 @@ import {
   declareDecision,
   nominateDecision,
   voteDecision,
+  roleToday,
 } from '../game/cpu/day.ts';
 import { drawsFor } from '../game/cpu/draw.ts';
 import { nameOfRole } from '../game/cpu/lore.ts';
@@ -17,9 +18,11 @@ import { suspects, think, type Thought } from '../game/cpu/think.ts';
 import type { Claim, Draw, Mind, Sight } from '../game/cpu/types.ts';
 import { eligibleVoters } from '../game/engine.ts';
 import { pendingDeath } from '../game/hms.ts';
+import { waitingClaims } from '../game/rules/shared.ts';
 import { missingChoices } from '../game/storyteller/director.ts';
 import type { Command, Game, Phase } from '../game/types.ts';
 import { view, type GameView } from '../game/view.ts';
+import { winningSide, type WinningSide } from '../game/winner.ts';
 import { UserError } from '../http/response.ts';
 import { attempt } from './breaker.ts';
 import { inspect, leaks } from './checks.ts';
@@ -58,6 +61,13 @@ const DAY: Phase[] = [
 ];
 const cycleOf = (g: Game) => (g.phase === 'night' ? g.night : g.day);
 const wordsOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** What ended a game, by the side that won it. */
+const WHY: Record<WinningSide, string> = {
+  good: 'the Horror is dead',
+  evil: 'two players are left and one is the Horror',
+  jester: 'the Jester was executed',
+};
 
 export class Moment {
   events: MatchEvent[] = [];
@@ -188,7 +198,7 @@ export class Moment {
     const { game } = m;
     const begins = this.observe();
     // As a part of the game begins every player looks at their page, which is
-    // when a Gargoyle sees its glimpse. After any other change one is checked.
+    // when a Nightstalker sees its glimpse. After any other change one is checked.
     const seats = begins
       ? game.players
       : [game.players[m.revision % game.players.length]];
@@ -235,9 +245,7 @@ export class Moment {
     const { m } = this;
     const g = m.game;
     const settling =
-      g.hms?.vigilante ||
-      g.hms?.magistrate ||
-      (g.phase !== 'night' && pendingDeath(g));
+      waitingClaims(g).length > 0 || (g.phase !== 'night' && pendingDeath(g));
     if (!settling) readTable(m.open, view(g, NOBODY, m.revision, m.now));
     const stretch = stretchOf(g);
     const begins = stretch !== m.stretch;
@@ -264,18 +272,15 @@ export class Moment {
 
   private won() {
     const { m } = this;
-    const good = m.game.winner.startsWith('Good');
     m.ending = {
       kind: 'won',
-      winner: good ? 'good' : 'evil',
+      winner: winningSide(m.game.winner) ?? 'evil',
       neutral: [...(m.game.hms?.travelerWins ?? [])],
     };
     this.emit({
       type: 'end',
       ending: m.ending,
-      why: good
-        ? 'the Horror is dead'
-        : 'two players are left and one is the Horror',
+      why: WHY[m.ending.winner],
     });
   }
 
@@ -578,7 +583,11 @@ export class Moment {
   private declares(seat: string, sight: Sight, thought: Thought, draw: Draw) {
     const d = declareDecision(sight, thought, draw);
     if (!d) return;
-    const action = d.value?.action ?? offered(sight.view);
+    const action =
+      d.value?.action ??
+      (roleToday(sight) === 'magistrate'
+        ? 'magistrateDeclare'
+        : 'vigilanteDeclare');
     const target = d.value?.target || (d.value ? sight.view.leader.target : '');
     this.emit({
       type: 'declare',
@@ -650,10 +659,6 @@ const DECLARED = {
   magistrateDeclare: 'pardon',
   hagDeclare: 'death',
 } as const;
-const offered = (v: Sight['view']) =>
-  (Object.keys(DECLARED) as (keyof typeof DECLARED)[]).find((a) =>
-    v.controls.some((c) => c.action === a),
-  )!;
 
 /** Names the stretch of play the game is in: its phase and which one. */
 function stretchOf(g: Game): string {

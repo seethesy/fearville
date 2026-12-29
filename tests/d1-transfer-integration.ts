@@ -74,7 +74,11 @@ void test('Durable tables survive an export and an import', async () => {
   // The same check without blocking, so independent wrangler calls overlap.
   function runAsync(args: string[]) {
     return new Promise<void>((resolve) => {
-      const child = spawn(process.execPath, args);
+      // Wrangler prints its whole list again for every migration. Nobody
+      // reads that here, and a full pipe would stop it for good.
+      const child = spawn(process.execPath, args, {
+        stdio: ['ignore', 'ignore', 'pipe'],
+      });
       let stderr = '';
       child.stderr.on('data', (chunk) => (stderr += chunk));
       child.on('close', (status) => {

@@ -45,7 +45,7 @@ void test('with no legal clue, or for an impaired player, nothing is proposed', 
 });
 
 void test('a table that is listened to plays exactly as one that is not', () => {
-  const game = { seed: 'equal', seats: 10, refresh: true };
+  const game = { seed: 'b', seats: 10, refresh: true };
   const heard = play(game);
   const deaf = play({ ...game, listen: false });
   assert.ok(heard.observations.length > 20);

@@ -16,7 +16,12 @@ import {
   directorTurn,
 } from '../lib/game/storyteller/director.ts';
 import { seatId } from '../lib/game/storyteller/fixture.ts';
-import type { Actor, Command, Game } from '../lib/game/types.ts';
+import {
+  role,
+  type Actor,
+  type Command,
+  type Game,
+} from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { deriveResult } from '../lib/social/derive.ts';
 import { FakeTable } from './director-table.ts';
@@ -328,12 +333,27 @@ void test('the next deal after a cancellation is a new round with nothing carrie
   assert.notEqual(oldState.seed, table.director!.seed);
   // Fresh choices, tasks, history, notes, messages and pending effects.
   assert.deepEqual(g.nightChoices ?? {}, {});
-  assert.deepEqual([g.history, g.done, g.decisions ?? []], [[], [], []]);
+  // Only this night's introductions have been told.
+  assert.deepEqual(
+    [g.history, g.done, g.decisions?.map((d) => [d.night, d.at])],
+    [
+      [],
+      ['minioninfo', 'demoninfo'],
+      Array.from({ length: 2 }, () => [1, g.messages.at(-1)!.at]),
+    ],
+  );
   assert.deepEqual(g.notebooks ?? {}, {});
-  // The lobby's one message, then each seat's own new character.
+  // The lobby's one message, then each seat's own new character, and Evil's
+  // introductions.
+  const evil = ['minion', 'demon'].flatMap((team) =>
+    g.players.filter((p) => role(p.role)?.team === team).map((p) => p.id),
+  );
   assert.deepEqual(
     g.messages.map((m) => [m.to, m.at]),
-    [['all', now + 1], ...SEATS.map((n) => [seatId(n), now + 5])],
+    [
+      ['all', now + 1],
+      ...[...SEATS.map(seatId), ...evil].map((id) => [id, now + 5]),
+    ],
   );
   const marks = traces(old);
   const text = JSON.stringify([

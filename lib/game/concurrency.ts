@@ -73,6 +73,7 @@ const playerActions = new Set([
   'reap',
   'fateweaverPref',
   'magistrateDeclare',
+  'polestar',
 ]);
 
 export function canApplyLatest(actor: Actor, command: Command): boolean {
@@ -149,6 +150,7 @@ export function decidedOn(g: Game): string {
     'nightChoicePausedAt',
     'nightChoiceDeadlines',
     'hostAvatar',
+    'hostBackdrop',
   ] as const)
     delete table[key];
   return JSON.stringify({
@@ -157,6 +159,7 @@ export function decidedOn(g: Game): string {
       ...p,
       notes: undefined,
       avatar: undefined,
+      backdrop: undefined,
       deathEffect: undefined,
     })),
   });

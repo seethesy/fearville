@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
 import { BubblePicker } from '@/components/bubble-picker';
+import { CurseMark } from '@/components/curse-mark';
 import { CurseIcon } from '@/components/role-icon';
 import { GlossaryText } from '@/components/glossary-text';
 import { PlayerAvatar } from '@/components/player-avatar';
@@ -112,6 +113,7 @@ function SeatForm({
         <PlayerAvatar
           id={player.id}
           avatar={player.avatar}
+          backdrop={player.backdrop}
           dead={!values.alive}
         />
       }
@@ -245,7 +247,9 @@ function SeatFields({
       {curse && (
         <p className="seat-sheet-rule" data-curse="">
           <CurseIcon curse={curse.id} />
-          <span>{curse.description}</span>
+          <span>
+            <CurseMark curse={curse} /> {curse.description}
+          </span>
         </p>
       )}
       {seatPicks(control, values).map(draw)}

@@ -54,6 +54,11 @@ What web sound depends on in the shell, read from `mobile/` and Capacitor iOS
 | What happens after an interruption (a call, another app's audio, the app in the background)? | The shell does nothing itself. WebKit suspends the page's audio context; the player asks it to run again when the page is shown again and on the next tap, so the next event plays without a reload.                                                                                                                                                           | Web side read from the source (`components/hub/audio.ts`, `tests/sound-player.test.ts`); that the context resumes after a call without a tap needs a device check. |
 | Is a native change needed?                                                                   | No: event files play from the web layer. Optional for Art, each needing a new build: set the audio session category to `.ambient` at launch, so app sounds mix with other apps' audio instead of stopping it; or implement `audio.cue` natively. Background audio (`UIBackgroundModes` `audio`) is not wanted: sound stops when the app leaves the foreground. | Read from the source.                                                                                                                                              |
 
+The alarm at 0:00 (`components/hub/alarm.ts`) needs no native change either: it
+sets the page's audio session to `playback` while it rings, which WebKit
+offers from iOS 17, the shell's oldest version. That it is heard with the
+silent switch on needs a device check, in the shell and in Safari.
+
 The soundtrack (`components/hub/music.ts`) plays in the shell on the
 same terms as in Safari, with no native change:
 

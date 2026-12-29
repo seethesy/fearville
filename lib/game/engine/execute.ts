@@ -4,7 +4,9 @@ import { nightChoicesReady } from '../rules/choices.ts';
 import { hmsAction } from '../rules/actions.ts';
 import { riteAction } from '../../rite/engine.ts';
 import { requireThat, nameOf, clean } from './shared.ts';
-import { snapshot, beginNight, tasks } from './lifecycle.ts';
+import { missingNextRoles } from '../rules/curses.ts';
+import { INTRODUCTIONS } from '../rules/waking.ts';
+import { snapshot, setPhase, beginNight, tasks } from './lifecycle.ts';
 import { executeSeatCommand } from './seats.ts';
 import {
   CANCEL_STALE,
@@ -174,7 +176,9 @@ export function executeCommand(
     snapshot(g, decisionName(g, actor, c), now);
   if (
     g.phase === 'night' &&
-    ['night', 'nightSkip', 'dawn', 'announceDawn'].includes(c.action)
+    ['night', 'nightSkip', 'dawn', 'announceDawn'].includes(c.action) &&
+    // Evil meets before anybody chooses.
+    !(c.action === 'night' && INTRODUCTIONS.includes(String(c.task)))
   ) {
     requireThat(
       nightChoicesReady(g, now),
@@ -189,6 +193,13 @@ export function executeCommand(
     );
   const result = hmsAction(g, actor, c, now);
   if (result === 'END_DAY') {
+    // The night waits for the roles the Storyteller still has to pick. The
+    // day is over all the same: nothing is left to rule on in its review.
+    if (missingNextRoles(g)) {
+      setPhase(g, 'dayReview', now);
+      if (!g.execution) g.noExecution = { day: g.day };
+      return 'The day ends early. Pick tonight’s roles to begin the night.';
+    }
     beginNight(g, now);
     return 'The day ends early. Night begins.';
   }

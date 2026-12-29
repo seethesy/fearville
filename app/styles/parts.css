@@ -31,14 +31,14 @@
     padding: 24px;
   }
 }
-/* A chosen tile or row: lit from behind, with a gold line. */
+/* A chosen tile or row: lit from behind, with an orange line. */
 .frame-chosen {
   border: 0;
   background: var(--frame-chosen);
   box-shadow: var(--frame-chosen-line);
   color: var(--gold);
 }
-/* A square tile in a grid, and the role card: gold corners cut inwards. Put a
+/* A square tile in a grid, and the role card: metal corners cut inwards. Put a
    tile's team fill in `--tile`. Nothing else is notched. */
 .notched {
   --tile: var(--notch);
@@ -49,8 +49,8 @@
   box-shadow: none;
 }
 
-/* Buttons. Gold is the next step, one per screen; teal is any other action;
-   red says no, ends or removes something; mint says yes. */
+/* Buttons. Orange is the next step, one per screen; dark wood is any other;
+   red says no, ends or removes something; green says yes. */
 .primary,
 .secondary,
 .danger,
@@ -84,7 +84,7 @@
 .secondary {
   background: var(--button-teal);
   box-shadow: var(--button-teal-line);
-  color: var(--bright);
+  color: var(--teal-text);
 }
 .danger,
 .confirmation-no {
@@ -109,13 +109,19 @@
     filter: brightness(1.08);
   }
 }
-/* Not available: the same button in gray, with the reason beside it. */
+/* Not available: the same button, dull and dark, with the reason beside it. */
 :is(.primary, .secondary, .danger, .confirmation-yes, .confirmation-no):is(
     :disabled,
     [aria-disabled='true']
   ):not(.action-pending) {
   opacity: 1;
-  filter: grayscale(0.85) brightness(0.62);
+  filter: saturate(0.4) brightness(0.62);
+}
+.primary:is(:disabled, [aria-disabled='true']):not(.action-pending) {
+  background: var(--off);
+  box-shadow: none;
+  color: var(--off-ink);
+  filter: none;
 }
 /* The spinner sits in the button's own gap. */
 :is(.primary, .secondary, .danger, .confirmation-yes, .confirmation-no)
@@ -236,6 +242,10 @@
   box-shadow: inset 0 0 0 1.5px var(--evil-line);
   color: var(--evil);
 }
+.chip.is-jester {
+  box-shadow: inset 0 0 0 1.5px var(--traveler-line);
+  color: var(--traveler);
+}
 .chip.is-curse {
   box-shadow: inset 0 0 0 1.5px var(--curse-line);
   color: var(--curse);
@@ -284,7 +294,7 @@ select:disabled {
   opacity: 0.55;
 }
 
-/* A checkbox: a dark well with a light outline when off, lantern gold with a
+/* A checkbox: a dark well with a light outline when off, lantern orange with a
    dark check when on. */
 input[type='checkbox'] {
   position: relative;
@@ -495,7 +505,54 @@ progress::-moz-progress-bar {
   color: var(--evil-text);
 }
 
-/* Where a long name may break, with a hyphen (components/split-name.tsx). */
-.soft-break::before {
-  content: '\00AD';
+/* A role's name that fits its tile or button (components/fit-name.tsx). The
+   one around it is the size container; `--beside` is what else stands in its
+   row. `--word` is the longest word's width in ems. */
+.fit-box {
+  container-type: inline-size;
+}
+.fit-name {
+  max-width: 100%;
+  font-size: clamp(
+    0.6875rem,
+    calc((100cqi - var(--beside, 0px)) / var(--word)),
+    1em
+  );
+  letter-spacing: -0.02em;
+  /* Letters keep their exact widths, which some computers round to whole
+     pixels otherwise: `--word` would come out too short. */
+  text-rendering: geometricPrecision;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+/* A wall of such tiles: `--across` in a row (4), `--tile-gap` apart (6px), or
+   as many as `--tile-least` gives. A tile is never narrower than the longest
+   name at its smallest (`--longest`) between the tile's inner edges, so there
+   are fewer in a row where the names need it. */
+.fit-tiles {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      min(
+        100%,
+        max(
+          var(
+            --tile-least,
+            calc(
+              (100% - (var(--across, 4) - 1) * var(--tile-gap, 6px)) /
+                var(--across, 4) - 0.1px
+            )
+          ),
+          calc(var(--longest, 0) * 0.6875rem + 11px)
+        )
+      ),
+      1fr
+    )
+  );
+  gap: var(--tile-gap, 6px);
+}
+.fit-tiles > * {
+  min-width: 0;
 }

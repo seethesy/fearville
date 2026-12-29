@@ -60,9 +60,10 @@ export function executionPayload(
 }
 
 /**
- * The side that wins by the rules once this execution is done as chosen, or
+ * Who wins by the rules once this execution is done as chosen, or
  * '' when the game goes on or it is still open who dies. It counts who dies
- * at once, not who a later death could take.
+ * at once, not who a later death could take. A Jester it kills wins alone,
+ * before either side.
  */
 export function executionWinner(
   game: Pick<GameView, 'players'> & { ruling?: GameView['ruling'] },
@@ -90,6 +91,11 @@ export function executionWinner(
       if (key.startsWith('link_') && values[key] === true)
         dying.push(key.slice(5));
   if (!dying.length) return '';
+  if (
+    dying[0] === form.player &&
+    game.players.some((p) => p.id === form.player && p.role === 'jester')
+  )
+    return 'Jester';
   return winnerAmong(
     game.players.filter((p) => p.alive && !dying.includes(p.id)),
   );

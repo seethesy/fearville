@@ -92,7 +92,7 @@ void test('same-seat pairs, wrong role types and roles nobody in the pair holds 
     ],
     [
       'wrong-role-type',
-      { target: seatId(3), target2: seatId(4), reveal: 'drifter' },
+      { target: seatId(3), target2: seatId(4), reveal: 'jester' },
       /Villager character/,
     ],
     [

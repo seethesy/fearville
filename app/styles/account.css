@@ -64,6 +64,9 @@
   margin: 10px 0 0;
   font-size: 0.8125rem;
 }
+.settings-rows .setting-row > .hint:first-child {
+  margin: 0;
+}
 .settings-rows .setting-row > .bubble-field {
   margin: 0;
 }

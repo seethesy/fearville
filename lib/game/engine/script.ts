@@ -1,5 +1,7 @@
 import type {
   CardPart,
+  Claim,
+  DeclarationKind,
   Game,
   Player,
   Command,
@@ -60,6 +62,56 @@ export type TravelerGoal = {
   won: boolean;
   /** How the end itself meets their goal. */
   why?: string;
+  /** They win alone or not at all, never beside a side. */
+  alone?: true;
+};
+
+/** What declaring one role's ability in public asks for and comes to. */
+export type ClaimRule = {
+  /** The player's command. */
+  action: string;
+  what: DeclarationKind;
+  /** The ability in a few words, for the list of declarations. */
+  does: string;
+  /** The end of "I am the Vigilante, and …". */
+  says(target: string): string;
+  /** Why nobody can declare it now, the same for everybody; '' when anyone
+   * can. */
+  closed(g: Game): string;
+  /** Whom `by` may name. */
+  targets(g: Game, by: string): Player[];
+  /** It is always about one player, whom the table already knows. */
+  one?: boolean;
+  /** Too late for this target: it does nothing any more. */
+  lost?(target: Player): boolean;
+  /** The public line once it works. */
+  result(g: Game, target: string): string;
+  /** Carries it out and tells the table. The Storyteller's summary, or ''
+   * for the public line. */
+  works(g: Game, claim: Claim, c: Command, now: number): string;
+};
+
+export type MediumRules = {
+  role: string;
+  /** Whether this Medium has already woken somebody tonight. */
+  woke(g: Game, medium: Player): boolean;
+  /**
+   * Whom their choice wakes: nobody when the ability fails, and nobody yet
+   * while another choice, one not yet `final`, may still make it fail.
+   */
+  reaches(
+    g: Game,
+    medium: Player,
+    choice: NightChoice,
+    final: (task: { key: string }) => boolean,
+  ): Player | undefined;
+  wake(
+    g: Game,
+    medium: Player,
+    target: Player,
+    now: number,
+    deadline: number,
+  ): void;
 };
 
 export interface ScriptRules {
@@ -69,6 +121,8 @@ export interface ScriptRules {
   tasks(g: Game): Task[];
   choice(g: Game, t: Task): ChoiceSpec | null;
   beginNight?(g: Game): void;
+  /** The Medium, whose choice wakes a dead player the moment it is known. */
+  medium?: MediumRules;
   keepVisits?: boolean;
   redirect?(g: Game, p: Player, r: string, id: string): Player | undefined;
   resolve(
@@ -97,10 +151,15 @@ export interface ScriptRules {
    * stand. Asking changes nothing. */
   sway?(g: Game, b: Nomination): Sway | undefined;
   pardoned?(g: Game): boolean;
-  pardonPending?(g: Game): boolean;
+  /** The roles whose ability is declared in public, by role id. */
+  claims?: Readonly<Record<string, ClaimRule>>;
   finish?(g: Game, at: number): void;
   /** Every Traveler, with whether they win if the game ends now. */
   travelerGoals?(g: Game): TravelerGoal[];
+  /** Who wins if the Jester does; nobody when none is in play. */
+  jester?(g: Game): Player | undefined;
+  /** Makes the Jester the only winner. */
+  crownJester?(g: Game, p: Player): void;
   winHints?(g: Game): string[];
   winner(g: Game): string;
   editSeat(g: Game, p: Player, c: Command): void;

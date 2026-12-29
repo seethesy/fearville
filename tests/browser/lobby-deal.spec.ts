@@ -2,8 +2,8 @@
 // preset in the Setup tab's Roles step and places each role in its Seats
 // step; that places roles only. The Setup step then has one card for each
 // decision the roles and curses in play need (the Horror masks, the
-// Fractured second role, the Detective's Sinful Villager, the Executioner's
-// target), each empty and saying what is missing until the Storyteller makes
+// Fractured second role, which of the two it is on night 1, the Detective's
+// Sinful Villager, the Executioner's target), each empty and saying what is missing until the Storyteller makes
 // it; the step and Start the first night stay marked and disabled until all
 // are made. Moving the Executioner to another seat clears its target and
 // marks the step again. Then the first night starts from the Lobby tab and a
@@ -117,7 +117,13 @@ test('the Setup step lists each decision in play, empty until made; the first ni
   // Sinful Villager, each saved as it is chosen.
   await placeRoleSet(page);
   await openSetupStep(page, 'Setup');
+  // With both roles known, the first night's is one more decision.
+  const firstNight = decision(page, 'Fractured role on night 1');
+  await expect(firstNight).toHaveCount(0);
   await chooseRoles(decision(page, 'Fractured second role'), 1);
+  await expect(chip(firstNight)).toHaveText('Not chosen');
+  await expect(firstNight.getByRole('radio')).toHaveCount(2);
+  await chooseRoles(firstNight, 1);
   await choosePlayer(decision(page, 'Sinful Villager'));
   // The rest are still to choose: the step stays marked, Start disabled.
   await expect(stepButton(page, 'Setup')).toHaveAccessibleName(

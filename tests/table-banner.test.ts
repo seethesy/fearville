@@ -7,7 +7,10 @@ import {
   phaseHeadline,
   setupKind,
   stageTitle,
+  timeIsUp,
 } from '../app/table/page/phase.ts';
+import type { Phase } from '../lib/game/types.ts';
+import type { GameView } from '../lib/game/view.ts';
 
 type Headed = Parameters<typeof phaseHeadline>[0];
 type Setup = Parameters<typeof distributionText>[0];
@@ -74,6 +77,7 @@ void test('the clock shows only while a timer runs or is paused', () => {
     seconds: 42,
     note: 'Paused',
     urgent: false,
+    up: false,
   });
   assert.deepEqual(
     phaseClock({
@@ -82,7 +86,7 @@ void test('the clock shows only while a timer runs or is paused', () => {
       seconds: 90,
       remaining: 90,
     }),
-    { seconds: 90, note: null, urgent: false },
+    { seconds: 90, note: null, urgent: false, up: false },
   );
   assert.deepEqual(
     phaseClock({
@@ -91,8 +95,30 @@ void test('the clock shows only while a timer runs or is paused', () => {
       seconds: 15,
       remaining: 0,
     }),
-    { seconds: 15, note: 'Night choices', urgent: true },
+    { seconds: 15, note: 'Night choices', urgent: true, up: false },
   );
+  // Time is up and the phase waits for the Storyteller: the clock stays.
+  assert.deepEqual(
+    phaseClock({
+      running: true,
+      nightChoices: false,
+      seconds: 0,
+      remaining: 60,
+      up: true,
+    }),
+    { seconds: 0, note: 'Time’s up', urgent: true, up: true },
+  );
+});
+
+void test('time is up only in a phase of the day that waits for a Storyteller', () => {
+  const game = { phase: 'voting' as Phase, deadline: 1000, automatic: null };
+  assert.equal(timeIsUp(game, 999), false);
+  assert.equal(timeIsUp(game, 1000), true);
+  assert.equal(timeIsUp({ ...game, deadline: null }, 1000), false);
+  assert.equal(timeIsUp({ ...game, phase: 'night' }, 1000), false);
+  assert.equal(timeIsUp({ ...game, phase: 'dayReview' }, 1000), false);
+  const automatic = {} as GameView['automatic'];
+  assert.equal(timeIsUp({ ...game, automatic }, 1000), false);
 });
 
 void test('the role counts leave out Fools, and Travelers on Divine Celestials', () => {

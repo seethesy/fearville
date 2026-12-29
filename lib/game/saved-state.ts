@@ -35,12 +35,15 @@ const GAME_KEYS = new Set<string>(
     script: true,
     nightChoices: true,
     nightResults: true,
+    nightHold: true,
+    nightByHand: true,
     hms: true,
     dawnAnnouncement: true,
     assignmentSeed: true,
     code: true,
     hostName: true,
     hostAvatar: true,
+    hostBackdrop: true,
     phase: true,
     day: true,
     night: true,
@@ -69,6 +72,7 @@ const GAME_KEYS = new Set<string>(
 const PLAYER_KEYS = new Set<string>(
   Object.keys({
     avatar: true,
+    backdrop: true,
     deathEffect: true,
     dummy: true,
     departed: true,
@@ -103,6 +107,7 @@ const PLAYER_KEYS = new Set<string>(
     curse: true,
     fractured: true,
     fracturedTonight: true,
+    fracturedNext: true,
   } satisfies Record<keyof Player, true>),
 );
 const RECAP_PLAYER_KEYS = new Set<string>(
@@ -115,6 +120,7 @@ const RECAP_PLAYER_KEYS = new Set<string>(
     team: true,
     seat: true,
     avatar: true,
+    backdrop: true,
     alive: true,
     notebook: true,
   } satisfies Record<keyof SessionRecap['players'][number], true>),

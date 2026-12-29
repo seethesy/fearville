@@ -19,7 +19,7 @@ const HOST = { id: 'host', host: true };
 const PHOTO = 'data:image/jpeg;base64,/9j/AA==';
 
 function table(avatar?: string) {
-  const g = newGame('123456', 'Mara', avatar);
+  const g = newGame('123456', 'Mara', { avatar });
   g.players = [
     { ...newPlayer('Ada', 1), avatar: 'wizard:gold' },
     { ...newPlayer('Bea', 2), avatar: 'witch:rose' },
@@ -106,4 +106,14 @@ void test('a deleted account leaves no photo of its Storyteller behind', () => {
     'Mara',
   ) as unknown as Game;
   assert.doesNotMatch(JSON.stringify(out), /image\/jpeg/);
+});
+
+void test('an account brings its scene to the seat it takes', () => {
+  const { player } = newAutomaticGame('123456', 'Ada', 'account', {
+    avatar: 'witch:gold',
+    backdrop: 'lake',
+    deathEffect: 'spirit',
+  });
+  assert.equal(player.avatar, 'witch:gold');
+  assert.equal(player.backdrop, 'lake');
 });

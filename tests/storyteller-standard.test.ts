@@ -83,6 +83,7 @@ function dealt(
     roles,
     curses: [],
     fracturedRole: '',
+    fracturedFirst: '',
     sinfulRole: '',
     sinfulSeat: 0,
     chargeRole: '',
@@ -103,6 +104,20 @@ function byHand(g: Game): Game {
   delete copy.director;
   delete copy.automatic;
   return copy;
+}
+/**
+ * A game the server already runs, dealt while the table's version still had
+ * these roles: each seat's role is changed in the running game itself, which
+ * no deal could do.
+ */
+function running(table: FakeTable, roles: Record<number, string>) {
+  for (const g of [table.game, ORIGINAL.get(table)!])
+    for (const [n, role] of Object.entries(roles)) {
+      const p = player(g, Number(n));
+      p.role = p.shown = role;
+    }
+  table.parts.save(table.game, table.meta!);
+  return table;
 }
 const curse = (
   curse: Deal['curses'][number]['curse'],
@@ -163,12 +178,14 @@ void test('every listed setup is dealt and played to the end at a table the serv
     }
 });
 
-// ---- Doctor, Hunter and Banshee (Locked doors) ---------------------------
+// ---- Doctor, Vigilante and Banshee (Locked doors), a running Hunter --------
 
-const LOCKED_5 = ['doctor', 'teacher', 'hunter', 'banshee', 'wraith'];
+const LOCKED_5 = ['doctor', 'carpenter', 'vigilante', 'banshee', 'wraith'];
 
-void test('a Doctor prevents the Wraith’s kill; a working Hunter who dies at night takes the living Haunt with them', async () => {
-  const table = dealt('horrors-5-locked-doors', LOCKED_5);
+void test('a Doctor prevents the Wraith’s kill; a working Hunter of a running game who dies at night takes the living Haunt with them', async () => {
+  const table = running(dealt('horrors-5-locked-doors', LOCKED_5), {
+    3: 'hunter',
+  });
   const script: PlayScript = {
     nights: {
       2: { 5: [3], 1: [3] },
@@ -216,14 +233,14 @@ void test('an executed Banshee fears every Villager that night, so the Doctor’
         l.text === 'Banshee executed: every Villager is feared on Night 2.',
     ),
   );
-  // The feared Doctor's save does not hold: the Teacher dies.
+  // The feared Doctor's save does not hold: the Carpenter dies.
   assert.equal(player(g, 2).alive, false);
 });
 
-// ---- Basilisk, Apothecary, Detective (Fear and fire) ----------------------
+// ---- Basilisk, Lamplighter, Detective (Fear and fire) ----------------------
 
-void test('a Basilisk’s fear makes the Detective’s answer a coin; the Apothecary learns it; no ability acts before its first night', async () => {
-  const roles = ['doctor', 'detective', 'apothecary', 'basilisk', 'monster'];
+void test('a Basilisk’s fear makes the Detective’s answer a coin; the Lamplighter learns it; no ability acts before its first night', async () => {
+  const roles = ['carpenter', 'detective', 'apothecary', 'basilisk', 'monster'];
   const table = dealt('horrors-5-fear-and-fire', roles, {
     sinfulRole: 'apothecary',
     sinfulSeat: 3,
@@ -245,33 +262,36 @@ void test('a Basilisk’s fear makes the Detective’s answer a coin; the Apothe
   assert.equal(told(g, 2).at(-1), `Seat 1 and Seat 3: ${coin}.`);
   const fact = table.record.facts.find((f) => f.ability === 'detective')!;
   assert.deepEqual([fact.sound, fact.answer], [false, coin]);
-  assert.equal(told(g, 3).at(-1), 'Is Seat 2 feared or Drunk tonight? Yes.');
-  // The Doctor and the Monster act after the first night: no step stands in
-  // for either on the first.
+  assert.equal(told(g, 3).at(-1), 'Is Seat 2 feared tonight? Yes.');
+  // The Monster acts after the first night: no step stands in for it on the
+  // first.
   assert.deepEqual(
     steps(table)
       .filter((e) => e.step.kind === 'night-task')
       .map((e) => (e.step as { task: string }).task),
-    ['basilisk:s4', 'detective:s2', 'apothecary:s3'],
+    ['basilisk:s4', 'carpenter:s1', 'detective:s2', 'apothecary:s3'],
   );
 });
 
-// ---- Judge, Drunk, Tracker, hidden Wraith (Locked doors) ------------------
+// ---- Judge, Drunk, running Tracker, hidden Wraith (Locked doors) ----------
 
-void test('the Judge is told alignments, a Drunk Doctor’s save fails, and a hidden Wraith visit is unseen by the Tracker', async () => {
+void test('the Judge is told alignments, a Drunk Doctor’s save fails, and a hidden Wraith visit is unseen by the Tracker of a running game', async () => {
   const roles = [
     'doctor',
     'judge',
-    'hunter',
-    'tracker',
+    'vigilante',
+    'pastor',
     'hoflibrarian',
     'banshee',
     'wraith',
   ];
-  const table = dealt('horrors-7-locked-doors', roles, {
-    curses: [curse('drunk', 1, 'doctor')],
-    masks: ['detective', 'watchman', 'teacher'],
-  });
+  const table = running(
+    dealt('horrors-7-locked-doors', roles, {
+      curses: [curse('drunk', 1, 'doctor')],
+      masks: ['detective', 'watchman', 'teacher'],
+    }),
+    { 3: 'hunter', 4: 'tracker' },
+  );
   const script: PlayScript = {
     nights: {
       1: { 2: [6, 7] },
@@ -320,9 +340,9 @@ void test('the Mortician learns the roles that visited a dead player; an Amnesia
   const roles = [
     'detective',
     'mortician',
-    'hoflibrarian',
+    'apothecary',
     'teacher',
-    'sphinx',
+    'succubus',
     'monster',
   ];
   const table = dealt('horrors-6-lanterns', roles, {
@@ -330,12 +350,12 @@ void test('the Mortician learns the roles that visited a dead player; an Amnesia
     sinfulSeat: 4,
   });
   // The Monster's kill frightens a neighbor of the victim: seat 4's are the
-  // Librarian, who has no choice left, and the Gargoyle.
+  // Lamplighter and the Succubus, and neither bears on the Mortician.
   const script: PlayScript = {
     nights: {
-      1: { 1: [2, 5] },
-      2: { 6: [4], 1: [4, 6] },
-      3: { 2: [4], 1: [2, 5], 6: [3] },
+      1: { 1: [2, 5], 3: [1], 5: [1] },
+      2: { 6: [4], 1: [4, 6], 3: [1], 5: [1] },
+      3: { 2: [4], 1: [2, 5], 6: [3], 3: [1], 5: [1] },
     },
     days: {},
   };
@@ -357,20 +377,23 @@ void test('the Mortician learns the roles that visited a dead player; an Amnesia
       'hoflibrarian',
       'teacher',
       'carpenter',
-      'sphinx',
+      'succubus',
       'monster',
     ],
     {
       curses: [curse('amnesiac', 1, 'detective')],
       sinfulRole: 'carpenter',
       sinfulSeat: 5,
-      masks: ['doctor', 'judge', 'hunter'],
+      masks: ['doctor', 'judge', 'vigilante'],
     },
   );
   await play(
     amnesiac,
     {
-      nights: { 1: { 1: [3, 7] }, 2: { 7: [4], 2: [4], 1: [2, 5] } },
+      nights: {
+        1: { 1: [3, 7], 6: [1] },
+        2: { 7: [4], 2: [4], 1: [2, 5], 6: [1] },
+      },
       days: {},
     },
     { until: (t) => t.game.night === 2 && t.game.phase !== 'night' },
@@ -388,7 +411,7 @@ void test('the Mortician learns the roles that visited a dead player; an Amnesia
 
 // ---- Fractured ------------------------------------------------------------
 
-void test('a Fractured player is told tonight’s role once the night’s window closes, then gets a fresh timed choice for it', async () => {
+void test('a Fractured player is told tonight’s role at nightfall and chooses for it with everybody else', async () => {
   const roles = [
     'detective',
     'doctor',
@@ -402,10 +425,11 @@ void test('a Fractured player is told tonight’s role once the night’s window
   const table = dealt('horrors-8-fear-and-fire', roles, {
     curses: [curse('fractured', 2, 'doctor')],
     fracturedRole: 'watchman',
+    fracturedFirst: 'watchman',
     sinfulRole: 'teacher',
     sinfulSeat: 3,
     chargeRole: 'apothecary',
-    masks: ['judge', 'hunter', 'tracker'],
+    masks: ['judge', 'vigilante', 'pastor'],
   });
   const script: PlayScript = {
     nights: {
@@ -419,28 +443,32 @@ void test('a Fractured player is told tonight’s role once the night’s window
   });
   const g = table.game;
   assert.equal(g.director?.pause, undefined);
-  const [first, second] = taskSteps(table, 'fractured:s2');
+  // Nothing is left to announce during a night.
+  assert.deepEqual(taskSteps(table, 'fractured:s2'), []);
   const tonight = neutralPick(
     ['doctor', 'watchman'],
     SEED,
     `${table.record.round}/n2/fractured:s2`,
   );
-  assert.equal(fieldsOf(second).role, tonight);
+  const [first, second] = steps(table).filter((e) => e.step.kind === 'day-end');
   assert.equal(first.before.night, 1);
-  // The role's choice opened after the night's own window had closed, with
-  // a window of its own, and the player's answer within it was taken.
+  assert.deepEqual(first.step.kind === 'day-end' && first.step.roles, {
+    fractured_s2: tonight,
+  });
+  assert.equal(second, undefined);
+  // Their answer was one of the night's, inside the window everybody shares.
   const answered = table.events.find(
     (e): e is Extract<TableEvent, { kind: 'act' }> =>
       e.kind === 'act' &&
       e.actor.id === seatId(2) &&
       e.command.action === 'nightChoice' &&
-      e.now > second.now,
+      e.now >= first.now,
   )!;
-  assert.ok(answered.now >= second.before.nightChoiceDeadline!);
   assert.equal(answered.command.task, `${tonight}:s2`);
   const resolved = taskSteps(table, `${tonight}:s2`).find(
     (e) => e.before.night === 2,
   )!;
+  assert.ok(answered.now < resolved.before.nightChoiceDeadline!);
   assert.ok(table.events.indexOf(resolved) > table.events.indexOf(answered));
   assert.equal(fieldsOf(resolved).target, seatId(8));
   assert.equal(player(g, 2).fractured, 'watchman');
@@ -450,7 +478,7 @@ void test('a Fractured player is told tonight’s role once the night’s window
   );
 });
 
-void test('a Fractured player who never answers the fresh choice stops the night, like any other seat', async () => {
+void test('a Fractured player who never answers stops the night, like any other seat', async () => {
   const roles = [
     'detective',
     'doctor',
@@ -464,10 +492,11 @@ void test('a Fractured player who never answers the fresh choice stops the night
   const table = dealt('horrors-8-fear-and-fire', roles, {
     curses: [curse('fractured', 2, 'doctor')],
     fracturedRole: 'watchman',
+    fracturedFirst: 'watchman',
     sinfulRole: 'teacher',
     sinfulSeat: 3,
     chargeRole: 'apothecary',
-    masks: ['judge', 'hunter', 'tracker'],
+    masks: ['judge', 'vigilante', 'pastor'],
   });
   await play(
     table,
@@ -484,7 +513,7 @@ void test('a Fractured player who never answers the fresh choice stops the night
   assert.equal(g.night, 2);
   assert.equal(g.phase, 'night');
   assert.equal(g.director?.pause?.reason, 'choice');
-  const tonight = String(fieldsOf(taskSteps(table, 'fractured:s2')[1]).role);
+  const tonight = player(g, 2).fracturedTonight!;
   assert.deepEqual(Object.keys(g.director?.pause?.windows ?? {}), [
     `${tonight}:s2`,
   ]);
@@ -493,7 +522,7 @@ void test('a Fractured player who never answers the fresh choice stops the night
 // ---- Vengeful -------------------------------------------------------------
 
 const FIRE_7 = [
-  'doctor',
+  'carpenter',
   'detective',
   'apothecary',
   'mortician',
@@ -510,7 +539,7 @@ const vengefulTable = () =>
       curses: [curse('vengeful', 5, 'teacher')],
       sinfulRole: 'mortician',
       sinfulSeat: 4,
-      masks: ['judge', 'hunter', 'tracker'],
+      masks: ['judge', 'vigilante', 'pastor'],
     },
     { discovery: 10, discussion: 10, nomination: 10, defense: 5, voting: 10 },
   );

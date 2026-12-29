@@ -1,11 +1,16 @@
 import { rulesFor } from '../engine/script.ts';
 import type { Game } from '../types.ts';
 import { requireThat } from '../engine/shared.ts';
-import { hms, team, fearedToDawn } from './shared.ts';
+import { hms, team, fearedToDawn, forgetClaims } from './shared.ts';
 
 export function hmsDawn(g: Game, now: number) {
   const s = hms(g);
   requireThat(!s.deathQueue.length, 'Resolve every queued death before dawn.');
+  // The role a Fractured player was given lasts through the day.
+  delete s.dayRoles;
+  forgetClaims(g);
+  for (const p of g.players)
+    if (p.fracturedTonight) (s.dayRoles ??= {})[p.id] = p.fracturedTonight;
   rulesFor(g).dawn?.(g, now);
   // Fear that lasts until this dawn ends now.
   const ending = (s.fearUntilDawn ?? []).filter((e) => e.night <= g.night);

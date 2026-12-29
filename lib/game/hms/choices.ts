@@ -76,6 +76,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         optional: true,
         label:
           'Once per game: choose a player and a curse. If they are an uncursed Villager, they carry it for the rest of the game. Or pass to save it.',
+        once: { ask: 'Visit {who} with the curse {pick}?' },
         eligible: (q) => living(q) && notMe(q),
         pick: {
           ...curses,
@@ -123,6 +124,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         label: lost
           ? pick(1) + ', or pass.'
           : 'Once per game: choose a player. At dawn everyone learns whether they are Evil. Or pass to save it.',
+        once: { ask: 'Visit {who}?' },
         eligible: (q) => living(q) && notMe(q),
       };
     // Any dead player can be picked; the ability works only on
@@ -144,6 +146,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
                   ? 'whose ability you adopt at dawn'
                   : 'to bring back at dawn'
             }, or pass to save it.`,
+        once: { ask: 'Visit {who}?' },
         eligible: dead,
       };
     case 'miasma':
@@ -175,6 +178,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         label: me.used
           ? 'Choose a player to kill.'
           : 'Choose a player to kill. Once per game you may also choose a second player.',
+        ...(!me.used && { once: { ask: 'Visit {who}?', from: 2 } }),
         eligible: (q) => living(q) && notMe(q),
       };
     // No target; Confirm saves both living neighbors tonight.
@@ -185,6 +189,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         label: lost
           ? 'Confirm to use your ability, or pass.'
           : 'Once per game: confirm to save both of your living neighbors tonight, or pass to save it.',
+        once: { ask: 'Save both of your living neighbors tonight?' },
         eligible: () => false,
       };
     case 'dreameater':
@@ -218,6 +223,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         ...base,
         optional: true,
         label: `Once per game: choose where ${nameOf(g, bound)}’s visit goes tonight, or pass to save it.`,
+        once: { ask: `Send ${nameOf(g, bound)}’s visit to {who}?` },
         eligible: (q) => living(q) && q.id !== bound,
         ...(slots > 1
           ? {

@@ -41,7 +41,10 @@ import { FirstNightNews } from './own-card.tsx';
 import { TableMoments } from './moments.tsx';
 import { AppearancePage, RulesPage, TableSettings } from './player-pages.tsx';
 import { TableSounds } from './sounds.tsx';
+import { TimeUpAlarm } from './time-up-alarm.tsx';
 import { useTonight } from './night.tsx';
+import { TablePuzzle, useTablePuzzle } from './table-puzzle.tsx';
+import { ChoiceReminder } from './choice-reminder.tsx';
 import { useTabChange } from '@/hooks/use-page-motion';
 
 /** The tab panels on screen, in the shell's page area. */
@@ -50,6 +53,21 @@ const openPanels = () => [
     '#main-content > [data-slot="tabs-content"]:not([hidden])',
   ),
 ];
+
+/** The table's last update, until it is dismissed. */
+function TableNotice({
+  notice,
+  setNotice,
+}: Pick<TableContext, 'notice' | 'setNotice'>) {
+  return notice ? (
+    <div className="notice" aria-live="polite">
+      <span>{notice}</span>
+      <button onClick={() => setNotice('')} aria-label="Dismiss update">
+        Dismiss
+      </button>
+    </div>
+  ) : null;
+}
 
 export function TableScreen({
   socket,
@@ -101,8 +119,10 @@ export function TableScreen({
   values,
   setValues,
   checkConfirmation,
+  tablePuzzles,
 }: TableContext) {
   const tonight = useTonight(game, now + offset);
+  const puzzle = useTablePuzzle(tablePuzzles);
   const ending = useEnding(game);
   // The Storyteller's ending lies in the Game tab: until the next lobby
   // opens, and in that lobby while they have not left the ending themselves.
@@ -175,6 +195,7 @@ export function TableScreen({
               nav={
                 <TableNavigation
                   {...{ game, compact, tab, setActiveTab, setSettingsOpen }}
+                  openPuzzle={puzzle.show}
                 />
               }
               status={<TableStatus {...{ game, online }} />}
@@ -232,17 +253,7 @@ export function TableScreen({
                   }}
                 />
               )}
-              {notice && (
-                <div className="notice" aria-live="polite">
-                  <span>{notice}</span>
-                  <button
-                    onClick={() => setNotice('')}
-                    aria-label="Dismiss update"
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              )}
+              <TableNotice {...{ notice, setNotice }} />
               {/* The night's open task says beside its fields what was refused. */}
               {!selected && error && !(night && tab === 'flow') && (
                 <p className="error" role="alert">
@@ -250,8 +261,8 @@ export function TableScreen({
                 </p>
               )}
               {/* The open task shows the choice itself; the other tabs say
-                  that one is waiting. */}
-              {night && tab !== 'flow' && (
+                  that one is waiting, once the app has stopped at it. */}
+              {night && tab !== 'flow' && !nightWindowActive && (
                 <NightChoiceNotice
                   game={game}
                   onReview={() => setActiveTab('flow')}
@@ -283,6 +294,11 @@ export function TableScreen({
                 key={'sounds:' + game.code + game.me}
                 game={game}
                 at={now + offset}
+              />
+              <TimeUpAlarm {...{ game, offset }} />
+              <ChoiceReminder
+                key={'choice:' + game.code + game.me}
+                choice={tonight.waitingFor}
               />
               <TabsContent value="cosmetic" data-tutorial="cosmetic-panel">
                 <AppearancePage game={game} refresh={refresh} />
@@ -400,6 +416,9 @@ export function TableScreen({
                   }}
                 />
               )}
+              <TablePuzzle
+                {...{ game, timer, clock, setActiveTab, tonight, puzzle }}
+              />
               <LobbyExit game={game} />
               <SeatSheet
                 {...{

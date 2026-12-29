@@ -138,6 +138,9 @@ export function storytellerPicks(g: Game) {
         (o) =>
           o.value && !o.disabled && !Object.values(values).includes(o.value),
       )?.value;
+      values.fracturedNext = g.players.find(
+        (p) => p.id === values.curse_fractured,
+      )?.role;
     }
     const sinful = fields.find((f) => f.key === 'redHerring');
     // One saved before the curses were dealt may carry one by now.
@@ -167,7 +170,7 @@ export function storytellerPicks(g: Game) {
 // picks in the saved state first: three out-of-play bluffs, Executioner
 // targets and Guardian wards (the first other non-Horror), the Detective's
 // Sinful Villager (the last-seated uncursed Villager) and a Fractured second
-// role (the first out-of-play Villager).
+// role (the first out-of-play Villager), with the dealt role first.
 export function fillRequiredPicks(g: Game) {
   const team = (id: string) => role(id)?.team ?? '';
   const used = (id: string) =>
@@ -190,6 +193,8 @@ export function fillRequiredPicks(g: Game) {
       )?.id;
     if (p.curse === 'fractured' && !p.fractured)
       p.fractured = good.find((r) => r.team === 'townsfolk' && !used(r.id))?.id;
+    // The dealt role on the first night, unless the test picked the other.
+    if (p.curse === 'fractured') p.fracturedNext ??= p.role;
   }
   const detective = g.players.some(
     (p) =>

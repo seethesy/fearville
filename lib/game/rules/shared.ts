@@ -4,6 +4,7 @@ import {
   isCelestialsScript,
   type Game,
   type Player,
+  type Claim,
   type Command,
   type DeclarationKind,
   type HmsState,
@@ -36,6 +37,34 @@ export function noteDeclaration(
 ) {
   (hms(g).declared ??= {})[p.id] = { day: g.day, what, target };
 }
+/**
+ * The public declarations that wait for a ruling, in the order they were
+ * made. A table saved before `claims` held them may still have one of each
+ * kind, from a player who had the role: those spent the ability already.
+ */
+export function waitingClaims(g: Game): Claim[] {
+  const s = g.hms;
+  const saved = (['magistrate', 'vigilante'] as const).flatMap((role) => {
+    const c = s?.[role];
+    return c
+      ? [{ ...c, id: `${role}:${c.player}`, role, spent: true as const }]
+      : [];
+  });
+  return [...saved, ...(s?.claims ?? [])];
+}
+/** Nobody is executed, and no day ends, while a declaration waits: it may be
+ * a pardon, or change who lives. */
+export function requireNoWaitingClaim(g: Game) {
+  requireThat(!waitingClaims(g).length, WAITING_CLAIM);
+}
+/** Declarations belong to the day they were made on. */
+export function forgetClaims(g: Game) {
+  const s = hms(g);
+  delete s.claims;
+  delete s.vigilante;
+  delete s.magistrate;
+}
+export const WAITING_CLAIM = 'Rule on the waiting declaration first.';
 // The Werewolf kills up to 2 at 8-10 players and up to 3 at 11 or
 // more, by the starting player count.
 export const werewolfCap = (g: Game) => (g.players.length >= 11 ? 3 : 2);
@@ -208,7 +237,7 @@ export function usageHolder(g: Game, p: Player, r: string): Player {
 /** Abilities that may choose fewer players than their most. */
 export const mayPickFewer = (r: string) =>
   ['werewolf', 'supernova'].includes(r);
-// The Ghoul kills a second player after a day with no execution
+// The Revenant kills a second player after a day with no execution
 // (a tie or a Magistrate's pardon included). g.execution holds the day's
 // execution until dawn.
 // The Stargazer visits only on night 1; after that they learn who visits the
@@ -265,6 +294,21 @@ export const actorOf = (g: Game, id: string) =>
 export const ok = (p: Player) => p.id === ST || healthy(p);
 export function seats(g: Game) {
   return g.players.filter((p) => !p.departed).sort((a, b) => a.seat - b.seat);
+}
+// The Carpenter's number: the fewest seats between two players who
+// register as Evil, counted the short way round the table, so neighbors are
+// 1 apart. A Sinful Villager counts; Travelers (Neutral) do not. Null when
+// fewer than two players register as Evil.
+export function carpenterGap(g: Game): number | null {
+  const s = seats(g);
+  const evil = s.flatMap((q, i) =>
+    checkedAlignment(g, q) === 'evil' ? [i] : [],
+  );
+  let best = Infinity;
+  for (const a of evil)
+    for (const b of evil)
+      if (a < b) best = Math.min(best, b - a, s.length - (b - a));
+  return Number.isFinite(best) ? best : null;
 }
 // Nearest living neighbors in seat order (one each way).
 export function livingNeighbors(g: Game, p: Player) {

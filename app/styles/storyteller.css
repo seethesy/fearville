@@ -1,7 +1,7 @@
 /* The Storyteller's Controls tab (app/table/page/controls.tsx): its cards, the
    Timers steppers and Decision history. */
 
-/* A row's actions: the teal button, smaller, with room between them. Each
+/* A row's actions: the second button, smaller, with room between them. Each
    one's tap area reaches 44px through its padding box and ::after. */
 .row-action {
   position: relative;
@@ -126,26 +126,6 @@
 svg.lucide-lock.control-chevron {
   width: 17px;
   height: 17px;
-}
-
-/* The Game tab's Puzzle Room row while the Night Rite is off. */
-.puzzle-room-row {
-  margin-top: 16px;
-}
-.puzzle-room-row .control-row {
-  min-height: 52px;
-  text-decoration: none;
-}
-.puzzle-room-row .control-tile {
-  width: 32px;
-  height: 32px;
-}
-.puzzle-room-row .control-tile svg {
-  width: 17px;
-  height: 17px;
-}
-.puzzle-room-row .control-row:hover .control-tile {
-  background: var(--amber);
 }
 
 /* Timers: a row per timer, minus and plus around the time. */

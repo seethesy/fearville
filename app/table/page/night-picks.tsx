@@ -58,6 +58,7 @@ export function PickTiles({
                 id: player.id,
                 name: player.name,
                 avatar: player.avatar,
+                backdrop: player.backdrop,
                 dead: !player.alive,
               }}
               chosen={on}

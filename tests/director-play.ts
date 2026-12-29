@@ -7,7 +7,6 @@ import {
   execute,
   nextDeadline,
   nightChoiceTask,
-  tick,
 } from '../lib/game/engine.ts';
 import { nightChoiceDeadlineFor, pendingDeath } from '../lib/game/hms.ts';
 import { lanternsFixture, seatId } from '../lib/game/storyteller/fixture.ts';
@@ -18,6 +17,7 @@ import { playTurns } from './rite-play.ts';
 import { settled } from './night-answer.ts';
 import { dayLeader, ruledToday } from '../lib/game/engine/ruling.ts';
 import { followVotes, nightOrWinner } from './end-day.ts';
+import { closeFullVote, onTime } from './prompt-storyteller.ts';
 
 const host = { id: 'host', host: true };
 export const seat = (n: number) => ({ id: seatId(n), host: false });
@@ -32,15 +32,20 @@ export type Nomination = {
   silent?: number[];
 };
 export type PlayScript = {
-  /** Night choices by night, then by seat: the seats each one picks. */
+  /**
+   * Night choices by night, then by seat: the seats each one picks. A
+   * Succubus left out visits the Jester, or else the first living seat;
+   * one with no picks stays silent.
+   */
   nights: Record<number, Record<number, number[]>>;
   /** Nominations by day, in order. */
   days: Record<number, Nomination[]>;
 };
 // The first day ends in a tie, the Monster kills seat 1 on the second
-// night and is executed on the second day. The Drifter lives.
+// night and is executed on the second day. The Succubus turns a vote that
+// would have been no as well. The Jester lives.
 export const GOOD: PlayScript = {
-  nights: { 1: { 5: [2, 4] }, 2: { 8: [1], 5: [7, 8], 2: [1] } },
+  nights: { 1: { 5: [2, 4] }, 2: { 8: [1], 5: [7, 8], 2: [1], 7: [6] } },
   days: {
     1: [
       { by: 1, target: 2, yes: [1, 3, 5, 6] },
@@ -49,17 +54,17 @@ export const GOOD: PlayScript = {
     2: [{ by: 3, target: 8, yes: [2, 3, 4, 5] }],
   },
 };
-// A Villager or the Drifter is executed every day and the Monster kills
-// every night, until two players are left at the fourth dawn.
+// A Villager is executed every day and the Monster kills every night, the
+// Jester first, until two players are left at the fourth dawn.
 export const EVIL: PlayScript = {
   nights: {
     1: { 5: [2, 4] },
-    2: { 8: [3], 5: [3, 8], 2: [3] },
+    2: { 8: [4], 5: [4, 8], 2: [4] },
     3: { 8: [5], 5: [6, 7], 2: [5] },
     4: { 8: [1], 2: [1] },
   },
   days: {
-    1: [{ by: 1, target: 4, yes: [1, 2, 3, 8] }],
+    1: [{ by: 1, target: 3, yes: [1, 2, 5, 8] }],
     2: [{ by: 1, target: 6, yes: [1, 2, 5, 8] }],
     3: [{ by: 1, target: 7, yes: [1, 2, 8] }],
   },
@@ -77,6 +82,13 @@ export type PlayOptions = {
   rite?: boolean;
 };
 
+/** The Succubus's standing plan, for scripts about something else. */
+export function succubusVisit(g: Game): Record<number, number[]> {
+  const me = g.players.find((p) => p.role === 'succubus' && p.alive);
+  const others = g.players.filter((p) => p !== me && p.alive);
+  const target = others.find((p) => p.role === 'jester') ?? others[0];
+  return me && target ? { [me.seat]: [target.seat] } : {};
+}
 async function act(
   table: FakeTable,
   n: number,
@@ -112,11 +124,14 @@ export async function play(
       return now;
     if (g.director?.pause) return now;
     if (g.phase === 'night') {
-      const picks = Object.entries(script.nights[g.night] ?? {});
+      const picks = Object.entries({
+        ...succubusVisit(g),
+        ...script.nights[g.night],
+      });
       let sent = false;
       for (const [n, targets] of picks) {
         const task = nightChoiceTask(g, seatId(Number(n)));
-        if (!task || g.nightChoices?.[task.key]) continue;
+        if (!targets.length || !task || g.nightChoices?.[task.key]) continue;
         // Choices are open only while the window is: the night's, or the
         // task's own when it opened later.
         if (now + 1_000 >= nightChoiceDeadlineFor(g, task)) continue;
@@ -208,16 +223,17 @@ export function replayByHand(events: readonly TableEvent[], game?: Game) {
   const g = game ?? lanternsFixture();
   for (const e of events) {
     if (e.kind === 'alarm') {
-      tick(g, e.now);
+      onTime(g, e.now);
       continue;
     }
     if (e.kind === 'act') {
-      tick(g, e.now);
+      onTime(g, e.now);
       const c = { ...e.command };
       // A round belongs to the table that issued it.
       if (c.action === 'nightChoice')
         c.round = nightChoiceTask(g, e.actor.id)?.round;
       execute(g, e.actor, c, e.now);
+      closeFullVote(g, e.now);
       continue;
     }
     const step = e.step;
@@ -275,7 +291,7 @@ export function replayByHand(events: readonly TableEvent[], game?: Game) {
         // The Storyteller rules as the votes have it, then announces the
         // side the rules name or begins the night.
         if (!ruledToday(g) && dayLeader(g).leader) followVotes(g, e.now);
-        else nightOrWinner(g, e.now);
+        else nightOrWinner(g, e.now, step.roles);
         break;
     }
   }

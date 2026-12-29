@@ -12,6 +12,8 @@ import { type Values } from './fields.tsx';
 import { controlValues } from './pending.ts';
 import {
   SIDE_NAME,
+  SIDE_WINS,
+  sidesOf,
   travelersOf,
   winnersChanged,
   winnersOf,
@@ -70,7 +72,8 @@ function WinnersForm({
   const correcting = !!control.fields[0].value;
   const side = (values.winner || null) as Side | null;
   const rules = game.rulesWinner?.toLowerCase();
-  const travelers = travelersOf(control, game.players);
+  // Nobody wins beside a Jester.
+  const travelers = side === 'jester' ? [] : travelersOf(control, game.players);
   const winners = winnersOf(control, values, game.players);
   const pending = controlPending(control, values);
   const change = (key: string, value: Values[string]) => {
@@ -118,7 +121,7 @@ function WinnersForm({
             }}
           >
             <ActionLabel state={pending}>
-              {side ? `${SIDE_NAME[side]} wins` : 'Choose who won'}
+              {side ? SIDE_WINS[side] : 'Choose who won'}
             </ActionLabel>
           </button>
         </>
@@ -127,7 +130,7 @@ function WinnersForm({
       <div className="winners-sheet">
         <fieldset className="winner-sides">
           <legend className="sr-only">The side that won</legend>
-          {(['good', 'evil'] as const).map((s) => (
+          {sidesOf(control).map((s) => (
             <button
               key={s}
               type="button"

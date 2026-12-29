@@ -1,7 +1,6 @@
 // A player's Game tab at night: one Tonight card first, the same layout with
-// and without a night choice, the vigil's puzzle on its own screen with Back,
-// a choice that arrives during the puzzle, and the Puzzle Room row when the
-// Night Rite is off. The character stays hidden until revealed. The night
+// and without a night choice, the vigil's puzzle on its own screen with Back
+// and a choice that arrives during the puzzle. The character stays hidden until revealed. The night
 // choice counts down with a fuse, turns urgent at 20 seconds and ends; its
 // tiles carry the viewer's own noted role.
 import { expect, test, type Page } from '@playwright/test';
@@ -96,7 +95,7 @@ for (const [label, viewport] of [
     test.use({ viewport });
     const phone = viewport === PHONE;
 
-    test(`every player sees the Tonight card first, with the Puzzle Room row when the Night Rite is off${onPhone(phone)}`, async ({
+    test(`every player sees the Tonight card first, and nothing under it when the Night Rite is off${onPhone(phone)}`, async ({
       page,
     }) => {
       await skipTutorials(page);
@@ -134,8 +133,8 @@ for (const [label, viewport] of [
       expect(await layout(page)).toEqual(withChoice);
       await expectNoSidewaysScroll(page);
 
-      // The Night Rite is off: no vigil and no Night Rite, but the Puzzle
-      // Room row.
+      // The Night Rite is off: no vigil and no Night Rite. The puzzle opens
+      // from the navigation.
       await expect(
         page.getByRole('region', { name: 'Night Rite' }),
       ).toHaveCount(0);
@@ -151,11 +150,10 @@ for (const [label, viewport] of [
       await expect(team).toBeVisible();
       await page.getByRole('button', { name: 'Hide character' }).click();
       await expect(team).toHaveCount(0);
-
-      const room = page.getByRole('link', { name: /Puzzle Room/ });
-      await expect(room).toHaveAttribute('href', '/puzzles');
-      await room.click();
-      await expect(page).toHaveURL(/\/puzzles$/);
+      await expect(page.locator('.night-side')).toHaveCount(0);
+      await expect(
+        page.getByRole('button', { name: 'Puzzle', exact: true }),
+      ).toBeVisible();
     });
 
     test(`the vigil’s puzzle opens on its own screen, and a night choice there leads back to the Tonight card${onPhone(phone)}`, async ({

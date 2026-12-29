@@ -68,6 +68,7 @@ export function NightChoiceSent({
       id,
       name: option?.name ?? seat?.name ?? '',
       avatar: seat?.avatar,
+      backdrop: seat?.backdrop,
       sub: guess(id),
     };
   });
@@ -94,7 +95,11 @@ export function NightChoiceSent({
               style={{ '--i': i } as CSSProperties}
             >
               <span className="ability-avatar">
-                <PlayerAvatar avatar={p.avatar} id={p.id} />
+                <PlayerAvatar
+                  avatar={p.avatar}
+                  backdrop={p.backdrop}
+                  id={p.id}
+                />
                 {mark(i, players.length)}
               </span>
               <span className="ability-target-name">{p.name}</span>

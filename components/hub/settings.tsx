@@ -55,12 +55,22 @@ export function SettingsPanel() {
           label="Mute when the app is in the background"
         />
         <SettingSwitch setting="vibration" label="Vibration" />
+        <div className="setting-row">
+          <p className="hint">
+            When time is up at a table in person, players’ phones ring at full
+            volume, whatever is set here.
+          </p>
+        </div>
       </SettingsGroup>
       <SettingsGroup title="Display">
         <SettingSwitch setting="reducedMotion" label="Reduce motion" />
         <SettingSwitch setting="largerText" label="Larger text" />
         <KeepAwakeToggle />
         <RoleTipsToggle />
+        <SettingSwitch
+          setting="askOnce"
+          label="Ask before one-time abilities"
+        />
       </SettingsGroup>
       {signedIn && <PrivacySettings />}
       {state && !signedIn && (

@@ -17,7 +17,7 @@ const FEAR_AND_FIRE = [
   'Detective',
   'Doctor',
   'Judge',
-  'Apothecary',
+  'Lamplighter',
   'Mortician',
   'Teacher',
   'Executioner',
@@ -68,7 +68,7 @@ for (const [label, viewport] of [
           picker.getByRole('button', { name, exact: true }),
         ).toHaveAttribute('aria-pressed', 'true');
       await expect(
-        picker.getByRole('button', { name: 'Fractured', exact: true }),
+        picker.getByRole('button', { name: 'Fractured, known curse' }),
       ).toHaveAttribute('aria-pressed', 'true');
       await expect(
         picker.getByRole('heading', { name: 'Villagers · 6 / 6' }),
@@ -84,7 +84,7 @@ for (const [label, viewport] of [
           set.getByRole('button', { name: `${name}, not placed` }),
         ).toBeVisible();
       await expect(
-        set.getByRole('button', { name: 'Fractured curse, not placed' }),
+        set.getByRole('button', { name: 'Fractured, known curse, not placed' }),
       ).toBeVisible();
       await expect(set.getByRole('heading')).toHaveText('To place 10');
       await expectWithinWidth(set);

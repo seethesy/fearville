@@ -62,11 +62,14 @@ void test('a pardon submitted just before the alarm is ruled once, even when imp
     const table = fixture(court);
     table.game.players[1].feared = impaired;
     setPhase(table.game, 'dayReview', 1000);
-    await assert.rejects(table.act(seat(1), pardon, 30000));
+    // The Vigilante's own pardon is a lie: it is ruled at once, to nothing.
+    await table.act(seat(1), pardon, 30000);
+    assert.equal(table.game.messages.at(-1)!.text, 'Nothing happens.');
+    assert.ok(!table.game.players[0].used);
     await Promise.all([table.act(seat(2), pardon, 30999), table.alarm(31000)]);
     assert.equal(
       table.record.receipts.filter((r) => r.effect === 'declaration').length,
-      1,
+      2,
     );
     assert.ok(table.game.players[1].used);
     assert.equal(table.game.players[7].alive, !impaired);
@@ -124,7 +127,7 @@ async function choose(
     at,
   );
 }
-void test('the Medium opens a fresh private choice for the dead Doctor before the Ghoul resolves', async () => {
+void test('the Medium opens a fresh private choice for the dead Doctor before the Revenant resolves', async () => {
   const table = night(
     [
       'hofmedium',
@@ -180,7 +183,7 @@ void test('the Medium opens a fresh private choice for the dead Doctor before th
   assert.match(told, /Seat 5 and Seat 7/);
   assert.doesNotMatch(told, /Body Double|Seat 3/);
 });
-void test('the Hexer supplies the curse, the Exorcist lifts it before information, and the Mayor sees two held roles and a mask', async () => {
+void test('the Voodoo Doctor supplies the curse, the Exorcist lifts it before information, and the Mayor sees two held roles and a mask', async () => {
   const table = night(
     [
       'exorcist',
@@ -188,7 +191,7 @@ void test('the Hexer supplies the curse, the Exorcist lifts it before informatio
       'teacher',
       'doctor',
       'vigilante',
-      'drifter',
+      'jester',
       'hexer',
       'monster',
     ],
@@ -250,7 +253,7 @@ void test('the Succubus replaces a ghost vote at tally and the recorded vote ear
   assert.deepEqual(table.game.hms?.travelerWins, ['s6']);
 });
 
-void test('a Hexer pass or a curse on a non-Villager never assigns a second role', async () => {
+void test('a Voodoo Doctor pass or a curse on a non-Villager never assigns a second role', async () => {
   for (const pass of [true, false]) {
     const table = night(
       [

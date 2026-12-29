@@ -25,7 +25,13 @@ import {
 import { nameOf, tell, requireThat, alignment } from '../engine/shared.ts';
 import { messageCard, playersPart, seated, words } from '../message-card.ts';
 import { hms, team } from './shared.ts';
-import { isScriptRole, clean, detectiveInPlay, CHARGED } from './identity.ts';
+import {
+  isScriptRole,
+  clean,
+  detectiveInPlay,
+  CHARGED,
+  nextRole,
+} from './identity.ts';
 import { checkPick } from '../eligibility.ts';
 import {
   curseVerdict,
@@ -243,6 +249,11 @@ export function curseChecks(g: Game): SetupCheck[] {
         'setup',
         `Choose an out-of-play Villager role as ${p.name}’s second role (Fractured).`,
       );
+    else if (!nextRole(p))
+      add(
+        'setup',
+        `Choose which of ${p.name}’s two roles they have on the first night (Fractured).`,
+      );
   }
   if (detectiveInPlay(g)) {
     const sinful = g.players.find((p) => p.id === g.redHerring);
@@ -255,7 +266,8 @@ export function curseChecks(g: Game): SetupCheck[] {
   return checks;
 }
 // The start form names the Villager who carries each curse (curse_<id>) and
-// the Fractured player's second role (fracturedRole). The start command then
+// the Fractured player's second role (fracturedRole) and which of their two
+// roles they have on the first night (fracturedNext). The start command then
 // refuses to deal roles while curseChecks (part of hofSetupIssues) remain,
 // unless the Storyteller uses a rules override, as for every setup issue.
 export function hofApplyCurses(g: Game, c: Command) {
@@ -279,6 +291,14 @@ export function hofApplyCurses(g: Game, c: Command) {
   const fractured = g.players.find((p) => p.curse === 'fractured');
   const second = clean(c.fracturedRole);
   if (fractured && second) fractured.fractured = second;
+  const first = clean(c.fracturedNext);
+  if (fractured && first) {
+    requireThat(
+      [fractured.role, fractured.fractured].includes(first),
+      'Choose one of the Fractured player’s two roles.',
+    );
+    fractured.fracturedNext = first;
+  }
 }
 // A Fractured player's two roles, in name order so the order reveals nothing.
 export const fracturedRoles = (p: Player) =>
@@ -356,10 +376,10 @@ export function hofAnnounceCharges(g: Game, now: number) {
       tell(
         g,
         p.id,
-        `Your execution target is ${nameOf(g, p.charge)}. You win if they are executed.`,
-        messageCard('Your execution target', [
+        `Your target is ${nameOf(g, p.charge)}. You win if your target is executed.`,
+        messageCard('Your target', [
           playersPart(seated(g, p.charge)),
-          words('You win if they are executed.'),
+          words('You win if your target is executed.'),
         ]),
         now,
       );
@@ -367,11 +387,11 @@ export function hofAnnounceCharges(g: Game, now: number) {
       tell(
         g,
         p.id,
-        `Your ward is ${nameOf(g, p.charge)}. If they are meant to die, you die in their place. You win if they live to the end of the game.`,
+        `Your ward is ${nameOf(g, p.charge)}. Whenever your ward would die, you die in their place. You win if your ward is alive at the end of the game.`,
         messageCard('Your ward', [
           playersPart(seated(g, p.charge)),
           words(
-            'If they are meant to die, you die in their place. You win if they live to the end of the game.',
+            'Whenever your ward would die, you die in their place. You win if your ward is alive at the end of the game.',
           ),
         ]),
         now,
@@ -451,6 +471,8 @@ export function missingSetupPicks(g: Game) {
         );
       if (p.curse === 'fractured' && !p.fractured)
         missing.push(`${p.name}’s second role (Fractured)`);
+      else if (p.curse === 'fractured' && !nextRole(p))
+        missing.push(`${p.name}’s role for the first night (Fractured)`);
     }
     if (detectiveInPlay(g) && !g.players.some((p) => p.id === g.redHerring))
       missing.push('the Detective’s Sinful Villager');

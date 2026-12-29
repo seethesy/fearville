@@ -51,7 +51,7 @@ export function DuelCard({
   puzzle,
   total,
 }: {
-  me: { id: string; avatar?: string };
+  me: { id: string; avatar?: string; backdrop: string | undefined };
   attempt: string;
   puzzle: string;
   total: number;
@@ -96,6 +96,7 @@ export function DuelCard({
                 key={rival.id}
                 id={rival.id}
                 avatar={rival.avatar}
+                backdrop={rival.backdrop}
               />
             ) : (
               <span className="duel-nobody">
@@ -209,7 +210,7 @@ function Rivals({
       )}
       <fieldset className="duel-friends">
         <legend className="sr-only">Friends</legend>
-        {shown.map(({ id, name, avatar, challenged }) => (
+        {shown.map(({ id, name, avatar, backdrop, challenged }) => (
           <button
             key={id}
             type="button"
@@ -217,7 +218,7 @@ function Rivals({
             disabled={challenged}
             onClick={() => onChoose(id)}
           >
-            <PlayerAvatar id={id} avatar={avatar} />
+            <PlayerAvatar id={id} avatar={avatar} backdrop={backdrop} />
             {id === chosen && (
               <span className="duel-tick">
                 <Check size={15} strokeWidth={3.4} aria-hidden="true" />

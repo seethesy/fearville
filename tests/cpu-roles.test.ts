@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { rolesFor } from '../lib/ai-games/role-sets.ts';
 import type { MatchEvent } from '../lib/ai-games/events.ts';
 import type { Match } from '../lib/ai-games/match.ts';
+import { resultIn } from '../lib/game/cpu/read.ts';
+import { resultText } from '../lib/game/cpu/talk-text.ts';
 import { role } from '../lib/game/types.ts';
 import { aiSettings, only, play } from './ai-table.ts';
 
@@ -132,7 +134,7 @@ const playsNeutral =
 const PLAYS: Record<string, () => void> = {
   detective: visitsTwo('detective', /hold the Horror with a chance/),
   judge: visitsTwo('judge', /easy to place/),
-  apothecary: visitsOne('apothecary', /know if it is true/),
+  apothecary: visitsOne('apothecary', /know if they are feared/),
   exorcist: visitsOne('exorcist', /curse there would cost|keep it/),
   doctor: visitsOne('doctor', /likeliest to be attacked/),
   watchman: visitsOne('watchman', /likeliest to be attacked/),
@@ -182,11 +184,16 @@ const PLAYS: Record<string, () => void> = {
     );
     return yes.filter((e) => e.yes).length;
   }),
-  drifter: playsNeutral('drifter', (g) => {
-    const own = mine(only(g.events, 'nominate')).filter(
-      (e) => e.target === SEAT,
+  jester: playsNeutral('jester', (g) => {
+    const said = mine(only(g.events, 'say'));
+    assert.ok(
+      !said.some((e) => e.claim?.kind === 'role' && e.claim.role === 'jester'),
+      'a Jester hides what they are',
     );
-    assert.equal(own.length, 0, 'a Drifter wants to live');
+    assert.ok(
+      !said.some((e) => e.claim?.kind === 'defend' && e.claim.target === SEAT),
+      'a Jester does not plead for their life',
+    );
     return mine(only(g.events, 'vote')).length;
   }),
   basilisk: sparesEvil('basilisk', /fear spoils it/),
@@ -213,7 +220,7 @@ const PLAYS: Record<string, () => void> = {
     const seen = withRole('sphinx').filter(
       (g) => Object.keys(mind(g).glimpsed).length,
     );
-    assert.ok(seen.length, 'a Gargoyle sees every role once');
+    assert.ok(seen.length, 'a Nightstalker sees every role once');
     for (const g of seen)
       // It never claims a role it saw somebody else hold.
       for (const e of mine(only(g.events, 'say')))
@@ -268,7 +275,7 @@ for (const id of ALL)
   void test(`a CPU plays the ${role(id)?.name ?? id}`, () => PLAYS[id]());
 
 void test('each curse changes how its player plays', () => {
-  const all = Array.from({ length: 20 }, (_, i) =>
+  const all = Array.from({ length: 40 }, (_, i) =>
     play(
       aiSettings('horrors', 9, `curse-${i}`, {
         cpu: { skill: 'Expert', randomness: 0 },
@@ -293,8 +300,9 @@ void test('each curse changes how its player plays', () => {
   for (const { events } of cursed('amnesiac')) {
     const [first] = only(events, 'visit').filter((e) => e.targets.length === 1);
     if (first) assert.match(first.choice.why, /do not know what I do|keep it/);
+    const [answer] = only(events, 'tell');
     for (const e of only(events, 'say'))
-      if (e.cycle === 1 && e.claim?.kind === 'role')
+      if (e.claim?.kind === 'role' && !(answer && answer.n < e.n))
         assert.fail(`an Amnesiac says ${e.text}`);
   }
   // A Fractured player knows both roles and plays the one of the night.
@@ -312,4 +320,37 @@ void test('each curse changes how its player plays', () => {
   );
   assert.ok(named.length);
   for (const e of named) assert.ok(e.target);
+});
+
+void test('an answer kept with a role’s other name is still that role', () => {
+  const id = (name: string) => name.toLowerCase();
+  const roles = (text: string) =>
+    (resultIn(text, id) as { roles?: string[] } | null)?.roles;
+  assert.deepEqual(
+    roles(
+      'Your three Villager roles: Apothecary, Doctor and Judge. Two belong',
+    ),
+    ['apothecary', 'doctor', 'judge'],
+  );
+  assert.deepEqual(
+    roles(
+      'Your three Villager roles: Lamplighter, Doctor and Judge. Two belong',
+    ),
+    ['apothecary', 'doctor', 'judge'],
+  );
+});
+
+void test('the Lamplighter’s answer is about fear alone, also in a saved game', () => {
+  const id = (name: string) => name.toLowerCase();
+  const yes = { ability: 'apothecary', seat: 'mara', yes: true } as const;
+  assert.deepEqual(resultIn('Is Mara feared tonight? Yes.', id), yes);
+  assert.deepEqual(resultIn('Is Mara feared or Drunk tonight? Yes.', id), yes);
+  assert.equal(
+    resultText(2, yes, () => 'Mara'),
+    'On night 2 Mara was feared.',
+  );
+  assert.equal(
+    resultText(2, { ...yes, yes: false }, () => 'Mara'),
+    'On night 2 Mara was not feared.',
+  );
 });

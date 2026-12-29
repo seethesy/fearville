@@ -1,3 +1,4 @@
+import './shown-role-order.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,10 +7,12 @@ import {
   describe as describeBubble,
   nextIndex,
   pickKind,
+  roleTypeLine,
   tabStop,
   toneOf,
   type BubblePlayer,
 } from '../components/bubble-picker-model.ts';
+import { HMS_ROLES, HOF_ROLES } from '../lib/game/types.ts';
 import type { Option } from '../lib/game/types/state.ts';
 
 // The bubble picker's logic (components/bubble-picker-model.ts).
@@ -148,7 +151,7 @@ void test('role picks are grouped by team, with None first', () => {
       { value: '', label: 'None' },
       { value: 'monster', label: 'Monster' },
       { value: 'doctor', label: 'Doctor' },
-      { value: 'drifter', label: 'Drifter' },
+      { value: 'jester', label: 'Jester' },
       { value: 'basilisk', label: 'Basilisk' },
       { value: 'vengeful', label: 'Vengeful' },
     ],
@@ -162,7 +165,7 @@ void test('role picks are grouped by team, with None first', () => {
     [
       ['', ['None']],
       ['Villagers', ['Doctor']],
-      ['Travelers', ['Drifter']],
+      ['Travelers', ['Jester']],
       ['Haunts', ['Basilisk']],
       ['Horrors', ['Monster']],
       ['Curses', ['Vengeful']],
@@ -315,4 +318,16 @@ void test('an option the device cannot place is a neutral bubble with its own wo
     [other.tone, other.checked, other.blocked],
     ['neutral', true, false],
   );
+});
+
+void test('a role’s type line ends with its main category, a Traveler’s with its side', () => {
+  assert.equal(roleTypeLine('teacher'), 'Villager · Good · Knowledge');
+  assert.equal(roleTypeLine('monster'), 'Horror · Evil · Killing');
+  assert.equal(roleTypeLine('executioner'), 'Traveler · Neutral');
+  for (const { id, team } of [...HOF_ROLES, ...HMS_ROLES])
+    assert.equal(
+      roleTypeLine(id).split(' · ').length,
+      team === 'traveler' ? 2 : 3,
+      id,
+    );
 });

@@ -18,11 +18,12 @@ import {
   type Option,
 } from '../types.ts';
 import { tasks, setupIssues, winHints } from '../engine.ts';
+import { nameOf } from '../engine/shared.ts';
 import { pendingDeath, choiceSpec, ST, type Task } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
-import { bluffsNeeded } from '../rules/setup.ts';
+import { bluffsNeeded, fracturedRoles } from '../rules/setup.ts';
 import { resultLine, sentLine } from './night-lines.ts';
-import { CHARGED, detectiveInPlay } from '../rules/identity.ts';
+import { CHARGED, detectiveInPlay, nextRole } from '../rules/identity.ts';
 import { withVerdict } from '../eligibility.ts';
 import { clockControls } from './clock.ts';
 import { rulingControls } from './ruling.ts';
@@ -55,7 +56,11 @@ export function taskConcerns(g: Game, t: Task): string[] {
   if (t.player && t.player !== ST) return ids((p) => p.id === t.player);
   if (t.key === 'minioninfo') return ids((p) => team(p) === 'minion');
   if (t.key === 'demoninfo') return ids((p) => team(p) === 'demon');
-  if (t.key === 'plague') return ids((p) => p.id === g.hms?.infected?.target);
+  if (t.key === 'plague') {
+    // Once it has struck, the Miasma may have infected somebody else.
+    const struck = g.nightResults?.plague?.to?.[0];
+    return ids((p) => p.id === (t.done ? struck : g.hms?.infected?.target));
+  }
   if (t.key === 'deaths')
     return ids((p) =>
       (g.hms?.deathQueue ?? []).some((d) => d.night && d.player === p.id),
@@ -63,13 +68,40 @@ export function taskConcerns(g: Game, t: Task): string[] {
   return [];
 }
 
+/**
+ * Tonight's tasks with the finished ones that are no longer due: the plague
+ * once it has struck, a Nightmare who has found a player. The Storyteller
+ * still reads what each came to, after the task finished just before it.
+ */
+function tonight(g: Game): Task[] {
+  const order: Task[] = [...tasks(g)];
+  g.done.forEach((key, i) => {
+    if (!g.nightResults?.[key] || order.some((t) => t.key === key)) return;
+    const [ability, player = ''] = key.split(':');
+    const about = player || g.nightResults[key].to?.[0];
+    const name = ability === 'plague' ? 'Plague' : role(ability)?.name;
+    const before = order.findIndex((t) => t.key === g.done[i - 1]);
+    order.splice(before + 1, 0, {
+      key,
+      role: ability,
+      player,
+      name: [name ?? ability, about && nameOf(g, about)]
+        .filter(Boolean)
+        .join(' · '),
+      done: true,
+    });
+  });
+  return order;
+}
+
 // Tonight's tasks for the Storyteller's night order. Each names the players
 // it concerns, whether its player is asked for a night choice, what they have
 // chosen, what a finished one came to and whether it was put off.
 export function nightOrder(g: Game) {
-  return tasks(g).map((t) => ({
+  return tonight(g).map((t) => ({
     ...t,
     result: t.done ? resultLine(g, t.key) : undefined,
+    auto: (t.done && g.nightResults?.[t.key]?.auto) || undefined,
     sent: t.done ? undefined : sentLine(g, t),
     later: (!t.done && g.deferredNightTasks?.includes(t.key)) || undefined,
     concerns: taskConcerns(g, t),
@@ -266,7 +298,7 @@ export function hostPhaseControls(
             setupFields.push(
               select(
                 'curse_' + k.id,
-                `${k.name} curse (${k.hidden ? 'hidden' : 'shown'}) · Villager`,
+                `${k.name} curse (${k.hidden ? 'hidden' : 'known'}) · Villager`,
                 none.concat(curseOptions),
                 pickable(
                   curseOptions,
@@ -294,6 +326,24 @@ export function hostPhaseControls(
               ),
             ),
           );
+          // One of their two roles, so there is none until both are known.
+          const holder = g.players.find(
+            (p) => p.curse === 'fractured' && p.fractured,
+          );
+          if (holder)
+            setupFields.push(
+              select(
+                'fracturedNext',
+                'Which role the Fractured player has on the first night',
+                none.concat(
+                  fracturedRoles(holder).map((r) => ({
+                    value: r.id,
+                    label: r.name,
+                  })),
+                ),
+                nextRole(holder),
+              ),
+            );
         }
         if (
           rulesFor(g).detective &&

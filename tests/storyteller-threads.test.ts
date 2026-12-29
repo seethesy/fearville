@@ -35,7 +35,7 @@ function fact(f: Partial<StoredFact> & { id: string }): StoredFact {
     sound: true,
     chosen: f.ability !== 'detective',
     rev: ++revision,
-    truth: Object.fromEntries(seats.map((id) => [id, 'drifter'])),
+    truth: Object.fromEntries(seats.map((id) => [id, 'jester'])),
     ...f,
     seats,
   };
@@ -68,7 +68,7 @@ const wrongYes = (id = 'n1:detective', night = 1, rev?: number) =>
     night,
     ...(rev && { rev }),
     mistaken: [{ seat: s(2), role: 'watchman', via: 'designated' }],
-    truth: { [s(2)]: 'watchman', [s(4)]: 'drifter' },
+    truth: { [s(2)]: 'watchman', [s(4)]: 'jester' },
   });
 const book = (facts: StoredFact[], cycle = 1, more = {}) =>
   threadBook(facts, { cycle, ...more });
@@ -81,13 +81,13 @@ const teacherMonster = () =>
   clue('n1:teacher', 'monster', [2, 4], {
     ability: 'teacher',
     recipient: s(3),
-    truth: { [s(2)]: 'monster', [s(4)]: 'drifter' },
+    truth: { [s(2)]: 'monster', [s(4)]: 'jester' },
   });
 const impairedNo = (more: Partial<StoredFact> = {}) =>
   answer('n1:detective-no', false, [2, 4], {
     recipient: s(3),
     sound: false,
-    truth: { [s(2)]: 'monster', [s(4)]: 'drifter' },
+    truth: { [s(2)]: 'monster', [s(4)]: 'jester' },
     ...more,
   });
 
@@ -112,7 +112,7 @@ void test('a role change, another night, a redirection or a registration is neve
   const a = teacherMonster();
   const cases: [string, Partial<StoredFact>][] = [
     // Seat 2 held another role when the second result was told.
-    ['role change', { truth: { [s(2)]: 'watchman', [s(4)]: 'drifter' } }],
+    ['role change', { truth: { [s(2)]: 'watchman', [s(4)]: 'jester' } }],
     // The results describe different nights.
     ['another night', { night: 2 }],
     // The engine answered about other seats than the player chose.
@@ -273,9 +273,9 @@ void test('a corrected delivery stays recorded but opens and offers nothing', ()
 
 void test('a revelation needs two earlier facts and a clue that tells them apart', () => {
   // The Librarian was told the Watchman is among 2 and 6, the Teacher the
-  // Drifter among 2 and 4. A Watchman clue among 2 and 7 settles seat 2.
+  // Jester among 2 and 4. A Watchman clue among 2 and 7 settles seat 2.
   const a = clue('n1:lib', 'watchman', [2, 6]);
-  const b = clue('n1:teacher', 'drifter', [2, 4], {
+  const b = clue('n1:teacher', 'jester', [2, 4], {
     ability: 'teacher',
     recipient: s(3),
   });

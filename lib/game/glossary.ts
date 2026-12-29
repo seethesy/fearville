@@ -36,14 +36,14 @@ export const GLOSSARY: GlossaryTerm[] = [
     id: 'curse',
     term: 'Curse',
     definition:
-      'A permanent effect on a Villager that hinders the Good team. A shown curse is told to the player who has it; only the Storyteller knows about a hidden one.',
+      'A permanent effect on a Villager that hinders the Good team. A known curse is told to the player who has it; only the Storyteller knows about a hidden one.',
   },
   {
     id: 'declare',
     term: 'Declare',
     definition:
-      'An official public statement made during the day. If you are asked to declare at night, wait until morning to make your declaration.',
-    example: '“I am the Vigilante and I declare that I want to kill Player A.”',
+      'Tell everyone during the day with the declaration button. Anyone can declare any of its roles, so it may be a lie.',
+    example: '“I am the Vigilante, and I kill Player A.”',
   },
   {
     id: 'neighbor',

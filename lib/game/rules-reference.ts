@@ -5,11 +5,6 @@
 // is what the page shows.
 import {
   CURSES,
-  HMS_FIRST,
-  HMS_OTHER,
-  HOF_FIRST,
-  HOF_OTHER,
-  HOF_RETIRED_ROLES,
   SCRIPTS,
   catalogScript,
   role,
@@ -17,6 +12,7 @@ import {
   plusScript,
   type RoleDef,
 } from './types.ts';
+import { inRoleOrder } from './role-order.ts';
 import { GLOSSARY } from './glossary.ts';
 import { tutorial } from '../tutorials/content.ts';
 
@@ -36,13 +32,7 @@ export type ReferenceView = {
   riteGuides?: string[];
 };
 
-// A ruling may have different wording at a Standard table.
-export type RuleArticle = {
-  id: string;
-  title: string;
-  body: string;
-  standardBody?: string;
-};
+export type RuleArticle = { id: string; title: string; body: string };
 
 export const HOW_TO_PLAY: RuleArticle[] = [
   {
@@ -77,63 +67,6 @@ export const HOW_TO_PLAY: RuleArticle[] = [
   },
 ];
 
-export const SCRIPT_RULES: Record<ReferenceScript, RuleArticle[]> = {
-  horrors: [
-    {
-      id: 'hof-rule-fear',
-      title: 'Fear, visits and saves',
-      body: 'Choosing a player at night visits them. A feared player’s ability malfunctions without them knowing. A saved player cannot die that night.',
-    },
-    {
-      id: 'hof-rule-declarations',
-      standardBody:
-        'A dead Vengeful player declares publicly during the day, from their Controls. The Storyteller rules on the outcome.',
-      title: 'Declarations',
-      body: 'The Vigilante, the Magistrate and a dead Vengeful player act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome.',
-    },
-    {
-      id: 'hof-rule-travelers',
-      standardBody:
-        'Executioner and Drifter are neutral. They register as neither good nor evil and win in addition to whichever team wins.',
-      title: 'Travelers',
-      body: 'Executioner, Drifter, Guardian and Juror are neutral. They register as neither good nor evil and win in addition to whichever team wins.',
-    },
-    {
-      id: 'hof-rule-death',
-      title: 'How a death resolves',
-      body: 'A save or an impaired killer prevents a night death. The Guardian may die for their ward. Death triggers then apply to whoever dies.',
-    },
-  ],
-  holyMoonStars: [
-    {
-      id: 'dc-rule-fear',
-      title: 'Fear, visits and curses',
-      body: 'Choosing a player at night visits them. A feared or Drunk player’s ability fails or gives false information without them knowing. The Storyteller places curses on some Villagers at setup, and the Ill Omen can place one during play.',
-    },
-    {
-      id: 'dc-rule-horrors',
-      standardBody:
-        'The Grim Reaper marks and reaps by day. The Miasma spreads a plague. There is no Horror succession.',
-      title: 'Five Horrors',
-      body: 'Standard always uses the Grim Reaper, who marks and reaps by day, or the Miasma, who spreads a plague. Plus adds the Werewolf (up to two kills on Nights 3, 6, 9…, three at 11 or more players), the Dreameater, who guesses roles, and the Supernova. There is no Horror succession.',
-    },
-    {
-      id: 'dc-rule-death',
-      standardBody:
-        'Prevention comes first (the Eclipse, protection at night or an Extra Life), and only then do death triggers happen (the Guardian Angel or the Vengeful curse).',
-      title: 'How a death resolves',
-      body: 'Redirects first (the Nightmare), then prevention (the Eclipse, the Nova and protection at night, an Extra Life, the Celestial’s once-per-game day shield), and only then do death triggers happen (the Guardian Angel, an executed Celestial, Nightmare or Red Giant, the Vengeful curse).',
-    },
-    {
-      id: 'dc-rule-dawn',
-      standardBody:
-        'Guardian Angel revivals, Grim Reaper marks and Ill Omen curses take effect at dawn. The Comet’s reading is announced to everyone, and the Medium’s chat closes.',
-      title: 'Dawn',
-      body: 'Revivals from the Priest, the Necromancer and the Guardian Angel, the Gravedigger’s adopted ability, Grim Reaper marks and Ill Omen curses take effect at dawn. The Comet’s reading is announced to everyone, and the Medium’s chat closes.',
-    },
-  ],
-};
-
 export type ReferenceTeam = {
   id: RoleDef['team'];
   name: string;
@@ -152,7 +85,7 @@ const TEAMS: ReferenceTeam[] = [
     name: 'Travelers',
     alignment: 'Neutral',
     description:
-      'Neither good nor evil. Each has a personal win condition, won alongside the team result.',
+      'Neither good nor evil. Each wins in their own way, beside the team that wins, except the Jester, who wins alone.',
   },
   {
     id: 'minion',
@@ -180,84 +113,6 @@ export const teamAnchor = (script: string, team: string) =>
   `roles-${catalogScript(script)}-${team}`;
 export const curseAnchor = (script: ReferenceScript, curse: string) =>
   script === 'horrors' ? `curse-${curse}` : `dc-curse-${curse}`;
-
-const STEP_NAMES: Record<string, string> = {
-  fractured: 'Fractured players learn which of their two roles they have',
-  minioninfo: 'Haunts learn the Horror (7+ players)',
-  demoninfo: 'Horror learns Haunts and Horror masks (7+ players)',
-  plague:
-    'Last night’s plague: the victim’s Good neighbors are feared and the victim faces death',
-  nightmare: 'An executed Nightmare redirects a haunted player’s visit',
-  nightmarediscovery: 'An executed Nightmare looks for a player to haunt',
-  deaths: 'Queued deaths resolve',
-  fear: 'Banshee and Monster fear takes effect',
-  sphinx: 'Gargoyle (automatic glimpse during the choice timer)',
-};
-const stepName = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
-// Retired roles stay in the night order only for tables saved mid-game.
-const retired = (id: string) => HOF_RETIRED_ROLES.some((r) => r.id === id);
-
-/** The steps of each night, by id, without the ones nobody needs to know. */
-const nightSteps = (script: ReferenceScript) =>
-  script === 'holyMoonStars'
-    ? { first: HMS_FIRST, other: HMS_OTHER }
-    : {
-        first: HOF_FIRST.filter((id) => id !== 'deaths' && !retired(id)),
-        other: HOF_OTHER.filter((id) => !retired(id)),
-      };
-/** First-night and other-night steps, as the reference lists them. */
-export function nightOrder(script: ReferenceScript) {
-  const { first, other } = nightSteps(script);
-  return { first: first.map(stepName), other: other.map(stepName) };
-}
-
-// Whose steps the ones not named after a role are: roles, teams or a curse.
-const STEP_OWNERS: Record<string, string[]> = {
-  fractured: ['fractured'],
-  minioninfo: ['minion'],
-  demoninfo: ['demon'],
-  plague: ['miasma'],
-  nightmare: ['nightmare'],
-  nightmarediscovery: ['nightmare'],
-  fear: ['banshee', 'monster'],
-};
-export type NightPlace = {
-  night: 'First night' | 'Other nights';
-  /** The step's number, and how many that night has. */
-  step: number;
-  of: number;
-  /** What happens then, where it is not simply the role's turn. */
-  text?: string;
-};
-/** Where a role or a curse stands in the script's night order. */
-export function nightPlaces(script: ReferenceScript, id: string): NightPlace[] {
-  const { first, other } = nightSteps(script);
-  const team = role(id)?.team;
-  const places = (night: NightPlace['night'], steps: readonly string[]) =>
-    steps.flatMap((step, i) => {
-      const owners = STEP_OWNERS[step] ?? [step];
-      if (!owners.includes(id) && !(team && owners.includes(team))) return [];
-      const text = STEP_NAMES[step];
-      return [{ night, step: i + 1, of: steps.length, ...(text && { text }) }];
-    });
-  return [...places('First night', first), ...places('Other nights', other)];
-}
-
-/** The script's rules that name a role or a curse. */
-export const rulingsOn = (
-  script: ReferenceScript,
-  name: string,
-  includePlus = true,
-) =>
-  SCRIPT_RULES[script]
-    .map((rule) =>
-      !includePlus && rule.standardBody
-        ? { ...rule, body: rule.standardBody }
-        : rule,
-    )
-    .filter((rule) =>
-      new RegExp(`\\b${name}s?\\b`).test(`${rule.title} ${rule.body}`),
-    );
 
 /** The Night Rite guides of these patterns, with the steps for the web. */
 export const guidesOf = (patterns: string[]) =>
@@ -373,7 +228,7 @@ export function scriptSections(
   text: TextLookup = bundled,
   includePlus = true,
 ): ReferenceSection[] {
-  const roles = referenceRoles(script, includePlus);
+  const roles = inRoleOrder(referenceRoles(script, includePlus), (r) => r.id);
   const roleItem = (r: RoleDef) => ({
     id: `role-${r.id}`,
     text: `${text(`role.${r.id}.name`, r.name)} ${text(`role.${r.id}.ability`, r.description)}`,

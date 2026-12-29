@@ -89,6 +89,7 @@ test('every switch saves itself alone, and there is no Save button', async () =>
     ['Larger text', 'largerText'],
     ['Keep screen awake during games', 'keepAwake'],
     ['Show role tips', 'showTips'],
+    ['Ask before one-time abilities', 'askOnce'],
     ['Show online status to friends', 'showOnline'],
   ] as const;
   for (const [name, key] of switches) {
@@ -221,7 +222,12 @@ test('a guest’s settings stay on the device, and nothing is sent', async () =>
   await setting('Show role tips').click();
   await setting('Reduce motion').click();
   await setting('Larger text').click();
+  await expect.element(setting('Ask before one-time abilities')).toBeChecked();
+  await setting('Ask before one-time abilities').click();
   await reopen(view);
+  await expect
+    .element(setting('Ask before one-time abilities'))
+    .not.toBeChecked();
   await expect.element(setting('Show role tips')).not.toBeChecked();
   await expect.element(setting('Reduce motion')).toBeChecked();
   await expect.element(setting('Larger text')).toBeChecked();

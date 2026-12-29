@@ -51,6 +51,7 @@ const figuresOf = (games: readonly GameRow[]): Figures => {
     games: games.length,
     good: won('good'),
     evil: won('evil'),
+    jester: won('jester'),
     days: 3,
     enjoyment: 6.5,
     checks: { tried: 100, failed: 0 },
@@ -230,7 +231,13 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   await expect
     .element(page.getByText('Villagers: 0 picked, 3 needed.'))
     .toBeVisible();
-  for (const role of ['Doctor', 'Teacher', 'Hunter', 'Basilisk', 'Monster']) {
+  for (const role of [
+    'Doctor',
+    'Teacher',
+    'Vigilante',
+    'Basilisk',
+    'Monster',
+  ]) {
     focus(button(role));
     await press(' ');
     await expect.element(button(role)).toHaveAttribute('aria-pressed', 'true');
@@ -273,7 +280,7 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
     games: 2,
     roles: {
       from: 'picked',
-      roles: ['doctor', 'teacher', 'hunter', 'basilisk', 'monster'],
+      roles: ['doctor', 'teacher', 'vigilante', 'basilisk', 'monster'],
       curses: [],
     },
   });
@@ -394,6 +401,7 @@ test('the record counts, narrows, lists and downloads the games', async () => {
     'Games60',
     'Good wins25%',
     'Evil wins75%',
+    'Jester wins0%',
     'Days3.0',
     'Enjoyment6.5',
     'Rule checks failed0',

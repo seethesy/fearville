@@ -7,8 +7,11 @@
 import { useId, type ReactNode } from 'react';
 import type { useDragPlace } from '@/hooks/use-drag-place';
 import { curseDef, role } from '@/lib/game/types';
+import { inRoleOrder } from '@/lib/game/role-order';
 import { cn } from '@/lib/utils';
 import { toneOf } from './bubble-picker-model';
+import { CurseMark } from './curse-mark';
+import { FitName } from './fit-name';
 import { CurseIcon, RoleIcon } from './role-icon';
 
 /** A role or curse the Storyteller holds: `from` is its player's id, or '' in the tray. */
@@ -49,6 +52,7 @@ export function PlaceChip({
   drag: ReturnType<ReturnType<typeof useDragPlace>['source']>;
   onClick: () => void;
 }) {
+  const curse = item.kind === 'curse' ? curseDef(item.id) : undefined;
   const team = item.kind === 'curse' ? 'curse' : toneOf(role(item.id)?.team);
   return (
     <button
@@ -75,7 +79,10 @@ export function PlaceChip({
       ) : (
         <CurseIcon curse={item.id} tone="team" />
       )}
-      <span>{placeName(item)}</span>
+      <span className="place-chip-name">
+        <FitName name={placeName(item)} />
+        {curse && <CurseMark curse={curse} />}
+      </span>
     </button>
   );
 }
@@ -120,7 +127,9 @@ export function ToPlace({
       </p>
       <div className="place-chips">
         {takeOff}
-        {roles.map((id) => chip({ kind: 'role', id, from: '' }))}
+        {inRoleOrder(roles, (id) => id).map((id) =>
+          chip({ kind: 'role', id, from: '' }),
+        )}
         {curses.map((id) => chip({ kind: 'curse', id, from: '' }))}
       </div>
     </section>

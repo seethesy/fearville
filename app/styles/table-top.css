@@ -126,6 +126,10 @@
   color: var(--bright);
   font-weight: 700;
 }
+.phase-note[data-up] {
+  color: color-mix(in srgb, var(--evil) 60%, var(--red-top));
+  font-size: 1.125rem;
+}
 .phase-day {
   display: inline-flex;
   align-items: center;

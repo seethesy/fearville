@@ -1,6 +1,6 @@
 import { UserError } from '../http/response.ts';
 import { database } from '@/db';
-import { DEFAULT_AVATAR, normalizeAvatar } from '@/lib/game/avatars';
+import { readPicture } from '@/lib/game/avatars';
 import { normalizeHandle } from './derive';
 import { shownName, withProfile } from './names';
 import { privacyFor } from './privacy';
@@ -16,6 +16,7 @@ export type PublicAccount = {
   name: string;
   handle: string | null;
   avatar?: string;
+  backdrop?: string;
 };
 type Relation = { requester: string; addressee: string; status: string };
 
@@ -24,24 +25,26 @@ const NAMED = `a.id,${shownName()} AS name,a.handle`;
 const PUBLIC = `${NAMED},p.avatar`;
 const pictured = <T extends PublicAccount>(row: T): T => ({
   ...row,
-  avatar: normalizeAvatar(row.avatar) ?? DEFAULT_AVATAR,
+  ...readPicture(row.avatar),
 });
 
 export async function accountByHandle(handle: string) {
-  return database()
+  const account = await database()
     .prepare(
       `SELECT ${PUBLIC} FROM accounts a ${withProfile()} WHERE a.role='player' AND a.handle=?`,
     )
     .bind(handle)
     .first<PublicAccount>();
+  return account && pictured(account);
 }
 export async function accountByID(id: string) {
-  return database()
+  const account = await database()
     .prepare(
       `SELECT ${PUBLIC} FROM accounts a ${withProfile()} WHERE a.role='player' AND a.id=?`,
     )
     .bind(id)
     .first<PublicAccount>();
+  return account && pictured(account);
 }
 
 // Every friendship row between two accounts, in either direction.

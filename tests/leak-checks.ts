@@ -79,7 +79,7 @@ const ALLOWED_REVEALS: Reveal[] = [
       (c.viewer.host ? c.owner === 'host' : c.owner === c.viewer.id),
   },
   {
-    rule: "Gargoyle glimpse: each night the Gargoyle (role id sphinx) sees every player's role until the night-choice timer ends; only a resolved Basilisk fear scrambles it, never a submitted choice (docs/features.md Gargoyle)",
+    rule: "Nightstalker glimpse: each night the Nightstalker (role id sphinx) sees every player's role until the night-choice timer ends; only a resolved Basilisk fear scrambles it, never a submitted choice (docs/features.md Nightstalker)",
     secrets: ['role'],
     at: ['glimpse'],
     when: (c) =>

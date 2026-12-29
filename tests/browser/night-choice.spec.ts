@@ -11,6 +11,7 @@ import {
   openFixture,
   openTiles,
   playerTile,
+  rewriteViews,
   skipTutorials,
 } from './support';
 
@@ -112,9 +113,7 @@ test('a night choice shows every player’s picture, picked by keyboard', async 
     'aria-pressed',
     'true',
   );
-  await expect(dialog.locator('output')).toHaveText(
-    'Sent. Waiting for Storyteller confirmation.',
-  );
+  await expect(dialog.locator('output')).toHaveText('Sent.');
 });
 
 test('the point of view switcher is a keyboard bubble picker that fits a phone', async ({
@@ -201,4 +200,51 @@ test('a night choice of two players lights both tiles and names them', async ({
   await expect(
     dialog.getByRole('button', { name: `Confirm ${first} and ${second}` }),
   ).toBeEnabled();
+});
+
+test('a once-per-game choice asks once more, and the setting turns that off', async ({
+  page,
+}) => {
+  // No fixture deals such a role on night 1: the first seat's choice is one.
+  await rewriteViews(page, (view) => {
+    if (view.nightChoice)
+      Object.assign(view.nightChoice, { once: { ask: 'Visit {who}?' } });
+    return view;
+  });
+  const { dialog, choose, seat } = await openPlayerChoice(page);
+  const picked = (await openTiles(choose)).find((name) => name !== seat)!;
+  const confirm = dialog.getByRole('button', { name: `Confirm ${picked}` });
+  const question = page.getByRole('alertdialog', { name: `Visit ${picked}?` });
+  await playerTile(choose, picked).click();
+  await confirm.click();
+  await expect(question).toContainText('You can do this once per game.');
+  await expectNoSidewaysScroll(page);
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(playerTile(choose, picked)).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await confirm.click();
+  await question.getByRole('button', { name: 'Use it now' }).click();
+  await expect(dialog.locator('output')).toHaveText('Sent to the Storyteller');
+
+  // Off, in the table's own settings: one Confirm sends the next choice.
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const setting = page.getByRole('checkbox', {
+    name: 'Ask before one-time abilities',
+  });
+  await expect(setting).toBeChecked();
+  await setting.click();
+  await page.keyboard.press('Escape');
+  await dialog.getByRole('button', { name: 'Change choice' }).click();
+  const other = (await openTiles(choose)).find(
+    (name) => name !== seat && name !== picked,
+  )!;
+  await playerTile(choose, other).click();
+  await dialog.getByRole('button', { name: `Confirm ${other}` }).click();
+  await expect(question).toHaveCount(0);
+  await expect(
+    dialog.getByRole('list', { name: 'Your choice' }).getByText(other),
+  ).toBeVisible();
 });

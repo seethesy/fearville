@@ -1,7 +1,7 @@
 import { rulesFor } from '../engine/script.ts';
 import { uuid, type Game, type DeathItem } from '../types.ts';
 import { requireThat } from '../engine/shared.ts';
-import { hms, fearedToDawn } from './shared.ts';
+import { hms, fearedToDawn, forgetClaims } from './shared.ts';
 // ---------------------------------------------------------------- night
 
 export function hmsBeginNight(g: Game) {
@@ -11,6 +11,7 @@ export function hmsBeginNight(g: Game) {
   s.prophetReveal = undefined;
   s.nightStartDead = g.players.filter((p) => !p.alive).map((p) => p.id);
   delete s.medium;
+  forgetClaims(g);
   for (const p of g.players) {
     const carried = !!p.poisonUntil && p.poisonUntil > g.night;
     if (!carried) delete p.poisonUntil;

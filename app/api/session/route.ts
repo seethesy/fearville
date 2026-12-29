@@ -7,7 +7,7 @@ import {
   requirePlayerRequest,
 } from '@/lib/accounts/service';
 import { profileDefaults } from '@/lib/accounts/profile';
-import { hostPicture } from '@/lib/game/avatars';
+import { hostBackdrop, hostPicture } from '@/lib/game/avatars';
 import { newGame, newOnline, uuid } from '@/lib/game/types';
 import { newSandboxGame } from '@/lib/game/sandbox';
 import { tableFacts } from '@/lib/game/preview';
@@ -59,6 +59,7 @@ export async function GET(r: Request) {
       day: game.day,
       night: game.night,
       hostAvatar: hostPicture(game),
+      hostBackdrop: hostBackdrop(game),
     });
     if (actor.observer)
       return json({
@@ -238,8 +239,8 @@ export async function POST(r: Request) {
         const game =
           made?.game ??
           (body.action === 'createSandbox'
-            ? newSandboxGame(code, name, undefined, defaults?.avatar)
-            : newGame(code, name, defaults?.avatar));
+            ? newSandboxGame(code, name, undefined, defaults)
+            : newGame(code, name, defaults));
         if (script) game.script = script as RoleScript;
         else if (
           !made &&

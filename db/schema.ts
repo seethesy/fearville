@@ -340,7 +340,7 @@ export const games = sqliteTable(
       onDelete: 'set null',
     }),
     hostName: text('host_name').notNull(),
-    winner: text('winner').notNull(), // good | evil
+    winner: text('winner').notNull(), // good | evil | jester
     reason: text('reason').notNull(), // the Storyteller-facing label
     players: integer('players').notNull(),
     days: integer('days').notNull(),
@@ -748,7 +748,8 @@ export const puzzleAttempts = sqliteTable(
       onDelete: 'cascade',
     }),
     guest: text('guest'),
-    // free | campaign | saved, and which campaign level or saved puzzle.
+    // free | campaign | saved | challenge | table (played beside a game: no
+    // score), and which campaign level, saved puzzle or challenge.
     source: text('source').notNull(),
     ref: text('ref'),
     pattern: text('pattern').notNull(),

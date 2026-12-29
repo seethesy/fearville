@@ -1,6 +1,6 @@
 import { UserError } from '../http/response.ts';
 import { MOST_MARKS, STORED_MARK } from '../rite/case-notes.ts';
-import { requestFor } from '../rite/puzzle.ts';
+import { puzzleRequest, requestFor } from '../rite/puzzle.ts';
 import type { AttemptWord } from './attempts.ts';
 import { requireLevel } from './gate.ts';
 import { GAME_NAMES, isGame } from './games.ts';
@@ -48,6 +48,14 @@ export function sourceFrom(body: Body): PuzzleSource {
       pattern: body.pattern,
       stage: count(body.stage),
     };
+  }
+  if (body.source === 'table') {
+    const { pattern, level } = puzzleRequest({
+      pattern: body.pattern,
+      level: body.level,
+      seed: 'new',
+    });
+    return { source: 'table', pattern, level };
   }
   if (body.source !== 'free') throw bad();
   // A new puzzle gets its seed from the server.

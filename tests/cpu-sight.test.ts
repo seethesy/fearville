@@ -55,7 +55,7 @@ for (const [script, players] of [
   ['horrorsPlus', 11],
 ] as const)
   void test(`${script}: a CPU is handed the page its player would get, and nothing it decides moves when a secret does`, () => {
-    const m = startMatch(aiSettings(script, players, 'sight'));
+    const m = startMatch(aiSettings(script, players, 'look'));
     let compared = 0;
     for (let n = 0; !m.ending; n++) {
       step(m);

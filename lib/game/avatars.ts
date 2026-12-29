@@ -1,6 +1,10 @@
-// Four hand-drawn characters, each on one of eight jewel-tone colors.
-// A preset is stored as `<avatar>:<color>` in the existing `avatar` fields;
-// uploaded photos stay JPEG data URLs. No two seats share a preset combination.
+// Four hand-drawn characters, each in one of eight jewel-tone colors, before
+// one of ten scenes. `avatar` fields hold `<avatar>:<color>` or an uploaded
+// photo as a JPEG data URL, and a `backdrop` field beside them holds the
+// scene's id. The two stay apart in tables and in every answer to a client: a
+// page that knows only `<avatar>:<color>` still shows the character and color.
+// Accounts save both in one column (`savedPicture`). No two seats share a
+// character and color; the scene doesn't count.
 // `base` is the row just under the lowest drawn pixel of the 384 px art, so
 // each character can stand exactly on the bottom edge of its frame.
 export const AVATARS = [
@@ -12,8 +16,8 @@ export const AVATARS = [
 
 export const AVATAR_ART_SIZE = 384;
 
-// Each background is a radial glow from `glow` behind the face through `base`
-// to `edge`, outlined in `rim` and tiled with a faint `pattern` motif.
+// The four tones a scene is painted in (scripts/avatar-backdrops.mjs). `rim`
+// also outlines the arch.
 export const AVATAR_COLORS = [
   {
     id: 'gold',
@@ -22,7 +26,6 @@ export const AVATAR_COLORS = [
     glow: '#f0c870',
     edge: '#5a3a0c',
     rim: '#f3cf7a',
-    pattern: 'stars',
   },
   {
     id: 'ember',
@@ -31,7 +34,6 @@ export const AVATAR_COLORS = [
     glow: '#f09a6a',
     edge: '#4e1a08',
     rim: '#f4a27a',
-    pattern: 'embers',
   },
   {
     id: 'rose',
@@ -40,7 +42,6 @@ export const AVATAR_COLORS = [
     glow: '#e0708c',
     edge: '#3e0a18',
     rim: '#f08aa3',
-    pattern: 'runes',
   },
   {
     id: 'lilac',
@@ -49,7 +50,6 @@ export const AVATAR_COLORS = [
     glow: '#b688e0',
     edge: '#2a1040',
     rim: '#c8a0f0',
-    pattern: 'moons',
   },
   {
     id: 'periwinkle',
@@ -58,7 +58,6 @@ export const AVATAR_COLORS = [
     glow: '#7f9cf0',
     edge: '#0e1a45',
     rim: '#98b0ff',
-    pattern: 'constellations',
   },
   {
     id: 'sky',
@@ -67,7 +66,6 @@ export const AVATAR_COLORS = [
     glow: '#a8aebb',
     edge: '#1f222a',
     rim: '#c0c6d2',
-    pattern: 'bats',
   },
   {
     id: 'sea',
@@ -76,7 +74,6 @@ export const AVATAR_COLORS = [
     glow: '#6fd0d0',
     edge: '#08333a',
     rim: '#7fe0e0',
-    pattern: 'waves',
   },
   {
     id: 'moss',
@@ -85,12 +82,30 @@ export const AVATAR_COLORS = [
     glow: '#a0d070',
     edge: '#1c3208',
     rim: '#b4e080',
-    pattern: 'leaves',
   },
+] as const;
+
+// The scenes, in the order the picker shows them. The first stands behind an
+// avatar that has none saved. No screen names one.
+export const AVATAR_BACKDROPS = [
+  'moonrise',
+  'damask',
+  'glass',
+  'lake',
+  'clouds',
+  'candles',
+  'trellis',
+  'library',
+  'gate',
+  'pines',
 ] as const;
 
 export type AvatarId = (typeof AVATARS)[number]['id'];
 export type AvatarColorId = (typeof AVATAR_COLORS)[number]['id'];
+export type AvatarBackdrop = (typeof AVATAR_BACKDROPS)[number];
+
+/** A person's picture: the avatar, and the scene chosen for it, if any. */
+export type Picture = { avatar: string; backdrop?: AvatarBackdrop };
 
 // The 20 retired presets, five per avatar. Each keeps showing the avatar and
 // color listed here.
@@ -136,6 +151,61 @@ export function hostPicture(table: {
   return table.automatic
     ? AI_STORYTELLER_AVATAR
     : (normalizeAvatar(table.hostAvatar) ?? DEFAULT_AVATAR);
+}
+
+/** The scene behind the Storyteller's picture at a table they run. */
+export function hostBackdrop(table: {
+  hostBackdrop?: string;
+  automatic?: unknown;
+}) {
+  return table.automatic ? undefined : validBackdrop(table.hostBackdrop);
+}
+
+/** A known scene's id, or undefined for anything else. */
+export function validBackdrop(value: unknown): AvatarBackdrop | undefined {
+  return AVATAR_BACKDROPS.find((id) => id === value);
+}
+
+/** The drawing of one scene in one color. */
+export function backdropImage(backdrop: AvatarBackdrop, color: AvatarColorId) {
+  return `/avatars/backdrops/${backdrop}-${color}.svg`;
+}
+
+/**
+ * The scene a save leaves: the one it names or, when it names none, the one
+ * already there, so a page that doesn't know scenes never clears one.
+ * Null when it names a scene that doesn't exist.
+ */
+export function nextBackdrop(value: unknown, current?: string) {
+  return value === undefined
+    ? validBackdrop(current)
+    : (validBackdrop(value) ?? null);
+}
+
+/**
+ * How an account saves a picture in its one `avatar` column:
+ * `<avatar>:<color>:<backdrop>`, or without the last part when the scene is
+ * the first one. A photo has no scene.
+ */
+export function savedPicture({ avatar, backdrop }: Picture) {
+  return isPresetAvatar(avatar) && backdrop && backdrop !== AVATAR_BACKDROPS[0]
+    ? `${normalizeAvatar(avatar)}:${backdrop}`
+    : avatar;
+}
+
+/** Whether two pictures look the same. */
+export function samePicture(a: Picture, b: Picture) {
+  return savedPicture(a) === savedPicture(b);
+}
+
+/** The picture in an account's `avatar` column, in either form. */
+export function readPicture(saved: unknown): Picture {
+  const [, preset, scene] = /^(\w+:\w+):(\w+)$/.exec(String(saved)) ?? [];
+  const backdrop = validBackdrop(scene);
+  return {
+    avatar: normalizeAvatar(preset ?? saved) ?? DEFAULT_AVATAR,
+    ...(backdrop && { backdrop }),
+  };
 }
 
 export function presetAvatar(avatar: AvatarId, color: AvatarColorId) {

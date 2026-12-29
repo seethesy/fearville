@@ -4,6 +4,7 @@
 // switch to any seat's point of view from the table screen.
 import { UserError } from '../http/response.ts';
 import { eligibleVoters, execute, tasks, tick } from '../game/engine.ts';
+import { introduce } from '../game/engine/night-run.ts';
 import { newSandboxGame } from '../game/sandbox.ts';
 import {
   role,
@@ -19,6 +20,7 @@ import {
   type Game,
 } from '../game/types.ts';
 import { CHARGED } from '../game/hof.ts';
+import { fracturedPlayers } from '../game/rules/curses.ts';
 import { configureRite } from '../rite/engine.ts';
 import { dealCommands } from './role-set.ts';
 import { DEFAULT_CONFIG, type Pattern } from '../rite/types.ts';
@@ -78,9 +80,9 @@ export const FIXTURES: Fixture[] = [
   {
     id: 'night-1',
     code: 'QANGTA',
-    title: 'Night 1 · introductions',
+    title: 'Night 1 · choices',
     description:
-      'Game just started; the evil introduction task is the active night task.',
+      'Game just started; Evil has met and every player with a night choice is choosing.',
   },
   {
     id: 'discovery',
@@ -317,13 +319,15 @@ class Driver {
       order.slice(0, cursedCount(g)).forEach((id, i) => {
         curses['curse_' + id] = villagers[i].id;
       });
-      if (curses.curse_fractured)
+      if (curses.curse_fractured) {
         curses.fracturedRole = scriptRoles(g.script).find(
           (r) =>
             r.team === 'townsfolk' &&
             fitsTable(r, g.players.length) &&
             !used(r.id),
         )!.id;
+        curses.fracturedNext = curses.fracturedRole;
+      }
       if (g.players.some((p) => p.role === 'detective'))
         sinful =
           villagers.find((p) => !Object.values(curses).includes(p.id))?.id ??
@@ -337,6 +341,8 @@ class Driver {
       redHerring: sinful || g.redHerring,
     });
     this.run({ action: 'start', ...charges, ...curses, ...hidden });
+    // Evil meets as the first night falls, as at any table.
+    introduce(g, this.t);
   }
   finishNight() {
     for (let guard = 0; guard < 60; guard++) {
@@ -355,7 +361,7 @@ class Driver {
     this.run({ action: 'nominate', by: alive[0].id, target: alive[1].id });
   }
   vote(count: number) {
-    // Each on their own phone, so the last answer closes the vote.
+    // Each on their own phone; the vote stays open for the Storyteller.
     for (const p of eligibleVoters(this.g).slice(0, count))
       this.run({ action: 'vote', yes: true }, { id: p.id, host: false });
   }
@@ -363,9 +369,15 @@ class Driver {
   finishDay() {
     this.toNominations();
     this.run({ action: 'advance' }); // nomination -> dayReview
-    this.run({ action: 'finishDay' });
+    this.run({ action: 'finishDay', ...tonightPicks(this.g) });
   }
 }
+
+/** The coming night's role of every Fractured player: the dealt one. */
+export const tonightPicks = (g: Game) =>
+  Object.fromEntries(
+    fracturedPlayers(g).map((p) => ['fractured_' + p.id, p.role]),
+  );
 
 /** Fixtures that only exist for some scripts (the Guardian is a Horrors of Fearville Plus Traveler). */
 export function fixtureScripts(id: FixtureId): FixtureScript[] {
@@ -489,7 +501,8 @@ export function buildFixture(
       return d.g;
     }
     d.vote(Infinity);
-    d.run({ action: 'advance' });
+    d.run({ action: 'advance' }); // voting -> nomination
+    d.run({ action: 'advance' }); // nomination -> dayReview
     return d.g;
   }
   if (pattern || id === 'night-2-no-rite') {

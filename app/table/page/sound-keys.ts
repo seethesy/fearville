@@ -30,7 +30,6 @@ type SoundView = Pick<
   | 'me'
   | 'host'
   | 'rite'
-  | 'nightChoice'
   | 'nightConfirmation'
   | 'dawnAnnouncement'
   | 'declaredDeath'
@@ -128,8 +127,9 @@ function riteSounds(
 /**
  * Whether a newly seen view brings something private to this device: a
  * message to it (the Storyteller's inbox, or a player's own messages and
- * channel), a night prompt for a player, or a player's night choice
- * arriving on the Storyteller's device. These vibrate and never sound.
+ * channel), or a player's night choice arriving on the Storyteller's device.
+ * These vibrate and never sound. A player's own night choice has a buzz of its
+ * own (choice-buzz.ts).
  */
 export function privateArrival(before: SoundView, after: SoundView) {
   const self = after.host ? 'host' : after.me;
@@ -143,15 +143,10 @@ export function privateArrival(before: SoundView, after: SoundView) {
         ? m.to === 'host'
         : m.to === after.me || m.to.startsWith('channel:')),
   );
-  const promptKey = (view: SoundView) =>
-    view.nightChoice
-      ? `${view.night}:${view.nightChoice.task}:${view.nightChoice.round ?? ''}`
-      : '';
-  const prompt = !!after.nightChoice && promptKey(after) !== promptKey(before);
   const choice = after.nightConfirmation?.choice;
   const arrived =
     !!choice && choice.id !== before.nightConfirmation?.choice?.id;
-  return message || prompt || arrived;
+  return message || arrived;
 }
 
 /** The countdown a device shows: the night choice window while it runs,

@@ -120,7 +120,7 @@ export function pageTitle(game: Viewer, tab: string) {
   return tableTabs(game).find((item) => item.value === tab)?.label ?? 'Game';
 }
 
-/** The most items a phone's bar holds in one row. */
+/** The most items a phone's bar holds in one row, besides the puzzle. */
 export const BAR_ITEMS = 4;
 /** The order of the tabs a phone lists under More. */
 const MORE_ORDER = ['control', 'cosmetic', 'recap', 'script'];
@@ -142,4 +142,17 @@ export function phoneBar(tabs: TableTab[]): {
     bar: tabs.slice(0, BAR_ITEMS - 1),
     more: tabs.slice(BAR_ITEMS - 1).sort((a, b) => rank(a) - rank(b)),
   };
+}
+
+/**
+ * A phone's bar from left to right, by tab value. The puzzle is not a tab: it
+ * opens over the page. Its icon stands fourth, before the last item, so the
+ * bar then holds five.
+ */
+export function barRow(tabs: TableTab[], puzzle: boolean): string[] {
+  const { bar, more } = phoneBar(tabs);
+  const row = bar.map((tab) => tab.value);
+  if (more.length) row.push('more');
+  if (puzzle) row.splice(BAR_ITEMS - 1, 0, 'puzzle');
+  return row;
 }

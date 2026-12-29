@@ -6,9 +6,5 @@ export function winTraveler(g: Game, p: Player, now: number, why: string) {
   s.travelerWins ??= [];
   if (s.travelerWins.includes(p.id)) return;
   s.travelerWins.push(p.id);
-  log(
-    g,
-    `${p.name} (${roleName(p.role)}) meets their win condition: ${why}.`,
-    now,
-  );
+  log(g, `${p.name} (${roleName(p.role)}) meets their goal: ${why}.`, now);
 }

@@ -60,6 +60,9 @@ code: string
 controls: array
 controls[]: object
 controls[].action: string
+controls[].claim: object
+controls[].claim.does: string
+controls[].claim.role: string
 controls[].danger: boolean
 controls[].description: string
 controls[].fields: array
@@ -112,6 +115,7 @@ glimpse.night: number
 hints: array
 host: boolean
 hostAvatar: string
+hostBackdrop: string
 hostName: string
 issues: array
 leader: object
@@ -139,11 +143,15 @@ messages[].card.parts: array
 messages[].card.parts[]: object
 messages[].card.parts[].curse: string
 messages[].card.parts[].kind: string
+messages[].card.parts[].label: string
 messages[].card.parts[].players: array
 messages[].card.parts[].players[]: object
 messages[].card.parts[].players[].id: string
 messages[].card.parts[].players[].name: string
+messages[].card.parts[].players[].role: string
 messages[].card.parts[].role: string
+messages[].card.parts[].roles: array
+messages[].card.parts[].roles[]: string
 messages[].card.parts[].side: string
 messages[].card.parts[].text: string
 messages[].card.title: string
@@ -173,6 +181,7 @@ nightChoice.conditional: boolean
 nightChoice.count: number
 nightChoice.deadline: null | number
 nightChoice.fearOptions: null
+nightChoice.final: boolean
 nightChoice.flag: null | string
 nightChoice.guessLimit: null
 nightChoice.guesses: null | string
@@ -180,6 +189,9 @@ nightChoice.kind: null | string
 nightChoice.label: string
 nightChoice.members: array
 nightChoice.min: null | number
+nightChoice.once: object
+nightChoice.once.ask: string
+nightChoice.once.from: number
 nightChoice.optional: boolean
 nightChoice.options: array
 nightChoice.options[]: object
@@ -203,6 +215,7 @@ nightConfirmation: null
 nightIntroduction: null | object
 nightIntroduction.id: string
 nightIntroduction.text: string
+nightRite: boolean
 noExecution: boolean
 notebook: null | object
 notebook.players: object
@@ -293,6 +306,7 @@ players: array
 players[]: object
 players[].alive: boolean
 players[].avatar: string
+players[].backdrop: string
 players[].deathEffect: string
 players[].departed: boolean
 players[].dummy: boolean
@@ -324,6 +338,7 @@ recaps[].detailsDeferred: boolean
 recaps[].detailsRevision: string
 recaps[].ended: number
 recaps[].hostAvatar: string
+recaps[].hostBackdrop: string
 recaps[].hostName: string
 recaps[].id: string
 recaps[].messages: array
@@ -352,6 +367,7 @@ recaps[].players: array
 recaps[].players[]: object
 recaps[].players[].alive: boolean
 recaps[].players[].avatar: string
+recaps[].players[].backdrop: string
 recaps[].players[].id: string
 recaps[].players[].name: string
 recaps[].players[].notebook: object
@@ -612,7 +628,9 @@ controls[].fields[].type: string
 controls[].fields[].value: boolean | number | string
 controls[].notes: array
 controls[].notes[]: string
+controls[].reason: string
 controls[].title: string
+controls[].waiting: boolean
 cursedCount: number
 customRoleDistribution: boolean
 dawnAnnouncement: null | object
@@ -670,6 +688,7 @@ hints: array
 hints[]: string
 host: boolean
 hostAvatar: string
+hostBackdrop: string
 hostName: string
 issues: array
 issues[]: string
@@ -698,11 +717,15 @@ messages[].card.parts: array
 messages[].card.parts[]: object
 messages[].card.parts[].curse: string
 messages[].card.parts[].kind: string
+messages[].card.parts[].label: string
 messages[].card.parts[].players: array
 messages[].card.parts[].players[]: object
 messages[].card.parts[].players[].id: string
 messages[].card.parts[].players[].name: string
+messages[].card.parts[].players[].role: string
 messages[].card.parts[].role: string
+messages[].card.parts[].roles: array
+messages[].card.parts[].roles[]: string
 messages[].card.parts[].side: string
 messages[].card.parts[].text: string
 messages[].card.title: string
@@ -773,6 +796,7 @@ nightConfirmation.statuses[].locked: boolean
 nightConfirmation.statuses[].name: string
 nightConfirmation.task: string
 nightIntroduction: null
+nightRite: boolean
 noExecution: boolean
 notebook: null
 observer: boolean
@@ -822,6 +846,7 @@ players: array
 players[]: object
 players[].alive: boolean
 players[].avatar: string
+players[].backdrop: string
 players[].curse: null | string
 players[].deathEffect: string
 players[].declared: null | object
@@ -867,6 +892,7 @@ recaps[].detailsDeferred: boolean
 recaps[].detailsRevision: string
 recaps[].ended: number
 recaps[].hostAvatar: string
+recaps[].hostBackdrop: string
 recaps[].hostName: string
 recaps[].id: string
 recaps[].messages: array
@@ -895,6 +921,7 @@ recaps[].players: array
 recaps[].players[]: object
 recaps[].players[].alive: boolean
 recaps[].players[].avatar: string
+recaps[].players[].backdrop: string
 recaps[].players[].id: string
 recaps[].players[].name: string
 recaps[].players[].notebook: object
@@ -1183,6 +1210,7 @@ storytellerAbility: null | string
 tasks: array
 tasks[]: object
 tasks[].asksChoice: boolean
+tasks[].auto: boolean
 tasks[].concerns: array
 tasks[].concerns[]: string
 tasks[].done: boolean
@@ -1195,4 +1223,12 @@ tasks[].role: string
 tasks[].sent: string
 timerLength: number
 version: number
+waitingClaim: null | object
+waitingClaim.count: number
+waitingClaim.id: string
+waitingClaim.player: string
+waitingClaim.result: string
+waitingClaim.said: string
+waitingClaim.text: string
+waitingClaim.verdict: string
 winner: string

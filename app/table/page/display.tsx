@@ -3,10 +3,14 @@ import type { ReactNode } from 'react';
 import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
 import { type TableState } from './state.tsx';
-import { puzzleGameOn, type PublicFlags } from '@/lib/flags/catalog';
+import {
+  puzzleGameOn,
+  puzzleGamesOn,
+  type PublicFlags,
+} from '@/lib/flags/catalog';
 import type { Pattern } from '@/lib/rite/types';
 import { formatTimer } from '@/lib/game/timer-format';
-import { phaseClock } from './phase.ts';
+import { phaseClock, timeIsUp } from './phase.ts';
 import { ActionLabel } from '@/components/action-label';
 export function tableDisplay(
   state: TableState & { game: GameView },
@@ -42,6 +46,7 @@ export function tableDisplay(
     nightChoices: choosing,
     seconds,
     remaining,
+    up: timeIsUp(game, now + offset),
   });
 
   const name = (id: string) =>
@@ -120,6 +125,10 @@ export function tableDisplay(
   const played = (kind: Pattern) =>
     game.phase !== 'lobby' || puzzleGameOn(switches, kind);
 
+  // The puzzles to play beside the game, in a game without the Night Rite.
+  const tablePuzzles =
+    game.nightRite === false && !game.observer ? puzzleGamesOn(switches) : [];
+
   const ownGuide =
     rite && !rite.host && rite.squad && played(rite.squad.kind)
       ? `guide.${rite.squad.kind}`
@@ -150,6 +159,7 @@ export function tableDisplay(
     rite,
     ownGuide,
     riteGuides,
+    tablePuzzles,
   };
 }
 export type TableContext = ReturnType<typeof tableDisplay>;

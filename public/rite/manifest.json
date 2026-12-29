@@ -3,7 +3,7 @@
   "sources": {
     "sprites": "2026-10-13",
     "surfaces": "2026-10-14",
-    "supplement": "2026-12-26"
+    "supplement": "2026-12-29"
   },
   "files": [
     {
@@ -1086,73 +1086,73 @@
     },
     {
       "file": "/rite/liquids/liquid-0.webp",
-      "width": 400,
-      "height": 136,
-      "bytes": 11058,
-      "sourceSha256": "10514644de31c25e9f46553484bc573ac764336964930c582fbeac33d20e4d62"
+      "width": 360,
+      "height": 228,
+      "bytes": 10942,
+      "sourceSha256": "dd35c491ed11eef952b0c9e15d543fcdab9428f6e345528ccc847d7443228aba"
     },
     {
       "file": "/rite/liquids/liquid-1.webp",
-      "width": 400,
-      "height": 136,
-      "bytes": 8870,
-      "sourceSha256": "1c64c0be7405b3507424fbfeca5f8a8d0c35a9c75e1eaa8025d6776c174c8563"
+      "width": 360,
+      "height": 228,
+      "bytes": 10498,
+      "sourceSha256": "b15dad89facaee9276bc6bec29767230c0514fd47eb676e5b49ed54b90d33cf5"
     },
     {
       "file": "/rite/liquids/liquid-2.webp",
-      "width": 400,
-      "height": 136,
-      "bytes": 10464,
-      "sourceSha256": "5b6cef58d778b7a96df8300c63eb3e6d01bdc7a21be9ee245462a0fcec9fed5f"
+      "width": 360,
+      "height": 228,
+      "bytes": 12510,
+      "sourceSha256": "72ba72a8dead7d189818dc6cb361e2bccbf3de49c20cbb20564fc4afe0c3059b"
     },
     {
       "file": "/rite/liquids/liquid-3.webp",
-      "width": 400,
-      "height": 136,
-      "bytes": 9864,
-      "sourceSha256": "6fa1a18e2d8a1a34c2de962355b689340e4c715a1f7656f73b5ffca0a159acba"
+      "width": 360,
+      "height": 228,
+      "bytes": 9268,
+      "sourceSha256": "9bc629db6cecb4d832d7e4d26622461816c66ee04c5fcf5a3311951ac7da4c15"
     },
     {
       "file": "/rite/liquids/liquid-4.webp",
-      "width": 400,
-      "height": 136,
-      "bytes": 11000,
-      "sourceSha256": "d2c852a5c3a017565bce615884674f3a13e7a1de13119d7239f89627dfd89fab"
+      "width": 360,
+      "height": 228,
+      "bytes": 17680,
+      "sourceSha256": "3ceefc2618a36c4fac472bf8658cd7d23f7234bfa933d3b7ff0737627a2184a8"
     },
     {
       "file": "/rite/liquids/liquid-5.webp",
-      "width": 400,
-      "height": 136,
-      "bytes": 10302,
-      "sourceSha256": "fffd97dd444a5f98f24e05be337b964c810a97bae28cc505b01ed5e203179a42"
+      "width": 360,
+      "height": 228,
+      "bytes": 14718,
+      "sourceSha256": "84179eff9001d1f3171ddfb93186009661679075b72946d31df68c5dbc4f2647"
     },
     {
       "file": "/rite/liquids/liquid-6.webp",
-      "width": 400,
-      "height": 136,
-      "bytes": 10182,
-      "sourceSha256": "49eb85c4ffce98e03e59e6b7dd7add0bb0b5371dfbc68be50b0a1b80b294a8ba"
+      "width": 360,
+      "height": 228,
+      "bytes": 11564,
+      "sourceSha256": "9eb83059d2717d49df491d24f56cd5460756d68ddb4f7d89badaa2e35f8208a6"
     },
     {
       "file": "/rite/liquids/liquid-7.webp",
-      "width": 400,
-      "height": 136,
-      "bytes": 8858,
-      "sourceSha256": "df9869179a512475e6c46d9125b29e94ba1ba8cc26661ed9dcc60bb63eed8a14"
+      "width": 360,
+      "height": 228,
+      "bytes": 9700,
+      "sourceSha256": "0f54ff25554e06a972fc388a4e76cb54f8ccccc127e06f6bbcdc5fa2bd220b0f"
     },
     {
       "file": "/rite/liquids/liquid-8.webp",
-      "width": 400,
-      "height": 136,
-      "bytes": 10246,
-      "sourceSha256": "bcdbb1735d2b04f78f45263b404308ffb0bb94af4b113e0b0699c7df8fa72925"
+      "width": 360,
+      "height": 228,
+      "bytes": 12420,
+      "sourceSha256": "b808751878c8a93315fc6658e72e0c4bb53d309c3fad38ca533a0a3d4f9317d5"
     },
     {
       "file": "/rite/liquids/liquid-9.webp",
-      "width": 400,
-      "height": 136,
-      "bytes": 9340,
-      "sourceSha256": "4c863e04cf036c088ba9055de6e8bea917d4a20580402d9711a85952cd382825"
+      "width": 360,
+      "height": 228,
+      "bytes": 11078,
+      "sourceSha256": "ec1120eb84162ab59aeeeef553398e786a14e538d8222ee21541a6a26a0a68a6"
     },
     {
       "file": "/rite/scenes/laboratory-two-shelves.webp",

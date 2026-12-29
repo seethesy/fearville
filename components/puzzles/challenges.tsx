@@ -55,7 +55,11 @@ export function ChallengeButton({
           <DialogContent className="duel" finalFocus={button}>
             <DialogTitle className="sr-only">Challenge friends</DialogTitle>
             <DuelCard
-              me={{ id: state.account.id, avatar: state.profile?.avatar }}
+              me={{
+                id: state.account.id,
+                avatar: state.profile?.avatar,
+                backdrop: state.profile?.backdrop,
+              }}
               attempt={view.id}
               puzzle={`${GAME_NAMES[view.pattern]} · Level ${view.level}`}
               total={total}

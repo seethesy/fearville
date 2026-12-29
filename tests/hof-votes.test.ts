@@ -1,4 +1,4 @@
-// The Succubus, Magistrate, Juror and Ghoul (Plus only), four roles
+// The Succubus, Magistrate, Juror and Revenant (Plus only), four roles
 // that turn on votes and executions.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -353,8 +353,11 @@ const MAGISTRATE = [
   'teacher',
   'basilisk',
 ];
+/** The declarations this player can make now. */
 const controls = (g: Game, n: number) =>
-  view(g, as(g, n), 1, clock).controls.map((c) => c.action);
+  view(g, as(g, n), 1, clock)
+    .controls.filter((c) => !c.reason)
+    .map((c) => c.action);
 
 void test('a pardon after a passed vote stops that execution and any other that day, in public view', () => {
   const g = game(MAGISTRATE);
@@ -363,23 +366,23 @@ void test('a pardon after a passed vote stops that execution and any other that 
   ballot(g, 4, 8, [1, 3, 4, 5, 6]);
   assert.ok(controls(g, 1).includes('magistrateDeclare'));
   execute(g, as(g, 1), { action: 'magistrateDeclare', confirm: true }, later());
-  assert.match(
+  assert.equal(
     g.messages.at(-1)!.text,
-    /P1: “I am the Magistrate and I pardon P8\.”/,
+    'P1 declares: I am the Magistrate, and I pardon P8.',
   );
   // The day outcome waits for the Storyteller's ruling.
   execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, later());
   assert.throws(
     () => execute(g, host, { action: 'finishDay' }, later()),
-    /Magistrate’s pardon/,
+    /Rule on the waiting declaration first/,
   );
-  const rule = form(g, 'magistrate')!;
-  assert.match(rule.description, /Suggested: they are not executed/);
-  execute(g, host, { action: 'magistrate' }, later());
+  assert.match(
+    form(g, 'ruleClaim')!.description,
+    /P1 is the Magistrate\. P8 is not executed today\./,
+  );
+  execute(g, host, { action: 'ruleClaim' }, later());
   assert.ok(
-    g.log.some(
-      (l) => l.public && /P8 is pardoned and is not executed/.test(l.text),
-    ),
+    g.log.some((l) => l.public && l.text === 'P8 is not executed today.'),
   );
   const { ruling } = view(g, host, 1, later());
   assert.deepEqual(
@@ -410,7 +413,7 @@ void test('a pardon after a passed vote stops that execution and any other that 
         { action: 'magistrateDeclare', confirm: true },
         later(),
       ),
-    /cannot pardon/,
+    /already declared/,
   );
   endDay(g);
   assert.equal(P(g, 8).alive, false, 'the next day’s execution goes ahead');
@@ -429,18 +432,20 @@ void test('a Drunk or feared Magistrate’s pardon changes nothing and is spent'
       { action: 'magistrateDeclare', confirm: true },
       later(),
     );
-    assert.match(form(g, 'magistrate')!.description, /Suggested: no effect/);
+    assert.match(
+      form(g, 'ruleClaim')!.description,
+      impair === 'drunk'
+        ? /P1 is the Magistrate but is Drunk\. Nothing happens\./
+        : /P1 is the Magistrate but is feared\. Nothing happens\./,
+    );
     // Pardoning anyway needs a Storyteller override.
     assert.throws(
       () =>
-        execute(g, host, { action: 'magistrate', outcome: 'pardon' }, later()),
+        execute(g, host, { action: 'ruleClaim', outcome: 'works' }, later()),
       /differs from the suggested outcome/,
     );
-    execute(g, host, { action: 'magistrate' }, later());
-    assert.ok(
-      g.log.some((l) => l.public && /pardon of P8 has no effect/.test(l.text)),
-      impair,
-    );
+    execute(g, host, { action: 'ruleClaim' }, later());
+    assert.equal(g.messages.at(-1)!.text, 'Nothing happens.', impair);
     assert.equal(P(g, 1).used, true);
     endDay(g);
     assert.equal(g.execution, P(g, 8).id, impair);
@@ -452,10 +457,10 @@ void test('the Storyteller can record a pardon made aloud', () => {
   const g = game(MAGISTRATE);
   dawn(g);
   ballot(g, 4, 8, [1, 3, 4, 5, 6]);
-  assert.match(form(g, 'magistrate')!.title, /Record a Magistrate’s pardon/);
+  assert.match(form(g, 'magistrate')!.title, /Record a Magistrate declaration/);
   execute(g, host, { action: 'magistrate', player: P(g, 1).id }, later());
   assert.equal(g.hms!.pardon!.target, P(g, 8).id);
-  assert.match(g.messages.at(-2)!.text, /I am the Magistrate and I pardon P8/);
+  assert.match(g.messages.at(-2)!.text, /I am the Magistrate, and I pardon P8/);
   endDay(g);
   assert.ok(P(g, 8).alive);
 });
@@ -521,7 +526,7 @@ void test('a tied, pardoned or no-vote nomination doesn’t count for the Juror;
     { action: 'magistrateDeclare', confirm: true },
     later(),
   );
-  execute(g, host, { action: 'magistrate' }, later());
+  execute(g, host, { action: 'ruleClaim' }, later());
   endDay(g);
   assert.ok(P(g, 8).alive);
   dawn(g);
@@ -538,9 +543,9 @@ void test('a tied, pardoned or no-vote nomination doesn’t count for the Juror;
   assert.deepEqual(g.hms!.juror?.[P(g, 1).id], [P(g, 9).id]);
 });
 
-// ---------------------------------------------------------------- Ghoul
+// ---------------------------------------------------------------- Revenant
 
-// Ghoul 1, Doctor 2, Watchman 3, Judge 4, Hunter 5, Teacher 6, Basilisk 7,
+// Revenant 1, Doctor 2, Watchman 3, Judge 4, Hunter 5, Teacher 6, Basilisk 7,
 // Magistrate 8, Mortician 9.
 const GHOUL = [
   'ghoul',
@@ -555,7 +560,7 @@ const GHOUL = [
 ];
 const prompt = (g: Game) => view(g, as(g, 1), 1, clock).nightChoice!;
 
-void test('the Ghoul kills once after an execution, twice after no execution, a tie or a pardon', () => {
+void test('the Revenant kills once after an execution, twice after no execution, a tie or a pardon', () => {
   const g = game(GHOUL);
   assert.ok(!nightChoiceTask(g, P(g, 1).id), 'not on night 1');
   dawn(g);
@@ -584,12 +589,12 @@ void test('the Ghoul kills once after an execution, twice after no execution, a 
   // A pardon: two kills.
   ballot(g, 3, 5, [2, 3, 5, 8, 9]);
   execute(g, as(g, 8), { action: 'magistrateDeclare', confirm: true }, later());
-  execute(g, host, { action: 'magistrate' }, later());
+  execute(g, host, { action: 'ruleClaim' }, later());
   endDay(g);
   assert.equal(prompt(g).count, 2);
 });
 
-void test('each Ghoul kill can be saved like any other', () => {
+void test('each Revenant kill can be saved like any other', () => {
   const g = game(GHOUL);
   dawn(g);
   endDay(g);
@@ -612,7 +617,7 @@ void test('each Ghoul kill can be saved like any other', () => {
 
 // ---------------------------------------------------------------- catalog
 
-void test('all four are Plus only, with icons, tips and their catalog text', () => {
+void test('the Succubus is in both versions and the other three are Plus only, with icons, tips and their catalog text', () => {
   const text: Record<string, [string, string]> = {
     succubus: [
       'minion',
@@ -620,11 +625,11 @@ void test('all four are Plus only, with icons, tips and their catalog text', () 
     ],
     magistrate: [
       'townsfolk',
-      'Once per game, during the day, you may pardon the player about to be executed. They are not executed today.',
+      'Once per game, during the day, you may declare a pardon for the player about to be executed. They are not executed today.',
     ],
     juror: [
       'traveler',
-      'Your win condition is to successfully vote yes on the execution of 2 other players.',
+      'You win if you vote yes on the execution of 2 other players.',
     ],
     ghoul: [
       'demon',
@@ -632,10 +637,11 @@ void test('all four are Plus only, with icons, tips and their catalog text', () 
     ],
   };
   for (const [id, [team, description]] of Object.entries(text)) {
-    assert.equal(role(id)?.plus, true, id);
+    const plus = id !== 'succubus';
+    assert.equal(!!role(id)?.plus, plus, id);
     assert.equal(role(id)?.team, team, id);
     assert.equal(role(id)?.description, description, id);
-    assert.ok(!scriptRoles('horrors').some((r) => r.id === id), id);
+    assert.equal(!scriptRoles('horrors').some((r) => r.id === id), plus, id);
     assert.ok(
       scriptRoles('horrorsPlus').some((r) => r.id === id),
       id,
@@ -653,8 +659,8 @@ void test('all four are Plus only, with icons, tips and their catalog text', () 
 });
 
 // Plus 12-player presets each have one Horror, between them the
-// Monster, Wraith and Ghoul.
-void test('Plus 12-player presets give one Horror each: the Monster, Wraith and Ghoul', () => {
+// Monster, Wraith and Revenant.
+void test('Plus 12-player presets give one Horror each: the Monster, Wraith and Revenant', () => {
   const seen = new Set<string>();
   for (const preset of presetsFor('horrorsPlus', 12)) {
     const g = newGame('RND', 'Host');
@@ -682,11 +688,10 @@ void test('a Vigilante declaration or pardon left open at dusk is gone the next 
   );
   ballot(g, 4, 8, [1, 3, 4, 5, 6]);
   execute(g, as(g, 9), { action: 'magistrateDeclare', confirm: true }, later());
-  assert.ok(g.hms!.vigilante && g.hms!.magistrate);
+  assert.equal(g.hms!.claims?.length, 2);
   // The Storyteller moves on to night without ruling on either.
   beginNight(g, later());
-  assert.equal(g.hms!.vigilante, undefined);
-  assert.equal(g.hms!.magistrate, undefined);
+  assert.equal(g.hms!.claims, undefined);
   assert.equal(g.hms!.pardon, undefined);
   dawn(g);
   ballot(g, 4, 8, [1, 3, 4, 5, 6]);

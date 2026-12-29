@@ -65,6 +65,7 @@ export function ChoiceTiles({
               id: option.id,
               name: option.name,
               avatar: seat?.avatar,
+              backdrop: seat?.backdrop,
               dead,
             }}
             chosen={chosen.includes(option.id)}

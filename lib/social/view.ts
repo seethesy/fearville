@@ -122,14 +122,16 @@ export async function tableView(me: string, code: string, now: number) {
   const present = new Set(seated.results.map((s) => s.account));
   return {
     // Without the pictures: a table asks again every few seconds.
-    friends: lists.friends.map(({ avatar: _picture, ...f }) => ({
-      ...f,
-      seated: present.has(f.id),
-      invitesAllowed: !preferences.results.some(
-        (p) => p.account === f.id && p.invites === 'nobody',
-      ),
-      invite: sent.find((i) => i.account === f.id) || null,
-    })),
+    friends: lists.friends.map(
+      ({ avatar: _picture, backdrop: _scene, ...f }) => ({
+        ...f,
+        seated: present.has(f.id),
+        invitesAllowed: !preferences.results.some(
+          (p) => p.account === f.id && p.invites === 'nobody',
+        ),
+        invite: sent.find((i) => i.account === f.id) || null,
+      }),
+    ),
     rating,
   };
 }

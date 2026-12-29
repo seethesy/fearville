@@ -29,7 +29,12 @@ export type PuzzleSource<Game = RoomGame> =
     }
   | { source: 'campaign'; pattern: Game; stage: number }
   | { source: 'challenge'; challenge: string }
-  | { source: 'saved'; save: string };
+  | { source: 'saved'; save: string }
+  /**
+   * Played beside a game at a table: the unfinished board of this game and
+   * level, or a new one. It has no score, so it counts for no rank or result.
+   */
+  | { source: 'table'; pattern: Pattern; level: Level };
 
 /**
  * What a player writes beside a puzzle: the clues they have crossed out, in
@@ -163,6 +168,7 @@ export const ATTEMPT_STEP = 'ATTEMPT_STEP';
 export type RankRow = {
   name: string;
   avatar: string | null;
+  backdrop?: string;
   value: number;
   place: number;
   mine: number;

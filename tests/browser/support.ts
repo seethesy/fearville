@@ -150,7 +150,7 @@ export async function skipTutorials(page: Page) {
  */
 export async function closeNightPopups(page: Page) {
   const popup = page.getByRole('dialog', {
-    name: /^(The Gargoyle’s glimpse|Your team introduction|Your card, face down)$/,
+    name: /^(The Nightstalker’s glimpse|Your team introduction|Your card, face down)$/,
   });
   await page.addLocatorHandler(popup, async () => {
     await page.keyboard.press('Escape');
@@ -391,6 +391,14 @@ export async function withTimer(
     }
     return view;
   };
+  await rewriteViews(page, patch);
+}
+
+/** Pass each view the page receives, by socket or by polling, through `patch`. */
+export async function rewriteViews(
+  page: Page,
+  patch: (view: Record<string, unknown>) => Record<string, unknown>,
+) {
   await page.route('**/api/game?*', async (route: Route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     const response = await route.fetch();

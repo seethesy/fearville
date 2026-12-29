@@ -132,7 +132,7 @@
 .shell-item .count + .message-badge {
   margin-left: 0;
 }
-/* A teal control beside the navigation: Home, Settings and Help at the
+/* A second button beside the navigation: Home, Settings and Help at the
    table, in one style. */
 .shell-button {
   position: relative;
@@ -353,13 +353,13 @@
     height: 27px;
     transition: transform var(--motion-expand) var(--ease-pop);
   }
-  /* The current icon is lit: amber, a glow and a little larger. */
+  /* The current icon is lit: orange, a glow and a little larger. */
   .shell-item[aria-current],
   .shell-item[aria-selected='true'],
   .shell-item[data-current] {
     background: none;
     box-shadow: none;
-    color: color-mix(in srgb, var(--gold) 55%, var(--fire));
+    color: var(--fire);
   }
   .shell-item:is([aria-current], [aria-selected='true'], [data-current]) svg {
     filter: drop-shadow(0 0 7px var(--fire));

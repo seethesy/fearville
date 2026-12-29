@@ -101,7 +101,7 @@ void test('a query with no match finds nothing', () => {
 
 void test('a Standard table never searches the Plus group or its roles', () => {
   for (const [script, role] of [
-    ['horrors', 'Vigilante'],
+    ['horrors', 'Tracker'],
     ['holyMoonStars', 'Dreameater'],
   ] as const) {
     const standard = referenceSections({ script, includePlus: false });

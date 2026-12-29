@@ -13,6 +13,8 @@ export const defaultPreferences = {
   largerText: false,
   showOnline: true,
   showTips: true,
+  // One more question before a once-per-game ability or a declaration.
+  askOnce: true,
   // Stop phones auto-locking while seated at a table.
   keepAwake: true,
   vibration: true,
@@ -53,6 +55,8 @@ export const soundSettings = ({
 export type ProfileDefaults = {
   lobbyName: string;
   avatar: string;
+  /** The scene behind the avatar; none saved shows the first one. */
+  backdrop?: string;
   deathEffect: DeathEffectId;
   settings: Preferences;
 };
@@ -80,6 +84,7 @@ export function normalizePreferences(value: unknown): Preferences {
     'largerText',
     'showOnline',
     'showTips',
+    'askOnce',
     'keepAwake',
     'vibration',
   ] as const) {

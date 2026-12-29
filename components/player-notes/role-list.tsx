@@ -37,6 +37,7 @@ export function RoleGuessDialog({
         shown && (
           <PlayerAvatar
             avatar={shown.avatar}
+            backdrop={shown.backdrop}
             id={shown.id}
             dead={!shown.alive}
           />

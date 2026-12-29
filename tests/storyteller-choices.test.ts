@@ -34,6 +34,7 @@ const WINDOW = 60_001;
 const DETECTIVE = 'detective:' + seatId(5);
 const MONSTER = 'monster:' + seatId(8);
 const WATCHMAN = 'watchman:' + seatId(2);
+const SUCCUBUS = 'succubus:' + seatId(7);
 const OWED: Record<number, string> = { 2: WATCHMAN, 5: DETECTIVE, 8: MONSTER };
 const DEALT = lanternsFixture().messages.length;
 
@@ -75,8 +76,9 @@ const pair = (a: number, b: number) => ({
 const reopen = (table: FakeTable, n: number, now: number) =>
   table.act(n ? seat(n) : host, { action: 'reopenChoice' }, now);
 
-// The second night of a game nobody was nominated in. Three seats owe a
-// choice: the Monster, the Detective and the Watchman.
+// The second night of a game nobody was nominated in. The Succubus has
+// answered at once and three seats still owe a choice: the Monster, the
+// Detective and the Watchman.
 async function secondNight() {
   const table = FakeTable.automatic();
   await reply(table, 5, pair(2, 4), 10);
@@ -92,7 +94,9 @@ async function secondNight() {
   }
   assert.equal(table.game.night, 2);
   assert.equal(table.game.phase, 'night');
-  return { table, opened: table.game.nightChoiceDeadline! - LENGTH };
+  const opened = table.game.nightChoiceDeadline! - LENGTH;
+  await reply(table, 7, { target: seatId(4) }, opened + 1);
+  return { table, opened };
 }
 
 void test('an unanswered choice stops the night before any step; only its owner is asked again', async () => {
@@ -230,6 +234,7 @@ void test('only the missing seat can answer its new window, and only with that w
     [
       'minioninfo',
       'demoninfo',
+      SUCCUBUS,
       'hoflibrarian:' + seatId(1),
       'teacher:' + seatId(3),
       'carpenter:' + seatId(6),
@@ -241,7 +246,7 @@ void test('only the missing seat can answer its new window, and only with that w
   await assert.rejects(reply(table, 5, pair(4, 2), now + 1, window.id));
   await table.alarm(now + 2);
   await table.alarm(window.deadline + 1);
-  assert.equal(table.director!.receipts.length, 6);
+  assert.equal(table.director!.receipts.length, 7);
   assert.equal(table.game.messages.length, told);
   assert.equal(seen(table, 5, now + 3).automatic?.waiting, false);
 });
@@ -308,8 +313,9 @@ void test('choices already sent survive two seats missing theirs, a restart and 
   const keys = woken
     .director!.receipts.slice(before)
     .map((r) => r.key.split('/').slice(-2).join('/'));
-  assert.deepEqual(keys.slice(0, 3), [
+  assert.deepEqual(keys.slice(0, 4), [
     'n2/' + MONSTER,
+    'n2/' + SUCCUBUS,
     'n2/' + DETECTIVE,
     'n2/' + WATCHMAN,
   ]);
@@ -407,7 +413,7 @@ void test('a reply at the deadline fails; the owner alone may open the choice ag
   await assert.rejects(reply(table, 5, pair(2, 4), after + 2, window.id));
   await reply(table, 5, pair(2, 4), after + 3);
   assert.equal(pause(table), undefined);
-  assert.equal(table.director!.receipts.length, 6);
+  assert.equal(table.director!.receipts.length, 7);
   assert.equal(organizer(table, after + 4).automatic?.exit, false);
 });
 
@@ -585,7 +591,7 @@ void test('a table run by a person keeps its timing and its Storyteller’s say'
       },
       10,
     ),
-    'Choice sent. Waiting for the Storyteller to confirm.',
+    'Choice sent.',
   );
   assert.equal(g.nightChoiceDeadline, 10);
   // Without a choice the timer's end hands the task to the Storyteller.

@@ -1,6 +1,7 @@
 // The finished AI games: the figures of the record page, its list, one game's
 // log, and deleting a game. Every figure is counted from the stored games each
 // time it is asked for, so nothing has to be put right when one is deleted.
+import type { WinningSide } from '../game/winner.ts';
 import type { AiScript } from './role-sets.ts';
 import type { GameState } from './log.ts';
 import { packedOf, type LogRow, type RunState } from './record.ts';
@@ -9,7 +10,7 @@ import type { Packed } from './zip.ts';
 /** What the record page is narrowed to. It counts, lists and downloads that. */
 export type Filters = {
   script?: AiScript;
-  winner?: 'good' | 'evil';
+  winner?: WinningSide;
 };
 /**
  * The figures of one role, curse, style and so on. They count games that had
@@ -34,6 +35,7 @@ export type Figures = {
   games: number;
   good: number;
   evil: number;
+  jester: number;
   /** On average, of the games with a winner. */
   days: number | null;
   enjoyment: number | null;
@@ -51,7 +53,7 @@ export type GameRow = {
   style: string;
   speed: number;
   state: GameState;
-  winner: 'good' | 'evil' | null;
+  winner: WinningSide | null;
   day: number | null;
   reason: string | null;
   enjoyment: number | null;
@@ -108,6 +110,7 @@ type Totals = {
   games: number;
   good: number | null;
   evil: number | null;
+  jester: number | null;
   days: number | null;
   enjoyment: number | null;
   tried: number | null;
@@ -130,7 +133,7 @@ function figureStatements(db: D1Database, filters: Filters) {
     );
   return [
     of(
-      `SELECT COUNT(*) AS games,SUM(g.winner='good') AS good,SUM(g.winner='evil') AS evil,
+      `SELECT COUNT(*) AS games,SUM(g.winner='good') AS good,SUM(g.winner='evil') AS evil,SUM(g.winner='jester') AS jester,
        AVG(CASE WHEN g.winner IS NOT NULL THEN g.day*10 END) AS days,AVG(ROUND(g.enjoyment*10)) AS enjoyment,
        SUM(g.checks_tried) AS tried,SUM(g.checks_failed) AS failed FROM ai_games g WHERE ${where}`,
     ),
@@ -152,6 +155,7 @@ function figuresFrom(results: readonly D1Result[]): Figures {
     games: totals.games,
     good: totals.good ?? 0,
     evil: totals.evil ?? 0,
+    jester: totals.jester ?? 0,
     days: tenth(totals.days),
     enjoyment: tenth(totals.enjoyment),
     checks: { tried: totals.tried ?? 0, failed: totals.failed ?? 0 },

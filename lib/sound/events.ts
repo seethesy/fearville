@@ -25,6 +25,7 @@ export const SOUND_EVENTS = {
   'phase.change': DEFAULT_GAP,
   'timer.warning': DEFAULT_GAP,
   'timer.expire': DEFAULT_GAP,
+  'timer.alarm': DEFAULT_GAP,
   'nomination.open': DEFAULT_GAP,
   'vote.cast.self': DEFAULT_GAP,
   'vote.cast.public': 250,
@@ -61,6 +62,7 @@ export const SOUND_EVENTS = {
   'rite.complete': DEFAULT_GAP,
   'game.end.good': DEFAULT_GAP,
   'game.end.evil': DEFAULT_GAP,
+  'game.end.jester': DEFAULT_GAP,
   'game.end.traveler': DEFAULT_GAP,
   'mvp.vote': DEFAULT_GAP,
   'tutorial.open': 400,
@@ -109,6 +111,7 @@ export const OVER_MUSIC: ReadonlySet<SoundEvent> = new Set<SoundEvent>([
   'rite.complete',
   'game.end.good',
   'game.end.evil',
+  'game.end.jester',
   'game.end.traveler',
 ]);
 

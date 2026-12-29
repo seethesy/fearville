@@ -1,27 +1,26 @@
 'use client';
 // Every role and curse of a script on the rules reference: a filter by side
 // over notched icon tiles, three across, and the popup a tile opens, which
-// says everything about its role.
+// says what its role does and how to play it.
 import { useRef, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   entryOf,
-  nightPlaces,
   referenceSides,
   referenceTeams,
-  rulingsOn,
   type ReferenceScript,
 } from '@/lib/game/rules-reference';
-import { roleTips } from '@/lib/game/role-tips';
-import { teamName, toneOf } from './bubble-picker-model';
+import { roleTypeLine, teamName, toneOf } from './bubble-picker-model';
 import { BubblePicker } from './bubble-picker';
+import { curseWord } from './curse-mark';
+import { FitName, tileRoom } from './fit-name';
 import { GlossaryText } from './glossary-text';
 import { CurseIcon, RoleIcon } from './role-icon';
-import { RoleAbility, RoleName } from './role-text';
+import { RoleTipsList } from './role-tips';
+import { RoleAbility, RoleName, useRoleName } from './role-text';
 import { useReferenceNav } from './rules-navigation';
-import { RoleStrength } from './strength-pips';
+import { RoleStrength } from './role-strength';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
-import { UiText } from './ui-text';
 
 /** Marks a role dealt only in a script's Plus version. */
 export function PlusBadge() {
@@ -29,10 +28,10 @@ export function PlusBadge() {
 }
 
 const CURSE_INTRO =
-  'A curse is a lasting affliction that changes how a Villager plays. They keep their role, team and win condition, and never have more than one curse. A shown curse is told to the player who has it; only the Storyteller knows about a hidden one.';
+  'A curse is a lasting affliction that changes how a Villager plays. They keep their role, team and win condition, and never have more than one curse. A known curse is told to the player who has it; only the Storyteller knows about a hidden one.';
 
 /** What a tile and its popup show of one role or curse. */
-function look(anchor: string, script: ReferenceScript, includePlus: boolean) {
+function look(anchor: string) {
   const entry = entryOf(anchor);
   if (!entry) return;
   if (entry.curse) {
@@ -41,57 +40,56 @@ function look(anchor: string, script: ReferenceScript, includePlus: boolean) {
       id,
       tone: 'curse',
       name,
+      word: name,
       icon: <CurseIcon curse={id} tone="team" />,
       side: 'Curse',
-      sideText: `Curse · ${hidden ? 'Hidden' : 'Shown'}`,
+      sideText: `Curse · ${curseWord({ hidden })}`,
       plus: false,
-      minPlayers: undefined,
       text: description as ReactNode,
-      rulings: rulingsOn(script, name, includePlus),
       curse: true,
     };
   }
-  const { id, name, team, plus, minPlayers, description } = entry.role;
-  const alignment = referenceTeams(script).find(
-    (t) => t.id === team,
-  )?.alignment;
+  const { id, name, team, plus, description } = entry.role;
   return {
     id,
     tone: toneOf(team),
     name: <RoleName id={id} fallback={name} />,
+    word: name,
     icon: <RoleIcon role={id} tone="team" />,
     side: teamName(team),
-    sideText: `${teamName(team)} · ${alignment}`,
+    sideText: roleTypeLine(id),
     plus: !!plus,
-    minPlayers,
     text: (<RoleAbility id={id} fallback={description} />) as ReactNode,
-    rulings: rulingsOn(script, name, includePlus),
     curse: false,
   };
 }
 
-function RoleTile({
-  anchor,
-  script,
-}: {
-  anchor: string;
-  script: ReferenceScript;
-}) {
+/** The name of a role or curse as plain words, as the page shows it. */
+function useWordOf() {
+  const nameOf = useRoleName();
+  return ({ id, word, curse }: { id: string; word: string; curse: boolean }) =>
+    curse ? word : nameOf(id, word);
+}
+
+function RoleTile({ anchor }: { anchor: string }) {
   const nav = useReferenceNav();
-  const shown = look(anchor, script, nav.includePlus);
+  const wordOf = useWordOf();
+  const shown = look(anchor);
   if (!shown) return null;
   return (
     <button
       type="button"
       id={anchor}
-      className="role-tile notched"
+      className="role-tile fit-box notched"
       data-team={shown.tone}
       aria-haspopup="dialog"
       hidden={!nav.shows(anchor)}
       onClick={() => nav.openEntry(anchor)}
     >
       {shown.icon}
-      <span className="role-tile-name">{shown.name}</span>
+      <FitName name={wordOf(shown)} className="role-tile-name">
+        {shown.name}
+      </FitName>
       <span className="sr-only">({shown.side})</span>
     </button>
   );
@@ -147,60 +145,14 @@ function EntryBody({
   script: ReferenceScript;
   strength: boolean;
 }) {
-  const nav = useReferenceNav();
-  const shown = look(anchor, script, nav.includePlus);
+  const shown = look(anchor);
   if (!shown) return null;
   const { id, curse } = shown;
-  const places = nightPlaces(script, id);
-  const tips = roleTips(script, id);
   return (
     <>
       <p className="role-entry-text">{shown.text}</p>
       {strength && <RoleStrength id={id} script={script} curse={curse} />}
-      {shown.minPlayers && (
-        <p>Only dealt at tables of {shown.minPlayers} players or more.</p>
-      )}
-      <section>
-        <h3>Night order</h3>
-        {places.length ? (
-          <ul>
-            {places.map(({ night, step, of, text }) => (
-              <li key={night + step}>
-                {night}: step {step} of {of}
-                {text && `. ${text}`}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Not in the night order.</p>
-        )}
-      </section>
-      {shown.rulings.length > 0 && (
-        <section>
-          <h3>Rulings</h3>
-          {shown.rulings.map((rule) => (
-            <p key={rule.id}>
-              <GlossaryText text={rule.body} />
-            </p>
-          ))}
-        </section>
-      )}
-      {tips.length > 0 && (
-        <section>
-          <h3>Tips</h3>
-          <ul>
-            {tips.map((tip, i) => (
-              <li key={tip}>
-                <UiText
-                  id={`tips.${script}.${id}.${i}`}
-                  fallback={tip}
-                  inline
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <RoleTipsList id={id} script={script} />
     </>
   );
 }
@@ -216,7 +168,7 @@ function RoleEntry({
   const nav = useReferenceNav();
   const popup = useRef<HTMLDivElement>(null);
   const anchor = nav.entry;
-  const shown = anchor && look(anchor, script, nav.includePlus);
+  const shown = anchor && look(anchor);
   return (
     <Dialog
       open={nav.entryOpen && !!shown}
@@ -265,11 +217,24 @@ export function RulesRoles({
   strength: boolean;
 }) {
   const nav = useReferenceNav();
+  const wordOf = useWordOf();
   const sides = referenceSides(nav.sections);
   const left = nav.entries.length;
   const teams = referenceTeams(script);
   return (
-    <div className="role-wall">
+    <div
+      className="role-wall"
+      style={tileRoom(
+        nav.sections.flatMap(({ side, items }) =>
+          side
+            ? items.flatMap(({ id }) => {
+                const shown = look(id);
+                return shown ? [wordOf(shown)] : [];
+              })
+            : [],
+        ),
+      )}
+    >
       <BubblePicker
         label="Side"
         hideLabel
@@ -313,9 +278,9 @@ export function RulesRoles({
                   )}
                 </p>
               )}
-              <div className="role-tiles">
+              <div className="role-tiles fit-tiles">
                 {items.map((item) => (
-                  <RoleTile key={item.id} anchor={item.id} script={script} />
+                  <RoleTile key={item.id} anchor={item.id} />
                 ))}
               </div>
             </section>

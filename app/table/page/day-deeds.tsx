@@ -1,14 +1,16 @@
 'use client';
-// What a player can declare or do by day (a Vigilante's kill, a Magistrate's
-// pardon, a Vengeful player's declaration and the rest). Every player at the
-// table has the same button, whatever their character, so a glance at a phone
-// says nothing about who can act: what a player has is only in the sheet.
+// What a player can declare or do by day. Every player at the table, living
+// or dead, has the same button and the same list of declarations, whatever
+// their character: anybody may declare any of them, and only the Storyteller
+// learns whether it is true. What a character can do in private (a Reaper's
+// marks, a Vengeful player's debt) is only in the sheet.
 import { useState } from 'react';
 import { ActionLabel } from '@/components/action-label';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
 import { GlossaryText } from '@/components/glossary-text';
 import { Sheet } from '@/components/ui/sheet';
+import { useSetting } from '@/components/hub/setting-switch';
 import type { Control } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { type TableContext } from './display.tsx';
@@ -21,11 +23,38 @@ const DEEDS: Record<string, (target: string) => string> = {
   magistrateDeclare: () => 'Declare the pardon',
   hagDeclare: (who) => `Declare ${who}`,
   researcherDeclare: () => 'Declare three roles',
-  polestar: (who) => `Shield ${who}`,
+  polestar: (who) => `Declare a shield for ${who}`,
   astrophage: () => 'End the day',
   reap: () => 'Reap your marks',
   fateweaverPref: (who) => (who ? `Redirect to ${who}` : 'Redirect to nobody'),
 };
+
+/** What the question names, for a declaration anybody may make. */
+const CLAIMS: Record<string, string> = {
+  vigilanteDeclare: 'kill',
+  magistrateDeclare: 'pardon',
+  polestar: 'shield',
+};
+/** What a player is asked before a deed is final, and what follows from it. */
+function questionOf(control: Control, label: string, target: string) {
+  const claim = CLAIMS[control.action];
+  if (claim)
+    return {
+      title: `Declare that you are the ${control.title} and ${claim} ${target}?`,
+      text: 'Everyone will be told.',
+      yes: 'Declare it',
+    };
+  return {
+    title: `${label}?`,
+    text: isPublic(control) ? 'Everyone will be told.' : control.description,
+    yes: label,
+  };
+}
+
+/** Whether a deed is said to the whole town. The player can choose not to be
+ * asked about those; what is done in private always asks. */
+const isPublic = ({ action }: Control) =>
+  action in CLAIMS || ['hagDeclare', 'researcherDeclare'].includes(action);
 
 /** Whether a control of a player's belongs in the declaration sheet. */
 export const isDeed = (control: Control) => control.action in DEEDS;
@@ -37,11 +66,11 @@ function declaredText({ ownDeclaration: made }: GameView) {
     case 'kill':
       return `You declared a kill on ${made.target} today.`;
     case 'pardon':
-      return `You pardoned ${made.target} today.`;
+      return `You declared a pardon for ${made.target} today.`;
     case 'roles':
       return 'You declared three roles today.';
     case 'shield':
-      return `You shielded ${made.target} today.`;
+      return `You declared a shield for ${made.target} today.`;
     default:
       return `You declared ${made.target} today.`;
   }
@@ -72,16 +101,14 @@ export function DayDeeds({
     >
       <h2>{declared ? 'Declaration made' : 'Declarations'}</h2>
       {(declared || owed) && <p>{declared || 'You must declare a player.'}</p>}
-      {(!declared || deeds.length > 0) && (
-        <button
-          type="button"
-          className="secondary"
-          aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
-        >
-          Make a declaration
-        </button>
-      )}
+      <button
+        type="button"
+        className="secondary"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        Make a declaration
+      </button>
       {open && (
         <DeedSheet {...context} deeds={deeds} onClose={() => setOpen(false)} />
       )}
@@ -89,31 +116,35 @@ export function DayDeeds({
   );
 }
 
-/** The sheet: which action when there are several, its choices, then the
- * question before it is final. */
+/** The sheet: every declaration there is, then what this player alone can do,
+ * its choices, and the question before it is final. A declaration a Vengeful
+ * player owes comes first. */
 function DeedSheet({
   deeds,
   onClose,
   ...context
 }: Context & { deeds: Control[]; onClose: () => void }) {
   const [shown, setShown] = useState(true);
-  const [picked, setPicked] = useState('');
-  const deed =
-    deeds.find((c) => c.action === picked) ??
-    (deeds.length === 1 ? deeds[0] : undefined);
+  const [picked, setPicked] = useState(
+    () => deeds.find((c) => c.action === 'hagDeclare')?.action ?? '',
+  );
+  const deed = deeds.find((c) => c.action === picked);
   const close = () => setShown(false);
   if (deed)
     return (
       <Deed
-        key={deed.action}
+        // A pardon names its player; another one starts the form again.
+        key={`${deed.action}:${String(controlValues(deed).target ?? '')}`}
         {...context}
         control={deed}
         open={shown}
         onClose={close}
         onClosed={onClose}
-        back={deeds.length > 1 ? () => setPicked('') : undefined}
+        back={() => setPicked('')}
       />
     );
+  const claims = deeds.filter((c) => c.claim);
+  const own = deeds.filter((c) => !c.claim);
   return (
     <Sheet
       open={shown}
@@ -121,9 +152,36 @@ function DeedSheet({
       onOpenChangeComplete={(next) => !next && onClose()}
       title="Declarations"
     >
-      {deeds.length ? (
-        <div className="deed-list">
-          {deeds.map((c) => (
+      {claims.length ? (
+        <>
+          <p className="deed-text">
+            Anyone can declare any of these, true or not.
+          </p>
+          <ul className="deed-list" aria-label="Declarations">
+            {claims.map((c) => (
+              <li key={c.action}>
+                <button
+                  type="button"
+                  className="secondary full deed-claim"
+                  disabled={!!c.reason}
+                  onClick={() => setPicked(c.action)}
+                >
+                  <strong>{c.title}</strong>
+                  <span>{c.reason ?? c.claim?.does}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="deed-text">
+          There is nothing to declare at this table. You can still say anything
+          to the town out loud.
+        </p>
+      )}
+      {own.length > 0 && (
+        <div className="deed-list deed-own">
+          {own.map((c) => (
             <button
               key={c.action}
               type="button"
@@ -134,11 +192,6 @@ function DeedSheet({
             </button>
           ))}
         </div>
-      ) : (
-        <p className="deed-text">
-          Your character has nothing to declare now. You can still say anything
-          to the town out loud.
-        </p>
       )}
     </Sheet>
   );
@@ -159,7 +212,7 @@ function Deed({
   open: boolean;
   onClose: () => void;
   onClosed: () => void;
-  back?: () => void;
+  back: () => void;
 }) {
   const [values, setValues] = useState<Values>(() => controlValues(control));
   // Asking whether to go ahead, and why the last try was refused.
@@ -168,8 +221,11 @@ function Deed({
   const fields = control.fields.filter((f) => f.key !== 'confirm');
   const final =
     control.fields.some((f) => f.key === 'confirm') || control.danger;
+  const askOnce = useSetting('askOnce').on;
+  const asks = final && (askOnce || !isPublic(control));
   const target = game.players.find((p) => p.id === values.target);
   const label = DEEDS[control.action]?.(target?.name ?? '') ?? control.title;
+  const question = questionOf(control, label, target?.name ?? '');
   const missing = fields.find((f) => f.required && !values[f.key]);
   const payload = { ...values, ...(final ? { confirm: true } : {}) };
   const pending = controlPending(control, payload);
@@ -188,7 +244,7 @@ function Deed({
       open={open}
       onOpenChange={(next) => !next && pending !== 'sending' && onClose()}
       onOpenChangeComplete={(next) => !next && onClosed()}
-      title={asking ? `${label}?` : control.title}
+      title={asking ? question.title : control.title}
       footer={
         <div className="deed-actions">
           {refused && (
@@ -209,11 +265,9 @@ function Deed({
               Not yet
             </button>
           ) : (
-            back && (
-              <button type="button" className="secondary" onClick={back}>
-                Back
-              </button>
-            )
+            <button type="button" className="secondary" onClick={back}>
+              Back
+            </button>
           )}
           <button
             type="button"
@@ -222,11 +276,17 @@ function Deed({
               (pending === 'sending' ? ' action-pending' : '')
             }
             aria-busy={pending === 'sending' || undefined}
-            disabled={!!missing || !online || pending !== 'idle'}
-            onClick={() => (final && !asking ? setAsking(true) : void send())}
+            disabled={
+              !!missing || !!control.reason || !online || pending !== 'idle'
+            }
+            onClick={() => (asks && !asking ? setAsking(true) : void send())}
           >
             <ActionLabel state={pending}>
-              {missing?.key === 'target' ? 'Choose a player' : label}
+              {asking
+                ? question.yes
+                : missing?.key === 'target'
+                  ? 'Choose a player'
+                  : label}
             </ActionLabel>
           </button>
         </div>
@@ -234,12 +294,19 @@ function Deed({
     >
       {asking && target && (
         <span className="deed-target">
-          <PlayerAvatar id={target.id} avatar={target.avatar} />
+          <PlayerAvatar
+            id={target.id}
+            avatar={target.avatar}
+            backdrop={target.backdrop}
+          />
         </span>
       )}
       <p className="deed-text">
-        <GlossaryText text={control.description} />
+        <GlossaryText text={asking ? question.text : control.description} />
       </p>
+      {control.reason && pending === 'idle' && (
+        <p className="hint">{control.reason}</p>
+      )}
       {!asking &&
         fields.map((field) =>
           field.key === 'target' ? (

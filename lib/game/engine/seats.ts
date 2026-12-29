@@ -1,5 +1,6 @@
 import {
   validAvatar,
+  nextBackdrop,
   normalizeAvatar,
   isPresetAvatar,
   resolvedAvatars,
@@ -21,6 +22,7 @@ import {
   openChoiceWindow,
   validateChoice,
 } from '../rules/choices.ts';
+import { finalChoice } from '../rules/curses.ts';
 import { savedGame } from '../saved-state.ts';
 import { moveToSeat, seatsForMove } from '../seat-order.ts';
 import { requireThat, person, message, log, masksTaskKey } from './shared.ts';
@@ -30,6 +32,8 @@ import { readMessages } from './reads.ts';
 import { lastMarkedNight, notebookProblem } from '../notebook.ts';
 import { tasks, nightChoiceTask, UNSAVED } from './lifecycle.ts';
 import { resetOnline } from '../online.ts';
+/** The clock of an earlier phase whose time had run out, once it is back. */
+const RESTORED_SECONDS = 15;
 export function executeSeatCommand(
   g: Game,
   actor: Actor,
@@ -118,12 +122,19 @@ export function executeSeatCommand(
       validAvatar(c.avatar),
       'Choose a preset or a small JPEG portrait.',
     );
+    const backdropFor = (current?: string) => {
+      const backdrop = nextBackdrop(c.backdrop, current);
+      requireThat(backdrop !== null, 'Choose one of the backgrounds shown.');
+      return backdrop;
+    };
     // The Storyteller has no seat, so their picture is held against nobody's.
     if (actor.host) {
       requireThat(
         g.phase === 'lobby',
         'Your picture can only be changed in the lobby.',
       );
+      const backdrop = backdropFor(g.hostBackdrop);
+      if (backdrop) g.hostBackdrop = backdrop;
       g.hostAvatar = normalizeAvatar(c.avatar)!;
       return 'Avatar updated.';
     }
@@ -143,8 +154,10 @@ export function executeSeatCommand(
         ),
       'That avatar and color are already taken. Choose another color or upload a photo.',
     );
+    const backdrop = backdropFor(player.backdrop);
     assignAvatars(g.players);
     player.avatar = avatar;
+    if (backdrop) player.backdrop = backdrop;
     if (validDeathEffect(c.deathEffect)) player.deathEffect = c.deathEffect;
     return 'Avatar updated.';
   }
@@ -202,13 +215,13 @@ export function executeSeatCommand(
     );
 
     g.nightChoices ??= {};
+    requireThat(
+      !finalChoice(task.role) || !g.nightChoices[task.key],
+      'Your choice is sent. You can’t change it.',
+    );
     g.nightChoices[task.key] = validateChoice(g, task, c);
     afterNightChoice(g, task, now);
-    if (g.director)
-      return g.nightChoices[task.key].pass ? 'Pass sent.' : 'Choice sent.';
-    return g.nightChoices[task.key].pass
-      ? 'Pass sent. The Storyteller will confirm.'
-      : 'Choice sent. Waiting for the Storyteller to confirm.';
+    return g.nightChoices[task.key].pass ? 'Pass sent.' : 'Choice sent.';
   }
   // Automatic play: a seat whose renewed window ran out asks for another.
   // Nobody can ask for it, and nothing is ever chosen for it.
@@ -244,11 +257,13 @@ export function executeSeatCommand(
     // stored separately from the live table before a member changed theirs.
     state.hostName = g.hostName;
     if (g.hostAvatar) state.hostAvatar = g.hostAvatar;
+    if (g.hostBackdrop) state.hostBackdrop = g.hostBackdrop;
     for (const player of state.players) {
       const current = g.players.find((p) => p.id === player.id);
       if (!current) continue;
       player.name = current.name;
       if (current.avatar) player.avatar = current.avatar;
+      if (current.backdrop) player.backdrop = current.backdrop;
     }
     requireThat(
       g.players.every((p) => state.players.some((q: Player) => q.id === p.id)),
@@ -264,7 +279,10 @@ export function executeSeatCommand(
     resetOnline(g);
     g.history = g.history.slice(0, index);
     if (g.deadline !== null) {
-      g.remaining = Math.max(1, Math.ceil((g.deadline - entry.at) / 1000));
+      // A phase whose time had run out comes back with a little of it, paused,
+      // so the phones stay quiet until the Storyteller starts the clock.
+      const left = Math.ceil((g.deadline - entry.at) / 1000);
+      g.remaining = left > 0 ? left : RESTORED_SECONDS;
       g.deadline = null;
     }
     // So does a pause of the night choices: they keep the time they had.

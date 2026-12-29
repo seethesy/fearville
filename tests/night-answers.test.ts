@@ -331,14 +331,14 @@ function trio(g: Game, c: Command): Command {
   return { ...c, star1: evil.id, star2: good[0].id, star3: good[1].id };
 }
 
-void test('a feared Apothecary is suggested the opposite answer, and hears the one that was settled', () => {
+void test('a feared Lamplighter is suggested the opposite answer, and hears the one that was settled', () => {
   const { g } = night('horrorsPlus', 'apothecary', 2, 'feared');
   const { c, answer } = form(g);
   const truth = answer!.truths[seatsKey(seatsOf(g, c))];
   assert.deepEqual(truth, { values: ['No'] });
   assert.deepEqual(suggestedAnswer(answer!, truth), { values: ['Yes'] });
   const g2 = run(g, { ...c, info: 'Yes' });
-  assert.equal(told(g2), 'Is P2 feared or Drunk tonight? Yes.');
+  assert.equal(told(g2), 'Is P2 feared tonight? Yes.');
 });
 
 void test('a feared Tracker’s true visits are shown and no name is suggested', () => {
@@ -393,7 +393,7 @@ void test('a preview says word for word what the player would read, and changes 
       {
         to: me.id,
         name: 'P1',
-        text: 'Is P2 feared or Drunk tonight? Yes.',
+        text: 'Is P2 feared tonight? Yes.',
       },
     ],
     untrue: true,

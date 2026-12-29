@@ -162,6 +162,21 @@ function planted(source: Game): Game {
       answer: token('storytellerLog', 'host'),
       untrue: true,
     };
+  // What the night's tasks have come to waits for the last of them. Nobody
+  // reads it before that, not even the player it is for.
+  if (g.phase === 'night')
+    g.nightHold = {
+      messages: g.players.map((p) => ({
+        id: `held-${p.id}`,
+        from: 'host',
+        to: p.id,
+        text: token('message', `held-${p.id}`),
+        at: NOW,
+        kind: 'info',
+      })),
+      faces: {},
+      told: g.startTold,
+    };
   g.log.push({
     id: 'private-log',
     text: token('storytellerLog', 'host'),
@@ -1059,20 +1074,13 @@ void test('a Vigilante’s announced kill carries only what its public declarati
       { action: 'vigilanteDeclare', target: target.id, confirm: true },
       NOW + 1,
     );
-    execute(g, HOST, { action: 'vigilante' }, NOW + 2);
-    // Before the death is resolved nobody's view announces it.
+    // Before the ruling nobody's view announces it.
     for (const p of g.players)
       assert.equal(
         view(g, { id: p.id, host: false }, 1, NOW).declaredDeath,
         null,
       );
-    const death = g.hms!.deathQueue.find((d) => d.player === target.id)!;
-    execute(
-      g,
-      HOST,
-      { action: 'resolveDeath', death: death.id, outcome: 'kill' },
-      NOW + 3,
-    );
+    execute(g, HOST, { action: 'ruleClaim' }, NOW + 2);
     const seen = g.players.map(
       (p) => view(g, { id: p.id, host: false }, 1, NOW).declaredDeath,
     );
@@ -1085,11 +1093,76 @@ void test('a Vigilante’s announced kill carries only what its public declarati
       'role',
       'target',
     ]);
-    assert.equal(seen[0]!.role, amnesiac ? null : 'Vigilante');
-    // The public declaration already names the acting player and the role
-    // (no role for an Amnesiac).
-    const said = g.messages.find((m) => m.to === 'all' && m.from === 'host')!;
-    assert.ok(said.text.startsWith(`${vigilante.name}:`));
-    assert.equal(said.text.includes('Vigilante'), !amnesiac);
+    // The declaration named the acting player and the role, whoever made it.
+    assert.equal(seen[0]!.role, 'Vigilante');
+    assert.ok(
+      g.messages.some(
+        (m) =>
+          m.to === 'all' &&
+          m.text ===
+            `${vigilante.name} declares: I am the Vigilante, and I kill ${target.name}.`,
+      ),
+    );
   }
+});
+
+// A Jester ends the game for everybody, so that one is in play, and that a
+// nominee is one, must not show anywhere before the end: not in the page, the
+// controls or the Elo a game puts at stake.
+void test('until the game ends every other player’s view, Elo figures included, is the same with a Jester as with another Traveler', () => {
+  let compared = 0;
+  for (const s of ALL) {
+    const at = s.g.players.findIndex((p) => role(p.role)?.team === 'traveler');
+    if (at < 0 || s.g.phase === 'ended' || s.g.phase === 'lobby') continue;
+    const seat = s.g.players[at];
+    const as = (id: string) => {
+      const g = structuredClone(s.g);
+      const p = g.players[at];
+      p.role = p.shown = id;
+      g.progression = {
+        ranked: true,
+        hostAccount: 'teller',
+        seats: g.players.map((q) => ({
+          player: q.id,
+          account: `account-${q.id}`,
+          team: q.id === p.id ? ('neutral' as const) : ('good' as const),
+          rated: true,
+          rating: 1000,
+          rankedGames: 30,
+          opponentRating: 1000,
+          teamRating: 1000,
+          win: 125,
+          loss: -125,
+        })),
+      };
+      // The nominee whose vote is open or whose execution is next.
+      if (g.active) g.active.target = p.id;
+      if (g.phase === 'dayReview') g.execution = p.id;
+      return g;
+    };
+    const [jester, other] = [as('jester'), as('juror')];
+    for (const p of s.g.players) {
+      if (p.id === seat.id) continue;
+      const actor: Actor = { id: p.id, host: false };
+      const [mine, theirs] = [render(jester, actor), render(other, actor)];
+      const differs: string[][] = [];
+      diff(mine, theirs, [], differs);
+      // A role that looks through every role reads this one by its ability.
+      const hints = differs.filter(([field]) => field !== 'glimpse');
+      assert.deepEqual(hints, [], `${s.name}: seat ${p.seat}`);
+      assert.deepEqual(view(jester, actor, 1, NOW).ratingPreview, {
+        rating: 1000,
+        win: 125,
+        loss: -125,
+      });
+      compared++;
+    }
+    // Their own page keeps the ordinary figure: the doubled one is theirs to
+    // turn over with the card.
+    assert.equal(
+      view(jester, { id: seat.id, host: false }, 1, NOW).ratingPreview!.win,
+      125,
+    );
+  }
+  assert.ok(compared > 50);
 });

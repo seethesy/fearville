@@ -67,13 +67,13 @@ void test('a set that misses a count is refused, and the team is named', () => {
     roles: set.roles.map((r) => (r === from ? to : r)),
   });
   const haunt = set.roles.find((r) =>
-    ['basilisk', 'banshee', 'sphinx'].includes(r),
+    ['basilisk', 'banshee', 'succubus'].includes(r),
   )!;
-  const other = ['basilisk', 'banshee', 'sphinx'].find((r) => r !== haunt)!;
+  const other = ['basilisk', 'banshee', 'succubus'].find((r) => r !== haunt)!;
   const villager =
     set.roles.find(
       (r) =>
-        r === 'doctor' || r === 'judge' || r === 'teacher' || r === 'hunter',
+        r === 'doctor' || r === 'judge' || r === 'teacher' || r === 'vigilante',
     ) ?? set.roles[0];
   assert.match(
     roleSetIssue('horrors', 8, swap(villager, other)),

@@ -157,6 +157,7 @@ function Mine({
     >
       <PlayerAvatar
         avatar={player.avatar}
+        backdrop={player.backdrop}
         id={player.id}
         dead={player.alive === false}
       />

@@ -17,6 +17,7 @@ import {
 import {
   AUTOMATIC_SETUPS,
   EXCLUDED_ROLES,
+  PLUS_SETUPS,
   setupById,
   setupMatching,
   setupsFor,
@@ -32,6 +33,8 @@ import {
 import { rehearse } from './rehearsal.ts';
 
 const sorted = (ids: readonly string[]) => [...ids].sort();
+const contentOf = (roles: readonly string[], curses: readonly string[]) =>
+  `${sorted(roles).join()}/${sorted(curses).join()}`;
 const team = (id: string) => role(id)?.team ?? '';
 const standard = scriptRoles('horrors').map((r) => r.id);
 const plusOnly = scriptRoles('horrorsPlus')
@@ -101,6 +104,35 @@ void test('every size from five to ten has one complete, Balanced Standard set p
   }
   assert.ok(
     AUTOMATIC_SETUPS.filter((s) => s.players < 8).every((s) => !s.preset),
+  );
+});
+
+void test('every ready-made set of both versions is Balanced, no two are the same, and Plus’s sets deal every Plus role', () => {
+  const seen = new Map<string, string>();
+  for (const [script, sets] of [
+    ['horrors', AUTOMATIC_SETUPS],
+    ['horrorsPlus', PLUS_SETUPS],
+  ] as const)
+    for (const s of sets) {
+      const { roles, curses, players } = s;
+      const { verdict } = teamStrength({
+        roles: [...roles],
+        curses: [...curses],
+        script,
+        players,
+      })!;
+      assert.equal(verdict, 'Balanced', s.id);
+      const content = contentOf(roles, curses);
+      assert.equal(seen.get(content), undefined, `${s.id} is like`);
+      seen.set(content, s.id);
+    }
+  // The presets a Storyteller picks from are all among them.
+  for (const p of ROLE_PRESETS)
+    assert.ok(seen.has(contentOf(p.roles, p.curses)), p.id);
+  const dealt = new Set(PLUS_SETUPS.flatMap((s) => s.roles));
+  assert.deepEqual(
+    plusOnly.filter((id) => !dealt.has(id)),
+    [],
   );
 });
 

@@ -1,4 +1,6 @@
 'use client';
+import { roleTips } from '@/lib/game/role-tips';
+import { catalogScript } from '@/lib/game/types/setup';
 import { UiText } from './ui-text';
 import { useId } from 'react';
 import { SettingSwitch, useSetting } from './hub/setting-switch';
@@ -56,6 +58,29 @@ export function RoleTipsPanel({
           {error}
         </p>
       )}
+    </section>
+  );
+}
+
+/** A role's or curse's tips where any player can open it, such as the Rules
+ * page: they say nothing about who holds it. */
+export function RoleTipsList({ id, script }: { id: string; script: string }) {
+  const tips = roleTips(script, id);
+  if (!tips.length) return null;
+  return (
+    <section>
+      <h3>Tips</h3>
+      <ul>
+        {tips.map((tip, i) => (
+          <li key={tip}>
+            <UiText
+              id={`tips.${catalogScript(script)}.${id}.${i}`}
+              fallback={tip}
+              inline
+            />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

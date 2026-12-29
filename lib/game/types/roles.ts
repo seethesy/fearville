@@ -307,13 +307,13 @@ export const HMS_RETIRED_ROLES: RoleDef[] = [
 // The Medium's id is 'hofmedium' because Divine Celestials already has a
 // 'medium' (role ids are unique across ALL_ROLES), like 'hoflibrarian'.
 export const HOF_PLUS = [
-  'vigilante',
+  'hunter',
+  'tracker',
   'guardian',
   'mayor',
   'hofmedium',
   'bodydouble',
-  'pastor',
-  'succubus',
+  'sphinx',
   'magistrate',
   'juror',
   'ghoul',
@@ -389,9 +389,9 @@ export const HOF_ROLES: RoleDef[] = [
   ],
   [
     'apothecary',
-    'Apothecary',
+    'Lamplighter',
     'townsfolk',
-    'Every night, visit a player. Learn if they are feared or Drunk tonight.',
+    'Every night, visit a player. Learn if they are feared tonight.',
   ],
   [
     'tracker',
@@ -421,7 +421,7 @@ export const HOF_ROLES: RoleDef[] = [
     'magistrate',
     'Magistrate',
     'townsfolk',
-    'Once per game, during the day, you may pardon the player about to be executed. They are not executed today.',
+    'Once per game, during the day, you may declare a pardon for the player about to be executed. They are not executed today.',
   ],
   [
     'exorcist',
@@ -433,25 +433,25 @@ export const HOF_ROLES: RoleDef[] = [
     'executioner',
     'Executioner',
     'traveler',
-    'At the start of the game, the Storyteller picks your execution target. You win if this player is executed. This player will never be the Horror.',
+    'At the start of the game, the Storyteller picks your target, who is never the Horror. You win if your target is executed.',
   ],
   [
-    'drifter',
-    'Drifter',
+    'jester',
+    'Jester',
     'traveler',
-    'You win if you are alive at the end of the game.',
+    'You win if you are executed. The game ends at once, and you are the only winner.',
   ],
   [
     'guardian',
     'Guardian',
     'traveler',
-    'At the start of the game, the Storyteller picks your ward. This player will never be the Horror. Any time this player is meant to die, you will die in their place. Your win condition is for your ward to live to the end of the game.',
+    'At the start of the game, the Storyteller picks your ward, who is never the Horror. Whenever your ward would die, you die in their place. You win if your ward is alive at the end of the game.',
   ],
   [
     'juror',
     'Juror',
     'traveler',
-    'Your win condition is to successfully vote yes on the execution of 2 other players.',
+    'You win if you vote yes on the execution of 2 other players.',
   ],
   [
     'banshee',
@@ -465,10 +465,10 @@ export const HOF_ROLES: RoleDef[] = [
     'minion',
     'Every night, visit one player to fear them that night.',
   ],
-  // The Gargoyle keeps the id 'sphinx' so saved tables still load.
+  // The Nightstalker keeps the id 'sphinx' so saved tables still load.
   [
     'sphinx',
-    'Gargoyle',
+    'Nightstalker',
     'minion',
     'Every night, receive a glimpse of every player’s role for the game.',
   ],
@@ -480,7 +480,7 @@ export const HOF_ROLES: RoleDef[] = [
   ],
   [
     'hexer',
-    'Hexer',
+    'Voodoo Doctor',
     'minion',
     'Once per game, at night, visit a Villager and choose a curse. They carry it for the rest of the game.',
   ],
@@ -498,7 +498,7 @@ export const HOF_ROLES: RoleDef[] = [
   ],
   [
     'ghoul',
-    'Ghoul',
+    'Revenant',
     'demon',
     'Every night after the first, visit a player to kill them. If no one was executed today, visit a second player to kill them too.',
   ],
@@ -509,8 +509,8 @@ export const HOF_ROLES: RoleDef[] = [
   description,
   ...(HOF_PLUS.includes(id) ? { plus: true } : {}),
 }));
-// Retired Horrors of Fearville roles: the Bodyguard, Psychic, Sheriff and
-// Researcher and the Fools. Never dealt or listed, but
+// Retired Horrors of Fearville roles: the Bodyguard, Psychic, Sheriff,
+// Researcher and Drifter and the Fools. Never dealt or listed, but
 // kept resolvable so tables saved mid-game with one still load and resolve.
 export const HOF_RETIRED_ROLES: RoleDef[] = [
   [
@@ -536,6 +536,12 @@ export const HOF_RETIRED_ROLES: RoleDef[] = [
     'Researcher',
     'traveler',
     'Once per game, even while dead, you may declare the role of 3 living players. You win if you are correct about all of them.',
+  ],
+  [
+    'drifter',
+    'Drifter',
+    'traveler',
+    'You win if you are alive at the end of the game.',
   ],
   [
     'drunk',
@@ -569,7 +575,7 @@ export const ALL_ROLES: RoleDef[] = [
 ];
 // Horrors of Fearville curses: afflictions the Storyteller places on
 // Villagers at setup. A cursed Villager keeps their role, team and win
-// condition. Only the Storyteller ever sees a hidden curse; a shown curse is
+// condition. Only the Storyteller ever sees a hidden curse; a known curse is
 // told to the player who carries it.
 export type Curse = 'drunk' | 'vengeful' | 'sinful' | 'fractured' | 'amnesiac';
 export type CurseDef = {
@@ -618,3 +624,13 @@ export const CURSES: CurseDef[] = [
 export const curseDef = (id: string | undefined) =>
   CURSES.find((c) => c.id === id);
 export const role = (id: string) => ALL_ROLES.find((r) => r.id === id);
+/** Other names that saved recaps and messages hold for a role, and its id. */
+const SAVED_NAMES: Record<string, string> = {
+  Apothecary: 'apothecary',
+  Gargoyle: 'sphinx',
+  Hexer: 'hexer',
+  Ghoul: 'ghoul',
+};
+/** The name a role goes by, from any name it was saved under. */
+export const roleNameNow = (saved: string) =>
+  role(SAVED_NAMES[saved] ?? '')?.name ?? saved;

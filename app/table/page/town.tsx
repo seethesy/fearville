@@ -38,6 +38,7 @@ export function DawnRow({ game }: Pick<TableContext, 'game'>) {
                 player={{
                   id,
                   avatar: game.players.find((p) => p.id === id)?.avatar,
+                  backdrop: game.players.find((p) => p.id === id)?.backdrop,
                 }}
               />
             );
@@ -74,6 +75,7 @@ export function Town({
             id: p.id,
             name: p.name,
             avatar: p.avatar,
+            backdrop: p.backdrop,
             dead: !p.alive,
           },
           mine: p.id === game.me,
@@ -154,6 +156,7 @@ function PlayerSheet({
         <PlayerAvatar
           id={player.id}
           avatar={player.avatar}
+          backdrop={player.backdrop}
           dead={!player.alive}
         />
       }
@@ -210,7 +213,7 @@ export function DeadRow({ game }: Pick<TableContext, 'game'>) {
   if (!me || me.alive) return null;
   return (
     <section className="panel dead-row" aria-label="You are dead">
-      <PlayerAvatar id={me.id} avatar={me.avatar} dead />
+      <PlayerAvatar id={me.id} avatar={me.avatar} backdrop={me.backdrop} dead />
       <div>
         <h2>You are dead</h2>
         <p>

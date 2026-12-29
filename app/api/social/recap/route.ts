@@ -2,6 +2,7 @@ import { database } from '@/db';
 import { accountAuth } from '@/lib/accounts/service';
 import { read } from '@/lib/game/store';
 import { errorResponse, json } from '@/lib/http';
+import { namedNow } from '@/lib/game/lobby';
 import type { SessionRecap } from '@/lib/game/types';
 export async function GET(r: Request) {
   try {
@@ -40,7 +41,7 @@ export async function GET(r: Request) {
       progression: _private,
       votes,
       ...recap
-    } = JSON.parse(raw) as SessionRecap;
+    } = namedNow(JSON.parse(raw) as SessionRecap);
     const mvpCounts: Record<string, number> = {};
     for (const targets of Object.values(votes ?? {}))
       for (const target of targets)

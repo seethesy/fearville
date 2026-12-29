@@ -164,6 +164,7 @@ function counted(games: GameRow[], seats: SeatRow[]): Figures {
     games: games.length,
     good: won.filter((g) => g.winner === 'good').length,
     evil: won.filter((g) => g.winner === 'evil').length,
+    jester: won.filter((g) => g.winner === 'jester').length,
     days: mean(won.map((g) => g.day!)),
     enjoyment: mean(won.map((g) => g.enjoyment!)),
     checks: {
@@ -184,6 +185,7 @@ const FILTERS: Filters[] = [
   { script: 'horrorsPlus' },
   { winner: 'good' },
   { winner: 'evil', script: 'horrors' },
+  { winner: 'jester' },
 ];
 const passes = (g: GameRow, f: Filters) =>
   (!f.script || g.script === f.script) && (!f.winner || g.winner === f.winner);
@@ -212,7 +214,7 @@ void test('every figure is a count of the stored games, whatever the filter', as
   // A stopped game is a game, and has no part in any win rate.
   const { figures } = await library(store.db, {});
   assert.equal(figures.games, 8);
-  assert.equal(figures.good + figures.evil, 6);
+  assert.equal(figures.good + figures.evil + figures.jester, 6);
   assert.equal(
     figures.styles.reduce((n, l) => n + l.games, 0),
     6,
@@ -408,7 +410,7 @@ void test('a win rate from fewer than 20 games says how many', async () => {
   const { figures } = await snapshot((await kept).db, {});
   const text = summaryOf(figures, {}, new Date());
   assert.match(text, /\| Good wins \| \d+% \(6 games\) \|/);
-  const many = { ...figures, good: 12, evil: 8 };
+  const many = { ...figures, good: 12, evil: 8, jester: 0 };
   assert.match(summaryOf(many, {}, new Date()), /\| Good wins \| 60% \|/);
 });
 

@@ -2,21 +2,26 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- A named group of buttons, not form fields. */
 import type { ReactNode } from 'react';
 import { Check } from 'lucide-react';
+import { tileRoom } from '@/components/fit-name';
 import { PlayerAvatar } from '@/components/player-avatar';
 
 /** Tiles that choose a player, three or four across. */
 export function PlayerTiles({
   label,
   across = 3,
+  roles = [],
   children,
 }: {
   label: string;
   across?: 3 | 4;
+  /** The names of the roles the tiles show, where they do. */
+  roles?: readonly string[];
   children: ReactNode;
 }) {
   return (
     <div
-      className="player-tiles"
+      className="player-tiles fit-tiles"
+      style={tileRoom(roles)}
       role="group"
       aria-label={label}
       data-across={across}
@@ -38,7 +43,13 @@ export function PlayerTile({
   note,
   onChoose,
 }: {
-  player: { id: string; name: string; avatar?: string; dead?: boolean };
+  player: {
+    id: string;
+    name: string;
+    avatar?: string;
+    backdrop?: string;
+    dead?: boolean;
+  };
   chosen?: boolean;
   /** Why this player cannot be chosen, in a few words. */
   unavailable?: string;
@@ -49,13 +60,18 @@ export function PlayerTile({
   return (
     <button
       type="button"
-      className="player-tile notched"
+      className="player-tile fit-box notched"
       aria-pressed={chosen}
       disabled={!!unavailable}
       data-dead={player.dead || undefined}
       onClick={onChoose}
     >
-      <PlayerAvatar id={player.id} avatar={player.avatar} dead={player.dead} />
+      <PlayerAvatar
+        id={player.id}
+        avatar={player.avatar}
+        backdrop={player.backdrop}
+        dead={player.dead}
+      />
       <strong>{player.name}</strong>
       {player.dead && unavailable !== 'Dead' && <small>Dead</small>}
       {unavailable ? <small>{unavailable}</small> : note}

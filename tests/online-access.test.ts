@@ -330,7 +330,7 @@ void test('a muted account and a restricted seat read and listen but do not spea
   assert.equal(channelAccess(g, seat('fay'), SQUARE).send, true);
 });
 
-void test('a timer and the Storyteller end Discovery the same way: houses close and everyone is in the Square', () => {
+void test('a timer at a table the server runs and the Storyteller end Discovery the same way: houses close and everyone is in the Square', () => {
   const start = () => {
     const g = table();
     withHouse(g);
@@ -345,7 +345,13 @@ void test('a timer and the Storyteller end Discovery the same way: houses close 
     return g;
   };
   const timed = start();
-  assert.equal(tick(timed, 100_000), true);
+  // Up to then the houses stay open at 0:00, for as long as it takes.
+  assert.equal(tick(timed, 160_000), true);
+  assert.equal(timed.phase, 'discovery');
+  assert.equal(timed.online!.houses.length, 1);
+  timed.director = { policy: 'p', round: 'r' };
+  assert.equal(tick(timed, 160_000), true);
+  delete timed.director;
   const manual = start();
   execute(manual, host, { action: 'advance' }, 100_000);
   const ended = start();
@@ -414,7 +420,7 @@ void test('an undo or rewind into Discovery restores no house, and a paused time
   assert.deepEqual(g.online!.houses, []);
 });
 
-void test('a timed Discovery warns the whole table once, 30 seconds before it ends', () => {
+void test('a timed Discovery warns the whole table once, 30 seconds before its time is up', () => {
   const g = table();
   g.deadline = 300_000;
   g.remaining = 300;
@@ -433,9 +439,10 @@ void test('a timed Discovery warns the whole table once, 30 seconds before it en
       .warning,
     false,
   );
-  // Once: the clock running on changes nothing more until Discovery ends.
+  // Once: the clock running on changes nothing more until Discovery ends,
+  // and at 0:00 Discovery waits for the Storyteller.
   assert.equal(tick(g, 280_000), false);
-  assert.equal(nextDeadline(g, 270_000), 300_000);
+  assert.equal(nextDeadline(g, 270_000), null);
   // More time takes the warning back; the table is warned again later.
   // The command itself does it: no clock tick has to follow.
   execute(g, host, { action: 'extend', seconds: 60 }, 281_000);
@@ -444,8 +451,10 @@ void test('a timed Discovery warns the whole table once, 30 seconds before it en
   assert.equal(nextDeadline(g, 281_000), 360_000 - DISCOVERY_WARNING_MS);
   assert.equal(tick(g, 330_000), true);
   assert.ok(warned(330_000).every(Boolean));
-  // The timer ends Discovery: the warning goes with it.
-  assert.equal(tick(g, 360_000), true);
+  assert.equal(tick(g, 360_000), false);
+  assert.ok(warned(360_000).every(Boolean));
+  // The Storyteller ends Discovery: the warning goes with it.
+  execute(g, host, { action: 'advance' }, 360_000);
   assert.equal(g.phase, 'discussion');
   assert.ok(warned(360_000).every((w) => !w));
   // An untimed or paused Discovery, and a table in person, never warn.
@@ -457,7 +466,7 @@ void test('a timed Discovery warns the whole table once, 30 seconds before it en
   const plain = table();
   delete plain.online;
   plain.deadline = 300_000;
-  assert.equal(nextDeadline(plain, 0), 300_000);
+  assert.equal(nextDeadline(plain, 0), null);
 });
 
 void test('a visit ends with its connection, its place is held for 30 seconds, and a house ends with its last player', () => {
@@ -552,8 +561,10 @@ void test('votes, Storyteller messages and the timer never depend on Online Play
         ['host', 'ada'],
       ],
     );
-    assert.equal(tick(g, 100_000), true);
-    assert.notEqual(g.phase, 'voting');
+    tick(g, 100_000);
+    assert.equal(g.phase, 'voting');
+    execute(g, host, { action: 'advance' }, 100_001);
+    assert.equal(g.phase, 'nomination');
   }
 });
 

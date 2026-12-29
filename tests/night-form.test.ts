@@ -149,7 +149,7 @@ function oneEvil(g: Game, payload: Record<string, unknown>) {
   });
 }
 
-void test('a feared Apothecary: the opposite is suggested, the truth shown, and what was settled is sent', () => {
+void test('a feared Lamplighter: the opposite is suggested, the truth shown, and what was settled is sent', () => {
   const seat1 = night('horrorsPlus', 'apothecary', 1, 'feared');
   const { g } = seat1;
   send(seat1, { target: id(g, 3) });

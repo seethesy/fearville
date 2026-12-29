@@ -1,8 +1,7 @@
 'use client';
 // A player's Game tab at night: Tonight first (their night choice, or a quiet
-// frame while they wait), then the Night Rite row or a way into the Puzzle
-// Room. The vigil's puzzle
-// opens on its own screen. Every player gets this layout whatever their role,
+// frame while they wait), then the Night Rite row, or a way into the Puzzle
+// Room for a player without a vigil. The vigil's puzzle opens on its own screen. Every player gets this layout whatever their role,
 // so a glance at a screen does not show who acts tonight.
 import {
   useEffect,
@@ -116,6 +115,7 @@ export function useTonight(game: GameView, now: number) {
   // The choice as sent: this device's until the server's copy catches up
   // (or the view stops carrying it), then the server's.
   const choice = shownChoice(prompt?.choice, local);
+  const waiting = state === 'choosing' && !current?.choice;
   const shown =
     !!prompt &&
     !!choice &&
@@ -131,7 +131,9 @@ export function useTonight(game: GameView, now: number) {
         ? `ability:${sentKey(prompt)}:${choiceSignature(choice)}`
         : null,
     /** A choice is open and nothing has been sent yet. */
-    waiting: state === 'choosing' && !current?.choice,
+    waiting,
+    /** Which choice that is, by night, round and task. */
+    waitingFor: waiting && current ? sentKey(current) : null,
     /** Record that this device sent `choice` for `p`. */
     onSent: (p: Prompt, sent: SentChoice) => {
       setEditing('');
@@ -265,6 +267,7 @@ export function PlayerNight({
     <div className="night-screen" ref={screen}>
       <section
         id={cardId}
+        data-slot="tonight-card"
         className={'tonight-card' + (flash ? ' rite-flash' : '')}
         aria-label="Tonight"
         data-state={game.automatic?.reopen ? 'ended' : tonight.state}
@@ -291,7 +294,8 @@ export function PlayerNight({
               />
             }
             foot={
-              tonight.state === 'choosing' && (
+              tonight.state === 'choosing' &&
+              !tonight.prompt.final && (
                 <button
                   type="button"
                   className="secondary choice-change"
@@ -330,23 +334,26 @@ export function PlayerNight({
         {hints}
         {actions}
       </section>
-      <div className="night-side">
-        {rite ? (
-          <VigilRow
-            game={game}
-            rite={rite}
-            onOpen={() => tonight.setPuzzleOpen(true)}
-          />
-        ) : (
-          <AppLink href="/puzzles" className="panel puzzle-room-row">
-            <span className="puzzle-room-icon" aria-hidden="true">
-              <Puzzle />
-            </span>
-            <strong>Puzzle Room</strong>
-            <ChevronRight aria-hidden="true" />
-          </AppLink>
-        )}
-      </div>
+      {/* Without the Night Rite the puzzle opens from the navigation. */}
+      {game.nightRite !== false && (
+        <div className="night-side">
+          {rite ? (
+            <VigilRow
+              game={game}
+              rite={rite}
+              onOpen={() => tonight.setPuzzleOpen(true)}
+            />
+          ) : (
+            <AppLink href="/puzzles" className="panel puzzle-room-row">
+              <span className="puzzle-room-icon" aria-hidden="true">
+                <Puzzle />
+              </span>
+              <strong>Puzzle Room</strong>
+              <ChevronRight aria-hidden="true" />
+            </AppLink>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -385,7 +392,12 @@ function QuietNight({
     <div className="panel quiet-night">
       {dead ? (
         <span className="quiet-night-face">
-          <PlayerAvatar id={me.id} avatar={me.avatar} dead />
+          <PlayerAvatar
+            id={me.id}
+            avatar={me.avatar}
+            backdrop={me.backdrop}
+            dead
+          />
         </span>
       ) : (
         <Moon aria-hidden="true" />
@@ -461,7 +473,11 @@ function VigilRow({
         <span className="vigil-members">
           {members.map((m) => (
             <span key={m.id} className="vigil-member">
-              <PlayerAvatar id={m.id} avatar={seats.get(m.id)?.avatar} />
+              <PlayerAvatar
+                id={m.id}
+                avatar={seats.get(m.id)?.avatar}
+                backdrop={seats.get(m.id)?.backdrop}
+              />
             </span>
           ))}
           <span className="sr-only">

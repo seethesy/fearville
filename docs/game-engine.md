@@ -51,11 +51,26 @@ Observed in code:
   every other field from the live game before copying the snapshot in, so a
   field the game gained after the snapshot never survives a restore.
 - **Lobby return.** `returnToLobby()` (`lib/game/lobby.ts`) rebuilds each
-  player from `id`, `name`, `seat`, `avatar`, `deathEffect` and `dummy`
+  player from `id`, `name`, `seat`, `avatar`, `backdrop`, `deathEffect` and `dummy`
   only; a new per-game `Player` field needs no reset code. `hofStartState()`
   also clears `uses` and `copy` when roles are dealt.
 - **Night gating.** `night`, `nightSkip`, `dawn` and `announceDawn` wait for
-  `nightChoicesReady()`.
+  `nightChoicesReady()`; only the introductions go out before it.
+- **The app's part of the night.** `playNight()`
+  (`lib/game/engine/night-run.ts`) runs after every action of a table and
+  whenever its alarm moves the clock. It tells the introductions as the
+  first night falls and, once the choices are in, sends for each task the
+  `night` command the Storyteller would send, until one needs them.
+  `settledFields()` (`lib/game/rules/settled.ts`) says which tasks leave
+  nothing to decide and with which fields; the director of a table the
+  server runs uses the same function. A new night role needs an entry there,
+  or its task waits for the Storyteller. A step the engine refuses is taken
+  back and waits too. `executeAtTable()` replaces `execute()` for a table's
+  commands: it holds back what the tasks tell (`g.nightHold`,
+  `lib/game/rules/night-results.ts`) until only the deaths are left or the
+  phase ends, and stops the app after an undo or rewind into the tasks
+  (`g.nightByHand`). A view that shows a player something the tasks change
+  must read it through `shownFace()` or `shownTold()`.
 - **Dawn in one action.** `announceDawn` (`lib/game/engine/announce.ts`)
   carries the Storyteller's changes to the night's deaths (`kill`, `spare`
   and the answers each death asks for, `picks`), the `night` and the `deaths`
@@ -183,7 +198,9 @@ Observed in code:
   `app/table/page/fields.tsx` (greyed items with the reason line) and
   `app/table/page/seats.tsx`.
 - **Curses (Horrors of Fearville).** `Player.curse` (with `fractured` and
-  `fracturedTonight` for the Fractured curse). Impairment goes through
+  `fracturedTonight` for the Fractured curse, taken from the picks made with
+  the command that begins the night: `takeNextRoles` in
+  `lib/game/rules/curses.ts`). Impairment goes through
   `healthy()`; alignment checks use `checkedAlignment()` / `isSinful()` in
   `lib/game/hof/shared.ts`, which later alignment-checking roles must reuse.
   Hidden curses never reach a player view; an Amnesiac's prompts, results,
@@ -220,14 +237,19 @@ Observed in code:
   `lib/game/table-object/actions.ts`, which also records a finished game's
   result on `returnLobby` only after the command was accepted and is not a
   preview.
-- **Timers.** One alarm per table covers phase deadlines, night-choice expiry
-  and Rite deadlines (`tick`, `nextDeadline`; see [realtime.md](realtime.md)).
+- **Timers.** One alarm per table covers night-choice expiry, Rite deadlines
+  and, at a table the server runs (`runsItself`), phase deadlines (`tick`,
+  `nextDeadline`; see [realtime.md](realtime.md)). With a human Storyteller a
+  phase whose time is up stays as it is, its passed `deadline` kept, until
+  `advance`; `nextDeadline` leaves that deadline out, so the table never wakes
+  for it. Clients read it as time up with `timeIsUp`
+  (`app/table/page/phase.ts`).
 - **The Storyteller's clock.** `pause`, `resume` and `extend` (seconds, below
   zero to take time off) go through `clockCommand` (`engine/clock.ts`) for the
   day's phases and for the night choice window alike. Time never goes under
-  zero: taking the last seconds off runs the phase out exactly as its deadline
-  does (`runOut`), and `phaseToken` lets only the first of two such taps end a
-  phase. At night a pause stores the moment it began
+  zero: taking the last seconds off, running or paused, leaves the phase
+  waiting at 0:00. There only time can be added, counted from now. A tap whose
+  `phaseToken` is not the phase's own is refused. At night a pause stores the moment it began
   (`Game.nightChoicePausedAt`); resuming moves every deadline still ahead, and
   a Rite lock that is still running (`lib/rite/engine/lock.ts`), on by the
   pause's length. Every view carries `nightChoicePaused`, the seconds left
@@ -241,8 +263,8 @@ Observed in code:
   waiting, in one snapshot; a dead player's last vote is never answered for
   them. Each names its `ballot`, so one that arrives after the vote closed is
   refused, and answers follow the order they reach the server. A vote closes
-  by itself only when a player's own first answer is the last one missing
-  (`finishVotingIfReady`); answers the Storyteller enters leave it open for
+  by itself only at a table the server runs, once every eligible player has
+  answered (`finishVotingIfReady`); a Storyteller's vote stays open for
   `advance`. When a role replaces an answer, `active.counted`, `active.sway`
   and `ballots[].sway` say so in the Storyteller's view only.
 - **The end of a day** (`engine/ruling.ts`, `view/ruling.ts`). At a

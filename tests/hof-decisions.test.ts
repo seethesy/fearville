@@ -131,13 +131,13 @@ void test('decision keys have one owner, legal effect, audience, impact and reco
       keys.add(key);
     }
   }
-  const owner = (task: string, field: string) =>
+  const owner = (task: string, field: string, scope = 'Both') =>
     rows.find(
-      (r) => r.scope === 'Both' && r.task === task && r.fields.includes(field),
+      (r) => r.scope === scope && r.task === task && r.fields.includes(field),
     )?.owner;
   assert.equal(owner('monster', 'target'), 'player');
   assert.equal(owner('resolveDeath', 'monsterFear'), 'neutral');
-  assert.equal(owner('resolveDeath', 'hunterHaunt'), 'neutral');
+  assert.equal(owner('resolveDeath', 'hunterHaunt', 'Plus'), 'neutral');
   assert.equal(owner('detective', 'info'), 'engine');
   assert.equal(owner('hoflibrarian', 'reveal'), 'scored');
 });
@@ -214,7 +214,7 @@ function checkControls(g: Game) {
       assert.ok(rules.length, 'Unclassified control ' + action);
       for (const { key } of fields) {
         if (key === 'phaseToken' || key === 'override') continue;
-        const field = key.replace(/^(charge|traveler)_.*/, '$1_*');
+        const field = key.replace(/^(charge|traveler|fractured)_.*/, '$1_*');
         assert.ok(
           rules.some((r) => r.fields.includes(field)),
           'Unclassified ' + action + '.' + key,
@@ -227,17 +227,17 @@ function checkControls(g: Game) {
 void test('setup, player declarations, day controls and conditional death fields are covered', () => {
   for (const script of ['horrors', 'horrorsPlus'] as const) {
     const g = fixture(script, [
-      'hunter',
-      'monster',
-      'sphinx',
+      ...(script === 'horrors'
+        ? ['vigilante', 'monster', 'succubus']
+        : ['hunter', 'monster', 'sphinx']),
       'detective',
       'executioner',
       ...(script === 'horrors'
-        ? ['watchman', 'teacher', 'drifter']
+        ? ['watchman', 'teacher', 'jester']
         : ['guardian', 'vigilante', 'magistrate']),
     ]);
     checkControls(g);
-    const [hunter, monster, haunt, detective] = g.players;
+    const [first, monster, haunt, detective] = g.players;
     detective.curse = 'vengeful';
     const s = hms(g);
     s.hag = { [detective.id]: true };
@@ -245,7 +245,7 @@ void test('setup, player declarations, day controls and conditional death fields
     g.ballots = [
       {
         id: 'b',
-        by: hunter.id,
+        by: first.id,
         target: haunt.id,
         threshold: 4,
         count: 4,
@@ -264,8 +264,8 @@ void test('setup, player declarations, day controls and conditional death fields
     }
     g.night = 2;
     g.phase = 'night';
-    if (script === 'horrorsPlus') g.players[5].charge = hunter.id;
-    enqueueDeath(g, hunter.id, 'Monster', { by: monster.role, ready: true });
+    if (script === 'horrorsPlus') g.players[5].charge = first.id;
+    enqueueDeath(g, first.id, 'Monster', { by: monster.role, ready: true });
     checkControls(g);
   }
 });
@@ -289,6 +289,7 @@ void test('command handlers and saved choice and death shapes cannot add unclass
       "'charge_' + p.id",
       "'charge_' + holder.id",
     ],
+    'rules/curses': ["'fractured_' + p.id"],
     'hof/actions': ["'player' + i", "'role' + i"],
     'rules/resolve': ['k'],
     'hms/death': [
@@ -323,6 +324,8 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     'rules/setup',
     'rules/choices',
     'rules/vengeful',
+    'rules/claims',
+    'hof/claims',
     'rules/curses',
     'hof/plugin',
     'hms/death',

@@ -30,7 +30,7 @@ function fact(f: Partial<StoredFact> & { id: string }): StoredFact {
     chosen: f.ability !== 'detective',
     rev: ++revision,
     receipt: `receipt-${f.id}`,
-    truth: Object.fromEntries(seats.map((id) => [id, 'drifter'])),
+    truth: Object.fromEntries(seats.map((id) => [id, 'jester'])),
     ...f,
     seats,
   };
@@ -45,7 +45,7 @@ const wrongYes = (more: Partial<StoredFact> = {}) =>
     answer: 'Yes',
     seats: [s(2), s(4)],
     mistaken: [{ seat: s(2), role: 'watchman', via: 'designated' }],
-    truth: { [s(2)]: 'watchman', [s(4)]: 'drifter' },
+    truth: { [s(2)]: 'watchman', [s(4)]: 'jester' },
     ...more,
   });
 const RED_HERRING: StoryNote = {
@@ -124,7 +124,7 @@ void test('only the players of the game see its story notes', async () => {
 });
 
 void test('the game record in D1 keeps the story notes with the recap', async () => {
-  const p = pilot({ secret: (round) => `notes0-${round}` });
+  const p = pilot({ secret: (round) => `notes8-${round}` });
   await playOut(p, await start(p, 1_000), { execute: 'monster' });
   const notes = p.table.game.storyNotes;
   assert.equal(notes?.length, 1);
@@ -183,9 +183,9 @@ void test('contradictions and revelations read as fixed sentences', () => {
   // told it is among seats 6 and 7.
   const truth = {
     [s(2)]: 'watchman',
-    [s(4)]: 'drifter',
-    [s(6)]: 'drifter',
-    [s(7)]: 'drifter',
+    [s(4)]: 'jester',
+    [s(6)]: 'jester',
+    [s(7)]: 'jester',
   };
   const shared = fact({
     id: 'n2:lib-shared',
@@ -224,14 +224,14 @@ void test('contradictions and revelations read as fixed sentences', () => {
     'Night 2: Seat 3’s two results cannot both be true. Only one matches the deal: Seat 2 was the Watchman.',
   );
   // The Librarian placed the Watchman among 2 and 6, the Teacher the
-  // Drifter among 2 and 4; a second Watchman clue among 2 and 7 settles
+  // Jester among 2 and 4; a second Watchman clue among 2 and 7 settles
   // seat 2.
   const a = fact({ id: 'n1:lib', role: 'watchman', seats: [s(2), s(6)] });
   const b = fact({
-    id: 'n1:teacher-drifter',
+    id: 'n1:teacher-jester',
     ability: 'teacher',
     recipient: s(3),
-    role: 'drifter',
+    role: 'jester',
   });
   const c = fact({
     id: 'n2:lib',
@@ -275,7 +275,7 @@ void test('a recap shows only the notes whose seats it shows, at most six', () =
       recipient: s(((i + 4) % 8) + 1),
       seats: [s(x), s(y)],
       mistaken: [{ seat: s(x), role: 'watchman', via: 'designated' }],
-      truth: { [s(x)]: 'watchman', [s(y)]: 'drifter' },
+      truth: { [s(x)]: 'watchman', [s(y)]: 'jester' },
     }),
   );
   const roomy = { ...THREAD_SETTINGS, standard: 20 };

@@ -18,9 +18,16 @@ const teamOf = (id: string) => role(id)?.team ?? '';
 const living = (g: Game) => g.players.filter((p) => p.alive && !p.departed);
 const horrorLives = (g: Game) =>
   living(g).some((p) => teamOf(p.role) === 'demon');
-/** The side that has won with these players alive, or ''. */
+/** Who has won with these players alive, or ''. An execution that kills the
+ * Jester comes before either side. */
 const wonBy = (g: Game) =>
-  !horrorLives(g) ? 'Good' : living(g).length <= 2 ? 'Evil' : '';
+  g.players.some((p) => p.role === 'jester' && !p.alive && p.executed)
+    ? 'Jester'
+    : !horrorLives(g)
+      ? 'Good'
+      : living(g).length <= 2
+        ? 'Evil'
+        : '';
 
 /** What may follow each part of a game. */
 const NEXT: Record<Phase, readonly Phase[]> = {
@@ -190,6 +197,7 @@ const SHOWN = new Set([
   'name',
   'seat',
   'avatar',
+  'backdrop',
   'deathEffect',
   'publicAlive',
   'departed',

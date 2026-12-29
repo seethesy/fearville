@@ -41,7 +41,6 @@ export {
   seenVisitors,
   morticianFinds,
   trackedVisits,
-  carpenterGap,
   apothecaryAnswer,
   pairClueHolds,
   neighborClueHolds,
@@ -58,6 +57,7 @@ export {
   placeCurse,
   cursePick,
 } from './hof/night.ts';
+export { carpenterGap } from './rules/shared.ts';
 export {
   hofPrevented,
   pastorFor,
@@ -76,10 +76,7 @@ export { hofAction, sphinxGlimpse } from './hof/actions.ts';
 export {
   succubusToday,
   succubusVote,
-  canPardon,
   pardonedToday,
-  pardonPending,
   aboutToBeExecuted,
-  pardonWorks,
   jurorNotes,
 } from './hof/votes.ts';

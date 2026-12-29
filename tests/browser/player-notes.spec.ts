@@ -153,8 +153,8 @@ for (const viewport of [PHONE, WIDE]) {
       await expect(picked).toBeVisible();
       await expect(maybe).toHaveAttribute('aria-pressed', 'true');
 
-      // The guess, Maybe and Confirmed share one row; a long name is cut off
-      // with an ellipsis.
+      // The guess, Maybe and Confirmed share one row; a long name is set
+      // smaller until it fits whole.
       const [g, m, c] = await Promise.all([
         boxOf(picked),
         boxOf(maybe),
@@ -168,13 +168,10 @@ for (const viewport of [PHONE, WIDE]) {
       expect(m.x + m.width).toBeLessThanOrEqual(c.x + 1);
       await expectWithinWidth(confirmed);
       const name = picked.locator('.notes-role-name');
+      await expect(name).toHaveText(longest);
       expect(
-        await name.evaluate((el) => getComputedStyle(el).textOverflow),
-      ).toBe('ellipsis');
-      if (phone)
-        expect(
-          await name.evaluate((el) => el.scrollWidth > el.clientWidth),
-        ).toBe(true);
+        await name.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
       await expectNoSidewaysScroll(page);
 
       // Confirmed replaces Maybe, and the closed row shows the guess.
@@ -240,7 +237,7 @@ for (const viewport of [PHONE, WIDE]) {
       await expect(dialog).toContainText('1 ruled out role is hidden.');
     });
 
-    test(`the roles filter by mark, sit four across and open their ability${onPhone(phone)}`, async ({
+    test(`the roles filter by mark, sit in rows and open their ability${onPhone(phone)}`, async ({
       page,
     }) => {
       if (phone) await page.setViewportSize({ width: 320, height: 600 });
@@ -264,18 +261,18 @@ for (const viewport of [PHONE, WIDE]) {
         /^Ruled out 1$/,
       ]);
       if (phone) {
-        // The filters fill the row and four tiles fit it, names whole.
+        // The filters fill the row and three tiles fit it, names whole.
         const tiles = page.locator('.notes-roles .role-tile');
         const row = await boxOf(page.locator('.notes-filter').first());
-        const [first, fourth, fifth, last] = await Promise.all([
+        const [first, third, fourth, last] = await Promise.all([
           boxOf(tiles.nth(0)),
+          boxOf(tiles.nth(2)),
           boxOf(tiles.nth(3)),
-          boxOf(tiles.nth(4)),
           boxOf(filters.last()),
         ]);
         expect(last.x + last.width).toBeCloseTo(row.x + row.width, 0);
-        expect(fourth.y).toBe(first.y);
-        expect(fifth.y).toBeGreaterThan(first.y);
+        expect(third.y).toBe(first.y);
+        expect(fourth.y).toBeGreaterThan(first.y);
         const cut = await page
           .locator('.notes-roles .role-tile-name')
           .evaluateAll((names) =>

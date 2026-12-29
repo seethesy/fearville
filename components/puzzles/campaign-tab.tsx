@@ -237,6 +237,7 @@ function PlayerSign({ level }: { level: number }) {
     >
       <PlayerAvatar
         avatar={state?.profile?.avatar}
+        backdrop={state?.profile?.backdrop}
         id={state?.account?.id ?? 'guest'}
       />
     </span>

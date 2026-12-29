@@ -492,6 +492,10 @@
   height: 100%;
   background: var(--team);
 }
+/* A total below 0: its bar has the length of the minus, without the colour. */
+.balance-subs li[data-minus] {
+  --team: var(--mute);
+}
 .balance-subs li[data-curse] {
   --team: var(--curse);
   color: var(--curse);
@@ -633,6 +637,11 @@
 .place-slot > * {
   width: 100%;
 }
+/* A name fits beside its icon; in the tray a chip is as wide as its name. */
+.place-slot > .place-chip {
+  --beside: 29px;
+  container-type: inline-size;
+}
 @media (max-width: 420px) {
   .place-slot {
     width: 140px;
@@ -687,6 +696,10 @@
 }
 .place-chip[data-team='curse'] {
   --tc: var(--curse);
+}
+.place-chip-name {
+  display: grid;
+  min-width: 0;
 }
 .place-chip > svg {
   flex: none;

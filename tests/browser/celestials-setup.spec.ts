@@ -66,8 +66,9 @@ async function expectNothingPlaced(page: Page, roles: number) {
 async function makeEveryDecision(page: Page) {
   await openSetupStep(page, 'Setup');
   const cards = setupStep(page).locator('.decision-card');
-  const count = await cards.count();
-  for (let i = 0; i < count; i++) {
+  // A pick may add a card: the Fractured player's first night comes with
+  // their second role.
+  for (let i = 0; i < (await cards.count()); i++) {
     const card = cards.nth(i);
     const chip = card.locator('.decision-chip');
     for (

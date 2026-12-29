@@ -233,10 +233,10 @@ const DEAL: [string, Partial<Player>, CardPart[]][] = [
   ],
   [
     'a Fractured player’s, in name order',
-    { curse: 'fractured', fractured: 'apothecary' },
+    { curse: 'fractured', fractured: 'detective' },
     [
       { kind: 'curse', curse: 'fractured', side: 'good' },
-      { kind: 'role', role: 'apothecary' },
+      { kind: 'role', role: 'detective' },
       { kind: 'role', role: 'doctor' },
     ],
   ],
@@ -277,7 +277,7 @@ void test('hints: at most two glossary terms, by role', () => {
   assert.deepEqual(abilityHints('doctor'), ['visit', 'save']);
   assert.deepEqual(abilityHints('sunspot'), ['visit', 'fear']);
   assert.deepEqual(abilityHints('mayor'), ['fear', 'mask']);
-  assert.deepEqual(abilityHints('drifter'), []);
+  assert.deepEqual(abilityHints('jester'), []);
   assert.deepEqual(abilityHints('fractured'), []);
 });
 

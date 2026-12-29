@@ -1,4 +1,6 @@
 // Pure, server-authoritative progression rules. Keep calibration out of views.
+import type { WinningSide } from '../game/winner.ts';
+
 export const BASE_XP = 100;
 export const STARTING_ELO = 1000;
 export type RatingSeat = {
@@ -44,6 +46,37 @@ export function ratingChanges(rating: number, opponent: number, games: number) {
     win: Math.round(k * (1 - expected)),
     loss: Math.round(-k * expected) || 0,
   };
+}
+// Being executed is hard to bring about, and nobody can guard against a
+// Jester they do not know of.
+const JESTER_GAIN = 2;
+const JESTER_LOSS = 1 / 4;
+/**
+ * What a rated seat gains or loses by the recorded winner, from the changes
+ * fixed at the start: a Jester who wins gains twice their win, and everybody
+ * else then loses a quarter of their loss.
+ */
+export function eloChange(
+  { win, loss }: Pick<RatingSnapshot, 'win' | 'loss'>,
+  winner: WinningSide | null,
+  won: boolean,
+) {
+  if (winner !== 'jester') return won ? win : loss;
+  return won ? JESTER_GAIN * win : Math.round(JESTER_LOSS * loss) || 0;
+}
+/**
+ * The viewer's own gain and loss as their page shows them. A Jester's gain is
+ * doubled only once they have turned over their card, which it would give
+ * away. Nobody else is told that a Jester changes what they lose.
+ */
+export function shownRating<T extends { win: number }>(
+  preview: T,
+  ownRole: string | undefined,
+  cardTurned: boolean,
+): T {
+  return cardTurned && ownRole === 'jester'
+    ? { ...preview, win: JESTER_GAIN * preview.win }
+    : preview;
 }
 /** True when a snapshot seat can gain or lose Elo. */
 export const isRated = (p: RatingSeat) => !!p.account && p.rated !== false;

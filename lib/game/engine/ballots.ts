@@ -9,7 +9,9 @@ import {
 } from '../types.ts';
 import { hmsAction } from '../rules/actions.ts';
 import { pendingDeath, requireNoPendingDeath } from '../rules/night.ts';
-import { polestarShielded } from '../rules/shared.ts';
+import { dropClaims } from '../rules/claims.ts';
+import { missingNextRoles, takeNextRoles } from '../rules/curses.ts';
+import { polestarShielded, requireNoWaitingClaim } from '../rules/shared.ts';
 import { requireThat, person, enforce, nameOf, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate, voteThreshold } from './voting.ts';
@@ -23,16 +25,20 @@ import { winnerSentence } from '../winner.ts';
  * that queues a death returns for that death to be resolved first, and called
  * again it checks for a winner and otherwise begins the next night.
  */
-export function finishDay(g: Game, now: number): string {
+export function finishDay(
+  g: Game,
+  now: number,
+  c: Command = { action: 'finishDay' },
+): string {
   requireThat(g.phase === 'dayReview', 'Wait for the execution review.');
 
   requireNoPendingDeath(g);
-  requireThat(
-    !rulesFor(g).pardonPending?.(g),
-    'Resolve the Magistrate’s pardon before confirming the day outcome.',
-  );
+  requireNoWaitingClaim(g);
   if (!g.director) {
     settleDay(g, now);
+    takeNextRoles(g, c);
+    const missing = missingNextRoles(g);
+    requireThat(!missing, missing);
     beginNight(g, now);
     return 'Begin the next night.';
   }
@@ -60,8 +66,9 @@ export function finishDay(g: Game, now: number): string {
   if (winner) {
     g.winner = winner;
     setPhase(g, 'ended', now);
-    return `${winnerSentence(g.winner)}. The day outcome and win conditions were calculated automatically.`;
+    return `${winnerSentence(g.winner)}. The rules decided the day and who won.`;
   }
+  takeNextRoles(g, c);
   beginNight(g, now);
   return (
     (g.execution
@@ -138,10 +145,8 @@ export function voteCommand(
         typeof c.yes === 'boolean' || c.yes === null,
         'Choose yes, no, or abstain.',
       );
-      const first = !Object.hasOwn(g.active.votes, p.id);
       g.active.votes[p.id] = c.yes;
-      if (actor.host) g.active.entered = true;
-      if (finishVotingIfReady(g, now, !actor.host && first))
+      if (finishVotingIfReady(g, now))
         return 'Vote recorded. Everyone eligible has answered; voting is complete.';
       return c.yes
         ? 'Record a yes vote. If dead, this spends your remaining vote when the ballot closes.'
@@ -149,7 +154,7 @@ export function voteCommand(
     }
 
     case 'finishDay':
-      return finishDay(g, now);
+      return finishDay(g, now, c);
 
     case 'noExecution':
       return noExecution(g, now);
@@ -172,6 +177,8 @@ export function voteCommand(
       if (g.active) g.active = null;
       // Back into the day: whether there is an execution is open again.
       if (c.phase !== 'night') delete g.noExecution;
+      // The night has no ruling on a declaration made by day.
+      else dropClaims(g, now);
       setPhase(g, c.phase as Phase, now);
       log(g, 'Phase changed manually.', now);
       return (

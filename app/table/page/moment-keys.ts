@@ -67,7 +67,7 @@ export type DeathMoment = {
   kind: 'dawn' | 'execution' | 'declaration';
   /** The night (dawn) or the day (execution, declaration) it belongs to. */
   number: number;
-  players: { id: string; name: string; avatar?: string }[];
+  players: { id: string; name: string; avatar?: string; backdrop?: string }[];
   /** A declaration's acting player, and the role its public message named
    * (none for an Amnesiac). */
   by?: { name: string; role: string | null };
@@ -87,7 +87,12 @@ export function deathMoment(game: MomentGame): DeathMoment | null {
         kind: 'execution',
         number: game.day,
         players: [
-          { id: executed.id, name: executed.name, avatar: executed.avatar },
+          {
+            id: executed.id,
+            name: executed.name,
+            avatar: executed.avatar,
+            backdrop: executed.backdrop,
+          },
         ],
       };
   }
@@ -103,7 +108,14 @@ export function deathMoment(game: MomentGame): DeathMoment | null {
       key: `death:${gameOf(game)}:declaration:${declared.id}`,
       kind: 'declaration',
       number: game.day,
-      players: [{ id: killed.id, name: killed.name, avatar: killed.avatar }],
+      players: [
+        {
+          id: killed.id,
+          name: killed.name,
+          avatar: killed.avatar,
+          backdrop: killed.backdrop,
+        },
+      ],
       by: { name: declared.by, role: declared.role },
     };
   const dawn = game.dawnAnnouncement;
@@ -115,7 +127,7 @@ export function deathMoment(game: MomentGame): DeathMoment | null {
     players: dawn.names.map((name, i) => {
       const id = dawn.playerIds?.[i] ?? name;
       const player = game.players.find((p) => p.id === id);
-      return { id, name, avatar: player?.avatar };
+      return { id, name, avatar: player?.avatar, backdrop: player?.backdrop };
     }),
   };
 }

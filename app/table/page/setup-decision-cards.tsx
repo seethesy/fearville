@@ -1,17 +1,18 @@
 'use client';
 // The Setup step: one card per setup decision the role set needs before the
-// first night (Horror masks, the Fractured second role, the Sinful Villager,
-// each target and ward), with a chip that turns into a check once it is
+// first night (Horror masks, the Fractured player's second role and first
+// night, the Sinful Villager, each target and ward), with a chip that turns into a check once it is
 // made. Role picks are the Roles step's tiles, player picks the players'
 // pictures with their roles; an option that is not allowed stays gray with
 // its reason. Each pick saves at once (`saveSetup`); nothing is filled in.
 import { useState } from 'react';
 import { Check, CircleCheck, TriangleAlert } from 'lucide-react';
 import { RoleButton } from '@/components/role-button';
-import { SplitName } from '@/components/split-name';
+import { FitName, tileRoom } from '@/components/fit-name';
 import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
 import { postAction } from '@/hooks/use-live-save';
 import { useTableActions } from '@/hooks/use-table-actions';
+import { inRoleOrder } from '@/lib/game/role-order';
 import { role, type Option } from '@/lib/game/types';
 import { cn } from '@/lib/utils';
 import { type TableContext } from './display.tsx';
@@ -19,6 +20,8 @@ import { setupDecisions, type SetupDecision } from './setup-decisions.ts';
 
 // The start form has three mask fields.
 const MAX_MASKS = 3;
+const roleNames = (options: readonly Option[]) =>
+  options.map((o) => role(o.value)?.name ?? '');
 
 export function SetupDecisionCards({
   game,
@@ -68,15 +71,21 @@ export function SetupDecisionCards({
       </section>
     );
 
+  const roleOf = (player: string) =>
+    role(game.players.find((p) => p.id === player)?.role ?? '')?.name ??
+    'No role';
   const body = (d: SetupDecision) => {
     const busy = !socket.connected || !!saving[d.key];
     if (d.waiting) return <p className="muted">{d.waiting}</p>;
     if (d.kind === 'masks') {
       const full = d.values.length >= MAX_MASKS;
       return (
-        <fieldset className="role-grid">
+        <fieldset
+          className="role-grid fit-tiles"
+          style={tileRoom(roleNames(d.options))}
+        >
           <legend className="sr-only">Villager roles not in play</legend>
-          {d.options.map((o) => {
+          {inRoleOrder(d.options, (o) => o.value).map((o) => {
             const on = d.values.includes(o.value);
             const why = on
               ? ''
@@ -117,14 +126,17 @@ export function SetupDecisionCards({
         </fieldset>
       );
     }
-    if (d.kind === 'fractured')
+    if (d.kind === 'fractured' || d.kind === 'firstNight')
       return (
         <div
-          className="role-grid"
+          className="role-grid fit-tiles"
+          style={tileRoom(roleNames(d.options))}
           role="radiogroup"
-          aria-label="Villager roles not in play"
+          aria-label={
+            d.kind === 'fractured' ? 'Villager roles not in play' : d.title
+          }
         >
-          {d.options.map((o) => (
+          {inRoleOrder(d.options, (o) => o.value).map((o) => (
             <RoleButton
               key={o.value}
               id={o.value}
@@ -140,7 +152,11 @@ export function SetupDecisionCards({
         </div>
       );
     return (
-      <PlayerTiles label={d.title} across={4}>
+      <PlayerTiles
+        label={d.title}
+        across={4}
+        roles={d.options.map((o) => roleOf(o.value))}
+      >
         {d.options.map((o) => {
           const p = game.players.find((q) => q.id === o.value);
           const chosen = d.values[0] === o.value;
@@ -151,6 +167,7 @@ export function SetupDecisionCards({
                 id: o.value,
                 name: p?.name ?? o.label,
                 avatar: p?.avatar,
+                backdrop: p?.backdrop,
               }}
               chosen={chosen}
               unavailable={
@@ -160,7 +177,7 @@ export function SetupDecisionCards({
               }
               note={
                 <small>
-                  <SplitName name={role(p?.role ?? '')?.name ?? 'No role'} />
+                  <FitName name={roleOf(o.value)} />
                 </small>
               }
               onChoose={() => {

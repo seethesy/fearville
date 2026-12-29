@@ -1572,14 +1572,15 @@
 }
 .gazette {
   font: 400 1.5rem/1.2 var(--font-heading);
-  color: var(--gold);
-}
-.gazette,
-.puzzle-solved:has(.gazette) .score-card {
   background: var(--paper);
   color: var(--paper-ink);
   border-radius: var(--shape-small);
   padding: 8px;
+}
+/* On its own: in one list with the rule above, the build drops it. */
+.puzzle-solved:has(.gazette) .score-card {
+  background: var(--paper);
+  color: var(--paper-ink);
 }
 .gazette > div:first-child {
   border-bottom: 3px double var(--paper-ink);

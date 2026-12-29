@@ -29,7 +29,13 @@ const valueOf = (row: RankRow, time: boolean) =>
     : Math.round(row.value).toLocaleString('en-US');
 
 function Face({ row }: { row: RankRow }) {
-  return <PlayerAvatar avatar={row.avatar ?? undefined} id={row.name} />;
+  return (
+    <PlayerAvatar
+      avatar={row.avatar ?? undefined}
+      backdrop={row.backdrop}
+      id={row.name}
+    />
+  );
 }
 
 /**

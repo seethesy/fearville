@@ -1,7 +1,6 @@
 // The Storyteller's clock: 15 seconds less or more, pause and resume, by day
-// and for the night choices. Time never goes under zero, a clock taken to
-// zero does what it does when it runs out, and of two taps that would both
-// end a phase only the first one does.
+// and for the night choices. Time never goes under zero. A phase whose time is
+// up waits at 0:00 until the Storyteller starts the next one.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -20,6 +19,7 @@ import { nightChoicesReady } from '../lib/game/hms.ts';
 import { view } from '../lib/game/view.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
 import { DEFAULT_CONFIG } from '../lib/rite/types.ts';
+import { timeIsUp } from '../app/table/page/phase.ts';
 import { fillRequiredPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
@@ -27,7 +27,7 @@ const HORRORS = [
   'monster',
   'basilisk',
   'doctor',
-  'tracker',
+  'pastor',
   'detective',
   'teacher',
   'carpenter',
@@ -91,72 +91,135 @@ void test('15 seconds off and on again leave the same time on every device, runn
   assert.equal(g.deadline, 160_000);
 });
 
-void test('time never goes under zero, and zero does what running out does', () => {
-  for (const [phase, next] of [
-    ['discovery', 'discussion'],
-    ['discussion', 'nomination'],
-    ['nomination', 'dayReview'],
-  ]) {
-    const byHand = day(phase);
-    const alone = day(phase);
-    const end = byHand.deadline!;
-    // Ten seconds are left: 15 off ends the phase now.
-    tap(byHand, -15, end - 10_000);
-    assert.equal(byHand.phase, next, phase);
-    tick(alone, end);
-    assert.equal(alone.phase, next, phase);
-    assert.equal(byHand.remaining, alone.remaining, phase);
-    // The next phase starts with its own full time.
-    if (byHand.deadline !== null)
-      assert.equal(byHand.deadline - (end - 10_000), alone.deadline! - end);
-  }
-  // The same while the clock is paused.
-  const g = day('discovery');
-  clock(g, 'pause', g.deadline! - 9000);
-  tap(g, -15, g.timers.discovery * 1000 + 60_000);
-  assert.equal(g.phase, 'discussion');
-  assert.equal(g.deadline, 240_000 + g.timers.discussion * 1000);
-});
-
-void test('a vote whose clock is taken to zero is counted, with the missing answers as abstentions', () => {
+const NEXT: [phase: string, next: string][] = [
+  ['discovery', 'discussion'],
+  ['discussion', 'nomination'],
+  ['nomination', 'dayReview'],
+  ['defense', 'voting'],
+  ['voting', 'nomination'],
+];
+/** The table in any timed phase, with a nomination open where it needs one. */
+function timed(phase: string) {
+  if (phase !== 'defense' && phase !== 'voting') return day(phase);
   const g = day('nomination');
   const [by, target] = g.players;
   execute(g, host, { action: 'nominate', by: by.id, target: target.id }, 0);
-  execute(g, host, { action: 'advance' }, 0);
-  assert.equal(g.phase, 'voting');
-  tap(g, -60, 1000);
-  assert.equal(g.phase, 'nomination');
-  assert.equal(g.ballots.length, 1);
-  assert.equal(g.ballots[0].count, 0);
-  assert.ok(Object.values(g.ballots[0].votes).every((v) => v === null));
+  if (phase === 'voting') execute(g, host, { action: 'advance' }, 0);
+  return g;
+}
+
+void test('a phase whose time is up waits at 0:00, and one tap starts the next with its full time', () => {
+  for (const [phase, next] of NEXT) {
+    const g = timed(phase);
+    assert.equal(g.phase, phase);
+    const end = g.deadline!;
+    // The table has nothing to wake for, before the time is up or after.
+    assert.equal(nextDeadline(g, 0), null, phase);
+    for (const at of [end, end + 60_000]) {
+      assert.equal(tick(g, at), false, phase);
+      assert.equal(g.phase, phase);
+      assert.equal(g.deadline, end);
+      assert.equal(nextDeadline(g, 0), null, phase);
+    }
+    const late = end + 61_000;
+    assert.ok(timeIsUp(seen(g, g.players[2].id, late), late), phase);
+    assert.ok(offered(g, late).includes('advance'));
+    execute(g, host, { action: 'advance' }, late);
+    assert.equal(g.phase, next);
+    assert.equal(
+      g.deadline,
+      next === 'dayReview' ? null : late + g.timers[next] * 1000,
+    );
+  }
 });
 
-void test('two devices that take off the last seconds at once end one phase', () => {
+void test('time taken down to zero, running or paused, leaves the phase waiting', () => {
+  for (const [phase] of NEXT) {
+    const g = timed(phase);
+    const now = g.deadline! - 10_000;
+    tap(g, -15, now);
+    assert.equal(g.phase, phase);
+    assert.equal(g.deadline, now);
+    assert.equal(g.ballots.length, 0);
+    // There is nothing more to take off or hold.
+    assert.throws(() => tap(g, -15, now + 1000), /time is up/);
+    assert.throws(() => clock(g, 'pause', now + 1000), /time is up/);
+  }
   const g = day('discovery');
-  const late = g.deadline! - 5000;
-  const saw = token(g);
-  tap(g, -15, late, saw);
+  clock(g, 'pause', g.deadline! - 9000);
+  tap(g, -15, 500_000);
+  assert.equal(g.phase, 'discovery');
+  assert.equal(g.deadline, 500_000);
+  assert.ok(timeIsUp(seen(g, 'host', 500_000), 500_000));
+});
+
+void test('time added at 0:00 starts the clock again from now', () => {
+  const g = day('discussion');
+  const late = g.deadline! + 45_000;
+  tap(g, 60, late);
+  assert.equal(g.deadline, late + 60_000);
+  assert.ok(!timeIsUp(seen(g, 'host', late), late));
+  clock(g, 'pause', late + 20_000);
+  assert.equal(g.remaining, 40);
+  clock(g, 'resume', late + 30_000);
+  assert.equal(g.deadline, late + 70_000);
   assert.equal(g.phase, 'discussion');
-  const after = g.deadline;
-  assert.throws(() => tap(g, -15, late, saw), /phase changed/);
+});
+
+void test('a nomination and a vote at 0:00 count until the Storyteller moves on', () => {
+  const g = day('nomination');
+  const late = g.deadline! + 30_000;
+  const [by, target, voter] = g.players;
+  const as = (id: string) => ({ id, host: false });
+  execute(g, as(by.id), { action: 'nominate', target: target.id }, late);
+  assert.equal(g.phase, 'defense');
+  assert.equal(g.deadline, late + g.timers.defense * 1000);
+  execute(g, host, { action: 'advance' }, late);
+  const after = g.deadline! + 30_000;
+  execute(g, as(voter.id), { action: 'vote', yes: false }, after);
+  execute(g, as(voter.id), { action: 'vote', yes: true }, after + 1000);
+  execute(g, host, { action: 'advance' }, after + 2000);
+  assert.equal(g.phase, 'nomination');
+  assert.equal(g.ballots[0].count, 1);
+  assert.equal(g.ballots[0].votes[g.players[3].id], null);
+});
+
+void test('a table the server runs moves on by itself and never says that time is up', () => {
+  const g = day('discovery');
+  g.director = {} as Game['director'];
+  g.automatic = { organizer: '' } as Game['automatic'];
+  const end = g.deadline!;
+  assert.equal(nextDeadline(g, 0), end);
+  assert.ok(!timeIsUp({ ...seen(g, g.players[0].id, end) }, end));
+  assert.equal(tick(g, end), true);
   assert.equal(g.phase, 'discussion');
-  assert.equal(g.deadline, after);
-  // A tap that arrives as the time runs out by itself finds the next phase.
-  const h = day('discovery');
-  const end = h.deadline!;
-  const held = token(h);
-  tick(h, end);
-  assert.throws(() => tap(h, -15, end, held), /phase changed/);
-  assert.equal(h.phase, 'discussion');
 });
 
 void test('one Undo takes back the tap that ended a phase, and its time', () => {
   const g = day('discovery');
-  tap(g, -15, g.deadline! - 10_000);
+  execute(g, host, { action: 'advance' }, g.deadline! - 10_000);
   assert.equal(g.phase, 'discussion');
   execute(g, host, { action: 'undo' }, 175_000);
   assert.equal(g.phase, 'discovery');
   assert.equal(g.remaining, 10);
+});
+
+void test('Undo into a phase whose time had run out gives it 15 quiet seconds', () => {
+  const g = day('discovery');
+  execute(g, host, { action: 'advance' }, g.deadline! + 20_000);
+  execute(g, host, { action: 'undo' }, 230_000);
+  assert.equal(g.phase, 'discovery');
+  assert.equal(g.deadline, null);
+  assert.equal(g.remaining, 15);
+});
+
+void test('a tap on the clock that arrives after the phase changed does nothing', () => {
+  const g = day('discovery');
+  const saw = token(g);
+  execute(g, host, { action: 'advance' }, 1000);
+  const after = g.deadline;
+  assert.throws(() => tap(g, -15, 1000, saw), /phase changed/);
+  assert.equal(g.deadline, after);
 });
 
 void test('the clock takes whole seconds, up to an hour either way, and only from the Storyteller', () => {
@@ -398,8 +461,8 @@ void test('every day phase of both scripts has its next step, with or without a 
       assert.deepEqual(steps.slice(0, 4), [
         'discovery: Start discussion',
         'discussion: Open nominations',
-        'defense: Open voting',
-        'voting: Close voting',
+        'defense: Start the vote',
+        'voting: Close the vote',
       ]);
     }
 });

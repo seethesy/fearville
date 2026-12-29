@@ -45,15 +45,15 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   carpenter:     { other: 'start-knowledge' },               // how far apart the closest Evil sit
   mayor:         { other: 'start-knowledge' },               // + three Villager roles, one a mask
   hunter:        { other: 'triggered' },                     // killed at night: a Haunt dies
-  apothecary:    { card: 'learn' },                          // learn if feared or Drunk
+  apothecary:    { card: 'learn' },                          // learn if feared
   tracker:       { card: 'learn' },                          // learn whom a player visits
   hofmedium:     { card: 'curse-or-control' },               // + a dead player may act as if alive
   bodydouble:    { card: 'protect' },                        // + Evil visits to them come to you
   pastor:        { other: 'passive' },                       // + neighbors can't be killed at night
   magistrate:    { other: 'declaration' },                   // + pardon by day
   exorcist:      { card: 'curse-or-control' },               // + lift a curse, learn which
-  executioner:   { other: 'start-knowledge' },               // told your execution target
-  drifter:       { other: 'passive' },                       // win by staying alive
+  executioner:   { other: 'start-knowledge' },               // told your target
+  jester:        { other: 'triggered' },                     // executed: the game ends and they win
   guardian:      { other: 'triggered' },                     // + die in your ward's place
   juror:         { other: 'passive' },                       // + win by voting yes on two executions
   banshee:       { other: 'triggered' },                     // executed: every Villager is feared
@@ -69,6 +69,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   psychic:       { other: 'learn' },                         // visit a player the Storyteller picks
   sheriff:       { other: 'start-knowledge' },               // one of two players is a Haunt
   researcher:    { other: 'declaration' },                   // declare three players' roles
+  drifter:       { other: 'passive' },                       // win by staying alive
   drunk:         { other: 'passive' },                       // believes they hold another role
   hag:           { other: 'triggered' },                     // killed: declare another to die
   lostwanderer:  { card: 'curse-or-control' },               // redirect a player's visitors

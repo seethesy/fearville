@@ -274,13 +274,12 @@
   line-height: 1.5;
 }
 .role-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  --across: 3;
+  --tile-gap: 8px;
 }
 @container (min-width: 480px) {
   .role-tiles {
-    gap: 12px;
+    --tile-gap: 12px;
   }
 }
 .role-tile:not([hidden]) {
@@ -291,7 +290,7 @@
   gap: 7px;
   min-width: 0;
   min-height: 108px;
-  padding: 12px 6px;
+  padding: 12px 5px;
   color: var(--bright);
   font-size: 0.875rem;
   font-weight: 700;
@@ -301,22 +300,6 @@
 .role-tile > svg {
   width: 46px;
   height: 46px;
-}
-.role-tile-name {
-  max-width: 100%;
-  hyphens: auto;
-  overflow-wrap: anywhere;
-}
-/* The longest name keeps to one line in a narrow tile. */
-@container (max-width: 330px) {
-  .role-tiles {
-    gap: 6px 4px;
-  }
-  .role-tile:not([hidden]) {
-    padding-inline: 1px;
-    font-size: 0.8125rem;
-    letter-spacing: -0.03em;
-  }
 }
 .role-tile:focus-visible {
   outline-offset: -1px;

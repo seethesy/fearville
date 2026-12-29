@@ -197,3 +197,20 @@ void test('privacy, ties, either block direction and deletion precede placement'
   sqlite.exec("DELETE FROM accounts WHERE id='ann'");
   assert.equal((await everyone()).length, 2);
 });
+void test('a saved picture is listed as its avatar and, beside it, its scene', async () => {
+  const { sqlite, add, list } = fixture();
+  add('ann', 100, 1000);
+  add('bob', 90, 900);
+  const save = sqlite.prepare(
+    'INSERT INTO account_profiles(account,avatar) VALUES (?1,?2) ON CONFLICT(account) DO UPDATE SET avatar=?2',
+  );
+  save.run('ann', 'witch:moss:lake');
+  save.run('bob', 'horned:sea');
+  assert.deepEqual(
+    (await list()).map(({ avatar, backdrop }) => [avatar, backdrop]),
+    [
+      ['witch:moss', 'lake'],
+      ['horned:sea', undefined],
+    ],
+  );
+});

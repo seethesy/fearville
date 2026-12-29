@@ -52,7 +52,7 @@ for (const [width, viewport] of [
       await card.getByRole('button', { name: 'Rules', exact: true }).click();
       await expect(card).toBeHidden();
       const entry = page.getByRole('dialog', { name: role! });
-      await expect(entry).toContainText('Night order');
+      await expect(entry).toContainText(/ · (Good|Evil|Neutral)/);
       // Nothing about the role in the address.
       expect(new URL(page.url()).hash).toBe('');
       await page.keyboard.press('Escape');
@@ -89,7 +89,7 @@ for (const [width, viewport] of [
       const save = look.getByRole('button', { name: 'Save appearance' });
       await expect(save).toHaveCount(0);
       const pick = look
-        .getByRole('group', { name: 'Character' })
+        .getByRole('group', { name: 'Portrait' })
         .locator('button[aria-pressed="false"]:enabled')
         .first();
       const chosen = await pick.locator('img').getAttribute('src');
@@ -100,12 +100,20 @@ for (const [width, viewport] of [
         'src',
         chosen!,
       );
+      const scene = look.getByRole('button', { name: 'Background 4 of 10' });
+      await scene.click();
+      await expect(scene).toHaveAttribute('aria-pressed', 'true');
       await expect(save).toBeInViewport({ ratio: 1 });
       if (width === 'phone') await expectAccessible(page, 'appearance');
       await expectNoSidewaysScroll(page);
       await save.click();
       await expect(save).toHaveCount(0);
       await expect(seat).toHaveAttribute('src', chosen!);
+      await expect(
+        other
+          .getByRole('button', { name: /^Seat 3, / })
+          .locator('.avatar-jewel'),
+      ).toHaveAttribute('style', /backdrops\/lake-/);
       await other.close();
     });
 

@@ -58,10 +58,14 @@ export function installCapacitorBridge() {
   };
   if (haptics) {
     capabilities.push('haptics');
-    methods['haptics.play'] = (a) =>
-      a.kind === 'error'
-        ? haptics.notification({ type: 'ERROR' })
-        : haptics.impact({ style: 'LIGHT' });
+    methods['haptics.play'] = async (a) => {
+      if (a.kind === 'alarm') return haptics.vibrate({ duration: 350 });
+      if (a.kind === 'error') return haptics.notification({ type: 'ERROR' });
+      if (a.kind !== 'waiting') return haptics.impact({ style: 'LIGHT' });
+      await haptics.impact({ style: 'HEAVY' });
+      await new Promise((resolve) => setTimeout(resolve, 180));
+      return haptics.impact({ style: 'HEAVY' });
+    };
   }
   if (share) {
     capabilities.push('share');

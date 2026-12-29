@@ -19,7 +19,7 @@ import { refreshedInfoRoles } from '../../rite/engine.ts';
 import {
   TEAM_NAMES,
   curseDef,
-  scriptRoles,
+  dealtRoles,
   HOF_FIRST,
   HOF_OTHER,
   type Game,
@@ -38,6 +38,7 @@ import {
   healthy,
 } from '../engine/shared.ts';
 import {
+  carpenterGap,
   hms,
   seats,
   seatNeighbors,
@@ -79,6 +80,7 @@ export { savedTonight } from './death.ts';
 import { hofPrevented } from './death.ts';
 import {
   openRoleChoice,
+  giveNextRole,
   curseVisit,
   placeCurse,
   resolveFractured,
@@ -115,7 +117,7 @@ export function hofTasks(g: Game): Task[] {
         );
       continue;
     }
-    // Carried fear is applied when the night begins; the Gargoyle's glimpse
+    // Carried fear is applied when the night begins; the Nightstalker's glimpse
     // (role id 'sphinx') is an automatic popup. Neither needs the Storyteller.
     if (r === 'fear' || r === 'sphinx') continue;
     if (r === 'fractured') {
@@ -215,7 +217,7 @@ function roleChoiceSpec(
     case 'apothecary':
       return {
         ...base,
-        label: 'Choose a player to learn if they are feared or Drunk tonight.',
+        label: 'Choose a player to learn if they are feared tonight.',
         eligible: (q) => living(q) && notMe(q),
       };
     case 'tracker':
@@ -246,6 +248,7 @@ function roleChoiceSpec(
         optional: true,
         label:
           'Once per game: choose a player to lift their curse, if they have one, or pass to save it.',
+        once: { ask: 'Visit {who}?' },
         eligible: (q) => living(q) && notMe(q),
       };
     case 'hexer':
@@ -254,6 +257,7 @@ function roleChoiceSpec(
         optional: true,
         label:
           'Once per game: choose a Villager and a curse they carry for the rest of the game, or pass to save it.',
+        once: { ask: 'Visit {who} with the curse {pick}?' },
         eligible: (q) => living(q) && notMe(q),
         pick: cursePick(),
       };
@@ -306,11 +310,7 @@ export function hofBeginNight(g: Game) {
   // The Medium's waking lasts until the end of the day after it.
   if (s.woken && s.woken.night < g.night) delete s.woken;
   delete s.bodyDouble;
-  // A Vigilante declaration or Magistrate pardon left unresolved belongs to
-  // the day that ended; it must not hold a later day's execution.
-  delete s.vigilante;
   delete s.declaredKill;
-  delete s.magistrate;
   delete s.pardon;
   for (const p of g.players) {
     delete p.fracturedTonight;
@@ -377,25 +377,9 @@ export function trackedVisits(g: Game, target: string) {
     ),
   ];
 }
-// The Carpenter's number: the fewest seats between two players who
-// register as Evil, counted the short way round the table, so neighbors are
-// 1 apart. A Sinful Villager counts; Travelers (Neutral) do not. Null when
-// fewer than two players register as Evil.
-export function carpenterGap(g: Game): number | null {
-  const s = seats(g);
-  const evil = s.flatMap((q, i) =>
-    checkedAlignment(g, q) === 'evil' ? [i] : [],
-  );
-  let best = Infinity;
-  for (const a of evil)
-    for (const b of evil)
-      if (a < b) best = Math.min(best, b - a, s.length - (b - a));
-  return Number.isFinite(best) ? best : null;
-}
-// The Apothecary detects fear and the Drunk curse (or a legacy
-// Drunk), never Sinful.
-export const apothecaryAnswer = (q: Player) =>
-  q.feared || q.curse === 'drunk' || q.role === 'drunk' ? 'Yes' : 'No';
+// The Lamplighter detects fear and nothing else: a curse is not fear, even
+// one that spoils an ability that night.
+export const apothecaryAnswer = (q: Player) => (q.feared ? 'Yes' : 'No');
 export const typeName = (t: string) => TEAM_NAMES[t as Team] ?? t;
 // Villager roles the Mayor may learn as Good roles: held by a Good player in
 // play other than the Mayor. Sinful and Drunk Villagers are still
@@ -485,13 +469,17 @@ export type ResolveContext = {
 // ability acts in its own slot tonight (the Medium's slot is before all of
 // them); a day ability can be used tomorrow. Starting and on-death abilities,
 // and spent once-per-game ones, do nothing, and the player isn't told.
-// Returns the Storyteller summary.
-function wake(g: Game, medium: Player, target: Player, now: number): string {
+// `deadline` is when a choice of theirs closes, for one that still opens.
+export function wake(
+  g: Game,
+  medium: Player,
+  target: Player,
+  now: number,
+  deadline?: number,
+) {
   const s = hms(g);
   s.woken = { medium: medium.id, target: target.id, night: g.night };
-  const shown = roleName(target.role);
-  if (!wakesAbility(target))
-    return `${target.name} wakes, but their ability (${shown}) can’t be used: no effect.`;
+  if (!wakesAbility(target)) return;
   const woken =
     'Until the end of tomorrow, you can use your ability as if you were alive. You are still dead in every other way: you can’t vote as a living player or be nominated.';
   tell(
@@ -501,13 +489,23 @@ function wake(g: Game, medium: Player, target: Player, now: number): string {
     messageCard('The Medium has woken you', [words(woken)]),
     now,
   );
-  // A Fractured player is first told tonight's role (their task comes next).
+  // A Fractured player is told tonight's role with it.
+  giveNextRole(g, target, now);
   const r = hofActs(target);
-  if (r) openRoleChoice(g, target, r, now);
+  if (r) openRoleChoice(g, target, r, now, deadline);
   if (actsAs(target) === 'sphinx')
     (g.nightChoiceDeadlines ??= {})['sphinx:' + target.id] =
-      now + (g.timers.nightChoice ?? 60) * 1000;
-  return HOF_DAY_ABILITIES.includes(r)
+      deadline ?? now + (g.timers.nightChoice ?? 60) * 1000;
+}
+/** Whether this Medium has already woken somebody tonight. */
+export const wokeTonight = (g: Game, medium: Player) =>
+  g.hms?.woken?.night === g.night && g.hms.woken.medium === medium.id;
+/** What waking `target` came to, for the Storyteller. */
+function wakeSummary(target: Player) {
+  const shown = roleName(target.role);
+  if (!wakesAbility(target))
+    return `${target.name} wakes, but their ability (${shown}) can’t be used: no effect.`;
+  return HOF_DAY_ABILITIES.includes(hofActs(target))
     ? `${target.name} (${shown}) wakes and may use their ability tomorrow.`
     : `${target.name} (${shown}) wakes and acts in their own slot tonight.`;
 }
@@ -668,6 +666,27 @@ function resolveExorcist(g: Game, c: Command, ctx: ResolveContext): string {
     ? `Exorcist lifts ${target.name}’s ${curseLabel(actual)} curse.`
     : `Exorcist visits ${target.name}: ${curseLabel(given)}.${impairedNote(ctx)}`;
 }
+function resolveMedium(g: Game, c: Command, ctx: ResolveContext): string {
+  const { p, H, fine, send } = ctx;
+  const target = H[0];
+  requireThat(target.id !== p.id, 'The Medium visits another player.');
+  enforce(
+    hms(g).nightStartDead.includes(target.id),
+    'Choose a player who was dead at the start of the night.',
+    c,
+  );
+  send(`You visit ${target.name} tonight.`, [
+    playersPart([target], 'You visit tonight'),
+  ]);
+  // Whoever the choice reached woke when it was sent. Another player here is
+  // the Storyteller's correction, and wakes instead.
+  const early = wokeTonight(g, p) && hms(g).woken!.target === target.id;
+  if (!early) {
+    if (wokeTonight(g, p)) delete hms(g).woken;
+    if (fine) wake(g, p, target, ctx.now);
+  }
+  return `Medium visits ${target.name}: ${early || fine ? wakeSummary(target) : 'impaired: nobody wakes.'}`;
+}
 // Resolves one Horrors of Fearville night ability. Returns the Storyteller
 // summary; information for the player goes through ctx.send.
 export function hofResolve(
@@ -687,18 +706,8 @@ export function hofResolve(
     case 'fractured':
       ctx.came?.({ answer: roleName(clean(c.role)) });
       return resolveFractured(g, p, c, ctx.now, send);
-    case 'hofmedium': {
-      requireThat(target.id !== p.id, 'The Medium visits another player.');
-      enforce(
-        s.nightStartDead.includes(target.id),
-        'Choose a player who was dead at the start of the night.',
-        c,
-      );
-      send(`You visit ${target.name} tonight.`, [
-        playersPart([target], 'You visit tonight'),
-      ]);
-      return `Medium visits ${target.name}: ${fine ? wake(g, p, target, ctx.now) : 'impaired: nobody wakes.'}`;
-    }
+    case 'hofmedium':
+      return resolveMedium(g, c, ctx);
     case 'basilisk':
       if (fine) {
         target.feared = true;
@@ -763,7 +772,7 @@ export function hofResolve(
         words('Tomorrow their votes count as yours.'),
       ]);
       return `Succubus visits ${target.name}: tomorrow their votes count as the Succubus’s.${impaired}`;
-    // The Ghoul: a second kill after a day with no execution.
+    // The Revenant: a second kill after a day with no execution.
     case 'ghoul':
       for (const q of H)
         enqueueDeath(g, q.id, roleName(t.role), {
@@ -780,7 +789,7 @@ export function hofResolve(
           words('You try to kill them tonight.'),
         ],
       );
-      return `Ghoul attacks ${H.map((q) => q.name).join(' and ')}. ${H.length > 1 ? 'The deaths resolve' : 'The death resolves'} at the end of the night.${impaired}`;
+      return `Revenant attacks ${H.map((q) => q.name).join(' and ')}. ${H.length > 1 ? 'The deaths resolve' : 'The death resolves'} at the end of the night.${impaired}`;
     case 'apothecary': {
       const actual = apothecaryAnswer(target);
       const given = settledAnswer(g, p, fine, c, {
@@ -789,11 +798,11 @@ export function hofResolve(
       });
       requireThat(['Yes', 'No'].includes(given), 'Answer Yes or No.');
       told(ctx, given, actual);
-      const text = `Is ${named(0)} feared or Drunk tonight? ${given}.`;
+      const text = `Is ${named(0)} feared tonight? ${given}.`;
       const asked = playersPart([shownAs(0)]);
       send(
         text,
-        [asked, answerPart(given, 'Feared or Drunk tonight?')],
+        [asked, answerPart(given, 'Feared tonight?')],
         [`${named(0)}: ${given}.`, [asked, answerPart(given)]],
       );
       return text;
@@ -889,11 +898,7 @@ export function hofResolve(
       const text = `Roles that visited ${target.name} this game: ${roles || 'none'}.`;
       send(text, [
         playersPart([target]),
-        rolesAnswer(
-          roles,
-          scriptRoles(g.script),
-          'Roles that visited them this game',
-        ),
+        rolesAnswer(roles, dealtRoles(g), 'Roles that visited them this game'),
       ]);
       return text;
     }
@@ -942,9 +947,9 @@ export function hofResolve(
     case 'exorcist':
       return resolveExorcist(g, c, ctx);
     case 'hexer': {
-      if (ctx.pass) return 'Hexer passed.';
-      const v = curseVisit(g, target, c, ctx.choice, fine, 'Hexer');
-      // Spent whether or not it works. The Hexer is never told whether the
+      if (ctx.pass) return 'Voodoo Doctor passed.';
+      const v = curseVisit(g, target, c, ctx.choice, fine, 'Voodoo Doctor');
+      // Spent whether or not it works. The Voodoo Doctor is never told whether the
       // curse took hold.
       ctx.once();
       if (v.takes) placeCurse(g, target, v.curse, v.second, ctx.now);

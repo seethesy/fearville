@@ -4,7 +4,8 @@
 import type { TestProject } from 'vitest/node';
 import { logOf } from '../../lib/ai-games/log';
 import { NO_CHOICES } from '../../lib/game/dawn-plan';
-import { execute, tasks } from '../../lib/game/engine';
+import { beginNight, execute, tasks } from '../../lib/game/engine';
+import { playNight } from '../../lib/game/engine/night-run';
 import { dawnPlan } from '../../lib/game/engine/announce';
 import { enqueueDeath } from '../../lib/game/rules/night';
 import { message, tell } from '../../lib/game/engine/shared';
@@ -86,6 +87,24 @@ function putOffView(): GameView {
   const g = dawnGame('judge');
   execute(g, host, { action: 'nightDefer' }, Date.now());
   return view(g, host, 1, Date.now());
+}
+
+/** The app has worked through the night up to a feared Lamplighter, seat 1. */
+function stoppedView(): GameView {
+  const now = Date.now();
+  const { g, task } = night('horrorsPlus', 'apothecary', 2, 'feared');
+  const judge = tasks(g).find((t) => t.role === 'judge')!;
+  g.done = tasks(g)
+    .filter((t) => ![judge.key, task.key].includes(t.key))
+    .map((t) => t.key);
+  g.nightChoiceTasks = [judge, task];
+  const [, a, , b] = g.players;
+  g.nightChoices = {
+    [judge.key]: { id: 'judge', target: a.id, target2: b.id },
+    [task.key]: { id: 'sent', target: a.id, target2: '' },
+  };
+  playNight(g, now);
+  return view(g, host, 1, now);
 }
 
 /** Every step of the longest first night, each task skipped in turn. */
@@ -206,7 +225,97 @@ function claimViews() {
   };
 }
 
+/** A game the Jester won by dying at the execution, for each who looks. */
+function jesterViews() {
+  const g = buildFixture('day-review', Date.now());
+  const jester = g.players[1];
+  jester.name = 'Maximilian';
+  jester.role = jester.shown = 'jester';
+  const now = Date.now();
+  const before = view(g, host, 1, now);
+  execute(
+    g,
+    host,
+    { action: 'execute', target: jester.id, resolve: true, override: true },
+    now,
+  );
+  const seen = (id: string) => view(g, { id, host: false }, 2, now);
+  return {
+    before,
+    teller: view(g, host, 2, now),
+    jester: seen(jester.id),
+    other: seen(g.players[0].id),
+  };
+}
+
+/**
+ * A Horrors Plus day: what a Judge can declare before and after their own
+ * declared kill of P4, and what the Storyteller is told of it and of the
+ * Vigilante's.
+ */
+function declarationViews() {
+  const g = newGame('CLAIMS', 'Host');
+  g.script = 'horrorsPlus';
+  g.players = [
+    'vigilante',
+    'judge',
+    'magistrate',
+    'doctor',
+    'watchman',
+    'monster',
+  ].map((role, i) => ({
+    ...newPlayer('P' + (i + 1), i + 1),
+    role,
+    shown: role,
+  }));
+  g.players[4].curse = 'vengeful';
+  const now = Date.now();
+  g.day = g.night = 1;
+  g.phase = 'discussion';
+  const judge = { id: g.players[1].id, host: false };
+  const declare = (id: string) =>
+    execute(
+      g,
+      { id, host: false },
+      { action: 'vigilanteDeclare', target: g.players[3].id, confirm: true },
+      now,
+    );
+  const before = view(g, judge, 1, now);
+  declare(judge.id);
+  declare(g.players[0].id);
+  const lie = view(g, host, 2, now);
+  execute(g, host, { action: 'ruleClaim' }, now);
+  return {
+    before,
+    after: view(g, judge, 3, now),
+    lie,
+    real: view(g, host, 3, now),
+  };
+}
+
+/** The second night of a Horrors Plus table as the first seat, whose role or
+ * curse is given, sees it. */
+function secondNight(role: string, amnesiac = false) {
+  const g = newGame('ONCE', 'Host');
+  g.script = 'horrorsPlus';
+  g.players = [role, 'hexer', 'judge', 'doctor', 'watchman', 'monster'].map(
+    (id, i) => ({ ...newPlayer('P' + (i + 1), i + 1), role: id, shown: id }),
+  );
+  if (amnesiac) g.players[0].curse = 'amnesiac';
+  g.night = g.day = 1;
+  const now = Date.now();
+  beginNight(g, now);
+  const seat = (i: number) =>
+    view(g, { id: g.players[i].id, host: false }, 1, now);
+  return { first: seat(0), hexer: seat(1) };
+}
+
 const tables = () => ({
+  jester: jesterViews(),
+  exorcist: secondNight('exorcist'),
+  amnesiacExorcist: secondNight('exorcist', true).first,
+  amnesiacDoctor: secondNight('doctor', true).first,
+  declarations: declarationViews(),
   claims: claimViews(),
   messages: messageViews(),
   /** The Storyteller's lobby. */
@@ -219,6 +328,7 @@ const tables = () => ({
     tracker: nightView('horrorsPlus', 'tracker', 'feared', 3),
     constellation: nightView('celestialsPlus', 'asterism', 'healthy'),
     putOff: putOffView(),
+    stopped: stoppedView(),
   },
   /** A night of fourteen tasks, one view for each step. */
   longNight: longNight(),

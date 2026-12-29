@@ -136,7 +136,7 @@ void test('every action a player sends is in the log once, accepted or refused',
 });
 
 void test('the log of the largest table is kept in D1 and opens in full', async () => {
-  const [log] = logged(aiSettings('horrorsPlus', 20, 'large'));
+  const [log] = logged(aiSettings('horrorsPlus', 20, 'r1'));
   const { db, sqlite } = migratedD1();
   const { seed: _, ...settings } = log.game.settings;
   await openRun(db, 'run', { ...settings, games: 1, speed: 8 }, 1).run();
@@ -220,4 +220,28 @@ void test('enjoyment is an estimate out of 10 from five equal parts, and none is
   assert.equal(stopped.result.state, 'stopped');
   assert.equal(stopped.result.enjoyment, null);
   assert.ok(stopped.result.seats.every((s) => s.won === null));
+});
+
+void test('a game the Jester wins says so, and nobody else in it has won', () => {
+  // Players decide by the seed, so look for one that executes the Jester.
+  let found: GameLog | undefined;
+  for (let i = 0; i < 80 && !found; i++) {
+    const [log] = logged(aiSettings('horrors', 8, `jester-${i}`));
+    if (log.result.winner === 'jester') found = log;
+  }
+  const { result, seats, events } = found!;
+  const jester = seats.find((s) => s.role === 'jester')!;
+  assert.deepEqual(result.neutral, [jester.id]);
+  assert.equal(result.reason, 'the Jester was executed');
+  assert.deepEqual(result.ruleChecks.failed, []);
+  assert.deepEqual(
+    result.seats.filter((s) => s.won).map((s) => s.id),
+    [jester.id],
+  );
+  for (const part of Object.values(result.enjoyment!.parts))
+    assert.ok(part >= 0 && part <= 10);
+  assert.match(markdownOf(found!), /The Jester wins on day \d/);
+  const end = entriesOf(seats, events).at(-1)!;
+  assert.match(JSON.stringify(end), /The Jester wins\./);
+  assert.ok(only(events, 'end').length === 1);
 });

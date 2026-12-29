@@ -12,7 +12,8 @@ import { waitingReason, type NextAction } from './next-action.ts';
  * forward, named in words, as the page's one primary button, then the clock
  * and what else the phase offers. When the step cannot be taken yet the card
  * says what is missing beside the disabled button. The card is quiet, and
- * its button is not gold, while something else on the page comes first.
+ * its button is not gold, while something else on the page comes first. Once
+ * the phase's time is up the step stands out: the phase waits for it.
  */
 export function NextActionCard({
   next,
@@ -39,12 +40,17 @@ export function NextActionCard({
   'game' | 'open' | 'socket' | 'submit' | 'controlPending' | 'clock' | 'timer'
 >) {
   const other = game.controls.find((c) => c.action === 'overridePhase');
+  const due = !!timer?.up && !!next.control;
   const step = (
     <StepButton {...{ next, quiet, open, socket, controlPending }} />
   );
   return (
     <section
-      className={'panel next-action' + (quiet || bar ? '' : ' frame-gold')}
+      className={
+        'panel next-action' +
+        (quiet || bar ? '' : ' frame-gold') +
+        (due ? ' is-due' : '')
+      }
       aria-label="Next step"
       data-tutorial="flow-panel"
     >
