@@ -27,7 +27,7 @@ reported as such; nothing is made up for it.
 
 | When | Role | Choices | Available | Eligible | Changed | Delivered | Resolved |
 | ---- | ---- | ------- | --------- | -------- | ------- | --------- | -------- |
-| first-night | Librarian | 89 | 0 | 0 | 0 | 0 | 0 |
+| first-night | Librarian | 88 | 0 | 0 | 0 | 0 | 0 |
 | first-night | Teacher | 87 | 7 | 7 | 4 | 7 | 0 |
 | post-discussion | - | 0 | 0 | 0 | 0 | 0 | 0 |
 | refresh | - | 0 | 0 | 0 | 0 | 0 | 0 |

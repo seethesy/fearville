@@ -55,7 +55,22 @@ Observed in code:
   only; a new per-game `Player` field needs no reset code. `hofStartState()`
   also clears `uses` and `copy` when roles are dealt.
 - **Night gating.** `night`, `nightSkip`, `dawn` and `announceDawn` wait for
-  `nightChoicesReady()`.
+  `nightChoicesReady()`; only the introductions go out before it.
+- **The app's part of the night.** `playNight()`
+  (`lib/game/engine/night-run.ts`) runs after every action of a table and
+  whenever its alarm moves the clock. It tells the introductions as the
+  first night falls and, once the choices are in, sends for each task the
+  `night` command the Storyteller would send, until one needs them.
+  `settledFields()` (`lib/game/rules/settled.ts`) says which tasks leave
+  nothing to decide and with which fields; the director of a table the
+  server runs uses the same function. A new night role needs an entry there,
+  or its task waits for the Storyteller. A step the engine refuses is taken
+  back and waits too. `executeAtTable()` replaces `execute()` for a table's
+  commands: it holds back what the tasks tell (`g.nightHold`,
+  `lib/game/rules/night-results.ts`) until only the deaths are left or the
+  phase ends, and stops the app after an undo or rewind into the tasks
+  (`g.nightByHand`). A view that shows a player something the tasks change
+  must read it through `shownFace()` or `shownTold()`.
 - **Dawn in one action.** `announceDawn` (`lib/game/engine/announce.ts`)
   carries the Storyteller's changes to the night's deaths (`kill`, `spare`
   and the answers each death asks for, `picks`), the `night` and the `deaths`

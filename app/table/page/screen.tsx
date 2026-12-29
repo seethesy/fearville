@@ -250,8 +250,8 @@ export function TableScreen({
                 </p>
               )}
               {/* The open task shows the choice itself; the other tabs say
-                  that one is waiting. */}
-              {night && tab !== 'flow' && (
+                  that one is waiting, once the app has stopped at it. */}
+              {night && tab !== 'flow' && !nightWindowActive && (
                 <NightChoiceNotice
                   game={game}
                   onReview={() => setActiveTab('flow')}

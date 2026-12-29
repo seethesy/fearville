@@ -13,6 +13,7 @@ import {
   lanternState,
   nightTimeline,
   openLine,
+  resultsWait,
   stillChoosing,
   taskTitle,
   type NightTask,
@@ -179,6 +180,11 @@ export function StorytellerNight({
             {open}
             {upcoming.map(row)}
           </ol>
+          {resultsWait(tasks) && (
+            <p className="hint">
+              Players get tonight’s results together, once every task is done.
+            </p>
+          )}
           {game.hints.map((h) => (
             <p className="error" key={h}>
               {h}
@@ -235,8 +241,8 @@ function StillChoosing({ names, clock }: { names: string[]; clock: string }) {
         {clock}
       </span>
       <small>
-        Fill in the open task now and resolve it once everyone has answered or
-        the time is up. Tasks marked Ready wait for nobody.
+        Once everyone has answered or the time is up, the app finishes every
+        task that needs nothing from you. You can fill in the open task now.
       </small>
     </div>
   );
@@ -255,9 +261,13 @@ function PathRow({ task, choosing }: { task: NightTask; choosing: boolean }) {
       <span className="night-name">
         <strong>{title}</strong>
         {who && <small>{who}</small>}
-        <span className={state === 'later' ? 'night-later' : 'sr-only'}>
-          {SPOKEN[state]}
-        </span>
+        {task.auto ? (
+          <small>Done by the app</small>
+        ) : (
+          <span className={state === 'later' ? 'night-later' : 'sr-only'}>
+            {SPOKEN[state]}
+          </span>
+        )}
       </span>
       {line && <span className="night-said">{line}</span>}
     </li>

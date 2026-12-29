@@ -32,6 +32,10 @@ async function pathNames(page: Page) {
     .evaluateAll((names) => names.map((el) => el.textContent ?? ''));
 }
 
+/** The lit lanterns on show. */
+const litLanterns = (page: Page) =>
+  nightPath(page).and(page.locator('[data-state="done"]'));
+
 /** One button of a group, by the words it starts with. */
 const choice = (within: Locator, group: string | RegExp, name: string) =>
   within
@@ -124,19 +128,19 @@ for (const [width, viewport] of [
       await expect(choice(task, 'Chosen player', monster)).toBeVisible();
     });
 
-    test('on the first night the Night Rite follows the path and the introduction names who it wakes', async ({
+    test('on the first night Evil has met already, and the Night Rite follows the path', async ({
       page,
     }) => {
       await skipTutorials(page);
       await openFixture(page, 'night-1');
-      const task = openTask(page, 'Haunt introductions');
-      await expect(
-        task
-          .getByRole('list', { name: 'Who it concerns' })
-          .getByRole('listitem'),
-      ).not.toHaveCount(0);
-      await expect(task.getByRole('button', { name: 'Resolve' })).toBeEnabled();
+      // Nobody taps for the introductions: their lanterns are lit from the
+      // start, and say that the app did it.
       await expectTaskInView(page, { top: true });
+      await page.getByRole('button', { name: 'Show 1 earlier' }).click();
+      for (const name of ['Haunt introductions', 'Horror introductions']) {
+        await expect(lantern(page, name)).toHaveAttribute('data-state', 'done');
+        await expect(lantern(page, name)).toContainText('Done by the app');
+      }
     });
 
     test(`a player confirms a night choice and the Storyteller rules on it${onPhone(width === 'phone')}`, async ({
@@ -398,25 +402,34 @@ test.describe('on the smallest phone', () => {
   }) => {
     await skipTutorials(page);
     await openFixture(page, 'hms-night-1');
-    const names = await pathNames(page);
-    expect(names.length).toBeGreaterThan(6);
-    // Every task is put off once, then skipped as it comes back.
-    for (const press of ['Later', 'Skip'])
-      for (const name of names) {
-        const task = openTask(page, name);
-        await expect(task).toBeVisible();
-        // The first one stands where the page opens; every later one is
-        // brought into view.
-        const top = press === 'Later' && name === names[0];
-        await expect(() => expectTaskInView(page, { top })).toPass({
-          timeout: 5_000,
-        });
-        await expectNoSidewaysScroll(page);
-        if (press === 'Skip') await skipNightTask(page, name);
-        else await task.getByRole('button', { name: press }).click();
-      }
-    await expect(
-      page.getByRole('button', { name: 'Go to dawn' }),
-    ).toBeVisible();
+    const waiting = async () =>
+      (await pathNames(page)).slice(await litLanterns(page).count());
+    const names = await waiting();
+    expect(names.length).toBeGreaterThan(4);
+    // Every task is put off once.
+    for (const name of names) {
+      const task = openTask(page, name);
+      await expect(task).toBeVisible();
+      // The first one stands where the page opens; every later one is
+      // brought into view.
+      await expect(() =>
+        expectTaskInView(page, { top: name === names[0] }),
+      ).toPass({ timeout: 5_000 });
+      await expectNoSidewaysScroll(page);
+      await task.getByRole('button', { name: 'Later' }).click();
+      await expect(task).toHaveCount(0);
+    }
+    // Then each is skipped as it comes back, but for those the app finishes
+    // once the Storyteller has begun: they ask nobody anything.
+    const dawn = page.getByRole('button', { name: 'Go to dawn' });
+    const heading = page.locator('.night-card h3');
+    for (let i = 0; i < names.length && !(await dawn.isVisible()); i++) {
+      const name = (await heading.textContent())!;
+      await expect(() => expectTaskInView(page)).toPass({ timeout: 5_000 });
+      await expectNoSidewaysScroll(page);
+      await skipNightTask(page, name);
+      await expect(heading).not.toHaveText(name);
+    }
+    await expect(dawn).toBeVisible();
   });
 });

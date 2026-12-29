@@ -30,7 +30,7 @@ import {
   monsterFearOptions,
 } from '../hof.ts';
 import { choiceFields, settledFields } from '../rules/settled.ts';
-import { OPENING_STEPS } from '../rules/waking.ts';
+import { INTRODUCTIONS, OPENING_STEPS } from '../rules/waking.ts';
 import { fracturedPlayers } from '../rules/curses.ts';
 import { abandonGame } from '../lobby.ts';
 import {
@@ -382,7 +382,6 @@ export function tensionFor(g: Game, d: DirectorState): Tension | undefined {
 
 // ---------------------------------------------------------------- obligations
 
-const INTRODUCTIONS = ['minioninfo', 'demoninfo'];
 /** The roles whose clue the scored policy chooses. */
 export const SCORED: readonly string[] = ['hoflibrarian', 'teacher'];
 /**

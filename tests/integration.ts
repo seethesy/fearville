@@ -140,7 +140,8 @@ void test('A table over HTTP, from joining to a restored session', async (t) => 
       for (const r of playerStates) {
         assert.ok(r.data.players.every((p) => !Object.hasOwn(p, 'role')));
         assert.equal(r.data.tasks.length, 0);
-        assert.equal(r.data.messages.length, 1);
+        // Their role, and for the Haunt and the Horror who they are with.
+        assert.equal(r.data.messages.length, r.data.nightIntroduction ? 2 : 1);
       }
       state = (await call('/api/game', host)).data;
       return playerStates;
@@ -185,6 +186,8 @@ void test('A table over HTTP, from joining to a restored session', async (t) => 
     const preview = await call('/api/game', host, {
       action: 'night',
       task: before.tasks.find((t) => !t.done)!.key,
+      // The Basilisk's, who sent no choice.
+      target: before.players[0].id,
       preview: true,
       version: before.version,
     });

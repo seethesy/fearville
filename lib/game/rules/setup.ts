@@ -25,8 +25,13 @@ import {
 import { nameOf, tell, requireThat, alignment } from '../engine/shared.ts';
 import { messageCard, playersPart, seated, words } from '../message-card.ts';
 import { hms, team } from './shared.ts';
-import { nextRole } from './curses.ts';
-import { isScriptRole, clean, detectiveInPlay, CHARGED } from './identity.ts';
+import {
+  isScriptRole,
+  clean,
+  detectiveInPlay,
+  CHARGED,
+  nextRole,
+} from './identity.ts';
 import { checkPick } from '../eligibility.ts';
 import {
   curseVerdict,

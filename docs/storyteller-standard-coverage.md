@@ -52,15 +52,15 @@ acts only at the start of the game or never at night shows its deals.
 | Role | 5 seats | 6 seats | 7 seats | 8 seats | 9 seats | 10 seats |
 | ---- | ----- | ----- | ----- | ----- | ----- | ----- |
 | Doctor (townsfolk) | 16 dealt, 9 steps (5) | 16 dealt, 13 steps (2) | 16 dealt, 11 steps (1) | 16 dealt, 12 steps (4) | 16 dealt, 12 steps (4) | 16 dealt, 21 steps (5) |
-| Detective (townsfolk) | 16 dealt, 24 steps (1) | 16 dealt, 25 steps (3) | 16 dealt, 28 steps (3) | 16 dealt, 32 steps | 16 dealt, 31 steps (2) | 16 dealt, 43 steps (5) |
+| Detective (townsfolk) | 16 dealt, 24 steps (1) | 16 dealt, 25 steps (3) | 16 dealt, 28 steps (3) | 16 dealt, 33 steps | 16 dealt, 30 steps (2) | 16 dealt, 40 steps (2) |
 | Watchman (townsfolk) | - | - | 8 dealt, 3 steps | 8 dealt, 6 steps | 8 dealt, 10 steps (2) | 24 dealt, 19 steps (4) |
-| Judge (townsfolk) | - | - | 8 dealt, 15 steps (5) | 8 dealt, 15 steps (7) | 16 dealt, 32 steps (6) | 16 dealt, 40 steps (7) |
+| Judge (townsfolk) | - | - | 8 dealt, 15 steps (5) | 8 dealt, 15 steps (7) | 16 dealt, 31 steps (6) | 16 dealt, 40 steps (6) |
 | Mortician (townsfolk) | - | 16 dealt, 10 steps (1) | 8 dealt, 7 steps (1) | 8 dealt, 12 steps | 16 dealt, 19 steps (3) | 16 dealt, 16 steps (2) |
-| Librarian (townsfolk) | 8 dealt, 8 steps | 16 dealt, 16 steps | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (1) | 16 dealt, 17 steps (1) | 16 dealt, 16 steps (2) |
+| Librarian (townsfolk) | 8 dealt, 8 steps | 16 dealt, 16 steps | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (1) | 16 dealt, 16 steps | 16 dealt, 16 steps (2) |
 | Teacher (townsfolk) | 8 dealt, 8 steps | 8 dealt, 8 steps | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (3) | 16 dealt, 16 steps | 24 dealt, 23 steps (3) |
-| Carpenter (townsfolk) | 8 dealt, 8 steps | - | 8 dealt, 8 steps | 8 dealt, 8 steps | 8 dealt, 9 steps (1) | 8 dealt, 8 steps |
+| Carpenter (townsfolk) | 8 dealt, 8 steps | - | 8 dealt, 8 steps | 8 dealt, 9 steps (1) | 8 dealt, 9 steps (1) | 8 dealt, 7 steps |
 | Hunter (townsfolk) | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps |
-| Apothecary (townsfolk) | 8 dealt, 10 steps (7) | 8 dealt, 16 steps (2) | 8 dealt, 18 steps (3) | 8 dealt, 15 steps (4) | 16 dealt, 36 steps (4) | 24 dealt, 58 steps (11) |
+| Apothecary (townsfolk) | 8 dealt, 10 steps (7) | 8 dealt, 16 steps (2) | 8 dealt, 18 steps (3) | 8 dealt, 15 steps (4) | 16 dealt, 36 steps (4) | 24 dealt, 57 steps (11) |
 | Tracker (townsfolk) | - | 8 dealt, 6 steps (1) | 8 dealt, 6 steps (1) | 8 dealt, 10 steps (6) | 8 dealt, 14 steps (5) | - |
 | Executioner (traveler) | - | - | - | 16 dealt, 0 steps | 16 dealt, 0 steps | 16 dealt, 0 steps |
 | Drifter (traveler) | - | - | - | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps |
@@ -80,7 +80,7 @@ Rule events the server settled, by table size.
 | Deaths prevented | 2 | 4 | 3 | 1 | 6 | 9 |
 | Monster's fear picked | 7 | 8 | 10 | 14 | 22 | 23 |
 | Hunter's Haunt picked | 1 | 0 | 0 | 1 | 0 | 0 |
-| Fractured role told | 0 | 0 | 0 | 20 | 21 | 37 |
+| Fractured role told | 0 | 0 | 0 | 45 | 44 | 80 |
 | Evil introductions | 0 | 0 | 48 | 48 | 48 | 48 |
 | Executions | 36 | 45 | 53 | 58 | 63 | 71 |
 | Vengeful declarations made | 0 | 0 | 4 | 0 | 4 | 3 |
@@ -111,6 +111,6 @@ deal of the setup has one.
 | `horrors-9-lanterns` | 300 | Sinful Villager @3: 0.6 | amnesiac curse to hoflibrarian @2: 1.73 |
 | `horrors-9-locked-doors` | 300 | hunter @5: 1.41 | doctor to hoflibrarian @3: 1.55 |
 | `horrors-9-fear-and-fire` | 300 | monster @7: 0.66 | Sinful Villager to teacher @8: 1.7 |
-| `horrors-10-lanterns` | 300 | drifter @1: 1.53 | amnesiac curse to teacher @2: 1.55 |
-| `horrors-10-locked-doors` | 300 | fractured curse @9: 1.47 | drunk curse to wraith @9: 0.42 |
+| `horrors-10-lanterns` | 300 | drifter @1: 1.57 | monster to watchman @2: 1.62 |
+| `horrors-10-locked-doors` | 300 | hunter @8: 1.5 | drunk curse to wraith @9: 0.48 |
 | `horrors-10-fear-and-fire` | 300 | doctor @1: 0.5 | Sinful Villager to vengeful curse @3: 1.59 |

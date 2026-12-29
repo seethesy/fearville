@@ -21,12 +21,17 @@ import {
   type Team,
 } from '../types.ts';
 import { healthy, nameOf } from '../engine/shared.ts';
-import { hms, seatNeighbors, team, type Task } from '../rules/shared.ts';
+import {
+  carpenterGap,
+  hms,
+  seatNeighbors,
+  team,
+  type Task,
+} from '../rules/shared.ts';
 import {
   seenVisitors,
   morticianFinds,
   trackedVisits,
-  carpenterGap,
   apothecaryAnswer,
   detectiveAnswer,
   judgeAnswer,

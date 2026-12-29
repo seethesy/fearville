@@ -11,7 +11,7 @@ import type { SendResult } from '../engine/script.ts';
 import { abilityHints, messageCard, roleAnswer } from '../message-card.ts';
 import { keepStartInformation } from '../introductions.ts';
 import { team, clean, enforce, roleName } from './shared.ts';
-import { curseOf, isScriptRole } from './identity.ts';
+import { curseOf, isScriptRole, nextRole } from './identity.ts';
 import { characterParts, hofCharacterText } from './setup.ts';
 import { choiceSpec } from './choices.ts';
 import { hmsTasks } from './tasks.ts';
@@ -119,13 +119,6 @@ export function openRoleChoice(
   (g.nightChoiceDeadlines ??= {})[t.key] =
     deadline ?? now + (g.timers.nightChoice ?? 60) * 1000;
 }
-/** The role picked for a Fractured player's next night, '' while none is. */
-export const nextRole = (p: Player) =>
-  p.curse === 'fractured' &&
-  p.fractured &&
-  [p.role, p.fractured].includes(p.fracturedNext ?? '')
-    ? p.fracturedNext!
-    : '';
 const MEDIUMS = ['hofmedium', 'medium'];
 /**
  * Fractured players whose role for the coming night the Storyteller picks as

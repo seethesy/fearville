@@ -1,7 +1,8 @@
 import { logTableFault, UserError } from '../../http/response.ts';
 import { loadDecision } from '../store';
 import { errorResponse } from '@/lib/http';
-import { execute, tick, snapshot, requireThat } from '../engine';
+import { tick, snapshot, requireThat } from '../engine';
+import { executeAtTable, playNight } from '../engine/night-run.ts';
 import { decisionName } from '../engine/decision-names.ts';
 import { alreadyRead } from '../engine/reads.ts';
 import { beginListening, endSessions, isOnlineAction } from '../online.ts';
@@ -259,7 +260,7 @@ export function actionMethod(
         ? STARTED
         : rite
           ? riteAction(g, viewer, c, now)
-          : execute(g, viewer, c, now);
+          : executeAtTable(g, viewer, c, now);
       requireThat(summary !== null, 'Choose a Rite action.');
       if (c.action === 'automaticRite' && g.rite)
         g.rite.config.patterns = g.rite.config.patterns.filter((p) =>
@@ -281,6 +282,7 @@ export function actionMethod(
           version,
           ...commandPreview(this.game!, g, viewer, c, now),
         };
+      playNight(g, now);
       // Preparing bank puzzles here avoids generators and writes on GET.
       tickRite(g, now);
       await this.commit(

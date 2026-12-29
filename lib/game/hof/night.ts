@@ -38,6 +38,7 @@ import {
   healthy,
 } from '../engine/shared.ts';
 import {
+  carpenterGap,
   hms,
   seats,
   seatNeighbors,
@@ -377,21 +378,6 @@ export function trackedVisits(g: Game, target: string) {
         .map((v) => v.to),
     ),
   ];
-}
-// The Carpenter's number: the fewest seats between two players who
-// register as Evil, counted the short way round the table, so neighbors are
-// 1 apart. A Sinful Villager counts; Travelers (Neutral) do not. Null when
-// fewer than two players register as Evil.
-export function carpenterGap(g: Game): number | null {
-  const s = seats(g);
-  const evil = s.flatMap((q, i) =>
-    checkedAlignment(g, q) === 'evil' ? [i] : [],
-  );
-  let best = Infinity;
-  for (const a of evil)
-    for (const b of evil)
-      if (a < b) best = Math.min(best, b - a, s.length - (b - a));
-  return Number.isFinite(best) ? best : null;
 }
 // The Apothecary detects fear and the Drunk curse (or a legacy
 // Drunk), never Sinful.

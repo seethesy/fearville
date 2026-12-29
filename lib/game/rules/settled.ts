@@ -1,12 +1,12 @@
 import { rulesFor } from '../engine/script.ts';
 import { healthy } from '../engine/shared.ts';
-import { carpenterGap } from '../hof/night.ts';
 import type { Game } from '../types.ts';
 import { choiceSpec } from './choices.ts';
 import { hexable } from './curses.ts';
 import { chosenTargets } from './night-fields.ts';
 import {
   astrologistOptions,
+  carpenterGap,
   hms,
   ST,
   targetCount,

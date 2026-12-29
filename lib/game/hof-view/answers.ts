@@ -1,7 +1,12 @@
 // The answers of the Horrors of Fearville information roles, for the
 // Storyteller's page.
 import { CURSES, role, type Game, type Player } from '../types.ts';
-import { seatNeighbors, team, type Task } from '../rules/shared.ts';
+import {
+  carpenterGap,
+  seatNeighbors,
+  team,
+  type Task,
+} from '../rules/shared.ts';
 import {
   numberOptions,
   seatedOptions,
@@ -9,7 +14,6 @@ import {
 } from '../rules/night-answer.ts';
 import {
   apothecaryAnswer,
-  carpenterGap,
   detectiveAnswer,
   exorcistAnswer,
   judgeAnswer,

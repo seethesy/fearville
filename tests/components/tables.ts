@@ -5,6 +5,7 @@ import type { TestProject } from 'vitest/node';
 import { logOf } from '../../lib/ai-games/log';
 import { NO_CHOICES } from '../../lib/game/dawn-plan';
 import { execute, tasks } from '../../lib/game/engine';
+import { playNight } from '../../lib/game/engine/night-run';
 import { dawnPlan } from '../../lib/game/engine/announce';
 import { enqueueDeath } from '../../lib/game/rules/night';
 import { message, tell } from '../../lib/game/engine/shared';
@@ -86,6 +87,24 @@ function putOffView(): GameView {
   const g = dawnGame('judge');
   execute(g, host, { action: 'nightDefer' }, Date.now());
   return view(g, host, 1, Date.now());
+}
+
+/** The app has worked through the night up to a feared Apothecary, seat 1. */
+function stoppedView(): GameView {
+  const now = Date.now();
+  const { g, task } = night('horrorsPlus', 'apothecary', 2, 'feared');
+  const judge = tasks(g).find((t) => t.role === 'judge')!;
+  g.done = tasks(g)
+    .filter((t) => ![judge.key, task.key].includes(t.key))
+    .map((t) => t.key);
+  g.nightChoiceTasks = [judge, task];
+  const [, a, , b] = g.players;
+  g.nightChoices = {
+    [judge.key]: { id: 'judge', target: a.id, target2: b.id },
+    [task.key]: { id: 'sent', target: a.id, target2: '' },
+  };
+  playNight(g, now);
+  return view(g, host, 1, now);
 }
 
 /** Every step of the longest first night, each task skipped in turn. */
@@ -219,6 +238,7 @@ const tables = () => ({
     tracker: nightView('horrorsPlus', 'tracker', 'feared', 3),
     constellation: nightView('celestialsPlus', 'asterism', 'healthy'),
     putOff: putOffView(),
+    stopped: stoppedView(),
   },
   /** A night of fourteen tasks, one view for each step. */
   longNight: longNight(),

@@ -4,6 +4,7 @@
 // switch to any seat's point of view from the table screen.
 import { UserError } from '../http/response.ts';
 import { eligibleVoters, execute, tasks, tick } from '../game/engine.ts';
+import { introduce } from '../game/engine/night-run.ts';
 import { newSandboxGame } from '../game/sandbox.ts';
 import {
   role,
@@ -79,9 +80,9 @@ export const FIXTURES: Fixture[] = [
   {
     id: 'night-1',
     code: 'QANGTA',
-    title: 'Night 1 · introductions',
+    title: 'Night 1 · choices',
     description:
-      'Game just started; the evil introduction task is the active night task.',
+      'Game just started; Evil has met and every player with a night choice is choosing.',
   },
   {
     id: 'discovery',
@@ -340,6 +341,8 @@ class Driver {
       redHerring: sinful || g.redHerring,
     });
     this.run({ action: 'start', ...charges, ...curses, ...hidden });
+    // Evil meets as the first night falls, as at any table.
+    introduce(g, this.t);
   }
   finishNight() {
     for (let guard = 0; guard < 60; guard++) {

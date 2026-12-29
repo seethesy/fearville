@@ -34,6 +34,13 @@ export const isAmnesiac = (p: Player | undefined) => p?.curse === 'amnesiac';
 export const curseOf = (g: Game, p: Player) =>
   p.curse ??
   (g.redHerring && p.id === g.redHerring ? ('sinful' as const) : undefined);
+/** The role picked for a Fractured player's next night, '' while none is. */
+export const nextRole = (p: Player) =>
+  p.curse === 'fractured' &&
+  p.fractured &&
+  [p.role, p.fractured].includes(p.fracturedNext ?? '')
+    ? p.fracturedNext!
+    : '';
 export const DAY = [
   'discovery',
   'discussion',

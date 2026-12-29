@@ -31,6 +31,7 @@ import {
 } from '../hms.ts';
 import { isRated } from '../../social/progression.ts';
 import { fracturedRoles } from '../rules/setup.ts';
+import { shownFace, shownTold } from '../rules/night-results.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { visibleReads } from '../engine/reads.ts';
@@ -296,6 +297,8 @@ export function view(
 // in name order.
 function characterView(g: Game, a: Actor, me: Player | undefined) {
   if (a.host || g.phase === 'lobby' || !me) return null;
+  // A curse placed or lifted tonight shows with the night's other results.
+  me = shownFace(g, me);
   const perceived = me.shown || me.role;
   const side = alignment({ ...me, role: perceived });
   const curse = curseDef(me.curse);
@@ -305,7 +308,7 @@ function characterView(g: Game, a: Actor, me: Player | undefined) {
       : null;
   // What this player was told on the first night. It is in their own
   // Messages too.
-  const told = (g.startTold?.[a.id] ?? []).map((t) => t.text);
+  const told = shownTold(g, a.id);
   const curseTips = shownCurse ? roleTips('horrors', shownCurse.id) : [];
   if (shownCurse?.id === 'amnesiac')
     return {

@@ -35,6 +35,8 @@ const GAME_KEYS = new Set<string>(
     script: true,
     nightChoices: true,
     nightResults: true,
+    nightHold: true,
+    nightByHand: true,
     hms: true,
     dawnAnnouncement: true,
     assignmentSeed: true,

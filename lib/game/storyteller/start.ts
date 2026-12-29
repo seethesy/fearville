@@ -2,10 +2,12 @@
 // server checks the lobby as it stands, deals on copies and hands the dealt
 // game to automatic play. Until all of that has succeeded the lobby is
 // untouched: no role, pick or message exists anywhere a seat could see it.
-import { requireThat } from '../engine.ts';
+import { requireThat, tasks } from '../engine.ts';
+import { INTRODUCTIONS } from '../rules/waking.ts';
 import type { Actor, Game } from '../types.ts';
 import { DEAL_WEIGHTS, planDeal, type AskedSetup, type Deal } from './deal.ts';
 import { enableAutomatic, type DirectorState } from './director.ts';
+import { applyStep } from './effects.ts';
 import { drawVigils } from './rite.ts';
 import type { PolicySpec } from './score.ts';
 import { automaticLobbyIssue, ORGANIZER_ONLY, organizes } from './table.ts';
@@ -68,6 +70,10 @@ export function startAutomatic(
   dealt.ranked = false;
   delete dealt.progression;
   const director = enableAutomatic(dealt, seed, scored, ai);
+  // Evil meets as the first night falls, before anybody chooses.
+  for (const { key } of tasks(dealt))
+    if (INTRODUCTIONS.includes(key))
+      applyStep(dealt, { kind: 'night-task', task: key, fields: {} }, now);
   for (const key of Object.keys(g))
     delete (g as unknown as Record<string, unknown>)[key];
   Object.assign(g, dealt);

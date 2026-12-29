@@ -15,11 +15,8 @@ import { rulesFor } from '../engine/script.ts';
 import { preventedBy } from '../rules/death.ts';
 import { pendingDeath } from '../rules/night.ts';
 import { polestarShielded } from '../rules/shared.ts';
-import {
-  fracturedPlayers,
-  missingNextRoles,
-  nextRole,
-} from '../rules/curses.ts';
+import { fracturedPlayers, missingNextRoles } from '../rules/curses.ts';
+import { nextRole } from '../rules/identity.ts';
 import { fracturedRoles } from '../rules/setup.ts';
 import { NOBODY, select, type AddControl } from './fields.ts';
 

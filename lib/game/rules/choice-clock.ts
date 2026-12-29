@@ -1,5 +1,6 @@
 import { type Game } from '../types.ts';
 import { requireThat } from '../engine/shared.ts';
+import type { Task } from './shared.ts';
 import { moveRiteLock } from '../../rite/engine/lock.ts';
 // The Storyteller's clock at night: the time every player still has to
 // choose. A pause remembers the moment it began, so each deadline keeps what
@@ -14,6 +15,32 @@ export function heldInPause(g: Game, deadline: number) {
     g.nightChoicePausedAt !== undefined &&
     deadline > g.nightChoicePausedAt
   );
+}
+// A timed Night Rite's view-only lock caps the usual night-choice window. A
+// choice that opens on its own timer mid-night (a Fractured player told their
+// role, a player the Medium reached, a renewed window) keeps that timer, so
+// one that opens after the lock still gets its full time.
+export function setDeadline(g: Game, t: Pick<Task, 'key'>) {
+  return g.nightChoiceDeadlines?.[t.key] ?? sharedDeadline(g);
+}
+/** When the choices everybody makes together close. */
+export function sharedDeadline(g: Game) {
+  const deadline = g.nightChoiceDeadline ?? 0;
+  return g.rite?.config.enabled &&
+    g.rite.status === 'open' &&
+    g.phase === 'night'
+    ? Math.min(deadline, g.rite.lockUntil ?? deadline)
+    : deadline;
+}
+/**
+ * When a task's choice closes. It never does in a sandbox, nor while the
+ * Storyteller has the night choices paused with time still left on it.
+ */
+export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
+  const deadline = setDeadline(g, t);
+  return g.sandbox || heldInPause(g, deadline)
+    ? Number.MAX_SAFE_INTEGER
+    : deadline;
 }
 /**
  * Moves every deadline that is still ahead of `from`, and never to before it.

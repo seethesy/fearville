@@ -624,6 +624,13 @@ export type Game = {
   nightChoices?: Record<string, NightChoice>;
   /** What tonight's finished tasks came to, by task key. Storyteller only. */
   nightResults?: Record<string, NightResult>;
+  /** What tonight's tasks will tell the players, all at the same time. */
+  nightHold?: NightHold;
+  /**
+   * The Storyteller took a step of the night back, so the app finishes no
+   * task by itself until they have dealt with one.
+   */
+  nightByHand?: boolean;
   hms?: HmsState;
   dawnAnnouncement?: {
     id: string;
@@ -683,6 +690,16 @@ export type NightResult = {
   untrue?: boolean;
   passed?: boolean;
   skipped?: boolean;
+  /** The app finished it: nothing about it was the Storyteller's to decide. */
+  auto?: boolean;
+};
+/** Results of the night that no player's view shows yet. */
+export type NightHold = {
+  messages: Message[];
+  /** What each player's card showed before tonight changed their curse. */
+  faces: Record<string, Pick<Player, 'curse' | 'fractured'>>;
+  /** `startTold` as it was before, where the first night has added to it. */
+  told?: Game['startTold'];
 };
 export type Option = {
   value: string;

@@ -21,9 +21,8 @@ import { tasks, setupIssues, winHints } from '../engine.ts';
 import { pendingDeath, choiceSpec, ST, type Task } from '../hms.ts';
 import { hmsNightFields, deathControl } from '../hms-view.ts';
 import { bluffsNeeded, fracturedRoles } from '../rules/setup.ts';
-import { nextRole } from '../rules/curses.ts';
 import { resultLine, sentLine } from './night-lines.ts';
-import { CHARGED, detectiveInPlay } from '../rules/identity.ts';
+import { CHARGED, detectiveInPlay, nextRole } from '../rules/identity.ts';
 import { withVerdict } from '../eligibility.ts';
 import { clockControls } from './clock.ts';
 import { rulingControls } from './ruling.ts';
@@ -71,6 +70,7 @@ export function nightOrder(g: Game) {
   return tasks(g).map((t) => ({
     ...t,
     result: t.done ? resultLine(g, t.key) : undefined,
+    auto: (t.done && g.nightResults?.[t.key]?.auto) || undefined,
     sent: t.done ? undefined : sentLine(g, t),
     later: (!t.done && g.deferredNightTasks?.includes(t.key)) || undefined,
     concerns: taskConcerns(g, t),

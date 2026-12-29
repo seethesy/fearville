@@ -743,8 +743,8 @@ void test('the organizer starts the game once: every seat is told its own charac
     );
 
     // Right after: a private message for each seat, read by that seat only.
-    // The Executioner reads two, the role card and the charge, and so does a
-    // Fractured player: both roles and tonight's.
+    // The Executioner also reads the charge, a Fractured player tonight's
+    // role, and at seven seats or more Evil who they are with.
     assert.deepEqual(
       sorted([...new Set(g.messages.map((m) => m.to))]),
       sorted(seats.map(seatId)),
@@ -760,11 +760,14 @@ void test('the organizer starts the game once: every seat is told its own charac
         mine.character?.id,
         me.curse === 'amnesiac' || me.curse === 'fractured' ? '' : me.role,
       );
+      const more = [
+        me.role === 'executioner',
+        me.curse === 'fractured',
+        n >= 7 && ['minion', 'demon'].includes(team(me.role)!),
+      ].filter(Boolean).length;
       assert.deepEqual(
         mine.messages.map((m) => m.to),
-        me.role === 'executioner' || me.curse === 'fractured'
-          ? [me.id, me.id]
-          : [me.id],
+        Array.from({ length: 1 + more }, () => me.id),
       );
       assert.ok(mine.players.every((p) => !('role' in p)));
       // The match's secret is in no view.

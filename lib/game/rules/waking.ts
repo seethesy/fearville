@@ -1,6 +1,6 @@
 import { rulesFor } from '../engine/script.ts';
 import type { Game } from '../types.ts';
-import { nightChoiceDeadlineFor, sharedDeadline } from './choices.ts';
+import { nightChoiceDeadlineFor, sharedDeadline } from './choice-clock.ts';
 // The Medium's choice wakes a dead player at once, while everybody still
 // chooses, so nobody waits for that player's choice later in the night.
 

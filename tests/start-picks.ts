@@ -80,3 +80,14 @@ export function startPicks(game: GameView) {
   if (sinful) values.redHerring = villagers.find((id) => !cursed.has(id));
   return values;
 }
+
+/**
+ * Tonight's role of every Fractured player, which the control that ends the
+ * day asks for: the first of the two each time.
+ */
+export const nightPicks = (game: Pick<GameView, 'controls'>) =>
+  Object.fromEntries(
+    (game.controls.find((c) => c.action === 'finishDay')?.fields ?? [])
+      .filter((f) => f.key.startsWith('fractured_'))
+      .map((f) => [f.key, f.options?.find((o) => o.value)?.value ?? '']),
+  );

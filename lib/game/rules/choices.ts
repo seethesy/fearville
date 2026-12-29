@@ -10,7 +10,14 @@ import {
 import { requireThat } from '../engine/shared.ts';
 import { type Task, ST, isHms, clean } from './shared.ts';
 import { hmsTasks } from './tasks.ts';
-import { heldInPause, resumeNightChoices } from './choice-clock.ts';
+import {
+  heldInPause,
+  nightChoiceDeadlineFor,
+  resumeNightChoices,
+  setDeadline,
+  sharedDeadline,
+} from './choice-clock.ts';
+export { nightChoiceDeadlineFor };
 import { wakeChosen } from './waking.ts';
 // What a player may submit during the night-choice window.
 export type ChoiceSpec = {
@@ -34,32 +41,6 @@ export function choiceTasks(g: Game) {
     const p = g.players.find((q) => q.id === t.player)!;
     return p.alive || t.role === 'nightmare';
   });
-}
-// A timed Night Rite's view-only lock caps the usual night-choice window. A
-// choice that opens on its own timer mid-night (a Fractured player told their
-// role, a player the Medium reached, a renewed window) keeps that timer, so
-// one that opens after the lock still gets its full time.
-function setDeadline(g: Game, t: Pick<Task, 'key'>) {
-  return g.nightChoiceDeadlines?.[t.key] ?? sharedDeadline(g);
-}
-/** When the choices everybody makes together close. */
-export function sharedDeadline(g: Game) {
-  const deadline = g.nightChoiceDeadline ?? 0;
-  return g.rite?.config.enabled &&
-    g.rite.status === 'open' &&
-    g.phase === 'night'
-    ? Math.min(deadline, g.rite.lockUntil ?? deadline)
-    : deadline;
-}
-/**
- * When a task's choice closes. It never does in a sandbox, nor while the
- * Storyteller has the night choices paused with time still left on it.
- */
-export function nightChoiceDeadlineFor(g: Game, t: Pick<Task, 'key'>) {
-  const deadline = setDeadline(g, t);
-  return g.sandbox || heldInPause(g, deadline)
-    ? Number.MAX_SAFE_INTEGER
-    : deadline;
 }
 export function afterNightChoice(g: Game, t: Task, now: number) {
   // Automatic play keeps the whole window open, so a fast last choice never

@@ -5,6 +5,7 @@ import { hmsAction } from '../rules/actions.ts';
 import { riteAction } from '../../rite/engine.ts';
 import { requireThat, nameOf, clean } from './shared.ts';
 import { missingNextRoles } from '../rules/curses.ts';
+import { INTRODUCTIONS } from '../rules/waking.ts';
 import { snapshot, setPhase, beginNight, tasks } from './lifecycle.ts';
 import { executeSeatCommand } from './seats.ts';
 import {
@@ -175,7 +176,9 @@ export function executeCommand(
     snapshot(g, decisionName(g, actor, c), now);
   if (
     g.phase === 'night' &&
-    ['night', 'nightSkip', 'dawn', 'announceDawn'].includes(c.action)
+    ['night', 'nightSkip', 'dawn', 'announceDawn'].includes(c.action) &&
+    // Evil meets before anybody chooses.
+    !(c.action === 'night' && INTRODUCTIONS.includes(String(c.task)))
   ) {
     requireThat(
       nightChoicesReady(g, now),
