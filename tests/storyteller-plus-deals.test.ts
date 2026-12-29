@@ -124,7 +124,7 @@ void test('twenty seats survive retries, long private histories, eviction and a 
     (n) =>
       n !== by &&
       !seen(p.table, n, 1110).nightChoice &&
-      p.table.game.players[n - 1].role === 'drifter',
+      p.table.game.players[n - 1].role === 'jester',
   )!;
   await p.table.edit((game) => {
     for (let i = 0; i < 800; i++)

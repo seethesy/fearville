@@ -356,10 +356,10 @@ export function hofAnnounceCharges(g: Game, now: number) {
       tell(
         g,
         p.id,
-        `Your execution target is ${nameOf(g, p.charge)}. You win if they are executed.`,
-        messageCard('Your execution target', [
+        `Your target is ${nameOf(g, p.charge)}. You win if your target is executed.`,
+        messageCard('Your target', [
           playersPart(seated(g, p.charge)),
-          words('You win if they are executed.'),
+          words('You win if your target is executed.'),
         ]),
         now,
       );
@@ -367,11 +367,11 @@ export function hofAnnounceCharges(g: Game, now: number) {
       tell(
         g,
         p.id,
-        `Your ward is ${nameOf(g, p.charge)}. If they are meant to die, you die in their place. You win if they live to the end of the game.`,
+        `Your ward is ${nameOf(g, p.charge)}. Whenever your ward would die, you die in their place. You win if your ward is alive at the end of the game.`,
         messageCard('Your ward', [
           playersPart(seated(g, p.charge)),
           words(
-            'If they are meant to die, you die in their place. You win if they live to the end of the game.',
+            'Whenever your ward would die, you die in their place. You win if your ward is alive at the end of the game.',
           ),
         ]),
         now,

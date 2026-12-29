@@ -433,7 +433,7 @@ export const HOF_ROLES: RoleDef[] = [
     'executioner',
     'Executioner',
     'traveler',
-    'At the start of the game, the Storyteller picks your execution target. You win if this player is executed. This player will never be the Horror.',
+    'At the start of the game, the Storyteller picks your target, who is never the Horror. You win if your target is executed.',
   ],
   [
     'jester',
@@ -445,13 +445,13 @@ export const HOF_ROLES: RoleDef[] = [
     'guardian',
     'Guardian',
     'traveler',
-    'At the start of the game, the Storyteller picks your ward. This player will never be the Horror. Any time this player is meant to die, you will die in their place. Your win condition is for your ward to live to the end of the game.',
+    'At the start of the game, the Storyteller picks your ward, who is never the Horror. Whenever your ward would die, you die in their place. You win if your ward is alive at the end of the game.',
   ],
   [
     'juror',
     'Juror',
     'traveler',
-    'Your win condition is to successfully vote yes on the execution of 2 other players.',
+    'You win if you vote yes on the execution of 2 other players.',
   ],
   [
     'banshee',

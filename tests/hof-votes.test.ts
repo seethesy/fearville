@@ -624,7 +624,7 @@ void test('the Succubus is in both versions and the other three are Plus only, w
     ],
     juror: [
       'traveler',
-      'Your win condition is to successfully vote yes on the execution of 2 other players.',
+      'You win if you vote yes on the execution of 2 other players.',
     ],
     ghoul: [
       'demon',

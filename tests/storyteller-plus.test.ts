@@ -188,7 +188,7 @@ void test('the Voodoo Doctor supplies the curse, the Exorcist lifts it before in
       'teacher',
       'doctor',
       'vigilante',
-      'drifter',
+      'jester',
       'hexer',
       'monster',
     ],

@@ -26,7 +26,7 @@ function morning(skill: Skill): Match {
           'pastor',
           'teacher',
           'vigilante',
-          'drifter',
+          'jester',
           'basilisk',
           'monster',
         ],

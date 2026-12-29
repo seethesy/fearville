@@ -164,7 +164,7 @@ function largePlus(players: number): AutomaticSetup {
     'exorcist',
     'pastor',
   ];
-  const neutral = ['juror', 'guardian', 'drifter'];
+  const neutral = ['juror', 'guardian', 'jester'];
   const evil = ['succubus', 'basilisk', 'banshee', 'hexer'];
   const curses: Curse[] = ['amnesiac', 'vengeful', 'fractured', 'drunk'];
   return {

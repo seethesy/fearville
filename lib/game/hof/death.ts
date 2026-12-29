@@ -225,7 +225,8 @@ export function travelerGoals(g: Game): TravelerGoal[] {
   const why = (p: Player) => {
     const ward =
       p.role === 'guardian' && g.players.find((q) => q.id === p.charge);
-    if (ward && ward.alive) return `${ward.name} lived to the end`;
+    if (ward && ward.alive)
+      return `their ward ${ward.name} is alive at the end of the game`;
     // Retired Drifter: kept for tables saved mid-game.
     if (p.role === 'drifter' && p.alive) return 'alive at the end of the game';
     // Retired Researcher: kept for tables saved mid-game.
@@ -279,6 +280,6 @@ export function hofWinHints(g: Game) {
   const s = g.hms;
   const won = (s?.travelerWins ?? []).map((id) => nameOf(g, id));
   return won.length
-    ? [`Travelers who have met their win condition: ${won.join(', ')}.`]
+    ? [`Travelers who have met their goal: ${won.join(', ')}.`]
     : [];
 }

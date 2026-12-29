@@ -12,7 +12,10 @@ import {
   sharedSections,
   versionSummary,
 } from '../lib/game/rules-reference.ts';
-import { CURSES, HMS_ROLES, HOF_ROLES } from '../lib/game/types.ts';
+import { hofAnnounceCharges } from '../lib/game/rules/setup.ts';
+import { roleTips } from '../lib/game/role-tips.ts';
+import { CURSES, HMS_ROLES, HOF_ROLES, role } from '../lib/game/types.ts';
+import { buildFixture } from '../lib/staging/fixtures.ts';
 import { GLOSSARY } from '../lib/game/glossary.ts';
 
 const GUIDES = ['board', 'grid', 'ritual', 'lab'];
@@ -164,5 +167,52 @@ void test('searching the reference for a role’s name finds the role', () => {
       found.some((item) => item.endsWith(id)),
       `${name}: ${found.join(', ')}`,
     );
+  }
+});
+
+const TRAVELER_TEXTS = {
+  executioner:
+    'At the start of the game, the Storyteller picks your target, who is never the Horror. You win if your target is executed.',
+  guardian:
+    'At the start of the game, the Storyteller picks your ward, who is never the Horror. Whenever your ward would die, you die in their place. You win if your ward is alive at the end of the game.',
+  juror: 'You win if you vote yes on the execution of 2 other players.',
+  jester:
+    'You win if you are executed. The game ends at once, and you are the only winner.',
+};
+
+void test('every Traveler’s text says how they win in one sentence that starts “You win if”', () => {
+  const travelers = HOF_ROLES.filter((r) => r.team === 'traveler');
+  assert.deepEqual(
+    Object.fromEntries(travelers.map((r) => [r.id, r.description])),
+    TRAVELER_TEXTS,
+  );
+  for (const r of travelers) {
+    const told = [r.description, ...roleTips('horrorsPlus', r.id)].join(' ');
+    assert.doesNotMatch(told, /win condition|execution target/i, r.id);
+  }
+  // The Juror's text leaves to the tips that a vote alone is not enough.
+  assert.match(
+    roleTips('horrorsPlus', 'juror').join(' '),
+    /counts only when that player is executed/,
+  );
+});
+
+void test('the Executioner and the Guardian are told of their target and ward in the words of their role', () => {
+  const g = buildFixture('night-2-no-rite', 1_800_000_000_000);
+  const [holder, other] = g.players;
+  for (const [id, word] of [
+    ['executioner', 'target'],
+    ['guardian', 'ward'],
+  ]) {
+    holder.role = holder.shown = id;
+    holder.charge = other.id;
+    g.messages = [];
+    hofAnnounceCharges(g, 1);
+    const [told] = g.messages.filter((m) => m.to === holder.id);
+    assert.match(told.text, new RegExp(`^Your ${word} is ${other.name}\\.`));
+    assert.equal(told.card!.title, `Your ${word}`);
+    assert.ok(role(id)!.description.includes(`your ${word}`));
+    const [win] = role(id)!.description.match(/You win if .*$/)!;
+    assert.ok(told.text.endsWith(win), told.text);
   }
 });

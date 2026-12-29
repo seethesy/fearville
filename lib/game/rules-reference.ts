@@ -182,7 +182,7 @@ const TEAMS: ReferenceTeam[] = [
     name: 'Travelers',
     alignment: 'Neutral',
     description:
-      'Neither good nor evil. Each has a personal win condition, won alongside the team result.',
+      'Neither good nor evil. Each wins in their own way, beside the team that wins, except the Jester, who wins alone.',
   },
   {
     id: 'minion',

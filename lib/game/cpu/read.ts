@@ -173,7 +173,9 @@ function readPrivate(mind: Mind, text: string, id: Ids, night: number) {
     if (intro[4]) mind.masks = names(intro[4]).map(roleNamed);
     return;
   }
-  const charge = text.match(/^Your (?:execution target|ward) is (.+?)\./);
+  const charge = text.match(
+    /^Your (?:execution target|target|ward) is (.+?)\./,
+  );
   if (charge) {
     mind.charge = id(charge[1]);
     return;

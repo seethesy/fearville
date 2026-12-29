@@ -233,7 +233,7 @@ void test('setup, player declarations, day controls and conditional death fields
       'detective',
       'executioner',
       ...(script === 'horrors'
-        ? ['watchman', 'teacher', 'drifter']
+        ? ['watchman', 'teacher', 'jester']
         : ['guardian', 'vigilante', 'magistrate']),
     ]);
     checkControls(g);

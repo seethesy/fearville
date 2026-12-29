@@ -71,7 +71,7 @@ function resolveTo(r: Replay, key?: string) {
       ? { target: choice.target, target2: choice.target2, choiceId: choice.id }
       : task.role === 'detective'
         ? { target: seatId(4), target2: seatId(6) }
-        : // The Succubus always visits the Drifter; no clue reads it.
+        : // The Succubus always visits the Jester; no clue reads it.
           task.role === 'succubus'
           ? { target: seatId(4) }
           : {};
@@ -197,7 +197,7 @@ export const LAB_FIXTURES: LabFixture[] = [
     name: 'detective-pair-clear',
     shows:
       'The Detective asked about seats 6 and 7 and was told No. No seat is wrongly suspected, so no clue is lifted.',
-    build: () => at(secondNight(6, 7, 'drifter'), LIBRARIAN),
+    build: () => at(secondNight(6, 7, 'jester'), LIBRARIAN),
   },
   {
     name: 'horror-in-pair',
@@ -384,7 +384,7 @@ function rejections(): string[] {
     [seatId(2), seatId(2), 'watchman'],
     [seatId(1), seatId(2), 'watchman'],
     [seatId(2), seatId(6), 'monster'],
-    [seatId(2), seatId(6), 'drifter'],
+    [seatId(2), seatId(6), 'jester'],
     [seatId(4), seatId(5), 'watchman'],
     [seatId(2), 's9', 'watchman'],
   ];
@@ -420,7 +420,7 @@ export function labReport(): string {
     '',
     `Policy \`${POLICY_VERSION}\`, seed \`${LAB_SEED}\`. Every replay is the eight-seat`,
     'Lanterns example with made-up seat ids (`s1` to `s8`): Librarian, Watchman',
-    '(the Detective’s Sinful Villager), Teacher, Drifter, Detective, Carpenter',
+    '(the Detective’s Sinful Villager), Teacher, Jester, Detective, Carpenter',
     '(Amnesiac), Succubus and Monster. An option is written as its seats and',
     'the role it names. The neutral pick uses the seed alone; the policy pick',
     'is the best score. Both choose among the same legal options.',

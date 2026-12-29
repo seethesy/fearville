@@ -506,7 +506,7 @@ void test('nothing of a decision reaches a view, the game’s history or the sav
     ]);
     assert.doesNotMatch(
       JSON.stringify(r),
-      /watchman|drifter|s\d\+s\d|comparison|score|reason|Yes|No\b/,
+      /watchman|jester|s\d\+s\d|comparison|score|reason|Yes|No\b/,
     );
     assert.match(r.id, /^[0-9a-f]{16}$/);
   }

@@ -34,7 +34,7 @@ export type Nomination = {
 export type PlayScript = {
   /**
    * Night choices by night, then by seat: the seats each one picks. A
-   * Succubus left out visits the Drifter, or else the first living seat;
+   * Succubus left out visits the Jester, or else the first living seat;
    * one with no picks stays silent.
    */
   nights: Record<number, Record<number, number[]>>;
@@ -43,7 +43,7 @@ export type PlayScript = {
 };
 // The first day ends in a tie, the Monster kills seat 1 on the second
 // night and is executed on the second day. The Succubus turns a vote that
-// would have been no as well. The Drifter lives.
+// would have been no as well. The Jester lives.
 export const GOOD: PlayScript = {
   nights: { 1: { 5: [2, 4] }, 2: { 8: [1], 5: [7, 8], 2: [1], 7: [6] } },
   days: {
@@ -54,17 +54,17 @@ export const GOOD: PlayScript = {
     2: [{ by: 3, target: 8, yes: [2, 3, 4, 5] }],
   },
 };
-// A Villager or the Drifter is executed every day and the Monster kills
-// every night, until two players are left at the fourth dawn.
+// A Villager is executed every day and the Monster kills every night, the
+// Jester first, until two players are left at the fourth dawn.
 export const EVIL: PlayScript = {
   nights: {
     1: { 5: [2, 4] },
-    2: { 8: [3], 5: [3, 8], 2: [3] },
+    2: { 8: [4], 5: [4, 8], 2: [4] },
     3: { 8: [5], 5: [6, 7], 2: [5] },
     4: { 8: [1], 2: [1] },
   },
   days: {
-    1: [{ by: 1, target: 4, yes: [1, 2, 3, 8] }],
+    1: [{ by: 1, target: 3, yes: [1, 2, 4, 8] }],
     2: [{ by: 1, target: 6, yes: [1, 2, 5, 8] }],
     3: [{ by: 1, target: 7, yes: [1, 2, 8] }],
   },
@@ -86,7 +86,7 @@ export type PlayOptions = {
 export function succubusVisit(g: Game): Record<number, number[]> {
   const me = g.players.find((p) => p.role === 'succubus' && p.alive);
   const others = g.players.filter((p) => p !== me && p.alive);
-  const target = others.find((p) => p.role === 'drifter') ?? others[0];
+  const target = others.find((p) => p.role === 'jester') ?? others[0];
   return me && target ? { [me.seat]: [target.seat] } : {};
 }
 async function act(

@@ -12,7 +12,7 @@ export const LANTERNS_ROLES = [
   'hoflibrarian',
   'watchman',
   'teacher',
-  'drifter',
+  'jester',
   'detective',
   'carpenter',
   'succubus',
@@ -25,7 +25,7 @@ export const seatId = (n: number) => 's' + n;
 /**
  * The example dealt and on its first night: the Amnesiac Carpenter on seat
  * 6, the Detective's Sinful Villager on seat 2 (the Watchman) and three
- * unused masks. The Succubus has already chosen the Drifter for tonight.
+ * unused masks. The Succubus has already chosen the Jester for tonight.
  * `roles` moves the same roles to other seats and `amnesiac` names another
  * Villager role to carry the curse.
  */
@@ -77,7 +77,7 @@ export function lanternsFixture(
       action: 'nightChoice',
       task: visit.key,
       round: visit.round,
-      target: seatOf('drifter'),
+      target: seatOf('jester'),
     },
     now,
   );

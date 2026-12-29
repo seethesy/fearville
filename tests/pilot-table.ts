@@ -154,7 +154,8 @@ export function pilot(
 }
 
 export type Plan = {
-  /** Whom the group executes each day: the Monster, or anybody else. */
+  /** Whom the group executes each day: the Monster, or anybody else but the
+   * Jester, whose execution ends the game. */
   execute: 'monster' | 'others';
   /** The day from which a Vigilante declares their kill; never if left out. */
   kill?: number;
@@ -175,9 +176,11 @@ const optionsOf = (
   control.fields.find((f) => f.key === key)?.options?.map((o) => o.value) ?? [];
 const isMonster = (g: Game, id: string) =>
   role(g.players.find((p) => p.id === id)?.role ?? '')?.team === 'demon';
-/** Whether the group's plan is to be rid of this seat. */
+/** Whether the group's plan is to be rid of this seat. Never the Jester's:
+ * their execution ends the game. */
 const planned = (g: Game, plan: Plan) => (id: string) =>
-  isMonster(g, id) === (plan.execute === 'monster');
+  isMonster(g, id) === (plan.execute === 'monster') &&
+  g.players.find((p) => p.id === id)?.role !== 'jester';
 
 /**
  * Plays the game on from `from` until it ends, stops or `until` says so,
