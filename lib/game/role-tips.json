@@ -53,7 +53,7 @@
     ],
     "executioner": [
       "The Storyteller chose your target, and it is never the Horror. Push for their execution without revealing why.",
-      "Your target’s execution wins your goal even if you have died, so keep steering the talk."
+      "You win if your target is executed even after you have died, so keep steering the talk."
     ],
     "jester": [
       "You want the town to execute you, so look guilty, but not like a Jester: nobody votes for one they have found out.",
@@ -65,7 +65,7 @@
     ],
     "guardian": [
       "Your ward is never the Horror but may be on any other team, so learn what they need to survive.",
-      "You die in their place, at night or at an execution; your goal is met only if they live to the end."
+      "You die in their place at night or at an execution, and you win only if your ward is alive at the end."
     ],
     "banshee": [
       "You want to be executed. Death from a night attack or a Villager ability will not trigger your fear.",
@@ -121,7 +121,7 @@
       "If you don’t vote, or you’re the nominee, your target doesn’t vote either, so vote whenever you need their voice."
     ],
     "juror": [
-      "You win once two other players you voted yes on are executed, so back the nominations most likely to pass.",
+      "Your yes counts only when that player is executed, so back the nominations most likely to pass.",
       "Your ghost vote still counts after you die, so keep watching the nominations."
     ],
     "ghoul": [

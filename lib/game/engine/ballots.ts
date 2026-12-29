@@ -60,7 +60,7 @@ export function finishDay(g: Game, now: number): string {
   if (winner) {
     g.winner = winner;
     setPhase(g, 'ended', now);
-    return `${winnerSentence(g.winner)}. The day outcome and win conditions were calculated automatically.`;
+    return `${winnerSentence(g.winner)}. The rules decided the day and who won.`;
   }
   beginNight(g, now);
   return (

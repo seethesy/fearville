@@ -624,7 +624,7 @@ void test('all four are Plus only, with icons, tips and their catalog text', () 
     ],
     juror: [
       'traveler',
-      'Your win condition is to successfully vote yes on the execution of 2 other players.',
+      'You win if you vote yes on the execution of 2 other players.',
     ],
     ghoul: [
       'demon',

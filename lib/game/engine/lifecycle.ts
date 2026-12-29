@@ -48,7 +48,7 @@ function chargeReminder(r: string, target: Player): Reminder {
         roleAnswer(target.role, 'Your ward remains the'),
       ]),
     };
-  const charge = r === 'executioner' ? 'execution target' : 'ward';
+  const charge = r === 'executioner' ? 'target' : 'ward';
   return {
     text: `Your ${charge} remains ${target.name}.`,
     card: messageCard(`Your ${charge}`, [
