@@ -29,18 +29,18 @@ Not every gate passes, so what is said changes no game: `INFLUENCE_RELEASED`
 
 ## What was said
 
-48 games between CPU players, 9421 messages to everyone. Their words are
+48 games between CPU players, 9258 messages to everyone. Their words are
 read as Village Square text by the same reader. CPU players write short,
 regular sentences, so this says nothing about how well people are read:
 [the public claims report](storyteller-public-claims.md) measures that.
 
 | Statement | Read | For each game |
 | --------- | ---- | ------------- |
-| Own role | 463 | 9.65 |
-| Accusation | 2965 | 61.77 |
-| Defense | 856 | 17.83 |
-| Ability result | 176 | 3.67 |
-| Vote plan | 751 | 15.65 |
+| Own role | 447 | 9.31 |
+| Accusation | 2977 | 62.02 |
+| Defense | 831 | 17.31 |
+| Ability result | 165 | 3.44 |
+| Vote plan | 749 | 15.60 |
 | Taking back | 0 | 0.00 |
 | Report of others | 0 | 0.00 |
 
@@ -61,8 +61,8 @@ columns say what evidence would have done.
 | ----- | ------ | ------- | -------- | ---------- | --------- | ----------- | ----------- | ------- | ------- |
 | Standard | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Plus | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Standard, won every day | 12 | 24 | 5 | 0 | 0 | 2 | 5 | 12 | 9 |
-| Plus, won every day | 12 | 21 | 2 | 0 | 0 | 8 | 2 | 9 | 4 |
+| Standard, won every day | 12 | 33 | 3 | 0 | 0 | 3 | 10 | 17 | 8 |
+| Plus, won every day | 12 | 18 | 1 | 0 | 0 | 6 | 2 | 9 | 3 |
 
 The most added to any clue was 0.050, of 0.100 allowed. Every game went exactly as it did with nobody listening.
 
@@ -72,19 +72,17 @@ Clues are named by the seats and the role they name.
 
 | Game | Choice | Mechanical pick | Score | Added | With evidence | Score | Added | For |
 | ---- | ------ | --------------- | ----- | ----- | ------------- | ----- | ----- | --- |
-| Standard, won every day, trial-1 | `hoflibrarian:s7` | `s2+s5/detective` | 0.505 | 0.000 | `s4+s5/detective` | 0.505 | 0.028 | `controversy:s4` |
-| Standard, won every day, trial-4 | `hoflibrarian:s1` | `s2+s3/watchman` | 0.675 | 0.000 | `s2+s7/watchman` | 0.675 | 0.040 | `controversy:s7` |
 | Standard, won every day, trial-6 | `hoflibrarian:s10` | `s6+s9/pastor` | 0.530 | 0.000 | `s3+s9/pastor` | 0.530 | 0.040 | `controversy:s3` |
 | Standard, won every day, trial-6 | `hoflibrarian:s10` | `s1+s7/judge` | 0.492 | 0.000 | `s3+s7/judge` | 0.492 | 0.050 | `controversy:s3` |
+| Standard, won every day, trial-7 | `hoflibrarian:s10` | `s8+s9/apothecary` | 0.645 | 0.000 | `s4+s8/apothecary` | 0.645 | 0.040 | `controversy:s4` |
+| Standard, won every day, trial-7 | `hoflibrarian:s10` | `s1+s7/carpenter` | 0.505 | 0.000 | `s5+s9/teacher` | 0.475 | 0.050 | `controversy:s5` |
 | Standard, won every day, trial-10 | `hoflibrarian:s8` | `s3+s9/watchman` | 0.800 | 0.000 | `s1+s9/watchman` | 0.800 | 0.040 | `controversy:s1` |
 | Standard, won every day, trial-10 | `hoflibrarian:s8` | `s4+s7/carpenter` | 0.562 | 0.000 | `s1+s4/carpenter` | 0.562 | 0.050 | `controversy:s1` |
 | Standard, won every day, trial-10 | `hoflibrarian:s8` | `s10+s5/vigilante` | 0.522 | 0.000 | `s1+s10/vigilante` | 0.522 | 0.050 | `controversy:s1` |
-| Standard, won every day, trial-12 | `hoflibrarian:s9` | `s3+s7/mortician` | 0.500 | 0.000 | `s6+s7/mortician` | 0.500 | 0.040 | `controversy:s6` |
-| Standard, won every day, trial-12 | `hoflibrarian:s9` | `s2+s8/carpenter` | 0.475 | 0.000 | `s2+s5/carpenter` | 0.475 | 0.040 | `controversy:s5` |
+| Standard, won every day, trial-12 | `hoflibrarian:s9` | `s3+s7/mortician` | 0.500 | 0.000 | `s10+s7/mortician` | 0.500 | 0.040 | `controversy:s10` |
 | Plus, won every day, trial-3 | `hoflibrarian:s4` | `s1+s9/tracker` | 0.505 | 0.000 | `s1+s2/tracker` | 0.505 | 0.040 | `controversy:s2` |
-| Plus, won every day, trial-3 | `hoflibrarian:s4` | `s5+s9/carpenter` | 0.475 | 0.000 | `s2+s9/magistrate` | 0.475 | 0.050 | `controversy:s2` |
-| Plus, won every day, trial-3 | `hoflibrarian:s4` | `s1+s9/carpenter` | 0.675 | 0.000 | `s2+s9/carpenter` | 0.675 | 0.050 | `controversy:s2` |
-| Plus, won every day, trial-12 | `hoflibrarian:s7` | `s1+s4/watchman` | 0.490 | 0.000 | `s4+s6/watchman` | 0.490 | 0.040 | `controversy:s6` |
+| Plus, won every day, trial-12 | `hoflibrarian:s7` | `s3+s4/watchman` | 0.617 | 0.000 | `s10+s4/watchman` | 0.617 | 0.040 | `controversy:s10` |
+| Plus, won every day, trial-12 | `hoflibrarian:s7` | `s1+s4/watchman` | 0.590 | 0.000 | `s4+s6/watchman` | 0.590 | 0.040 | `controversy:s6` |
 
 ## The same games with evidence
 
@@ -94,8 +92,8 @@ same until the first clue that differs.
 
 | Games | Pairs | Went another way | Clues changed | Good won alone | Good won with it | Only with it | Only alone | Minutes alone | Minutes with it |
 | ----- | ----- | ---------------- | ------------- | -------------- | ---------------- | ------------ | ---------- | ------------- | --------------- |
-| Standard, won every day | 12 | 5 | 8 | 9 | 9 | 0 | 0 | 45.80 | 44.58 |
-| Plus, won every day | 12 | 2 | 3 | 5 | 5 | 0 | 0 | 60.63 | 60.52 |
+| Standard, won every day | 12 | 4 | 7 | 6 | 6 | 0 | 0 | 48.58 | 47.55 |
+| Plus, won every day | 12 | 2 | 3 | 6 | 6 | 0 | 0 | 56.58 | 56.58 |
 
 What it is for is to have clues speak to what the table argues about. Of
 the true clues given after the first day, this share named a disputed
@@ -103,5 +101,5 @@ player:
 
 | Games | Alone | With evidence |
 | ----- | ----- | ------------- |
-| Standard, won every day | 0.05 | 0.42 |
-| Plus, won every day | 0.00 | 0.21 |
+| Standard, won every day | 0.27 | 0.47 |
+| Plus, won every day | 0.06 | 0.24 |

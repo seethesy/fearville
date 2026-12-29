@@ -227,7 +227,7 @@ test('a curse says on its tile and its card whether its player is told', async (
   await open(() => Response.json({}));
   for (const [, name, word] of CURSES) {
     const curse = tile(`${name}, ${word.toLowerCase()} curse`);
-    await expect.element(curse).toHaveTextContent(`${name}${word}`);
+    await expect.element(curse).toHaveTextContent(`${name} ${word}`);
     // An open or a closed eye, beside the role's own drawing.
     expect(curse.element().querySelector('.curse-mark svg')).not.toBeNull();
     await curse.hover();
