@@ -9,6 +9,7 @@ import type { useDragPlace } from '@/hooks/use-drag-place';
 import { curseDef, role } from '@/lib/game/types';
 import { cn } from '@/lib/utils';
 import { toneOf } from './bubble-picker-model';
+import { FitName } from './fit-name';
 import { CurseIcon, RoleIcon } from './role-icon';
 
 /** A role or curse the Storyteller holds: `from` is its player's id, or '' in the tray. */
@@ -75,7 +76,7 @@ export function PlaceChip({
       ) : (
         <CurseIcon curse={item.id} tone="team" />
       )}
-      <span>{placeName(item)}</span>
+      <FitName name={placeName(item)} />
     </button>
   );
 }

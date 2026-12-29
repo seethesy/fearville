@@ -5,6 +5,7 @@
 // icon ever takes a team color here.
 import { useState, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
+import { FitName, tileRoom } from '@/components/fit-name';
 import { RoleIcon } from '@/components/role-icon';
 import { useRoleName } from '@/components/role-text';
 import { Sheet } from '@/components/ui/sheet';
@@ -17,12 +18,15 @@ type Role = ReturnType<typeof scriptRoles>[number];
 export function RoleTiles({
   label,
   roles,
+  among = roles,
   value,
   onPick,
 }: {
   /** What the choice is, for a screen reader. */
   label: string;
   roles: readonly Role[];
+  /** Every role a search is over, so that the tiles keep their size in it. */
+  among?: readonly Role[];
   /** The chosen role's id, or '' for none. */
   value: string;
   onPick: (role: string) => void;
@@ -30,17 +34,22 @@ export function RoleTiles({
   const nameOf = useRoleName();
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A named group of buttons, not form fields.
-    <div className="role-tiles is-four" role="group" aria-label={label}>
+    <div
+      className="role-tiles fit-tiles is-four"
+      style={tileRoom(among.map((r) => nameOf(r.id, r.name)))}
+      role="group"
+      aria-label={label}
+    >
       {roles.map((r) => (
         <button
           key={r.id}
           type="button"
-          className="role-tile notched"
+          className="role-tile fit-box notched"
           aria-pressed={r.id === value}
           onClick={() => onPick(r.id)}
         >
           <RoleIcon role={r.id} tone="neutral" />
-          <span className="role-tile-name">{nameOf(r.id, r.name)}</span>
+          <FitName name={nameOf(r.id, r.name)} className="role-tile-name" />
         </button>
       ))}
     </div>
@@ -143,7 +152,13 @@ export function RoleSheet({
         )
       }
     >
-      <RoleTiles label={label} roles={found} value={value} onPick={onPick} />
+      <RoleTiles
+        label={label}
+        roles={found}
+        among={roles}
+        value={value}
+        onPick={onPick}
+      />
       <p className="muted" aria-live="polite" hidden={found.length > 0}>
         {found.length ? '' : 'No role matches here.'}
       </p>

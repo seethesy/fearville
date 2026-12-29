@@ -18,9 +18,9 @@ import {
 import { curseRating, hasStrength, roleRating } from '@/lib/game/hof/strength';
 import { curseDef, role } from '@/lib/game/types';
 import { toneOf } from './bubble-picker-model';
+import { FitName } from './fit-name';
 import { RoleCard } from './role-card';
 import { CurseIcon, RoleIcon } from './role-icon';
-import { SplitName } from './split-name';
 import { StrengthPips } from './strength-pips';
 import { useLiveText } from './text-context';
 
@@ -153,7 +153,7 @@ export function RoleButton({
     >
       <button
         type="button"
-        className="role-button notched"
+        className="role-button fit-box notched"
         data-team={team}
         data-blocked={blocked || undefined}
         aria-label={name}
@@ -190,9 +190,7 @@ export function RoleButton({
         ) : (
           <CurseIcon curse={id} tone="team" />
         )}
-        <span className="role-button-name" aria-hidden="true">
-          <SplitName name={name} />
-        </span>
+        <FitName name={name} className="role-button-name" hidden />
         <span className="role-button-meta" aria-hidden="true">
           {lean ??
             (rating && (

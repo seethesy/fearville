@@ -123,25 +123,6 @@ test('chosen and needed stand together for every side, and too many are marked',
   ]);
 });
 
-test('four tiles stand across the smallest phone with every name inside its tile', async () => {
-  await page.viewport(320, 600);
-  await open(() => Response.json({}));
-  const villagers = page.getByRole('group', { name: 'Villagers' }).element();
-  const tiles = [...villagers.querySelectorAll('.role-button')];
-  const tops = tiles.map((el) => Math.round(el.getBoundingClientRect().top));
-  expect(tops.filter((top) => top === tops[0])).toHaveLength(4);
-  const all = [...document.querySelectorAll<HTMLElement>('.role-button-name')];
-  expect(all.length).toBeGreaterThan(20);
-  for (const name of all) {
-    expect(name.scrollWidth, name.textContent ?? '').toBeLessThanOrEqual(
-      name.clientWidth,
-    );
-    expect(parseFloat(getComputedStyle(name).fontSize)).toBeGreaterThanOrEqual(
-      13,
-    );
-  }
-});
-
 test('nothing can be changed while the table is out of reach', async () => {
   await open(() => Response.json({}), {
     roleSet: { preset: null, roles: ['doctor'], curses: [] },

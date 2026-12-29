@@ -633,6 +633,11 @@
 .place-slot > * {
   width: 100%;
 }
+/* A name fits beside its icon; in the tray a chip is as wide as its name. */
+.place-slot > .place-chip {
+  --beside: 29px;
+  container-type: inline-size;
+}
 @media (max-width: 420px) {
   .place-slot {
     width: 140px;

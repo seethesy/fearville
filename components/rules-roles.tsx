@@ -15,9 +15,10 @@ import {
 import { roleTips } from '@/lib/game/role-tips';
 import { teamName, toneOf } from './bubble-picker-model';
 import { BubblePicker } from './bubble-picker';
+import { FitName, tileRoom } from './fit-name';
 import { GlossaryText } from './glossary-text';
 import { CurseIcon, RoleIcon } from './role-icon';
-import { RoleAbility, RoleName } from './role-text';
+import { RoleAbility, RoleName, useRoleName } from './role-text';
 import { useReferenceNav } from './rules-navigation';
 import { RoleStrength } from './strength-pips';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
@@ -45,6 +46,7 @@ function look(anchor: string, script: ReferenceScript) {
       id,
       tone: 'curse',
       name,
+      word: name,
       icon: <CurseIcon curse={id} tone="team" />,
       side: 'Curse',
       sideText: `Curse · ${hidden ? 'Hidden' : 'Shown'}`,
@@ -63,6 +65,7 @@ function look(anchor: string, script: ReferenceScript) {
     id,
     tone: toneOf(team),
     name: <RoleName id={id} fallback={name} />,
+    word: name,
     icon: <RoleIcon role={id} tone="team" />,
     side: teamName(team),
     sideText: `${teamName(team)} · ${alignment}`,
@@ -74,6 +77,13 @@ function look(anchor: string, script: ReferenceScript) {
   };
 }
 
+/** The name of a role or curse as plain words, as the page shows it. */
+function useWordOf() {
+  const nameOf = useRoleName();
+  return ({ id, word, curse }: { id: string; word: string; curse: boolean }) =>
+    curse ? word : nameOf(id, word);
+}
+
 function RoleTile({
   anchor,
   script,
@@ -82,20 +92,23 @@ function RoleTile({
   script: ReferenceScript;
 }) {
   const nav = useReferenceNav();
+  const wordOf = useWordOf();
   const shown = look(anchor, script);
   if (!shown) return null;
   return (
     <button
       type="button"
       id={anchor}
-      className="role-tile notched"
+      className="role-tile fit-box notched"
       data-team={shown.tone}
       aria-haspopup="dialog"
       hidden={!nav.shows(anchor)}
       onClick={() => nav.openEntry(anchor)}
     >
       {shown.icon}
-      <span className="role-tile-name">{shown.name}</span>
+      <FitName name={wordOf(shown)} className="role-tile-name">
+        {shown.name}
+      </FitName>
       <span className="sr-only">({shown.side})</span>
       {shown.plus && <PlusBadge />}
     </button>
@@ -269,11 +282,24 @@ export function RulesRoles({
   strength: boolean;
 }) {
   const nav = useReferenceNav();
+  const wordOf = useWordOf();
   const sides = referenceSides(script);
   const left = nav.entries.length;
   const teams = referenceTeams(script);
   return (
-    <div className="role-wall">
+    <div
+      className="role-wall"
+      style={tileRoom(
+        nav.sections.flatMap(({ side, items }) =>
+          side
+            ? items.flatMap(({ id }) => {
+                const shown = look(id, script);
+                return shown ? [wordOf(shown)] : [];
+              })
+            : [],
+        ),
+      )}
+    >
       <BubblePicker
         label="Side"
         hideLabel
@@ -313,7 +339,7 @@ export function RulesRoles({
                   teams.find((t) => t.id === side)?.description
                 )}
               </p>
-              <div className="role-tiles">
+              <div className="role-tiles fit-tiles">
                 {items.map((item) => (
                   <RoleTile key={item.id} anchor={item.id} script={script} />
                 ))}

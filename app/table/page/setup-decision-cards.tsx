@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { Check, CircleCheck, TriangleAlert } from 'lucide-react';
 import { RoleButton } from '@/components/role-button';
-import { SplitName } from '@/components/split-name';
+import { FitName, tileRoom } from '@/components/fit-name';
 import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
 import { postAction } from '@/hooks/use-live-save';
 import { useTableActions } from '@/hooks/use-table-actions';
@@ -19,6 +19,8 @@ import { setupDecisions, type SetupDecision } from './setup-decisions.ts';
 
 // The start form has three mask fields.
 const MAX_MASKS = 3;
+const roleNames = (options: readonly Option[]) =>
+  options.map((o) => role(o.value)?.name ?? '');
 
 export function SetupDecisionCards({
   game,
@@ -68,13 +70,19 @@ export function SetupDecisionCards({
       </section>
     );
 
+  const roleOf = (player: string) =>
+    role(game.players.find((p) => p.id === player)?.role ?? '')?.name ??
+    'No role';
   const body = (d: SetupDecision) => {
     const busy = !socket.connected || !!saving[d.key];
     if (d.waiting) return <p className="muted">{d.waiting}</p>;
     if (d.kind === 'masks') {
       const full = d.values.length >= MAX_MASKS;
       return (
-        <fieldset className="role-grid">
+        <fieldset
+          className="role-grid fit-tiles"
+          style={tileRoom(roleNames(d.options))}
+        >
           <legend className="sr-only">Villager roles not in play</legend>
           {d.options.map((o) => {
             const on = d.values.includes(o.value);
@@ -120,7 +128,8 @@ export function SetupDecisionCards({
     if (d.kind === 'fractured')
       return (
         <div
-          className="role-grid"
+          className="role-grid fit-tiles"
+          style={tileRoom(roleNames(d.options))}
           role="radiogroup"
           aria-label="Villager roles not in play"
         >
@@ -140,7 +149,11 @@ export function SetupDecisionCards({
         </div>
       );
     return (
-      <PlayerTiles label={d.title} across={4}>
+      <PlayerTiles
+        label={d.title}
+        across={4}
+        roles={d.options.map((o) => roleOf(o.value))}
+      >
         {d.options.map((o) => {
           const p = game.players.find((q) => q.id === o.value);
           const chosen = d.values[0] === o.value;
@@ -160,7 +173,7 @@ export function SetupDecisionCards({
               }
               note={
                 <small>
-                  <SplitName name={role(p?.role ?? '')?.name ?? 'No role'} />
+                  <FitName name={roleOf(o.value)} />
                 </small>
               }
               onChoose={() => {

@@ -26,6 +26,7 @@ import {
 } from '@/lib/game/notebook';
 import { BubblePicker } from '@/components/bubble-picker';
 import { PlayerAvatar } from '@/components/player-avatar';
+import { FitName } from '@/components/fit-name';
 import { RoleIcon } from '@/components/role-icon';
 import { RoleGuessDialog } from './role-list.tsx';
 import { wantedNote } from './store.ts';
@@ -146,7 +147,7 @@ export function NotesPlayers({
                   <div className="notes-guess-row">
                     <button
                       type="button"
-                      className="notes-role-trigger"
+                      className="notes-role-trigger fit-box"
                       aria-haspopup="dialog"
                       aria-expanded={listFor === p.id}
                       aria-label={`Role guess for ${p.name}: ${guessed?.name ?? 'No guess'}`}
@@ -155,9 +156,10 @@ export function NotesPlayers({
                     >
                       {/* A guess about another player: never a team color. */}
                       {guessed && <RoleIcon role={guessed.id} tone="neutral" />}
-                      <span className="notes-role-name">
-                        {guessed?.name ?? 'No guess'}
-                      </span>
+                      <FitName
+                        name={guessed?.name ?? 'No guess'}
+                        className="notes-role-name"
+                      />
                       <ChevronDown aria-hidden="true" />
                     </button>
                     <fieldset

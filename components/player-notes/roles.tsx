@@ -4,6 +4,7 @@
 // marks, which the tile itself shows with no symbol on it; the bar at the foot
 // names the last one and opens its ability.
 import { useState } from 'react';
+import { FitName, tileRoom } from '@/components/fit-name';
 import { RoleIcon } from '@/components/role-icon';
 import { RoleAbility, useRoleName } from '@/components/role-text';
 import { Sheet } from '@/components/ui/sheet';
@@ -53,7 +54,10 @@ export function NotesRoles({
   );
   const current = roles.find((r) => r.id === last);
   return (
-    <div className="notes-roles">
+    <div
+      className="notes-roles"
+      style={tileRoom(roles.map((r) => nameOf(r.id, r.name)))}
+    >
       <h2 className="sr-only">Roles</h2>
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A row of buttons, not form fields. */}
       <div className="notes-filter" role="group" aria-label="Show roles">
@@ -86,7 +90,7 @@ export function NotesRoles({
           listed.length > 0 && (
             <section key={team} data-team={team}>
               <h3>{TEAM_NAMES[team]}</h3>
-              <div className="role-tiles is-four">
+              <div className="role-tiles fit-tiles is-four">
                 {listed.map((r) => {
                   const { value, look, label } = lookOf(markOf(notes, r.id));
                   const name = nameOf(r.id, r.name);
@@ -94,7 +98,7 @@ export function NotesRoles({
                     <button
                       key={r.id}
                       type="button"
-                      className="role-tile notched"
+                      className="role-tile fit-box notched"
                       data-mark={look}
                       disabled={!ready}
                       aria-label={`${name}: ${label}. Change status`}
@@ -105,7 +109,7 @@ export function NotesRoles({
                       }}
                     >
                       <RoleIcon role={r.id} tone="team" />
-                      <span className="role-tile-name">{name}</span>
+                      <FitName name={name} className="role-tile-name" />
                     </button>
                   );
                 })}

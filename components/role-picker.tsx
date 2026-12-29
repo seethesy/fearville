@@ -15,7 +15,9 @@ import {
 } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { toneOf } from './bubble-picker-model';
+import { tileRoom } from './fit-name';
 import { RoleButton } from './role-button';
+import { useRoleName } from './role-text';
 import { RoleCounts, type RoleCount } from './role-counts';
 import { BalanceCard } from './balance-card';
 
@@ -33,6 +35,7 @@ export function RolePicker({
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
+  const nameOf = useRoleName();
   const { value, save, error } = useLiveSave<RoleSet>({
     saved: {
       roles:
@@ -71,7 +74,14 @@ export function RolePicker({
   const title = ({ name, chosen, needed: want }: RoleCount) =>
     `${name} · ${chosen}${want === null ? '' : ` / ${want}`}`;
   return (
-    <section className="role-picker" aria-label="Role set">
+    <section
+      className="role-picker"
+      aria-label="Role set"
+      style={tileRoom([
+        ...all.map((r) => nameOf(r.id, r.name)),
+        ...CURSES.map((k) => k.name),
+      ])}
+    >
       <BalanceCard
         script={game.script}
         players={game.players.length}
@@ -92,7 +102,7 @@ export function RolePicker({
       {teams.map((team, i) => (
         <section key={team} className="panel role-side">
           <h3>{title(counts[i])}</h3>
-          <fieldset className="role-grid">
+          <fieldset className="role-grid fit-tiles">
             <legend className="sr-only">{TEAM_NAMES[team]}</legend>
             {all
               .filter((r) => r.team === team)
@@ -111,7 +121,7 @@ export function RolePicker({
       ))}
       <section className="panel role-side">
         <h3>{title(counts.at(-1)!)}</h3>
-        <fieldset className="role-grid">
+        <fieldset className="role-grid fit-tiles">
           <legend className="sr-only">Curses</legend>
           {CURSES.map((k) => (
             <RoleButton

@@ -102,9 +102,6 @@
 .notes-roles :is([data-team='minion'], [data-team='demon']) h3 {
   color: var(--evil);
 }
-.notes-roles .role-tiles.is-four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
 .notes-roles .role-tile {
   cursor: pointer;
 }
@@ -127,19 +124,9 @@
 .notes-roles .role-tile[data-mark='out'] .role-tile-name {
   text-decoration: line-through;
 }
-@media (max-width: 350px) {
-  .notes-roles .role-tiles.is-four {
-    gap: 6px 4px;
-  }
-  .notes-roles .role-tiles.is-four .role-tile {
-    padding-inline: 1px;
-    font-size: 0.75rem;
-    letter-spacing: -0.03em;
-  }
-}
 @media (min-width: 801px) {
   .notes-roles .role-tiles.is-four {
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    --tile-least: 104px;
   }
 }
 .notes-none {
