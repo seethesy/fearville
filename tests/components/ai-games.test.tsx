@@ -7,13 +7,26 @@ import { afterEach, beforeEach, expect, inject, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { AiGames } from '@/components/admin/ai-games';
-import type { Figures, GameRow } from '@/lib/ai-games/library';
+import { FORMULA, PARTS } from '@/lib/ai-games/enjoyment';
+import type { Figures, GameRow, SeatRow } from '@/lib/ai-games/library';
 import type { GameLog } from '@/lib/ai-games/log';
 import type { RunSettings } from '@/lib/ai-games/settings';
 
 const RUN = '00000000-0000-4000-8000-000000000001';
 const log = inject('aiGame');
 const { events, seats } = log;
+/** A score and its parts, each with a figure of its own. */
+const FELT = {
+  enjoyment: 6.5,
+  suspense: 1.1,
+  surprise: 2.2,
+  agency: 3.3,
+  social: 4.4,
+  presence: 5.5,
+  mastery: 6.6,
+  fairness: 7.7,
+};
+const felt = Object.values(FELT).map((n) => n.toFixed(1));
 const rowOf = (id: number, over: Partial<GameRow> = {}): GameRow => ({
   id,
   run: RUN,
@@ -27,7 +40,9 @@ const rowOf = (id: number, over: Partial<GameRow> = {}): GameRow => ({
   winner: 'good',
   day: 3,
   reason: 'the Horror is dead',
-  enjoyment: 6.5,
+  ...FELT,
+  formula: FORMULA,
+  bots: 1,
   checks_tried: 100,
   checks_failed: 0,
   app: 'test',
@@ -43,7 +58,7 @@ const line = (key: string, games: number, wins: number, seats = games) => ({
   games,
   seats,
   wins,
-  enjoyment: 6.5,
+  ...FELT,
 });
 const figuresOf = (games: readonly GameRow[]): Figures => {
   const won = (w: string) => games.filter((g) => g.winner === w).length;
@@ -53,7 +68,8 @@ const figuresOf = (games: readonly GameRow[]): Figures => {
     evil: won('evil'),
     jester: won('jester'),
     days: 3,
-    enjoyment: 6.5,
+    ...FELT,
+    old: games.filter((g) => g.formula === null).length,
     checks: { tried: 100, failed: 0 },
     styles: [line('balanced', 40, 10)],
     players: [line('5', 40, 10)],
@@ -120,7 +136,13 @@ function answer({ path, body }: Sent): Response {
       return Response.json({ ok: true });
     }
     const row = server.games.find((g) => String(g.id) === query.get('id'));
-    return Response.json({ row: row ?? rowOf(147), log: server.log });
+    return Response.json({
+      row: row ?? rowOf(147),
+      seats: seats.map(
+        (s) => ({ ...s, ...FELT, game: 147 }) as unknown as SeatRow,
+      ),
+      log: server.log,
+    });
   }
   if (body) {
     server.shown = 5;
@@ -397,26 +419,30 @@ test('the record counts, narrows, lists and downloads the games', async () => {
   fits();
   const figures = () =>
     [...document.querySelectorAll('.ai-stats > div')].map((d) => d.textContent);
-  expect(figures()).toEqual([
+  expect(figures().slice(0, 7)).toEqual([
     'Games60',
     'Good wins25%',
     'Evil wins75%',
     'Jester wins0%',
     'Days3.0',
-    'Enjoyment6.5',
+    'Enjoyment (estimate)6.5',
     'Rule checks failed0',
   ]);
+  // What the score is made of stands under it, on average.
+  expect(figures().slice(7)).toEqual(
+    Object.values(PARTS).map(({ name }, i) => name + felt[i + 1]),
+  );
   // Fewer than 20 games: the rate says how many. In the script's own order.
   const rows = () =>
     [...document.querySelectorAll('.statistics-table tbody tr')].map((r) =>
       [...r.children].map((c) => c.textContent),
     );
   expect(rows()).toEqual([
-    ['Doctor', '40', '25%', '6.5'],
-    ['Monster', '12', '75% (12 games)', '6.5'],
+    ['Doctor', '40', '25%', ...felt],
+    ['Monster', '12', '75% (12 games)', ...felt],
   ]);
   await page.getByText('Skill', { exact: true }).click();
-  expect(rows()).toEqual([['Expert', '40', '60', '50%', '6.5']]);
+  expect(rows()).toEqual([['Expert', '40', '60', '50%', ...felt]]);
 
   const listed = () => document.querySelectorAll('.ai-list > li').length;
   expect(listed()).toBe(50);
@@ -458,6 +484,25 @@ test('deleting a game asks once, and takes it out of the list and the figures', 
     .toBe('1');
 });
 
+test('a score of the old way says so, in the game and beside the averages', async () => {
+  server.games = [
+    rowOf(12, { formula: null, enjoyment: 4.2, suspense: null }),
+    rowOf(11),
+  ];
+  server.log = null;
+  await open();
+  await expect
+    .element(
+      page.getByText('Scored the old way, and in no average here: 1 game.'),
+    )
+    .toBeVisible();
+  await button('View game 12').click();
+  await expect
+    .element(page.getByText('Scored the old way: 4.2 from five other parts.'))
+    .toBeVisible();
+  await expect.element(page.getByText('Suspense')).not.toBeInTheDocument();
+});
+
 test('a finished game opens to its whole log, and has the figures of its players', async () => {
   server.games = [
     rowOf(147, { winner: log.result.winner }),
@@ -481,10 +526,23 @@ test('a finished game opens to its whole log, and has the figures of its players
   await expect.poll(() => more.open).toBe(true);
   expect(more.textContent).toMatch(/legal choice[^]*Also considered/);
 
+  // How it felt to each player and to the table, part by part.
+  const table = (i: number) =>
+    [
+      ...document
+        .querySelectorAll('.statistics-table')
+        [i].querySelectorAll('tbody tr'),
+    ].map((r) => [...r.children].map((c) => c.textContent));
+  expect(table(0)).toEqual([
+    ...seats.map((s) => [s.name, ...felt]),
+    ['The table', ...felt],
+  ]);
+
   await page.getByText('Stats', { exact: true }).click();
   await expect
-    .poll(() => document.querySelectorAll('.statistics-table tbody tr').length)
-    .toBe(5);
+    .poll(() => document.querySelectorAll('.statistics-table').length)
+    .toBe(2);
+  expect(table(1)).toHaveLength(5);
   await expect
     .element(page.getByRole('link', { name: 'Download' }))
     .toHaveAttribute('href', '/api/admin/ai-games/download?game=147');

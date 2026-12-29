@@ -28,7 +28,9 @@ key and costs nothing outside the Worker.
 | `lib/ai-games/keeper.ts`                          | A run on the server: its clock, its alarm, and what is kept between two wakes                       |
 | `lib/ai-games/entries.ts`                         | Every event in words: the one account the page, the Markdown and the JSON all give                  |
 | `lib/ai-games/log.ts`, `markdown.ts`              | A finished game's log, for programs and for reading                                                 |
-| `lib/ai-games/stats.ts`                           | What each player did in a game, and the enjoyment estimate                                          |
+| `lib/ai-games/stats.ts`                           | What each player did in a game                                                                      |
+| `lib/ai-games/enjoyment.ts`, `parts.ts`           | The enjoyment score: its seven parts and their weights, and how a log is measured for each          |
+| `lib/ai-games/rescore.ts`                         | Scores saved games with the formula in use, a little every hour                                     |
 | `lib/ai-games/record.ts`                          | What a run writes to D1: runs, games, seats and logs                                                |
 | `lib/ai-games/library.ts`                         | The figures, the list and deleting                                                                  |
 | `lib/ai-games/download.ts`, `zip.ts`              | The summary, the two CSV files and the zip, sent as they are made                                   |
@@ -151,8 +153,8 @@ the filter an admin chose (`library.ts`). There is no running total to drift.
   table count only games with a winner: Good, Evil or the Jester, who wins
   alone.
 - **A win rate from fewer than 20 games** shows how many it is from.
-- **Enjoyment** is an estimate, since nobody played: five parts of equal
-  weight (`ENJOYMENT` in `stats.ts`), each out of 10.
+- **Enjoyment** is of the scores [the formula in use](#enjoyment) made. A
+  score of the old way is counted and named, and is in no average.
 - **Deleting a game** removes its row, its players and its log for good. The
   row of a finished run goes with its last game. The audit log keeps that the
   game was deleted, by whom and when.
@@ -161,6 +163,41 @@ A download is a zip: `summary.md` with the figures on the page, `games.csv`
 and `seats.csv` to count them again, and both logs of every game under
 `games/`. The CSV files start with a byte order mark so that Excel reads
 accents. The zip is made while it is sent, so its size is no limit.
+
+## Enjoyment
+
+How a game is likely to have felt, out of 10, for each player and for the
+table. It is an estimate wherever it is shown, since nobody played. A game
+without a winner has none.
+
+A player's score is made of seven parts, each out of 10 (`PARTS` in
+`enjoyment.ts`, measured in `parts.ts`):
+
+| Part             | Weight | Measured from                                                                                                         |
+| ---------------- | -----: | --------------------------------------------------------------------------------------------------------------------- |
+| Suspense         |    20% | How near even chances the likeliest suspect stood as each day ended, over at least three days                         |
+| Surprise         |    15% | The two largest turns a suspicion took, the last of them to the truth                                                 |
+| Agency           |    20% | Nights and days on which a choice changed the game: an ability that did something, a vote that executed or stopped it |
+| Social spark     |    15% | Claims that were believed, accusations that landed, being spoken up for, each once a day                              |
+| Time in the game |    10% | Nights and days alive, and for half those a dead player still took part in                                            |
+| Mastery          |    10% | Votes and accusations their side needed, abilities that did something, and how good a read they had                   |
+| Fairness         |    10% | How near the loser came, and how open the game was in its later half. The same for all                                |
+
+The table's score is 70% the average player and 30% the average of the
+unhappiest quarter, rounded up to at least one player.
+
+- **The parts are saved** in `ai_games` and `ai_game_seats` with the version of
+  the formula (`FORMULA`). Raise the version with any change to a weight: the
+  hourly cron then scores every saved game again from its saved parts, with or
+  without its log, and writes the result into the log if there is one.
+- **A game of the old way**, from before the seven parts, is measured from its
+  log by the same cron. One that has no log keeps its old score, with no
+  formula, and is called "scored the old way".
+- **How a part is measured** may ask only for what every log holds. Beliefs are
+  recorded once a day, with the two players each suspects most.
+- **The bots have a version** (`BOTS_VERSION` in `lib/game/cpu/version.ts`),
+  saved with every game. Raise it with every change to how a CPU plays. A game
+  that has none was played by version 1.
 
 ## Access
 
@@ -190,6 +227,8 @@ Starting, stopping and deleting are audited.
 | `tests/ai-keeper.test.ts`                         | The clock, pauses, speeds, restarts and a database that refuses                                 |
 | `tests/ai-log.test.ts`                            | The two logs tell the same, nothing is missing or told twice, and nothing leaks                 |
 | `tests/ai-library.test.ts`                        | Figures against a count by hand, deleting, the CSV files and a full download                    |
+| `tests/ai-enjoyment.test.ts`                      | Each part of the score on games written by hand, and the table's score                          |
+| `tests/ai-rescore.test.ts`                        | Saved games scored again from logs and from saved parts, and one that cannot be                 |
 | `tests/ai-draft.test.ts`                          | The setup page: what a change of version or size keeps and drops                                |
 | `tests/table-object/ai-run.test.ts`               | A queue on real alarms, a restart, real tables' data untouched, and who is refused              |
 | `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                  |

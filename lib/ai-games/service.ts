@@ -16,6 +16,7 @@ import {
   gameRow,
   library,
   openRuns,
+  seatRows,
   type Filters,
   type RunRow,
 } from './library.ts';
@@ -173,11 +174,15 @@ async function finishedGame(id: number) {
   if (!game || (game.state as string) === 'running') throw missing();
   return game;
 }
-/** A finished game's log as JSON text, or null for one that has none. */
+/** A finished game as JSON text. Its log is null for one that has none. */
 export async function gameLog(id: number) {
   const game = await finishedGame(id);
-  const file = (await filesOf(db(), [id], 'json')).get(`${id}.json`);
-  return `{"row":${JSON.stringify(game)},"log":${file ? await unpack(file.data) : 'null'}}`;
+  const [files, seats] = await Promise.all([
+    filesOf(db(), [id], 'json'),
+    seatRows(db(), id, id),
+  ]);
+  const file = files.get(`${id}.json`);
+  return `{"row":${JSON.stringify(game)},"seats":${JSON.stringify(seats)},"log":${file ? await unpack(file.data) : 'null'}}`;
 }
 export async function deleteGame(admin: Admin, id: number) {
   const game = await finishedGame(id);
