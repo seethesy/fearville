@@ -1586,19 +1586,6 @@
   font: 400 calc(14 * var(--u))/1 var(--font-figures);
 }
 
-.challenge-friends {
-  display: grid;
-  gap: 10px;
-  max-height: 48dvh;
-  overflow: auto;
-  padding: 6px;
-}
-.challenge-friends button[aria-pressed='true'] {
-  background: var(--amber-deep);
-  outline: 3px double var(--gold);
-  text-decoration: underline;
-  box-shadow: var(--glow);
-}
 .puzzle-challenges {
   max-height: 34dvh;
   overflow: auto;

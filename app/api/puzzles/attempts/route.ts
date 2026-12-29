@@ -1,5 +1,9 @@
 import { requirePlayerAccount, requireUnmuted } from '@/lib/admin/access';
-import { sendChallenges, dismissChallenge } from '@/lib/puzzles/challenges';
+import {
+  challengedFriends,
+  dismissChallenge,
+  sendChallenges,
+} from '@/lib/puzzles/challenges';
 import { ranks } from '@/lib/puzzles/ranks';
 import { database } from '@/db';
 import {
@@ -22,6 +26,8 @@ import { puzzleShelf } from '@/lib/puzzles/shelf';
 import { readGeneration } from '@/lib/rite/generation-store';
 
 // GET  /api/puzzles/attempts   the player's shelf (lib/puzzles/types.ts)
+//      ?ranks                   a rank list (lib/puzzles/ranks.ts)
+//      ?challenged=<attempt>    { challenged }, the friends already challenged
 // POST /api/puzzles/attempts   { action: 'start', holder, source, ... }
 //                               { action: 'open', holder, id }
 //                               { action: 'play', holder, id, from, steps, ... }
@@ -34,6 +40,13 @@ export async function GET(request: Request) {
     const query = new URL(request.url).searchParams;
     if (query.has('ranks'))
       return json(await ranks(database(), owner.account, query));
+    if (query.has('challenged')) {
+      if (!owner.account) throw new UserError('Sign in first.', 401);
+      const attempt = idFrom(query.get('challenged'));
+      return json({
+        challenged: await challengedFriends(database(), owner.account, attempt),
+      });
+    }
     const flags = await readFlags();
     return json(
       await puzzleShelf(database(), owner, { guest, flags, now: Date.now() }),

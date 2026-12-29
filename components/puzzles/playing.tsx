@@ -188,7 +188,7 @@ function Playing({
               view.source !== 'campaign' &&
               !view.practice && (
                 <ChallengeButton
-                  attempt={view.id}
+                  view={view}
                   total={status.result.score.total}
                 />
               )}
