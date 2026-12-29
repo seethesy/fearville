@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Download, Eye, Trash2, Upload } from 'lucide-react';
+import { Download, Eye, Scale, Trash2, Upload } from 'lucide-react';
 import { one, plural } from '@/lib/ai-games/figures';
 import { PART_IDS, PARTS } from '@/lib/ai-games/enjoyment';
 import type {
@@ -236,10 +236,12 @@ function GameList({
 /** What all AI games came to, the ones being played, and the list. */
 export function AiRecord({
   onNew,
+  onCompare,
   onRun,
   onGame,
 }: {
   onNew: () => void;
+  onCompare: () => void;
   onRun: (id: string) => void;
   onGame: (id: number) => void;
 }) {
@@ -327,6 +329,10 @@ export function AiRecord({
             </button>
           </>
         )}
+        <button type="button" className="secondary" onClick={onCompare}>
+          <Scale />
+          Compare pairs
+        </button>
         <button type="button" className="primary button-small" onClick={onNew}>
           New AI game
         </button>

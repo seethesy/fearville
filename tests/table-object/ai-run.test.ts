@@ -10,6 +10,7 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import * as download from '@/app/api/admin/ai-games/download/route';
 import * as game from '@/app/api/admin/ai-games/game/route';
 import * as marks from '@/app/api/admin/ai-games/marks/route';
+import * as pairs from '@/app/api/admin/ai-games/pairs/route';
 import * as record from '@/app/api/admin/ai-games/route';
 import * as run from '@/app/api/admin/ai-games/run/route';
 import { database } from '@/db';
@@ -17,6 +18,7 @@ import { PART_IDS } from '@/lib/ai-games/enjoyment';
 import type { GameLog } from '@/lib/ai-games/log';
 import { QUESTIONS, type Loaded } from '@/lib/ai-games/marks';
 import type { GameMarks } from '@/lib/ai-games/marks-store';
+import type { Pairs, Results } from '@/lib/ai-games/pairs-store';
 import type { RunView } from '@/lib/ai-games/keeper';
 import type { GameRow, Figures } from '@/lib/ai-games/library';
 import { defaultSeat, type RunSettings } from '@/lib/ai-games/settings';
@@ -63,6 +65,7 @@ const ROUTES = {
   '/api/admin/ai-games/game': game,
   '/api/admin/ai-games/download': download,
   '/api/admin/ai-games/marks': marks,
+  '/api/admin/ai-games/pairs': pairs,
 } as const;
 type Path = keyof typeof ROUTES;
 type Handler = (request: Request) => Promise<Response>;
@@ -121,6 +124,7 @@ test('every address refuses a player, a guest and somebody signed out', async ()
     '/api/admin/ai-games/game': { id: 1, action: 'delete' },
     '/api/admin/ai-games/download': null,
     '/api/admin/ai-games/marks': { text: '{}' },
+    '/api/admin/ai-games/pairs': { n: 1, first: 1, second: 2, answer: 'same' },
   };
   for (const who of ['player', 'nobody', ''])
     for (const path of Object.keys(ROUTES) as Path[]) {
@@ -265,6 +269,34 @@ test('an admin loads marks, which are kept with the game and written to the audi
   expect((await ask('admin', '/api/admin/ai-games/marks', '', {})).status).toBe(
     400,
   );
+});
+
+test('an admin compares two games and finds the answer again', async () => {
+  await sleep(await start({ games: 2 }));
+  const path = '/api/admin/ai-games/pairs';
+  const { pair } = await admin<Pairs>(path);
+  expect(pair).toMatchObject({ n: 1, answer: null });
+  expect(pair!.games).toHaveLength(2);
+  const { n, first, second } = pair!;
+  const next = await admin<Pairs>(path, '', {
+    n,
+    first,
+    second,
+    answer: 'second',
+  });
+  expect(next).toMatchObject({ answered: 1, last: 1 });
+  expect((await admin<Pairs>(path, '?n=1')).pair).toEqual({
+    ...pair,
+    answer: 'second',
+  });
+  expect(await admin<Results>(path, '?results=all')).toEqual({
+    answered: 1,
+    admins: 1,
+    left: 29,
+    verdict: null,
+  });
+  const wrong = await ask('admin', path, '', { n, first, second, answer: '?' });
+  expect(wrong.status).toBe(400);
 });
 
 test('an admin pauses, resumes, speeds up and stops a run', async () => {

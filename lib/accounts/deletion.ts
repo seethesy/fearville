@@ -363,6 +363,7 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
     db.prepare('DELETE FROM text_editors WHERE account = ?').bind(account),
     db.prepare('DELETE FROM claim_testers WHERE account = ?').bind(account),
     db.prepare('DELETE FROM ui_text_drafts WHERE editor = ?').bind(account),
+    db.prepare('DELETE FROM ai_game_pairs WHERE admin = ?').bind(account),
     db.prepare('DELETE FROM accounts WHERE id = ?').bind(account),
   );
   await db.batch(statements);

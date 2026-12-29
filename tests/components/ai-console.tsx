@@ -92,7 +92,7 @@ export const figuresOf = (games: readonly GameRow[]): Figures => {
   };
 };
 
-type Sent = { path: string; body?: Record<string, unknown> };
+export type Sent = { path: string; body?: Record<string, unknown> };
 /** The addresses, and what they were asked. */
 export const server = {
   sent: [] as Sent[],
@@ -108,6 +108,10 @@ export const server = {
   marked: [] as MarkLine[],
   /** What comes of the files of marks it is sent, one after another. */
   loaded: [] as Loaded[],
+  /** Answers for the addresses only one test file needs. */
+  more: null as
+    | ((at: string, query: URLSearchParams, sent: Sent) => unknown)
+    | null,
   fails: '',
 };
 function answer({ path, body }: Sent): Response {
@@ -116,6 +120,8 @@ function answer({ path, body }: Sent): Response {
   const at = url.pathname.replace('/api/admin/ai-games', '');
   if (server.fails)
     return Response.json({ error: server.fails }, { status: 400 });
+  const more = server.more?.(at, query, { path, body });
+  if (more) return Response.json(more);
   if (at === '/run') {
     if (server.shown === null)
       return Response.json(
@@ -206,6 +212,7 @@ export function standIn() {
       marks: null,
       marked: [],
       loaded: [],
+      more: null,
       fails: '',
     });
     vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {

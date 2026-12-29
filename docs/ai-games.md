@@ -32,6 +32,8 @@ key and costs nothing outside the Worker.
 | `lib/ai-games/enjoyment.ts`, `parts.ts`           | The enjoyment score: its seven parts and their weights, and how a log is measured for each            |
 | `lib/ai-games/rescore.ts`                         | Scores saved games with the formula in use, a little every hour                                       |
 | `lib/ai-games/marks.ts`, `marks-store.ts`         | The questions for a reader outside the app, the file of marks that comes back, and what is kept of it |
+| `lib/ai-games/pairs.ts`, `pairs-store.ts` | Which of two games people find more fun: the next pair, the answers, and the weights that would agree best |
+| `lib/ai-games/summary.ts` | A game in a few lines, for a person to compare with another |
 | `lib/ai-games/record.ts`                          | What a run writes to D1: runs, games, seats and logs                                                  |
 | `lib/ai-games/library.ts`                         | The figures, the list and deleting                                                                    |
 | `lib/ai-games/download.ts`, `zip.ts`              | The summary, the two CSV files and the zip, sent as they are made                                     |
@@ -222,11 +224,38 @@ them, and loads the file of marks it returns.
   in the record, out of 5, with how far apart the readings were. Deleting a
   game deletes its marks. Its log can go without them.
 
+## Comparing pairs
+
+No formula can show by itself that its scores agree with people. On **Compare
+pairs** an admin reads two games and says which looked more fun, or that they
+were about the same, or skips.
+
+- **What is shown** is made by `summary.ts` from the logs: the players and
+  roles, who won, and each night and day. No score, part or mark is on the page
+  or in what is sent to it.
+- **Which pair comes next** (`nextPair`) follows from the admin and their
+  answers so far, so another device goes on with the same pair. It takes the
+  pair that differs most where little has been asked: in a part of the score or
+  in the size of the table. Every sixth is one from before, the other way
+  around, to see how steady the answers are.
+- **An answer is kept** in `ai_game_pairs` with who gave it and each player's
+  parts in both games, so it still counts once a log or a game is gone. Answers
+  of one admin are read alone or with everybody's. They go with the account.
+- **The results** need 30 different pairs (`NEEDED`). They give the share of
+  pairs in which the score had the same favorite, with its 95% margin, and the
+  weights that would agree best: a logistic fit held to the weights in use.
+  The first answer to a pair counts, and the second only for steadiness.
+- **New weights are judged on pairs they were not fitted to**, a fifth at a
+  time, and are called better only when their lead there would come by chance
+  less than 1 time in 100. The page changes no weight. That is a change to
+  `WEIGHTS` with a new `FORMULA`.
+
 ## Access
 
 Every address under `/api/admin/ai-games` checks for an admin before it reads
 anything. Writes also check the request's origin and have a limit of their own.
-Every change is audited but pausing, resuming and the speed.
+Every change is audited but pausing, resuming, the speed and the answers to
+pairs, which are kept with who gave them.
 
 | Address                            | Does                                                                                         |
 | ---------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -237,6 +266,8 @@ Every change is audited but pausing, resuming and the speed.
 | `GET /api/admin/ai-games/game`     | A finished game with its log                                                                 |
 | `POST /api/admin/ai-games/game`    | Deletes a game                                                                               |
 | `POST /api/admin/ai-games/marks`   | Loads a file of marks                                                                        |
+| `GET /api/admin/ai-games/pairs` | The next pair to compare, one from before, or what the answers say |
+| `POST /api/admin/ai-games/pairs` | Keeps an answer |
 | `GET /api/admin/ai-games/download` | One game, or everything the filter shows, as a zip, with the questions if they are asked for |
 
 ## Verification
@@ -254,7 +285,9 @@ Every change is audited but pausing, resuming and the speed.
 | `tests/ai-enjoyment.test.ts`                      | Each part of the score on games written by hand, and the table's score                          |
 | `tests/ai-rescore.test.ts`                        | Saved games scored again from logs and from saved parts, and one that cannot be                 |
 | `tests/ai-marks.test.ts`                          | The questions, what a file of marks must have, loading twice, and scores that do not move       |
+| `tests/ai-pairs.test.ts` | Weights found again from answers, random answers, the choice of pairs, and answers that outlive a log |
 | `tests/ai-draft.test.ts`                          | The setup page: what a change of version or size keeps and drops                                |
 | `tests/table-object/ai-run.test.ts`               | A queue on real alarms, a restart, real tables' data untouched, and who is refused              |
 | `tests/components/ai-marks.test.tsx`              | Loading a file with some of everything, and marks shown as plain text beside the score          |
+| `tests/components/ai-compare.test.tsx` | Answering, going back, carrying on elsewhere, and the results |
 | `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                  |

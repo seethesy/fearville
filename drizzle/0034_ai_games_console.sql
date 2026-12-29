@@ -16,6 +16,17 @@ CREATE TABLE `ai_game_marks` (
 	FOREIGN KEY (`game`) REFERENCES `ai_games`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
+CREATE TABLE `ai_game_pairs` (
+	`admin` text NOT NULL,
+	`n` integer NOT NULL,
+	`first` integer NOT NULL,
+	`second` integer NOT NULL,
+	`answer` text NOT NULL,
+	`at` integer NOT NULL,
+	`parts` text NOT NULL,
+	PRIMARY KEY(`admin`, `n`)
+);
+--> statement-breakpoint
 ALTER TABLE `ai_game_seats` ADD `suspense` real;--> statement-breakpoint
 ALTER TABLE `ai_game_seats` ADD `surprise` real;--> statement-breakpoint
 ALTER TABLE `ai_game_seats` ADD `agency` real;--> statement-breakpoint

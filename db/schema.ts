@@ -965,8 +965,6 @@ export const aiGameSeats = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.game, t.seat] })],
 );
-// A game's two files, deflated and in base64, cut where one would not fit in
-// a row. A zip takes them as they are (lib/ai-games/zip.ts).
 // What a reader outside the app made of a game (lib/ai-games/marks.ts). They
 // stay when the log is removed.
 export const aiGameMarks = sqliteTable('ai_game_marks', {
@@ -990,6 +988,26 @@ export const aiGameMarks = sqliteTable('ai_game_marks', {
   fairness: real('fairness').notNull(),
   spread: real('spread').notNull(),
 });
+// Which of two games an admin said looked more fun (lib/ai-games/pairs.ts).
+// It names no game by reference: an answer outlives the games it is about.
+export const aiGamePairs = sqliteTable(
+  'ai_game_pairs',
+  {
+    admin: text('admin').notNull(),
+    // The place of the pair among the ones this admin was asked, from 1.
+    n: integer('n').notNull(),
+    first: integer('first').notNull(),
+    second: integer('second').notNull(),
+    // first | second | same | skip
+    answer: text('answer').notNull(),
+    at: integer('at').notNull(),
+    // Each player's parts of the score in both games, as JSON.
+    parts: text('parts').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.admin, t.n] })],
+);
+// A game's two files, deflated and in base64, cut where one would not fit in
+// a row. A zip takes them as they are (lib/ai-games/zip.ts).
 export const aiGameLogs = sqliteTable(
   'ai_game_logs',
   {
