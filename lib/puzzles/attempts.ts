@@ -1,3 +1,4 @@
+import type { RoomPuzzle } from './room-deals.ts';
 import { challengeBoard } from './challenges.ts';
 import { scorePuzzle, scoreVersion } from './score.ts';
 import type { AnyFlags } from '../flags/catalog.ts';
@@ -89,7 +90,11 @@ const gone = () =>
   );
 
 /** The puzzle without its answer and without the fewest moves it takes. */
-export function openPuzzle(puzzle: StandalonePuzzle): OpenPuzzle {
+export function openPuzzle(puzzle: StandalonePuzzle | RoomPuzzle): OpenPuzzle {
+  if ('answer' in puzzle) {
+    const { board } = puzzle;
+    return board.game === 'seal' ? { seal: board } : { souls: board };
+  }
   const { board, lab, grid, ritual } = puzzle;
   if (board) return { board: { size: board.size, blocks: board.blocks } };
   if (lab) return { lab: { vials: lab.vials } };
@@ -655,11 +660,19 @@ function advance(row: AttemptRow, word: AttemptWord, now: number): AttemptRow {
   // Nothing can be played while the clock stands still. A word that starts it
   // may bring what was played before a pause and could not be sent then.
   if (fresh.length && row.since === null && !word.run) throw refused();
-  const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle;
+  const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle | RoomPuzzle;
+  const visible = openPuzzle(puzzle);
   const before = steps(row.steps);
-  let run = replay(puzzle, before, row);
+  let run = replay(visible, before, row);
   for (const step of fresh) {
-    run = run && takeStep(puzzle, run, step, (at) => answers(puzzle, at));
+    run =
+      run &&
+      takeStep(
+        visible,
+        run,
+        step,
+        (at) => !('answer' in puzzle) && answers(puzzle, at),
+      );
     if (!run) throw refused();
   }
   const kept = sinceReset([...before, ...fresh]).join(' ');

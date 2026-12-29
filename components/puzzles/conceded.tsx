@@ -26,6 +26,8 @@ import { NO_NOTES } from '@/lib/rite/case-notes';
 import { slideLength, slideSound } from '@/lib/rite/motion';
 import { culpritLine, culpritOf } from '@/lib/rite/placing';
 import { DivinationPuzzle } from './controls';
+import { SoulsPlayer } from './souls-player';
+import { SealPlayer } from './seal-player';
 import { MOVE_SOUND } from './player';
 
 const nothing = () => {};
@@ -125,6 +127,26 @@ function ShownBoard({
   /** The step that led here, while it plays. */
   made?: string;
 }) {
+  if (puzzle.souls && position.souls)
+    return (
+      <SoulsPlayer
+        board={puzzle.souls}
+        state={position.souls}
+        send={nothing}
+        disabled
+        quiet
+      />
+    );
+  if (puzzle.seal && position.seal)
+    return (
+      <SealPlayer
+        board={puzzle.seal}
+        state={position.seal}
+        send={nothing}
+        disabled
+        quiet
+      />
+    );
   if (puzzle.board)
     return (
       <div className="escape-puzzle">

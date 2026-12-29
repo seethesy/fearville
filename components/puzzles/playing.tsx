@@ -17,7 +17,7 @@ import { useAccount } from '@/components/hub/account-context';
 import { HubShell } from '@/components/hub/shell';
 import type { AttemptLine } from '@/lib/puzzles/line';
 import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
-import { GAME_NAMES, isPattern } from '@/lib/puzzles/games';
+import { GAME_NAMES } from '@/lib/puzzles/games';
 import { useLeaving, useLine, type OpenAttempt } from './attempt';
 import { ConcedeButton } from './concede';
 import { ConcededActions, ConcededPuzzle } from './conceded';
@@ -81,8 +81,11 @@ export function PlayingScreen(props: PlayingProps) {
             </h1>
             <p className="puzzle-level">{level && `Level ${level}`}</p>
           </div>
-          {named && isPattern(named.pattern) && (
-            <HowToPlayButton pattern={named.pattern} />
+          {named && (
+            <HowToPlayButton
+              pattern={named.pattern}
+              seal={attempt?.view.puzzle.seal}
+            />
           )}
           {attempt?.view.source === 'free' && (
             <ShareButton view={attempt.view} className="puzzle-top-share" />

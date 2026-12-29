@@ -2,7 +2,11 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { RotateCcw } from 'lucide-react';
-import type { Pattern, Vial } from '@/lib/rite/types';
+import { SoulsPlayer } from './souls-player';
+import { SealPlayer } from './seal-player';
+import { useReducedMotion } from '@/hooks/use-motion';
+import type { RoomGame } from '@/lib/puzzles/games';
+import type { Vial } from '@/lib/rite/types';
 import { boardSize } from '@/lib/rite/board';
 import { sameShelves } from '@/lib/rite/vials';
 import { slideLength, slideSound } from '@/lib/rite/motion';
@@ -47,14 +51,14 @@ import { PuzzleClock } from './clock';
 
 /** Each puzzle's move sound, as in the Night Rite. The laboratory's shelves
  * sound their own pours. */
-export const MOVE_SOUND: Partial<Record<Pattern, SoundEvent>> = {
+export const MOVE_SOUND: Partial<Record<RoomGame, SoundEvent>> = {
   board: 'rite.move.escape',
   grid: 'rite.move.sphinx',
   ritual: 'rite.move.ritual',
 };
 
 type PlayerProps = {
-  pattern: Pattern;
+  pattern: RoomGame;
   puzzle: OpenPuzzle;
   /** Where the attempt stands as it opens: from its start when left out. */
   opening?: {
@@ -127,7 +131,10 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
   const [reset, setReset] = useState(0);
   const [wrong, setWrong] = useState(0);
 
+  // A pointer sample can cross several squares before React paints again.
+  const latest = useRef(run);
   const settle = (next: Run) => {
+    latest.current = next;
     setRun(next);
     setNotice('');
     if (next.solved) setSolvedAt(Date.now());
@@ -154,12 +161,12 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
     buzz();
   };
   const move = (step: string, block = '') => {
-    if (run.solved || asking) return;
+    if (latest.current.solved || asking) return;
     const on =
       block && nudging?.block === block && (!line || line.amendable)
         ? nudging.before
         : undefined;
-    const next = takeStep(puzzle, on ?? run, step);
+    const next = takeStep(puzzle, on ?? latest.current, step);
     if (!next) {
       // Back where the nudges began is no move at all.
       if (!on) return;
@@ -179,7 +186,7 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
     settle(next);
   };
   const undo = () => {
-    const next = takeStep(puzzle, run, UNDO);
+    const next = takeStep(puzzle, latest.current, UNDO);
     if (!next) return;
     line?.push(UNDO);
     // An Escape block slides back, so it sounds like a slide.
@@ -189,7 +196,7 @@ function useRun({ pattern, puzzle, opening, line, judge }: PlayerProps) {
     setNotice('Last move undone.');
   };
   const restart = () => {
-    const next = takeStep(puzzle, run, RESET);
+    const next = takeStep(puzzle, latest.current, RESET);
     if (next) line?.push(RESET);
     setNudging(undefined);
     settle(next ?? startRun(puzzle));
@@ -239,10 +246,12 @@ function escapeKey(props: PlayerProps, solve: string | null) {
     : null;
 }
 function ResultTitle({
+  title,
   id,
   scored,
   culprit,
 }: {
+  title?: string;
   id: string;
   scored: boolean;
   culprit: ReturnType<typeof culpritOf>;
@@ -254,7 +263,7 @@ function ResultTitle({
         aria-describedby={scored ? 'puzzle-score-summary' : undefined}
         tabIndex={-1}
       >
-        {scored ? 'Puzzle solved' : 'Solved'}
+        {title ?? (scored ? 'Puzzle solved' : 'Solved')}
       </h2>
       {culprit && (
         <div className={scored ? 'gazette' : undefined}>
@@ -272,6 +281,69 @@ function ResultTitle({
     </>
   );
 }
+/** The clock has already stopped. Restoring a solved attempt goes straight
+ * to its result, and a server acknowledgement cannot restart the finale. */
+function useBoardFinale(solvedAt: number) {
+  const reduced = useReducedMotion();
+  const [finished, setFinished] = useState(0);
+  const playing = !!solvedAt && finished !== solvedAt && !reduced;
+  useEffect(() => {
+    if (!solvedAt || finished === solvedAt) return;
+    const finish = () => setFinished(solvedAt);
+    const timer = setTimeout(
+      finish,
+      reduced ? 0 : Math.max(0, solvedAt + 2000 - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [solvedAt, finished, reduced]);
+  return playing;
+}
+
+function useBoardMotion(
+  props: PlayerProps,
+  done: boolean,
+  covered: boolean,
+  solvedAt: number,
+  solve: string | null,
+) {
+  const { puzzle } = props;
+  const roomBoard = puzzle.souls ?? puzzle.seal;
+  const finale = useBoardFinale(roomBoard ? solvedAt : 0);
+  const solving = useSolvedMoment(puzzle.board || roomBoard ? null : solve);
+  const [entry, setEntry] = useState(
+    !props.opening?.steps.length && !props.opening?.moves && !done && !covered,
+  );
+  if (covered && entry) setEntry(false);
+  return { entry, finale, solving };
+}
+
+function RoomBoard({
+  puzzle,
+  play,
+  entry,
+}: {
+  puzzle: OpenPuzzle;
+  play: ReturnType<typeof useRun>;
+  entry: boolean;
+}) {
+  const { position, solved } = play.run;
+  const controls = {
+    entry,
+    disabled: solved,
+    send: play.move,
+    reset: play.reset,
+  };
+  if (puzzle.souls && position.souls)
+    return (
+      <SoulsPlayer board={puzzle.souls} state={position.souls} {...controls} />
+    );
+  if (puzzle.seal && position.seal)
+    return (
+      <SealPlayer board={puzzle.seal} state={position.seal} {...controls} />
+    );
+  return null;
+}
+
 export function PuzzlePlayer(props: PlayerProps) {
   const { pattern, puzzle, line, solvedActions, plain } = props;
   const view = useLine(line);
@@ -300,14 +372,20 @@ export function PuzzlePlayer(props: PlayerProps) {
   const solved =
     done && (!puzzle.lab || (!!rested && sameShelves(rested, position.vials)));
   const solve = solved && solvedAt ? `puzzle-solved:${solvedAt}` : null;
-  const solving = useSolvedMoment(puzzle.board ? null : solve);
+  const { entry, finale, solving } = useBoardMotion(
+    props,
+    done,
+    covered,
+    solvedAt,
+    solve,
+  );
   // Escape Fearville plays its own ending, and shows its result after it.
   const { phase, ending, live } = useEscapeEnding(
     escapeKey(props, solve),
     puzzle.board && position.blocks,
   );
   const scored = !!line && !plain && pattern !== 'ritual';
-  const result = solved && !ending;
+  const result = solved && !ending && !finale;
   // The Solved card takes the tools' place: bring it into view and move
   // focus to its heading, so the result is read out.
   useEffect(() => {
@@ -359,9 +437,10 @@ export function PuzzlePlayer(props: PlayerProps) {
       data-ending={ending || undefined}
     >
       {!plain && <Metrics puzzle={puzzle} run={run} line={line} view={view} />}
-      <HowToPlayText pattern={pattern} />
+      <HowToPlayText pattern={pattern} seal={puzzle.seal} />
       <div className="puzzle-board">
         {solving && <SolvedBurst />}
+        <RoomBoard puzzle={puzzle} play={play} entry={entry} />
         {puzzle.board && (
           <div className="escape-puzzle">
             <EscapeBoard
@@ -456,7 +535,18 @@ export function PuzzlePlayer(props: PlayerProps) {
           aria-labelledby={solvedId}
           ref={solvedCard}
         >
-          <ResultTitle id={solvedId} scored={scored} culprit={culprit} />
+          <ResultTitle
+            title={
+              puzzle.souls
+                ? 'The souls are at rest'
+                : puzzle.seal
+                  ? 'The barrier holds'
+                  : undefined
+            }
+            id={solvedId}
+            scored={scored}
+            culprit={culprit}
+          />
           {!plain && (
             <p className={scored ? 'sr-only' : undefined}>
               {count}

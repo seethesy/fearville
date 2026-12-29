@@ -1,3 +1,17 @@
+import type { SoulsBoard, SealBoard } from './boards/boards.ts';
+import {
+  startSouls,
+  moveSouls,
+  soulsSolved,
+  type SoulsPlay,
+} from './souls/play.ts';
+import {
+  startSeal,
+  moveSeal,
+  sealSolved,
+  liftedWards,
+  type SealPlay,
+} from './seal/play.ts';
 import { boardSize, boardSolved, slide } from '../rite/board.ts';
 import { LOCATIONS, openStreet, validPlacements } from '../rite/grid.ts';
 import { labSolved, pour } from '../rite/lab.ts';
@@ -7,18 +21,24 @@ import type { Altar, Block, CaseScope, Triple, Vial } from '../rite/types.ts';
 
 /** A puzzle as a player's browser may hold it: no answer, no fewest moves. */
 export type OpenPuzzle = {
+  souls?: SoulsBoard;
+  seal?: SealBoard;
   board?: Omit<NonNullable<StandalonePuzzle['board']>, 'par'>;
   lab?: Omit<NonNullable<StandalonePuzzle['lab']>, 'par'>;
   grid?: Omit<NonNullable<StandalonePuzzle['grid']>, 'solution'>;
   ritual?: Omit<NonNullable<StandalonePuzzle['ritual']>, 'target'>;
 };
 export type Position = {
+  souls?: SoulsPlay;
+  seal?: SealPlay;
   blocks: Block[];
   vials: Vial[];
   placements: Triple[];
   altar: Altar;
 };
 export const startPosition = (puzzle: OpenPuzzle): Position => ({
+  ...(puzzle.souls && { souls: startSouls(puzzle.souls) }),
+  ...(puzzle.seal && { seal: startSeal(puzzle.seal) }),
   blocks: puzzle.board?.blocks ?? [],
   vials: puzzle.lab?.vials ?? [],
   placements: openStreet(puzzle.grid?.scope),
@@ -63,7 +83,12 @@ const written = ({ blocks, vials, placements, altar }: Position) =>
   ].join(' ');
 /** Whether the puzzle stands as it was dealt, so that a reset changes nothing. */
 export const atStart = (puzzle: OpenPuzzle, at: Position) =>
-  written(at) === written(startPosition(puzzle));
+  at.seal
+    ? !at.seal.groups.length
+    : at.souls
+      ? !at.souls.paths.routes.some(Boolean) &&
+        !at.souls.drafts.some((draft) => draft.length)
+      : written(at) === written(startPosition(puzzle));
 
 /** An attempt in play: where it stands, and what brought it there. */
 export type Run = {
@@ -71,7 +96,11 @@ export type Run = {
   /** The positions Undo goes back through, oldest first. */
   trail: Position[];
   moves: number;
+  /** Explicit checks, or the cumulative mistakes on an automatically judged board. */
   checks: number;
+  /** Only the transition just taken, never an accumulated list to play again. */
+  lifted?: string[];
+  incorrect?: 'partner' | 'sealed';
   solved: boolean;
 };
 export const startRun = (puzzle: OpenPuzzle, moves = 0, checks = 0): Run => ({
@@ -134,7 +163,61 @@ function moved(puzzle: OpenPuzzle, at: Position, step: string) {
 /** Solved by where the pieces stand; the other two puzzles are checked. */
 const clear = (puzzle: OpenPuzzle, at: Position) =>
   puzzle.board ? boardSolved(at.blocks) : !!puzzle.lab && labSolved(at.vials);
-export const canUndo = (puzzle: OpenPuzzle) => !!(puzzle.board || puzzle.lab);
+export const canUndo = (puzzle: OpenPuzzle) =>
+  !!(puzzle.board || puzzle.lab || puzzle.souls || puzzle.seal);
+
+/** Focus travels with a save, but Undo goes straight to the last edit.
+ * Rejections leave the editable prefix where it was. Count each deliberate
+ * attempt once, independent of how many times its transcript is replayed. */
+function boardStep(puzzle: OpenPuzzle, run: Run, step: string): Run | null {
+  const before = run.position;
+  let position: Position;
+  let history = run.trail;
+  let solved = false;
+  let edit = false;
+  let incorrect: Run['incorrect'];
+  if (step === RESET) {
+    position = startPosition(puzzle);
+    history = [];
+  } else if (step === UNDO) {
+    const previous = history.at(-1);
+    if (!previous) return null;
+    position = previous;
+    history = history.slice(0, -1);
+  } else if (puzzle.souls && before.souls) {
+    const souls = moveSouls(puzzle.souls, before.souls, step);
+    if (!souls) return null;
+    position = { ...before, souls };
+    edit =
+      souls.drafts !== before.souls.drafts ||
+      souls.paths !== before.souls.paths;
+    if (souls.warning !== 'unsure') incorrect = souls.warning;
+    solved = soulsSolved(souls);
+  } else if (puzzle.seal && before.seal) {
+    const seal = moveSeal(puzzle.seal, before.seal, step);
+    if (!seal) return null;
+    position = { ...before, seal };
+    edit = seal.groups !== before.seal.groups;
+    solved = sealSolved(puzzle.seal, seal);
+  } else return null;
+  if (edit) {
+    const prior = before.souls?.warning
+      ? { ...before, souls: { ...before.souls, warning: undefined } }
+      : before;
+    history = [...history, prior];
+  }
+  const lifted =
+    before.seal && position.seal ? liftedWards(before.seal, position.seal) : [];
+  return {
+    position,
+    trail: history,
+    solved,
+    lifted,
+    incorrect,
+    moves: run.moves + Number(edit || step === UNDO),
+    checks: run.checks + lifted.length + Number(!!incorrect),
+  };
+}
 
 /**
  * The attempt after one step, or null when it is not allowed. Every move and
@@ -148,6 +231,7 @@ export function takeStep(
   right: (at: Position) => boolean = () => false,
 ): Run | null {
   if (run.solved) return null;
+  if (puzzle.souls || puzzle.seal) return boardStep(puzzle, run, step);
   if (step === RESET)
     return { ...run, position: startPosition(puzzle), trail: [] };
   if (step === CHECK)
@@ -188,7 +272,7 @@ export function replay(
 ): Run | null {
   let run: Run | null = startRun(puzzle);
   for (const step of steps) run = run && takeStep(puzzle, run, step);
-  return run && { ...run, ...counts };
+  return run && { ...run, moves: counts.moves, checks: counts.checks };
 }
 
 /** Whether an answer is the puzzle's own. */

@@ -50,11 +50,12 @@ class Param {
 type Source = {
   buffer: unknown;
   started: boolean;
+  at?: number;
   stopAt?: number;
   playbackRate: { value: number };
   gain?: Param;
   connect(node: { gain?: Param }): void;
-  start(): void;
+  start(at?: number): void;
   stop(at?: number): void;
 };
 class Context {
@@ -92,7 +93,8 @@ class Context {
       connect(node) {
         source.gain = node.gain;
       },
-      start() {
+      start(at) {
+        source.at = at;
         source.started = true;
       },
       stop(at = 0) {
@@ -118,6 +120,11 @@ const page = Object.assign(new EventTarget(), {
 const win = new EventTarget() as EventTarget & Record<string, unknown>;
 const fetched: string[] = [];
 const SOUNDING = [
+  '/audio/sfx/seal.lift.wav',
+  '/audio/sfx/souls.win.wav',
+  '/audio/sfx/souls.link.wav',
+  '/audio/sfx/souls.back.wav',
+  '/audio/sfx/souls.step.wav',
   '/audio/sfx/night.start.wav',
   '/audio/sfx/rite.move.lab.2.mp3',
   '/audio/sfx/rite.move.ritual.mp3',
@@ -144,6 +151,11 @@ define('fetch', async (url: string) => {
 // The build passes the folder's file names in; here one event has a file,
 // one a numbered variant only and one a plain file only.
 define('__FEARVILLE_SOUND_FILES__', [
+  'seal.lift.wav',
+  'souls.win.wav',
+  'souls.link.wav',
+  'souls.back.wav',
+  'souls.step.wav',
   'night.start.wav',
   'rite.move.lab.2.mp3',
   'rite.move.ritual.mp3',
@@ -389,4 +401,30 @@ void test('in the app shell: a file plays on the web, a missing one uses the nat
   assert.equal(context.tones, tones, 'the native cue replaces the tone');
   delete win.FearvilleNative;
   assert.deepEqual(errors, []);
+});
+
+void test('soul squares have separate audio starts even across direction changes and completion', async () => {
+  const { playCue } = await import('../components/puzzles/board-audio.ts');
+  const [context] = Context.made;
+  settings({ sfx: 60 });
+  const first = context.played.length;
+  for (let i = 0; i < 5; i++) playCue('souls-step');
+  for (let i = 0; i < 4; i++) playCue('souls-back');
+  playCue('souls-link');
+  playCue('souls-win');
+  await settle();
+  const sounds = context.played.slice(first);
+  assert.equal(sounds.length, 11);
+  const starts = sounds.filter((source) => source.at !== undefined);
+  assert.equal(starts.length, 9);
+  assert.deepEqual(
+    starts.map((s) => Math.round((s.at! - context.currentTime) * 1000)),
+    [0, 44, 88, 132, 176, 220, 264, 308, 352],
+  );
+  assert.ok(starts.every((source) => source.stopAt === undefined));
+  settings({ sfx: 60, sfxMuted: true });
+  playCue('seal-lift');
+  playCue('souls-step');
+  await settle();
+  assert.equal(context.played.length, first + 11);
 });

@@ -101,7 +101,9 @@ export class AttemptLine {
   /** The server knows that it was left. */
   private parted = false;
   private parting?: Promise<void>;
-  private busy = false;
+  private sending = 0;
+  private issued = 0;
+  private answered = 0;
   private failed = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private due = Infinity;
@@ -302,7 +304,7 @@ export class AttemptLine {
       this.due = Infinity;
       this.open = false;
       if (this.left) void this.leave();
-      else if (!this.busy) void this.tell(false);
+      else if (!this.sending) void this.tell(false);
     }, wait);
   }
 
@@ -320,7 +322,8 @@ export class AttemptLine {
     const run = wanted || (!running && !quiet);
     const played = this.clock.active - this.heard.active;
     const idle = Math.max(0, Date.now() - this.heard.at - played);
-    this.busy = true;
+    const request = ++this.issued;
+    this.sending++;
     const said = await this.send(
       {
         action: 'play',
@@ -335,7 +338,17 @@ export class AttemptLine {
       },
       last,
     );
-    this.busy = false;
+    this.sending--;
+    // Pause and leave may overtake a save. Its late failure must not put a
+    // newer, confirmed board offline or discard an accepted path.
+    if (
+      request < this.answered &&
+      (!said.state || said.state.seq <= this.known.seq)
+    ) {
+      if (!this.sending && !this.left) this.goOn();
+      return;
+    }
+    this.answered = Math.max(request, this.answered);
     const { state } = said;
     if (state) {
       this.failed = 0;

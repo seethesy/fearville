@@ -948,6 +948,19 @@
     align-items: center;
   }
 }
+@media (min-width: 801px) {
+  .puzzle-play
+    .puzzle-player:is([data-pattern='seal'], [data-pattern='souls']) {
+    grid-template-columns: minmax(0, 1fr) minmax(210px, 36%);
+    grid-template-areas:
+      'metrics how'
+      'board how'
+      'notes how'
+      'tools how';
+    grid-template-rows: auto auto auto 1fr;
+    align-items: start;
+  }
+}
 @media (min-width: 1100px) {
   .puzzle-play .puzzle-player[data-pattern='board'] {
     grid-template-columns: minmax(0, 600px) minmax(240px, 1fr);

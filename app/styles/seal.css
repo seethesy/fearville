@@ -1,0 +1,201 @@
+.seal-play {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  color: var(--gold);
+}
+.seal-case {
+  width: 100%;
+  position: relative;
+  padding: clamp(6px, 3%, 15px);
+  background: var(--well);
+  border-radius: var(--shape-gold);
+  box-shadow: var(--frame-gold-line);
+}
+.seal-grid {
+  padding: 0;
+  margin: 0;
+  border: none;
+  min-width: 0;
+  width: 100%;
+  display: grid;
+  user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.seal-frame,
+.seal-rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.seal-frame path {
+  stroke: var(--gold-top);
+  stroke-width: 11;
+  filter: drop-shadow(0 0 9px var(--fire));
+  transition-property: stroke-dashoffset;
+  transition-timing-function: ease-in-out;
+}
+.seal-rings circle {
+  opacity: 0;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.2;
+  transform-origin: center;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px var(--gold));
+}
+.seal-rings circle:nth-child(even) {
+  stroke: var(--bright);
+  stroke-width: 0.6;
+}
+.seal-uncoil circle:nth-child(even) {
+  stroke: var(--sigil-violet);
+}
+.seal-stone {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  background: var(--frame-quiet);
+  border: 2px solid var(--frame-edge);
+  border-radius: 8%;
+  color: var(--bright);
+  padding: 0;
+  cursor: pointer;
+  container-type: size;
+}
+.seal-stone[data-status='Draft'] {
+  background: var(--raised);
+  border: 2px dashed var(--soft);
+}
+.seal-stone[data-status='Ward'] {
+  background: var(--amber-deep);
+  border-color: var(--gold-line);
+}
+.seal-stone[aria-pressed='true'] {
+  background: var(--amber);
+  border-color: var(--gold-top);
+  box-shadow: inset 0 0 10px var(--amber-line);
+}
+.seal-stone:focus-visible {
+  outline: 3px solid var(--focus);
+  z-index: 1;
+}
+.seal-stone .seal-sigil {
+  width: 58%;
+  height: 58%;
+  stroke-width: 2.5;
+}
+.seal-stone:has(b, .seal-outline) .seal-sigil {
+  width: 47%;
+  height: 47%;
+  transform: translate(-28%, 20%);
+}
+.seal-stone b,
+.seal-stone .seal-outline {
+  position: absolute;
+  right: 3%;
+}
+.seal-stone b {
+  top: 0;
+  line-height: 1;
+  font-size: clamp(13px, 33cqw, 26px);
+}
+.seal-outline {
+  width: 30px;
+  height: 30px;
+  vertical-align: middle;
+}
+.seal-stone .seal-outline {
+  bottom: 4%;
+  width: 36%;
+  height: 36%;
+}
+.seal-legend,
+.seal-tray,
+.seal-actions,
+.seal-legend span,
+.seal-tray span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seal-legend:empty {
+  display: none;
+}
+.seal-legend,
+.seal-tray {
+  font-size: 14px;
+  color: var(--soft);
+}
+.seal-legend svg {
+  width: 20px;
+  height: 20px;
+}
+.seal-tray span {
+  padding: 6px;
+  background: var(--night);
+  border-radius: var(--shape-chip);
+  color: var(--gold);
+}
+.seal-tray [data-spent='true'] {
+  color: var(--mute);
+}
+.seal-tray b {
+  font-size: 18px;
+}
+.seal-actions {
+  min-height: var(--control-small);
+}
+.seal-actions .secondary {
+  width: auto;
+  padding: 0 8px;
+  font-size: 16px;
+}
+.seal-actions [aria-pressed='true'] {
+  background: var(--frame-chosen);
+  box-shadow: var(--frame-chosen-line);
+}
+.seal-flash {
+  opacity: 0;
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  box-shadow: inset 0 0 8px var(--gold);
+  pointer-events: none;
+}
+.seal-flash[data-effect='stone'] {
+  border-right-color: transparent;
+  border-left-color: transparent;
+}
+.seal-flash[data-effect='stone']::before,
+.seal-flash[data-effect='step']::before {
+  content: '';
+  position: absolute;
+  top: -6%;
+  left: 45%;
+  width: 10%;
+  height: 10%;
+  border-radius: 50%;
+  background: var(--bright);
+}
+.seal-flash[data-effect='step'] {
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+}
+.seal-flash[data-effect='gap'] {
+  border-color: var(--evil);
+  border-radius: 20%;
+  box-shadow: inset 0 0 10px var(--evil);
+}
