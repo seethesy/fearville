@@ -85,6 +85,7 @@ void test('only a completed Rite queues refreshed information, and the refreshed
   assert.deepEqual(taskSteps(solved, 3), [
     'hoflibrarian:s1',
     'monster:s8',
+    'succubus:s7',
     'detective:s5',
     'watchman:s2',
     'deaths',

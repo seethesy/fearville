@@ -215,7 +215,7 @@ void test('a deal the setup rules refuse is never dealt and never overridden', (
       ...lanterns,
       curses: [{ ...lanterns.curses[0], seat: at(lanterns, 'monster') }],
     },
-    'a Sinful Haunt': { ...lanterns, sinfulSeat: at(lanterns, 'sphinx') },
+    'a Sinful Haunt': { ...lanterns, sinfulSeat: at(lanterns, 'succubus') },
     'a Sinful Traveler': { ...lanterns, sinfulSeat: at(lanterns, 'drifter') },
     'two Horrors': {
       ...lanterns,
@@ -247,7 +247,7 @@ void test('a deal the setup rules refuse is never dealt and never overridden', (
     'no target for the Executioner': { ...fire, chargeRole: '' },
     'masks below seven seats': {
       ...small,
-      masks: ['judge', 'teacher', 'tracker'],
+      masks: ['judge', 'teacher', 'pastor'],
     },
   };
   for (const [name, deal] of Object.entries(refused)) {
@@ -490,12 +490,12 @@ void test('the pattern check flags a deal that prefers where the evil seats are'
   // side by side. The count sees it at once.
   const rigged = manyDeals().filter((d) => {
     const gap = Math.abs(
-      d.roles.indexOf('monster') - d.roles.indexOf('sphinx'),
+      d.roles.indexOf('monster') - d.roles.indexOf('succubus'),
     );
     return gap !== 1 && gap !== 7;
   });
   const found = patterns(rigged);
-  assert.match(found.apart.least.what, /monster to sphinx @[17]/);
+  assert.match(found.apart.least.what, /monster to succubus @[17]/);
   assert.ok(found.apart.least.share < found.evenApart * 0.65);
   // And a deal that always seats one role first.
   const first = patterns(
@@ -768,9 +768,7 @@ void test('the organizer starts the game once: every seat is told its own charac
       assert.ok(!JSON.stringify(mine).includes(table.director!.seed));
       // Moving two other uncursed Villagers' roles, the Sinful Villager or
       // (for all but the Horror, who is shown them) the masks changes
-      // nothing this seat can see. The Gargoyle's glimpse is the one view
-      // of every role.
-      if (me.role === 'sphinx') continue;
+      // nothing this seat can see.
       const changed = structuredClone(g);
       const [a, b] = changed.players.filter(
         (p) => p.id !== me.id && team(p.role) === 'townsfolk' && !p.curse,
@@ -781,7 +779,9 @@ void test('the organizer starts the game once: every seat is told its own charac
           (p) => p.id !== g.redHerring && p.id !== me.id,
         )!.id;
       if (team(me.role) !== 'demon')
-        changed.bluffs = g.bluffs.length ? ['doctor', 'judge', 'hunter'] : [];
+        changed.bluffs = g.bluffs.length
+          ? ['doctor', 'judge', 'vigilante']
+          : [];
       assert.deepEqual(
         view(changed, seat(k), 1, NOW),
         mine,

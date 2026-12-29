@@ -11,7 +11,7 @@ import { RoleTipsList } from '@/components/role-tips';
 import { RoleAbility, useRoleName } from '@/components/role-text';
 import { Sheet } from '@/components/ui/sheet';
 import { inRoleOrder } from '@/lib/game/role-order';
-import { scriptRoles } from '@/lib/game/types';
+import { rolesWith } from '@/lib/game/types';
 import type { Notebook } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { TEAM_NAMES, TEAM_ORDER } from '@/lib/game/types/setup';
@@ -37,7 +37,15 @@ export function NotesRoles({
   ready: boolean;
   update: (next: Notebook) => void;
 }) {
-  const roles = inRoleOrder(scriptRoles(game.script), (r) => r.id);
+  // A role of their own or one they marked stays listed, also when a Standard
+  // table was dealt a Plus role.
+  const roles = inRoleOrder(
+    rolesWith(game.script, [
+      game.character?.id,
+      ...Object.keys(notes.roles),
+    ]),
+    (r) => r.id,
+  );
   const nameOf = useRoleName();
   const [filter, setFilter] = useState<number[]>([]);
   // Roles marked since the filter was last changed: they stay in sight, so

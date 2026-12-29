@@ -32,15 +32,20 @@ export type Nomination = {
   silent?: number[];
 };
 export type PlayScript = {
-  /** Night choices by night, then by seat: the seats each one picks. */
+  /**
+   * Night choices by night, then by seat: the seats each one picks. A
+   * Succubus left out visits the Drifter, or else the first living seat;
+   * one with no picks stays silent.
+   */
   nights: Record<number, Record<number, number[]>>;
   /** Nominations by day, in order. */
   days: Record<number, Nomination[]>;
 };
 // The first day ends in a tie, the Monster kills seat 1 on the second
-// night and is executed on the second day. The Drifter lives.
+// night and is executed on the second day. The Succubus turns a vote that
+// would have been no as well. The Drifter lives.
 export const GOOD: PlayScript = {
-  nights: { 1: { 5: [2, 4] }, 2: { 8: [1], 5: [7, 8], 2: [1] } },
+  nights: { 1: { 5: [2, 4] }, 2: { 8: [1], 5: [7, 8], 2: [1], 7: [6] } },
   days: {
     1: [
       { by: 1, target: 2, yes: [1, 3, 5, 6] },
@@ -77,6 +82,13 @@ export type PlayOptions = {
   rite?: boolean;
 };
 
+/** The Succubus's standing plan, for scripts about something else. */
+export function succubusVisit(g: Game): Record<number, number[]> {
+  const me = g.players.find((p) => p.role === 'succubus' && p.alive);
+  const others = g.players.filter((p) => p !== me && p.alive);
+  const target = others.find((p) => p.role === 'drifter') ?? others[0];
+  return me && target ? { [me.seat]: [target.seat] } : {};
+}
 async function act(
   table: FakeTable,
   n: number,
@@ -112,11 +124,14 @@ export async function play(
       return now;
     if (g.director?.pause) return now;
     if (g.phase === 'night') {
-      const picks = Object.entries(script.nights[g.night] ?? {});
+      const picks = Object.entries({
+        ...succubusVisit(g),
+        ...script.nights[g.night],
+      });
       let sent = false;
       for (const [n, targets] of picks) {
         const task = nightChoiceTask(g, seatId(Number(n)));
-        if (!task || g.nightChoices?.[task.key]) continue;
+        if (!targets.length || !task || g.nightChoices?.[task.key]) continue;
         // Choices are open only while the window is: the night's, or the
         // task's own when it opened later.
         if (now + 1_000 >= nightChoiceDeadlineFor(g, task)) continue;

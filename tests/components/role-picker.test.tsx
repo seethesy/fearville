@@ -19,9 +19,18 @@ type RoleSet = NonNullable<GameView['roleSet']>;
  */
 async function open(
   answer: () => Response | Promise<Response>,
-  { roleSet, online = true }: { roleSet?: RoleSet; online?: boolean } = {},
+  {
+    roleSet,
+    online = true,
+    script,
+  }: { roleSet?: RoleSet; online?: boolean; script?: GameView['script'] } = {},
 ) {
-  const table = { ...inject('tables').lobby, roleSet: roleSet ?? null };
+  const { lobby } = inject('tables');
+  const table = {
+    ...lobby,
+    roleSet: roleSet ?? null,
+    script: script ?? lobby.script,
+  };
   const { version } = table;
   const sent: Record<string, unknown>[] = [];
   const send = vi.fn<TableActionFetch>(async (_, request) => {
@@ -84,6 +93,23 @@ test('taps while a save is out go together in the next one, and the last choice 
   await expect.poll(() => sent.length).toBe(2);
   expect(sent[1]).toMatchObject({ roles: ['monster'], curses: ['drunk'] });
   await expect.element(tile('Monster')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a role the version does not deal leaves the saved set with the next tap', async () => {
+  const { sent } = await open(() => Response.json({}), {
+    script: 'horrors',
+    roleSet: {
+      preset: null,
+      roles: ['doctor', 'hunter', 'monster'],
+      curses: [],
+    },
+  });
+  await expect.element(heading(/^Villagers · 1 \/ /)).toBeVisible();
+  await expect.element(tile('Hunter')).not.toBeInTheDocument();
+  await tile('Vigilante').click();
+  await expect
+    .poll(() => sent.at(-1)?.roles)
+    .toEqual(['doctor', 'monster', 'vigilante']);
 });
 
 test('a refused save puts the tile back and says why', async () => {

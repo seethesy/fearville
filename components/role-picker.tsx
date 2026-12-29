@@ -37,11 +37,14 @@ export function RolePicker({
   const actionFetch = useTableActions();
   const online = useTableOnline();
   const nameOf = useRoleName();
+  const all = inRoleOrder(scriptRoles(game.script), (r) => r.id);
   const { value, save, error } = useLiveSave<RoleSet>({
     saved: {
-      roles:
-        game.roleSet?.roles ??
-        game.players.map((p) => p.role).filter((r): r is string => !!r),
+      // Only what has a tile here: a saved set may hold a role this
+      // version does not deal, and the next tap saves the set without it.
+      roles: (game.roleSet?.roles ?? game.players.map((p) => p.role)).filter(
+        (id): id is string => all.some((r) => r.id === id),
+      ),
       curses: game.roleSet?.curses ?? [],
     },
     send: (set) =>
@@ -54,7 +57,6 @@ export function RolePicker({
   });
   const { roles, curses } = value;
   const needed = game.roleDistribution;
-  const all = inRoleOrder(scriptRoles(game.script), (r) => r.id);
   const teams = TEAM_ORDER.filter((t) => all.some((r) => r.team === t));
   const counts: RoleCount[] = [
     ...teams.map((team) => ({

@@ -3,11 +3,12 @@ import {
   fitsTable,
   HOF_RETIRED_ROLES,
   role,
-  scriptRoles,
+  rolesWith,
   type Actor,
   type Game,
   type Phase,
 } from '../types.ts';
+import { isAmnesiac } from '../rules/identity.ts';
 import { participant } from './access.ts';
 
 // A deliberate public claim in the Village Square of a table the AI
@@ -46,9 +47,16 @@ export const claimsOpen = (g: Game, actor: Actor): boolean =>
   participant(g, actor) &&
   CLAIM_PHASES.includes(g.phase);
 
-/** The roles a table of this size and script can hold, which anyone may claim. */
-export const claimRoles = (script: string | undefined, players: number) =>
-  scriptRoles(script).filter(
+/**
+ * The roles a table of this size and script can hold, which anyone may claim,
+ * and the speaker's `own`, which they always may.
+ */
+export const claimRoles = (
+  script: string | undefined,
+  players: number,
+  own?: string,
+) =>
+  rolesWith(script, [own]).filter(
     (r) =>
       fitsTable(r, players) && !HOF_RETIRED_ROLES.some((x) => x.id === r.id),
   );
@@ -79,8 +87,11 @@ export function storedClaim(value: string | null): PublicClaim | null {
 /** Why this seat cannot claim that at this table now, or ''. */
 export function claimIssue(g: Game, actor: Actor, claim: PublicClaim): string {
   if (!claimsOpen(g, actor)) return CLAIMS_CLOSED;
+  const me = g.players.find((p) => p.id === actor.id);
+  // An Amnesiac does not know their role, so nothing tells them it is listed.
+  const own = isAmnesiac(me) ? undefined : me?.role;
   if (claim.kind === 'role')
-    return claimRoles(g.script, g.players.length).some(
+    return claimRoles(g.script, g.players.length, own).some(
       (r) => r.id === claim.role,
     )
       ? ''

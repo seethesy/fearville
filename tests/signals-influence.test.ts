@@ -163,7 +163,7 @@ void test('evidence moves nothing but a working Librarian’s or Teacher’s clu
 });
 
 void test('a table where few or none type is played by its mechanics', () => {
-  const o = { seed: 'trial-20', seats: 10, refresh: true } as const;
+  const o = { seed: 'trial-10', seats: 10, refresh: true } as const;
   const alone = play({ ...o, listen: false });
   assert.notDeepEqual(play({ ...o, influence: true }).events, alone.events);
   // Everything is said elsewhere: there is no evidence at all.

@@ -14,10 +14,10 @@ const roles = [
   'drifter',
   'detective',
   'carpenter',
-  'sphinx',
+  'succubus',
   'monster',
 ];
-const masks = { bluff1: 'doctor', bluff2: 'judge', bluff3: 'hunter' };
+const masks = { bluff1: 'doctor', bluff2: 'judge', bluff3: 'vigilante' };
 
 function lobby() {
   const g = newGame('LIGHTS', 'Host');
@@ -143,10 +143,9 @@ void test('Lanterns resolves introductions, clues, a fatal attack and a prevente
   assert.equal(seat(2).curse, undefined);
   assert.equal(seat(6).curse, 'amnesiac');
   assert.doesNotMatch(last(6), /Carpenter/);
-  assert.ok(view(g, player(7), 1, now).glimpse);
-  assert.equal(view(g, player(6), 1, now).glimpse, null);
-  choose(5, 2, 4);
   assert.equal(view(g, player(7), 1, now).glimpse, null);
+  choose(5, 2, 4);
+  choose(7, 1);
   resolve('minioninfo');
   resolve('demoninfo');
   assert.deepEqual(
@@ -154,7 +153,8 @@ void test('Lanterns resolves introductions, clues, a fatal attack and a prevente
     [id(7), id(8)].sort(),
   );
   assert.doesNotMatch(last(7), /masks/i);
-  assert.match(last(8), /Doctor, Judge, Hunter/);
+  assert.match(last(8), /Doctor, Judge, Vigilante/);
+  resolve('succubus');
   resolve('hoflibrarian', {
     target: id(2),
     target2: id(6),
@@ -172,11 +172,13 @@ void test('Lanterns resolves introductions, clues, a fatal attack and a prevente
 
   nextNight();
   choose(8, 1);
+  choose(7, 2);
   choose(5, 4, 6);
   choose(2, 1);
   resolve('monster');
   assert.equal(g.hms!.deathQueue[0].player, id(1));
   assert.equal(pendingDeath(g), null);
+  resolve('succubus');
   resolve('detective');
   assert.match(last(5), /P4 and P6: No/);
   resolve('watchman');
@@ -194,9 +196,10 @@ void test('Lanterns resolves introductions, clues, a fatal attack and a prevente
   nextNight();
   assert.ok(seat(8).feared);
   choose(8, 2);
+  choose(7, 2);
   choose(5, 4, 6);
   choose(2, 3);
-  for (const role of ['monster', 'detective', 'watchman', 'deaths'])
+  for (const role of ['monster', 'succubus', 'detective', 'watchman', 'deaths'])
     resolve(role);
   assert.ok(pendingDeath(g)?.impaired);
   command('resolveDeath', { death: pendingDeath(g)!.id });

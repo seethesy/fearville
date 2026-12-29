@@ -26,6 +26,8 @@ export {
   SCRIPTS,
   type RoleScript,
   scriptRoles,
+  rolesWith,
+  dealtRoles,
   fitsTable,
   isHorrorsScript,
   isCelestialsScript,

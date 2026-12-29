@@ -34,6 +34,7 @@ import { abandonGame } from '../lobby.ts';
 import {
   fitsTable,
   HOF_RETIRED_ROLES,
+  dealtRoles,
   scriptRoles,
   uuid,
   type DeathItem,
@@ -230,9 +231,9 @@ export type Turn = {
 
 // ---------------------------------------------------------------- starting
 
-/** The active roles of the script a table of `g`'s size may hold. */
+/** The active roles a table of `g`'s size may hold, and those it was dealt. */
 const activeRoles = (g: Game) =>
-  scriptRoles(g.script).filter(
+  dealtRoles(g).filter(
     (r) =>
       fitsTable(r, g.players.length) &&
       !HOF_RETIRED_ROLES.some((x) => x.id === r.id),
@@ -378,9 +379,20 @@ export function tensionFor(g: Game, d: DirectorState): Tension | undefined {
 const INTRODUCTIONS = ['minioninfo', 'demoninfo'];
 /** The roles whose clue the scored policy chooses. */
 export const SCORED: readonly string[] = ['hoflibrarian', 'teacher'];
+/** Night slots with an explicit ruling of their own (`planRuled`). */
+const RULED_TASKS = [
+  'mayor',
+  'hexer',
+  'hofmedium',
+  'bodydouble',
+  'succubus',
+  'ghoul',
+  'exorcist',
+];
 /**
- * Standard tasks and the additional night slots with explicit Plus rulings.
- * A new Plus role needs its own ruling before it can run.
+ * Standard tasks and the Plus night slots with explicit rulings, at every
+ * table: a Standard one plays on with a Plus role it was dealt. A new Plus
+ * role needs its own ruling before it can run.
  */
 const SUPPORTED_TASKS: readonly string[] = [
   ...INTRODUCTIONS,
@@ -389,15 +401,9 @@ const SUPPORTED_TASKS: readonly string[] = [
   ...scriptRoles(AUTOMATIC_SCRIPT)
     .filter((r) => !HOF_RETIRED_ROLES.some((x) => x.id === r.id))
     .map((r) => r.id),
-];
-const PLUS_TASKS = [
-  'mayor',
-  'hexer',
-  'hofmedium',
-  'bodydouble',
-  'succubus',
-  'ghoul',
-  'exorcist',
+  ...RULED_TASKS,
+  'tracker',
+  'sphinx',
 ];
 const DAY: readonly Phase[] = [
   'discovery',
@@ -476,20 +482,17 @@ export function obligation(g: Game, now: number): Obligation {
         key: `${at}/death/${death.id}`,
         owed: { kind: 'death', death },
       };
-    if (g.script === 'horrorsPlus') {
-      for (const action of ['magistrate', 'vigilante'] as const) {
-        const pending = g.hms?.[action];
-        if (pending)
-          return {
-            kind: 'step',
-            key:
-              at + '/' + action + '/' + pending.player + '/' + pending.target,
-            owed: { kind: 'declaration', action, ...pending },
-          };
-      }
-      if (g.phase === 'dayReview' && g.deadline && now < g.deadline)
-        return wait(g.deadline);
+    for (const action of ['magistrate', 'vigilante'] as const) {
+      const pending = g.hms?.[action];
+      if (pending)
+        return {
+          kind: 'step',
+          key: at + '/' + action + '/' + pending.player + '/' + pending.target,
+          owed: { kind: 'declaration', action, ...pending },
+        };
     }
+    if (g.phase === 'dayReview' && g.deadline && now < g.deadline)
+      return wait(g.deadline);
     // Nominations, votes and the day's timers belong to the players and
     // the clock. The server acts again once the review is reached: first
     // to carry out the vote, then, with any execution settled, to end the
@@ -529,10 +532,7 @@ export function obligation(g: Game, now: number): Obligation {
     };
   const task = tasks(g).find((t) => !t.done);
   if (task) {
-    if (
-      !SUPPORTED_TASKS.includes(task.role) &&
-      !(g.script === 'horrorsPlus' && PLUS_TASKS.includes(task.role))
-    )
+    if (!SUPPORTED_TASKS.includes(task.role))
       return { kind: 'halt', code: 'unsupported-task' };
     return {
       kind: 'step',
@@ -710,11 +710,7 @@ function planTask(
   draws?: Draws,
   evidence?: Projection | null,
 ): Planned {
-  if (
-    g.script === 'horrorsPlus' &&
-    choiceSpec(g, task) &&
-    !g.nightChoices?.[task.key]
-  )
+  if (choiceSpec(g, task) && !g.nightChoices?.[task.key])
     return { halt: 'step-refused' };
   const fields = choiceFields(g, task);
   const step = (extra: StepFields = {}): Step => ({
@@ -732,8 +728,8 @@ function planTask(
   }
   if (!me) return { step: step() };
   const impaired = !healthy(me);
-  if (PLUS_TASKS.includes(task.role))
-    return planPlus(g, task, me, fields, step, pick);
+  if (RULED_TASKS.includes(task.role))
+    return planRuled(g, task, me, fields, step, pick);
   if (SCORED.includes(task.role)) {
     // A round that pins its settings records each scored clue choice.
     const measured = d.policy !== NEUTRAL_POLICY && !!d.tuning;
@@ -877,7 +873,7 @@ function planAnswer(
   return { step: step() };
 }
 
-function planPlus(
+function planRuled(
   g: Game,
   task: Task,
   me: Player,

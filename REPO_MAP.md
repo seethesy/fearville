@@ -137,7 +137,8 @@ linked files. Behaviour and rationale live in the linked docs, not here.
   `public/avatars/backdrops/` (`scripts/generate-avatar-backdrops.mjs`, from
   the drawings in `scripts/avatar-backdrops.mjs`),
   [docs/content-review/ui-text-audit.md](docs/content-review/ui-text-audit.md)
-  (`scripts/audit-ui-text.mjs`).
+  (`scripts/audit-ui-text.mjs`), `lib/game/hof/typical-totals.ts`
+  (`scripts/generate-typical-totals.mjs`; [features](docs/features.md#horrors-of-fearville)).
 - `tests/view-fields.txt`: every field the table views send. New fields are
   added by `scripts/generate-view-fields.mjs`; a line changes or goes by hand
   ([docs/testing.md](docs/testing.md#view-fields)).

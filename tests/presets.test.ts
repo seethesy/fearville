@@ -312,7 +312,7 @@ void test('setRoleSet edits the set; seats outside it are cleared; a script chan
   assert.equal(g.players.filter((p) => !p.role).length, 1);
   for (const bad of [
     { roles: ['doctor', 'doctor'], curses: [] },
-    { roles: ['vigilante'], curses: [] },
+    { roles: ['hunter'], curses: [] },
     { roles: ['doctor'], curses: ['drunk', 'drunk'] },
     { roles: ['doctor'], curses: ['cursed'] },
   ])

@@ -23,12 +23,12 @@ reported as such; nothing is made up for it.
 
 ## Horrors of Fearville
 
-144 games; 137 with no available choice.
+144 games; 140 with no available choice.
 
 | When | Role | Choices | Available | Eligible | Changed | Delivered | Resolved |
 | ---- | ---- | ------- | --------- | -------- | ------- | --------- | -------- |
 | first-night | Librarian | 89 | 0 | 0 | 0 | 0 | 0 |
-| first-night | Teacher | 87 | 7 | 7 | 4 | 7 | 0 |
+| first-night | Teacher | 79 | 4 | 4 | 2 | 4 | 0 |
 | post-discussion | - | 0 | 0 | 0 | 0 | 0 | 0 |
 | refresh | - | 0 | 0 | 0 | 0 | 0 | 0 |
 
@@ -37,43 +37,44 @@ reported as such; nothing is made up for it.
 Every pick that differs from the neutral pick spends one from the
 round’s story budget, whether or not a story clue was available.
 
-Spent per game against the round budget of 6: mean 0.18, most 1; 0 games spent it all. 22 of 26 changed picks had no story clue to choose: the policy preferred a clue that tells the recipient more.
+Spent per game against the round budget of 6: mean 0.16, most 1; 0 games spent it all. 21 of 23 changed picks had no story clue to choose: the policy preferred a clue that tells the recipient more.
 
 ### Why each clue given connects
 
 | Connection | Clues |
 | ---------- | ----- |
-| `no-prior-evidence` | 121 |
+| `no-prior-evidence` | 113 |
 | `unrelated` | 36 |
-| `opens-comparison` | 7 |
+| `opens-comparison` | 4 |
+| `repeats-pair` | 1 |
 
 ### Tension mode at each choice
 
 | Mode | Clues |
 | ---- | ----- |
 | buildup | 0 |
-| steady | 164 |
+| steady | 154 |
 | relief | 0 |
 
 ### Games with no available choice
 
 | Setup | Games | With no available choice |
 | ----- | ----- | ------------------------- |
-| `horrors-10-fear-and-fire` | 8 | 8 |
-| `horrors-10-lanterns` | 8 | 7 |
+| `horrors-10-fear-and-fire` | 8 | 7 |
+| `horrors-10-lanterns` | 8 | 8 |
 | `horrors-10-locked-doors` | 8 | 8 |
 | `horrors-5-fear-and-fire` | 8 | 8 |
 | `horrors-5-lanterns` | 8 | 8 |
 | `horrors-5-locked-doors` | 8 | 8 |
 | `horrors-6-fear-and-fire` | 8 | 8 |
-| `horrors-6-lanterns` | 8 | 5 |
+| `horrors-6-lanterns` | 8 | 8 |
 | `horrors-6-locked-doors` | 8 | 8 |
 | `horrors-7-fear-and-fire` | 8 | 8 |
-| `horrors-7-lanterns` | 8 | 8 |
+| `horrors-7-lanterns` | 8 | 5 |
 | `horrors-7-locked-doors` | 8 | 8 |
 | `horrors-8-fear-and-fire` | 8 | 8 |
-| `horrors-8-lanterns` | 8 | 7 |
+| `horrors-8-lanterns` | 8 | 8 |
 | `horrors-8-locked-doors` | 8 | 8 |
 | `horrors-9-fear-and-fire` | 8 | 8 |
-| `horrors-9-lanterns` | 8 | 6 |
+| `horrors-9-lanterns` | 8 | 8 |
 | `horrors-9-locked-doors` | 8 | 8 |

@@ -17,15 +17,18 @@
 // view, a push payload or a log (tests/hidden-info-leak.test.ts).
 //
 // Tune the ratings here after playtests; the presets check
-// themselves against these numbers.
+// themselves against these numbers. A Horrors score is measured against the
+// typical totals of ./typical-totals.ts, which are generated from the ratings,
+// the weights below and the count table: make that file again after a change
+// (node --experimental-strip-types scripts/generate-typical-totals.mjs).
 import { type Curse } from '../types/roles.ts';
 import {
   DC_COUNTS,
-  HOF_COUNTS,
   isCelestialsScript,
   isHorrorsScript,
   isPlusScript,
 } from '../types/setup.ts';
+import { TYPICAL_TOTALS } from './typical-totals.ts';
 
 /** Strength on the 1–5 scale. */
 export type Strength = 1 | 2 | 3 | 4 | 5;
@@ -178,16 +181,16 @@ export const ROLE_RATINGS: Readonly<Record<string, RoleRating>> = {
   watchman: villager(4, 'Information', [0, 4, 0, 0]),
   judge: villager(3, 'Information', [0, 3, 0, 0]),
   mortician: villager(2, 'Information', [0, 2, 0, 0]),
-  tracker: villager(3, 'Information', [0, 3, 0, 0]),
   hoflibrarian: villager(3, 'Information', [3, 0, 0, 0]),
   teacher: villager(4, 'Information', [4, 0, 0, 0]),
   carpenter: villager(2, 'Information', [2, 0, 0, 0]),
   apothecary: villager(4, 'Information', [0, 3, 0, 2]),
-  hunter: villager(2, 'Offense', [0, 0, 1, 2]),
+  vigilante: villager(3, 'Offense', [0, 0, 0, 3]),
+  pastor: villager(3, 'Protection', [0, 0, 3, 0]),
   // Villagers, Plus only
-  vigilante: villager(3, 'Offense', [0, 0, 0, 3], true),
+  hunter: villager(2, 'Offense', [0, 0, 1, 2], true),
+  tracker: villager(3, 'Information', [0, 3, 0, 0], true),
   bodydouble: villager(4, 'Protection', [0, 0, 3, 3], true),
-  pastor: villager(3, 'Protection', [0, 0, 3, 0], true),
   hofmedium: villager(5, 'Support', [0, 2, 1, 4], true),
   magistrate: villager(2, 'Support', [0, 0, 2, 2], true),
   mayor: villager(5, 'Information', [5, 0, 0, 0], true),
@@ -199,9 +202,9 @@ export const ROLE_RATINGS: Readonly<Record<string, RoleRating>> = {
   juror: traveler(3, 'Leans Evil', true),
   // Haunts
   basilisk: haunt(4, 'Disruption', [0, 4, 0, 0]),
-  sphinx: haunt(3, 'Deception', [0, 0, 2, 3]),
   banshee: haunt(2, 'Disruption', [0, 2, 2, 0]),
-  succubus: haunt(4, 'Vote control', [0, 2, 1, 4], true),
+  succubus: haunt(4, 'Vote control', [0, 2, 1, 4]),
+  sphinx: haunt(3, 'Deception', [0, 0, 2, 3], true),
   hexer: haunt(5, 'Disruption', [0, 4, 2, 2], true),
   // Horrors
   monster: horror(3, 'Killing', [3, 3, 0, 0]),
@@ -382,49 +385,106 @@ export const hasStrength = (script?: string) =>
 
 const average = (values: number[]) =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
-/** Rated roles available in a version: Standard roles only, or all for Plus. */
-const pool = (script: string | undefined, group: RatedGroup) =>
-  Object.values(ratingsFor(script))
-    .filter((r) => r.group === group && (isPlusScript(script) || !r.plus))
-    .map((r) => r.strength);
 
-/** A count table row, either script. Divine Celestials has no Travelers. */
-function standardCounts(script: string | undefined, players: number) {
-  if (isCelestialsScript(script)) {
-    const row = DC_COUNTS[players];
-    return row
-      ? { villagers: row[0], cursed: row[1], haunts: row[2], horrors: row[3] }
-      : null;
-  }
-  const row = HOF_COUNTS[players];
-  return row
-    ? { villagers: row[0], cursed: row[1], haunts: row[3], horrors: row[4] }
-    : null;
+/**
+ * What a point in each subcategory is worth in a Horrors score. What a role
+ * learns once, at the start, is worth less than what it learns or prevents
+ * again and again.
+ */
+export const GOOD_WEIGHTS: Readonly<Record<GoodSubcategory, number>> = {
+  knowledge: 0.8,
+  investigation: 1.2,
+  defense: 1.2,
+  utility: 1,
+};
+export const EVIL_WEIGHTS: Readonly<Record<EvilSubcategory, number>> = {
+  killing: 1,
+  disruption: 1,
+  deception: 1,
+  utility: 1,
+};
+/** Each further role of a kind counts this much less than the one before. */
+export const KIND_STEP = 0.1;
+/** The least a further role of a kind counts. */
+export const KIND_FLOOR = 0.6;
+/** The score of a typical team, whatever the version and the table size. */
+export const TYPICAL_SCORE = 2.5;
+
+/**
+ * What a role brings its team in a Horrors score: its overall strength times
+ * the average weight of its subcategories, each by its share of the ratings
+ * above 0. 0 for a Traveler or an unrated id.
+ */
+export function roleValue(id: string): number {
+  const rating = roleRating(id);
+  if (!rating) return 0;
+  const weights: Partial<Record<Subcategory, number>> =
+    rating.team === 'good' ? GOOD_WEIGHTS : EVIL_WEIGHTS;
+  const rated = subcategoryRatings(id).filter((s) => s.rating > 0);
+  const points = rated.reduce((a, s) => a + s.rating, 0);
+  const weighed = rated.reduce((a, s) => a + s.rating * weights[s.key]!, 0);
+  return points ? (rating.strength * weighed) / points : 0;
 }
 
-export type TypicalStrength = {
-  /** Typical Good: the Villager pool's average minus the expected curse loss. */
-  good: number;
-  /** Typical Evil: Haunt and Horror pool averages, weighted by their counts. */
-  evil: number;
-};
 /**
- * Each team's typical value for a version and player count, from the script's
- * standard count table (HOF_COUNTS, DC_COUNTS). Null outside the table.
+ * The sum of the values of a team's roles. Roles of a kind (the same main
+ * category) share the work: the most valuable one counts in full, each further
+ * one `KIND_STEP` less, never under `KIND_FLOOR`.
+ */
+export function sumOfKinds(
+  roles: { kind: string | undefined; value: number }[],
+): number {
+  const seen = new Map<string | undefined, number>();
+  let sum = 0;
+  for (const { kind, value } of roles.toSorted((a, b) => b.value - a.value)) {
+    const before = seen.get(kind) ?? 0;
+    seen.set(kind, before + 1);
+    sum += value * Math.max(KIND_FLOOR, 1 - KIND_STEP * before);
+  }
+  return sum;
+}
+
+/** Both teams' totals in one number each, before or after comparing. */
+export type TeamTotals = { good: number; evil: number };
+/** The totals of a Horrors role set. Good's loses the strength of each curse. */
+export function horrorsTotals(
+  roles: readonly string[],
+  curses: readonly string[],
+): TeamTotals {
+  const total = (team: StrengthTeam) =>
+    sumOfKinds(
+      roles
+        .filter((id) => roleRating(id)?.team === team)
+        .map((id) => ({ kind: mainCategory(id), value: roleValue(id) })),
+    );
+  const loss = curses.reduce(
+    (a, id) => a + (curseRating(id)?.strength ?? 0),
+    0,
+  );
+  return { good: total('good') - loss, evil: total('evil') };
+}
+
+/** Rated roles available in a Divine Celestials version: all of them in Plus. */
+const pool = (script: string | undefined, group: RatedGroup) =>
+  Object.values(CELESTIALS_RATINGS)
+    .filter((r) => r.group === group && (isPlusScript(script) || !r.plus))
+    .map((r) => r.strength);
+/**
+ * Each Divine Celestials team's typical average for a version and player
+ * count, from the count table. Null outside the table.
  *
  * typical Good = avg(Villager pool) − avg(curse strength) × curses ÷ Villagers
  * typical Evil = (avg(Haunt pool) × Haunts + avg(Horror pool) × Horrors) ÷ (Haunts + Horrors)
  */
-export function typicalStrength(
+export function typicalAverages(
   script: string | undefined,
   players: number,
-): TypicalStrength | null {
-  if (!hasStrength(script)) return null;
-  const counts = standardCounts(script, players);
+): TeamTotals | null {
+  const counts = DC_COUNTS[players];
   if (!counts) return null;
-  const { villagers, cursed, haunts, horrors } = counts;
+  const [villagers, cursed, haunts, horrors] = counts;
   const curseAverage = average(
-    Object.values(curseRatingsFor(script)).map((c) => c.strength),
+    Object.values(CELESTIALS_CURSE_RATINGS).map((c) => c.strength),
   );
   return {
     good:
@@ -434,6 +494,62 @@ export function typicalStrength(
       (average(pool(script, 'haunt')) * haunts +
         average(pool(script, 'horror')) * horrors) /
       (haunts + horrors),
+  };
+}
+
+type Rated = RoleRating & { id: string };
+/** One team's strength, what is typical for it, and what the curses cost it. */
+type Weighed = {
+  good: number | null;
+  evil: number | null;
+  curseLoss: number;
+  typical: TeamTotals | null;
+};
+/**
+ * Horrors of Fearville: each team's total against the typical total of the
+ * version and player count, where `TYPICAL_SCORE` is typical.
+ */
+function weighHorrors(
+  script: string | undefined,
+  players: number,
+  villagers: Rated[],
+  evil: Rated[],
+  curses: { id: string; strength: number }[],
+): Weighed {
+  const version = isPlusScript(script) ? 'horrorsPlus' : 'horrors';
+  const typical = TYPICAL_TOTALS[version][players];
+  if (!typical) return { good: null, evil: null, curseLoss: 0, typical: null };
+  const totals = horrorsTotals(
+    [...villagers, ...evil].map((r) => r.id),
+    curses.map((c) => c.id),
+  );
+  const loss = curses.reduce((a, c) => a + c.strength, 0);
+  return {
+    good: villagers.length
+      ? (TYPICAL_SCORE * totals.good) / typical.good
+      : null,
+    evil: evil.length ? (TYPICAL_SCORE * totals.evil) / typical.evil : null,
+    curseLoss: villagers.length ? (TYPICAL_SCORE * loss) / typical.good : 0,
+    typical: { good: TYPICAL_SCORE, evil: TYPICAL_SCORE },
+  };
+}
+/** Divine Celestials: each team's average strength, 1 to 5. */
+function weighCelestials(
+  script: string | undefined,
+  players: number,
+  villagers: Rated[],
+  evil: Rated[],
+  curses: { strength: number }[],
+): Weighed {
+  const loss = curses.reduce((a, c) => a + c.strength, 0);
+  const curseLoss = villagers.length ? loss / villagers.length : 0;
+  return {
+    good: villagers.length
+      ? average(villagers.map((r) => r.strength)) - curseLoss
+      : null,
+    evil: evil.length ? average(evil.map((r) => r.strength)) : null,
+    curseLoss,
+    typical: typicalAverages(script, players),
   };
 }
 
@@ -459,22 +575,26 @@ export type TeamStrengthInput = {
   curses: string[];
   /** The table's script (`horrors`, `horrorsPlus`, `holyMoonStars`, `celestialsPlus`). */
   script: string | undefined;
-  /** Table size, for the typical values. */
+  /** Table size, for the typical values. A custom distribution changes nothing. */
   players: number;
 };
 export type TeamStrengthResult = {
   good: {
-    /** Average Villager strength minus (sum of curses ÷ Villagers). Null with no Villagers. */
+    /**
+     * Horrors: Good's score, where `TYPICAL_SCORE` is typical. Divine
+     * Celestials: average Villager strength minus (sum of curses ÷ Villagers).
+     * Null with no Villagers, or for a Horrors table of no size it is dealt at.
+     */
     value: number | null;
     typical: number | null;
-    /** What the curses take off Good's average. */
+    /** What the curses take off Good's value. */
     curseLoss: number;
     categories: SubcategoryBar[];
     /** The Curses subcategory: the sum of curse strengths (bar capped at 5). */
     curses: SubcategoryBar & { total: number };
   };
   evil: {
-    /** Average strength of the Haunts and Horrors in play. Null with none. */
+    /** Evil's score, or the average strength of its roles. Null with none. */
     value: number | null;
     typical: number | null;
     categories: SubcategoryBar[];
@@ -486,6 +606,8 @@ export type TeamStrengthResult = {
     lean: TravelerLean | 'Mixed' | null;
     roles: { id: string; strength: Strength; lean: TravelerLean }[];
   };
+  /** What the teams' values are out of: 5 for averages, null for scores. */
+  outOf: 5 | null;
   /** (Good − typical Good) − (Evil − typical Evil); null if either side is missing. */
   lean: number | null;
   verdict: Verdict | null;
@@ -548,6 +670,23 @@ export const verdictFor = (lean: number): Verdict =>
       ? 'Favours Good'
       : 'Favours Evil';
 
+/** A strength with one decimal, and a true minus. */
+export const strengthFigure = (n: number) => {
+  const text = Math.abs(n).toFixed(1);
+  return n < 0 && Number(text) ? `−${text}` : text;
+};
+/** A team's strength in words, for a screen reader and the setup picks. */
+export const strengthText = (
+  value: number | null,
+  typical: number | null,
+  outOf: number | null,
+) =>
+  value === null
+    ? 'none yet'
+    : strengthFigure(value) +
+      (outOf === null ? '' : ` of ${outOf}`) +
+      (typical === null ? '' : `, typical ${strengthFigure(typical)}`);
+
 /**
  * Team bars, category bars, subcategory totals and the balance verdict for a
  * role set. Pure:
@@ -574,12 +713,19 @@ export function teamStrength({
     return c ? [{ id, ...c }] : [];
   });
   const curseTotal = cursed.reduce((a, c) => a + c.strength, 0);
-  const curseLoss = villagers.length ? curseTotal / villagers.length : 0;
-  const goodValue = villagers.length
-    ? average(villagers.map((r) => r.strength)) - curseLoss
-    : null;
-  const evilValue = evil.length ? average(evil.map((r) => r.strength)) : null;
-  const typical = typicalStrength(script, players);
+  const celestials = isCelestialsScript(script);
+  const {
+    good: goodValue,
+    evil: evilValue,
+    curseLoss,
+    typical,
+  } = (celestials ? weighCelestials : weighHorrors)(
+    script,
+    players,
+    villagers,
+    evil,
+    cursed,
+  );
   const bars = (list: typeof rated, names: readonly string[]) =>
     names
       .filter(
@@ -637,6 +783,7 @@ export function teamStrength({
         lean: r.lean!,
       })),
     },
+    outOf: celestials ? 5 : null,
     lean,
     verdict: lean === null ? null : verdictFor(lean),
     unrated,

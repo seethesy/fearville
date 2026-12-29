@@ -4,38 +4,36 @@
 // client from static ratings, so it follows picks before they are submitted.
 import { curseDef, isCelestialsScript, role } from '@/lib/game/types';
 import {
+  strengthText,
   teamStrength,
   type SubcategoryBar,
   type StrengthTeam,
 } from '@/lib/game/hof/strength';
 import { StrengthPips } from './strength-pips';
 
-const one = (n: number) => n.toFixed(1);
-const signed = (n: number) => (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(2);
 const nameOf = (id: string) => role(id)?.name ?? curseDef(id)?.name ?? id;
 
 function Meter({
   label,
   value,
   typical,
+  outOf,
   team,
 }: {
   label: string;
   value: number | null;
   typical: number | null;
+  /** What the value is out of, or null for a score. */
+  outOf: number | null;
   team: StrengthTeam;
 }) {
   const shown = Math.max(0, value ?? 0);
-  const text =
-    value === null
-      ? 'none in play'
-      : `${one(value)} of 5` +
-        (typical === null ? '' : `, typical ${one(typical)}`);
+  const text = strengthText(value, typical, outOf);
   return (
     <div className="team-strength-overall">
       <div className="team-strength-row-head">
         <span>Overall</span>
-        <span>{value === null ? 'None in play' : text}</span>
+        <span>{value === null ? 'None yet' : text}</span>
       </div>
       <meter
         className="sr-only"
@@ -106,14 +104,6 @@ export function TeamStrength({
   if (!r) return null;
   // Divine Celestials has no Travelers.
   const travelers = !isCelestialsScript(script);
-  const goodGap =
-    r.good.value !== null && r.good.typical !== null
-      ? r.good.value - r.good.typical
-      : null;
-  const evilGap =
-    r.evil.value !== null && r.evil.typical !== null
-      ? r.evil.value - r.evil.typical
-      : null;
   return (
     <section
       className="team-strength"
@@ -124,11 +114,9 @@ export function TeamStrength({
         data-verdict={r.verdict ?? 'none'}
       >
         <strong>{r.verdict ?? 'No verdict yet'}</strong>
-        <span>
-          {r.lean !== null && goodGap !== null && evilGap !== null
-            ? `Good ${one(Math.abs(goodGap))} ${goodGap >= 0 ? 'above' : 'below'} typical, Evil ${one(Math.abs(evilGap))} ${evilGap >= 0 ? 'above' : 'below'} (lean ${signed(r.lean)}; balanced within ±0.3).`
-            : 'Choose Villagers and Evil roles to compare the teams.'}
-        </span>
+        {!r.verdict && (
+          <span>Choose Villagers and Evil roles to compare the teams.</span>
+        )}
       </output>
       <div className="team-strength-teams">
         <section className="team-strength-team" aria-label="Good">
@@ -139,6 +127,7 @@ export function TeamStrength({
             label="Good"
             value={r.good.value}
             typical={r.good.typical}
+            outOf={r.outOf}
             team="good"
           />
           <ul>
@@ -153,7 +142,7 @@ export function TeamStrength({
           </ul>
           {r.good.curses.total > 0 && (
             <p className="muted">
-              Curses lower Good’s average by {r.good.curseLoss.toFixed(2)}.
+              Curses lower Good by {r.good.curseLoss.toFixed(2)}.
             </p>
           )}
         </section>
@@ -165,6 +154,7 @@ export function TeamStrength({
             label="Evil"
             value={r.evil.value}
             typical={r.evil.typical}
+            outOf={r.outOf}
             team="evil"
           />
           <ul>
@@ -182,6 +172,7 @@ export function TeamStrength({
               label="Travelers"
               value={r.travelers.value}
               typical={null}
+              outOf={5}
               team="traveler"
             />
             <ul>

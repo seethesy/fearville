@@ -7,21 +7,38 @@ import {
   CURSE_RATINGS,
   EVIL_SUBCATEGORIES,
   GOOD_SUBCATEGORIES,
+  GOOD_WEIGHTS,
   ROLE_RATINGS,
   SUBCATEGORY_LABELS,
   curseRating,
   hasStrength,
+  horrorsTotals,
   mainCategory,
   ratingsFor,
   roleRating,
+  roleValue,
+  strengthFigure,
   strengthOf,
+  strengthText,
   subcategoriesOf,
   subcategoryRatings,
   subcategoryValue,
+  sumOfKinds,
   teamStrength,
-  typicalStrength,
+  typicalAverages,
   verdictFor,
 } from '../lib/game/hof/strength.ts';
+import {
+  TYPICAL_INPUTS,
+  TYPICAL_TOTALS,
+} from '../lib/game/hof/typical-totals.ts';
+import {
+  TYPICAL_COMMAND,
+  TYPICAL_VERSIONS,
+  sampleTotals,
+  typicalInputs,
+  typicalPlayers,
+} from './typical-totals.ts';
 import {
   CURSES,
   DC_COUNTS,
@@ -357,8 +374,55 @@ void test('strengthOf reads a role or a curse for pips', () => {
   assert.equal(strengthOf('toString'), undefined);
 });
 
-void test('the 9-player Standard Detective set with Fractured is Balanced at +0.21', () => {
-  const r = teamStrength({
+const near = (a: number, b: number, label?: string) =>
+  assert.ok(Math.abs(a - b) < 1e-9, `${label ?? ''} ${a} is not ${b}`);
+
+void test('a role’s value is its strength times the weight of its subcategories', () => {
+  near(roleValue('mayor'), 5 * 0.8);
+  near(roleValue('watchman'), 4 * 1.2);
+  // Knowledge is worth less than Investigation at the same strength.
+  assert.ok(roleValue('mayor') < 5 * GOOD_WEIGHTS.investigation);
+  // Several subcategories count by their share of the ratings.
+  near(roleValue('apothecary'), (4 * (3 * 1.2 + 2 * 1)) / 5);
+  near(roleValue('hofmedium'), (5 * (2 * 1.2 + 1 * 1.2 + 4 * 1)) / 7);
+  // A minus has no share: the Detective is Investigation alone.
+  near(roleValue('detective'), 4 * 1.2);
+  // Evil's weights are all 1.
+  near(roleValue('succubus'), 4);
+  near(roleValue('wraith'), 4);
+  assert.equal(roleValue('executioner'), 0);
+  assert.equal(roleValue('bodyguard'), 0);
+});
+
+void test('each further role of a kind counts less, never under 60%', () => {
+  const same = (n: number) =>
+    sumOfKinds(
+      Array.from({ length: n }, () => ({ kind: 'investigation', value: 10 })),
+    );
+  near(same(3), 10 + 9 + 8);
+  near(same(7), 10 + 9 + 8 + 7 + 6 + 6 + 6);
+  // The most valuable counts in full, whatever the order.
+  near(
+    sumOfKinds([
+      { kind: 'a', value: 2 },
+      { kind: 'b', value: 1 },
+      { kind: 'a', value: 4 },
+    ]),
+    4 + 2 * 0.9 + 1,
+  );
+  // Three of a kind are worth less than three different kinds.
+  assert.ok(
+    same(3) <
+      sumOfKinds([
+        { kind: 'knowledge', value: 10 },
+        { kind: 'investigation', value: 10 },
+        { kind: 'defense', value: 10 },
+      ]),
+  );
+});
+
+void test('a Horrors score is 2.5 times the total over the typical total', () => {
+  const input = {
     roles: [
       'detective',
       'doctor',
@@ -373,13 +437,33 @@ void test('the 9-player Standard Detective set with Fractured is Balanced at +0.
     curses: ['fractured'],
     script: 'horrors',
     players: 9,
+  };
+  const typical = TYPICAL_TOTALS.horrors[9];
+  const good =
+    // Investigation: Detective, Apothecary, Judge, Mortician.
+    4 * 1.2 + 4.48 * 0.9 + 3.6 * 0.8 + 2.4 * 0.7 + 4 * 1.2 + 4 * 0.8 - 3;
+  const evil = 4 + 3;
+  const totals = horrorsTotals(input.roles, input.curses);
+  near(totals.good, good);
+  near(totals.evil, evil);
+  const r = teamStrength(input)!;
+  near(r.good.value!, (2.5 * good) / typical.good);
+  near(r.evil.value!, (2.5 * evil) / typical.evil);
+  assert.deepEqual([r.good.typical, r.evil.typical], [2.5, 2.5]);
+  near(r.lean!, r.good.value! - r.evil.value!);
+  assert.equal(r.verdict, verdictFor(r.lean!));
+  assert.equal(r.outOf, null);
+  // The curse takes its strength off Good's total, and nothing off Evil's.
+  const clean = teamStrength({ ...input, curses: [] })!;
+  near(r.good.curseLoss, (2.5 * 3) / typical.good);
+  near(clean.good.value! - r.good.value!, r.good.curseLoss);
+  assert.equal(clean.evil.value, r.evil.value);
+  // The Executioner, a Traveler, changes neither score.
+  const without = teamStrength({
+    ...input,
+    roles: input.roles.filter((id) => id !== 'executioner'),
   })!;
-  assert.equal(r.good.value!.toFixed(2), '3.00');
-  assert.equal(r.good.typical!.toFixed(2), '2.54');
-  assert.equal(r.evil.value!.toFixed(2), '3.50');
-  assert.equal(r.evil.typical!.toFixed(2), '3.25');
-  assert.equal(r.lean!.toFixed(2), '0.21');
-  assert.equal(r.verdict, 'Balanced');
+  assert.equal(without.lean, r.lean);
   assert.equal(r.travelers.value, 3);
   assert.equal(r.travelers.lean, 'Leans Evil');
   const info = r.good.categories.find((c) => c.category === 'Information')!;
@@ -388,156 +472,184 @@ void test('the 9-player Standard Detective set with Fractured is Balanced at +0.
   assert.equal(info.ids.length, 5);
   assert.deepEqual(r.good.curses, {
     category: 'Curses',
-    value: 1,
-    total: 1,
+    value: 3,
+    total: 3,
     ids: ['fractured'],
   });
+  // A size the script is never dealt at has no typical total and no score.
+  const small = teamStrength({ ...input, players: 4 })!;
+  assert.deepEqual(
+    [small.good.value, small.evil.value, small.lean, small.verdict],
+    [null, null, null, null],
+  );
 });
 
-void test('a curse lowers Good by its strength over the Villagers in play', () => {
-  const base = {
-    roles: ['detective', 'doctor', 'judge', 'teacher', 'basilisk', 'monster'],
-    script: 'horrors',
-    players: 6,
-  };
-  const clean = teamStrength({ ...base, curses: [] })!;
-  const cursed = teamStrength({ ...base, curses: ['drunk', 'vengeful'] })!;
-  assert.equal(clean.good.value, 3.5);
-  assert.equal(cursed.good.value, 3.5 - 5 / 4);
-  assert.equal(cursed.good.curseLoss, 5 / 4);
-  assert.equal(cursed.good.curses.total, 5);
-  assert.deepEqual(cursed.good.curses.ids, ['drunk', 'vengeful']);
-  assert.equal(cursed.evil.value, clean.evil.value);
-  // Many curses: the bar caps at 5, the total does not.
-  const heavy = teamStrength({
-    ...base,
-    curses: ['drunk', 'sinful', 'amnesiac'],
-  })!;
-  assert.equal(heavy.good.curses.value, 5);
-  assert.equal(heavy.good.curses.total, 8);
+void test('the typical totals are made from the ratings, weights, counts and versions of today', () => {
+  assert.equal(
+    TYPICAL_INPUTS,
+    typicalInputs(),
+    `lib/game/hof/typical-totals.ts is out of date. Run: ${TYPICAL_COMMAND}`,
+  );
 });
 
-void test('typical values follow the count table and the version pool', () => {
-  // Standard Villager pool 32/11, curse average 2.2, 9 players: 6 Villagers, 1 curse.
-  const s9 = typicalStrength('horrors', 9)!;
-  assert.ok(Math.abs(s9.good - (32 / 11 - 2.2 / 6)) < 1e-9);
-  assert.equal(s9.evil, (3 + 3.5) / 2);
-  // Plus adds Plus-only roles to every pool; 11 players seat 2 Haunts.
-  const p11 = typicalStrength('horrorsPlus', 11)!;
-  assert.ok(Math.abs(p11.evil - ((16 / 5) * 2 + 4) / 3) < 1e-9);
-  assert.equal(typicalStrength('horrors', 4), null);
-  // Divine Celestials reads its own count table and pools: 9 players seat
-  // 7 Villagers (1 cursed), 1 Haunt and 1 Horror; Standard Villagers 34/12.
+void test('random role sets score 2.5 on average for both teams at every size', () => {
+  for (const script of TYPICAL_VERSIONS)
+    for (const players of typicalPlayers(script)) {
+      const typical = TYPICAL_TOTALS[script][players];
+      const sample = sampleTotals(script, players, 1500, 7 + players);
+      for (const team of ['good', 'evil'] as const) {
+        const score = (2.5 * sample[team]) / typical[team];
+        assert.ok(
+          Math.abs(score - 2.5) <= 0.05,
+          `${script} ${players} ${team}: ${score}`,
+        );
+      }
+    }
+});
+
+void test('a strength reads with one decimal and a true minus', () => {
+  assert.equal(strengthFigure(2.46), '2.5');
+  assert.equal(strengthFigure(-1.21), '−1.2');
+  assert.equal(strengthFigure(-0.04), '0.0');
+  assert.equal(strengthText(2.61, 2.5, null), '2.6, typical 2.5');
+  assert.equal(strengthText(3, 2.54, 5), '3.0 of 5, typical 2.5');
+  assert.equal(strengthText(null, 2.5, null), 'none yet');
+});
+
+void test('Divine Celestials compares averages with its count table and pools', () => {
+  // 9 players seat 7 Villagers (1 cursed), 1 Haunt and 1 Horror; Standard
+  // Villagers 34/12, curse average 2.2.
   assert.deepEqual(DC_COUNTS[9], [7, 1, 1, 1]);
-  const d9 = typicalStrength('holyMoonStars', 9)!;
-  assert.ok(Math.abs(d9.good - (34 / 12 - 2.2 / 7)) < 1e-9);
+  const d9 = typicalAverages('holyMoonStars', 9)!;
+  near(d9.good, 34 / 12 - 2.2 / 7);
   assert.equal(d9.evil, (3 + 3.5) / 2);
   // Plus, 20 players: 5 Haunts (pool 19/7) and 1 Horror (pool 17/5).
-  const d20 = typicalStrength('celestialsPlus', 20)!;
-  assert.ok(Math.abs(d20.evil - ((19 / 7) * 5 + 17 / 5) / 6) < 1e-9);
-  assert.equal(typicalStrength('holyMoonStars', 4), null);
+  const d20 = typicalAverages('celestialsPlus', 20)!;
+  near(d20.evil, ((19 / 7) * 5 + 17 / 5) / 6);
+  assert.equal(typicalAverages('holyMoonStars', 4), null);
 });
 
-// Cross-check against the refinement's reference maths (check.js) on a few
-// draft presets: [script, players, roles, curses, Good, Evil, lean].
-const REFERENCE: [
+// [script, players, roles, curses, Good, Evil, lean, verdict]
+const CELESTIALS_REFERENCE: [
   string,
   number,
-  string[],
-  string[],
+  string,
+  string,
+  string,
   string,
   string,
   string,
 ][] = [
   [
-    'horrors',
-    8,
-    [
-      'detective',
-      'watchman',
-      'hoflibrarian',
-      'teacher',
-      'carpenter',
-      'drifter',
-      'sphinx',
-      'monster',
-    ],
-    ['amnesiac'],
-    '2.40',
-    '3.00',
-    '0.18',
+    'holyMoonStars',
+    7,
+    'oracle medium astronaut eclipse halo illomen grimreaper',
+    'sinful',
+    '2.400',
+    '3.500',
+    '-0.243',
+    'Balanced',
   ],
   [
-    'horrors',
-    10,
-    [
-      'detective',
-      'doctor',
-      'judge',
-      'apothecary',
-      'mortician',
-      'teacher',
-      'watchman',
-      'executioner',
-      'basilisk',
-      'monster',
-    ],
-    ['vengeful', 'sinful'],
-    '2.57',
-    '3.50',
-    '0.04',
+    'holyMoonStars',
+    7,
+    'medium guardianangel polestar oracle quasar astrophage grimreaper',
+    'drunk',
+    '2.000',
+    '3.500',
+    '-0.643',
+    'Favours Evil',
   ],
   [
-    'horrorsPlus',
-    8,
-    [
-      'doctor',
-      'bodydouble',
-      'pastor',
-      'watchman',
-      'teacher',
-      'guardian',
-      'basilisk',
-      'ghoul',
-    ],
-    ['fractured'],
-    '3.20',
-    '4.50',
-    '-0.20',
+    'holyMoonStars',
+    9,
+    'insomniac polestar comet astrologist oracle eclipse medium astrophage miasma',
+    'drunk',
+    '2.286',
+    '3.000',
+    '0.017',
+    'Balanced',
   ],
   [
-    'horrorsPlus',
+    'holyMoonStars',
+    9,
+    'quasar comet oracle insomniac astrologist stargazer polestar illomen grimreaper',
+    'sinful',
+    '2.286',
+    '3.500',
+    '-0.483',
+    'Favours Evil',
+  ],
+  [
+    'celestialsPlus',
     12,
-    [
-      'detective',
-      'exorcist',
-      'apothecary',
-      'tracker',
-      'hofmedium',
-      'carpenter',
-      'watchman',
-      'mortician',
-      'executioner',
-      'hexer',
-      'succubus',
-      'wraith',
-    ],
-    ['drunk', 'fractured'],
-    '2.38',
-    '3.67',
-    '-0.22',
+    'oracle prophet polestar insomniac guardianangel asterism halo comet gravedigger blackhole necromancer werewolf',
+    'fractured sinful',
+    '2.556',
+    '3.000',
+    '0.154',
+    'Balanced',
+  ],
+  [
+    'celestialsPlus',
+    12,
+    'celestial medium halo gravedigger polestar nova asterism astrologist astronaut illomen astrophage dreameater',
+    'sinful vengeful',
+    '2.000',
+    '3.000',
+    '-0.402',
+    'Favours Evil',
+  ],
+  [
+    'celestialsPlus',
+    17,
+    'medium insomniac halo priest astrologist guardianangel nova polestar oracle eclipse gravedigger asterism necromancer redgiant nightmare sunspot supernova',
+    'drunk sinful fractured',
+    '2.250',
+    '2.800',
+    '0.018',
+    'Balanced',
+  ],
+  [
+    'celestialsPlus',
+    17,
+    'oracle gravedigger stargazer celestial quasar polestar nova medium asterism halo priest eclipse redgiant necromancer blackhole sunspot grimreaper',
+    'vengeful amnesiac sinful',
+    '2.333',
+    '3.000',
+    '-0.099',
+    'Balanced',
   ],
 ];
 
-void test('matches the reference maths on draft presets', () => {
-  for (const [script, players, roles, curses, good, evil, lean] of REFERENCE) {
-    const r = teamStrength({ roles, curses, script, players })!;
-    const name = `${script} ${players}`;
-    assert.equal(r.good.value!.toFixed(2), good, name);
-    assert.equal(r.evil.value!.toFixed(2), evil, name);
-    assert.equal(r.lean!.toFixed(2), lean, name);
-    assert.equal(r.verdict, 'Balanced', name);
-    assert.deepEqual(r.unrated, [], name);
+void test('Divine Celestials verdicts follow its own calculation and curse ratings', () => {
+  for (const [
+    script,
+    players,
+    roles,
+    curses,
+    good,
+    evil,
+    lean,
+    verdict,
+  ] of CELESTIALS_REFERENCE) {
+    const r = teamStrength({
+      roles: roles.split(' '),
+      curses: curses.split(' '),
+      script,
+      players,
+    })!;
+    assert.deepEqual(
+      [
+        r.good.value!.toFixed(3),
+        r.evil.value!.toFixed(3),
+        r.lean!.toFixed(3),
+        r.verdict,
+      ],
+      [good, evil, lean, verdict],
+      `${script} ${players}`,
+    );
+    assert.equal(r.outOf, 5);
   }
 });
 
@@ -552,20 +664,20 @@ void test('verdict, subcategories, Travelers and unrated roles', () => {
   assert.equal(subcategoryValue([5, 5, 5]), 5);
 
   const evilHeavy = teamStrength({
-    roles: ['hoflibrarian', 'teacher', 'hunter', 'wraith', 'basilisk'],
+    roles: ['hoflibrarian', 'teacher', 'vigilante', 'wraith', 'basilisk'],
     curses: [],
     script: 'horrors',
     players: 5,
   })!;
   assert.equal(evilHeavy.verdict, 'Favours Evil');
-  // Standard shows no Plus-only subcategory (Support, Vote control).
+  // Standard shows no Plus-only subcategory (Support, Deception).
   assert.deepEqual(
     evilHeavy.good.categories.map((c) => c.category),
     ['Information', 'Protection', 'Offense'],
   );
   assert.deepEqual(
     evilHeavy.evil.categories.map((c) => c.category),
-    ['Killing', 'Disruption', 'Deception'],
+    ['Killing', 'Disruption', 'Vote control'],
   );
   assert.equal(
     evilHeavy.good.categories.find((c) => c.category === 'Protection')!.value,

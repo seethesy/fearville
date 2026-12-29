@@ -156,6 +156,8 @@ export function pilot(
 export type Plan = {
   /** Whom the group executes each day: the Monster, or anybody else. */
   execute: 'monster' | 'others';
+  /** The day from which a Vigilante declares their kill; never if left out. */
+  kill?: number;
   /** Seats whose devices are closed: they answer nothing. */
   away?: number[];
   /** Stop once this returns true. */
@@ -173,12 +175,16 @@ const optionsOf = (
   control.fields.find((f) => f.key === key)?.options?.map((o) => o.value) ?? [];
 const isMonster = (g: Game, id: string) =>
   role(g.players.find((p) => p.id === id)?.role ?? '')?.team === 'demon';
+/** Whether the group's plan is to be rid of this seat. */
+const planned = (g: Game, plan: Plan) => (id: string) =>
+  isMonster(g, id) === (plan.execute === 'monster');
 
 /**
  * Plays the game on from `from` until it ends, stops or `until` says so,
  * and returns the clock. At night every open device answers its own
  * choice with the first players it is offered. By day a seat owed a
- * Vengeful declaration declares the first player offered, the first seat
+ * Vengeful declaration declares the first player offered, a Vigilante who
+ * is planned to kill declares it on the planned seat, the first seat
  * whose device offers a nomination nominates the planned seat and every
  * device that is offered a vote votes yes. Everything else is the alarm.
  */
@@ -239,16 +245,30 @@ export async function playOut(pilot: Pilot, from: number, plan: Plan) {
         sent = true;
         break;
       }
+    if (!sent && plan.kill && g.day >= plan.kill && g.phase !== 'night')
+      for (const n of open) {
+        const control = seen(table, n, now + 1_000).controls.find(
+          (c) => c.action === 'vigilanteDeclare',
+        );
+        const target =
+          control && optionsOf(control, 'target').find(planned(g, plan));
+        if (!target) continue;
+        now += 1_000;
+        await table.act(
+          seat(n),
+          { action: 'vigilanteDeclare', target, confirm: true },
+          now,
+        );
+        sent = true;
+        break;
+      }
     if (g.phase === 'nomination' && !g.nominees.length)
       for (const n of open) {
         const control = seen(table, n, now + 1_000).controls.find(
           (c) => c.action === 'nominate',
         );
         const target =
-          control &&
-          optionsOf(control, 'target').find(
-            (id) => isMonster(g, id) === (plan.execute === 'monster'),
-          );
+          control && optionsOf(control, 'target').find(planned(g, plan));
         if (!target) continue;
         now += 1_000;
         await table.act(seat(n), { action: 'nominate', target }, now);

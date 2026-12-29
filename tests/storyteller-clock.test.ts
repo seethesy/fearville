@@ -27,7 +27,7 @@ const HORRORS = [
   'monster',
   'basilisk',
   'doctor',
-  'tracker',
+  'pastor',
   'detective',
   'teacher',
   'carpenter',

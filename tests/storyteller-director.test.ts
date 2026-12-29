@@ -174,6 +174,7 @@ void test('the server waits out the choice window, then takes one legal step at 
     [
       'n1/minioninfo',
       'n1/demoninfo',
+      'n1/succubus:s7',
       'n1/hoflibrarian:s1',
       'n1/teacher:s3',
       'n1/carpenter:s6',
@@ -190,9 +191,9 @@ void test('the server waits out the choice window, then takes one legal step at 
   // Revisions: one per step, each receipt naming the one it was written as.
   assert.deepEqual(
     table.director!.receipts.map((r) => r.revision),
-    [3, 4, 5, 6, 7, 8],
+    [3, 4, 5, 6, 7, 8, 9],
   );
-  assert.equal(table.meta.version, 8);
+  assert.equal(table.meta.version, 9);
   // Dawn waits one more ordinary window, so the first night's private
   // introductions stay up as long as any other.
   assert.equal(table.wake(WINDOW), WINDOW + 60_000);
@@ -221,22 +222,22 @@ void test('a duplicate alarm and a client retry give one effect and one receipt'
     table.alarm(WINDOW),
   ]);
   const keys = table.director!.receipts.map((r) => r.key);
-  assert.equal(keys.length, 6);
-  assert.equal(new Set(keys).size, 6);
-  assert.equal(new Set(table.director!.receipts.map((r) => r.id)).size, 6);
+  assert.equal(keys.length, 7);
+  assert.equal(new Set(keys).size, 7);
+  assert.equal(new Set(table.director!.receipts.map((r) => r.id)).size, 7);
   for (const n of [1, 3, 5, 6])
     assert.equal(lastTo(table.game, n).length, 1, 'seat ' + n);
-  assert.equal(table.commits.filter((a) => a === 'director').length, 6);
+  assert.equal(table.commits.filter((a) => a === 'director').length, 7);
 });
 
 void test('a proposal is refused once anything it was worked out from has changed', async () => {
   const table = FakeTable.automatic();
   await investigate(table, 2, 4);
-  // Stop before the Detective's task: five steps in.
+  // Stop before the Detective's task: six steps in.
   const g = structuredClone(table.game);
   let d = table.director!;
   let revision = table.meta.version;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const turn = directorTurn(g, d, revision, WINDOW)!;
     Object.assign(g, turn.game);
     d = turn.director;
@@ -358,7 +359,7 @@ void test('after eviction or a lost reply an accepted decision does not run agai
   );
   await investigate(next, 2, 4, WINDOW + 1);
   await next.alarm(WINDOW + 2);
-  assert.equal(next.director!.receipts.length, 6);
+  assert.equal(next.director!.receipts.length, 7);
 });
 
 void test('a game reloaded from outside keeps no decision of the revisions it lost', async () => {
@@ -368,7 +369,7 @@ void test('a game reloaded from outside keeps no decision of the revisions it lo
   const kept = table.meta.version;
   const stale = proposalAt(table);
   await table.alarm(WINDOW);
-  assert.equal(table.director!.receipts.length, 6);
+  assert.equal(table.director!.receipts.length, 7);
   const delivered = table.director!.facts.map((f) => f.id);
   assert.ok(delivered.length > 0);
   // The saved copy refused the table's writes: the game goes back to the

@@ -107,7 +107,7 @@ function withGood(
   const roles = [
     'detective',
     'doctor',
-    'tracker',
+    'pastor',
     'teacher',
     'judge',
     'executioner',

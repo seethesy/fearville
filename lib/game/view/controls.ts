@@ -1,5 +1,5 @@
 import {
-  scriptRoles,
+  dealtRoles,
   role,
   AUTOMATIC_MIN_SEATS,
   type Game,
@@ -15,7 +15,7 @@ import { nominationControls } from './nominations.ts';
 import { hostSeatControls } from './seats.ts';
 import { automaticLobbyIssue, organizes } from '../storyteller/table.ts';
 export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
-  const SR = scriptRoles(g.script);
+  const SR = dealtRoles(g);
   const roleOptions = SR.map((r) => ({ value: r.id, label: r.name }));
   const ps = g.players
     .slice()

@@ -80,7 +80,7 @@ for (const script of ['horrors', 'holyMoonStars'] as const)
       });
     const bluffs =
       script === 'horrors'
-        ? ['detective', 'judge', 'hunter']
+        ? ['detective', 'judge', 'vigilante']
         : ['astrologist', 'insomniac', 'quasar'];
     await act({
       action: 'configure',

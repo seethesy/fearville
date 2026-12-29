@@ -69,11 +69,11 @@ const EVENT_NAMES: Record<string, string> = {
   deaths: 'Night deaths settled',
   prevented: 'Deaths prevented',
   fears: "Monster's fear picked",
-  hunter: "Hunter's Haunt picked",
   fractured: 'Fractured role told',
   introductions: 'Evil introductions',
   executions: 'Executions',
   declarations: 'Vengeful declarations made',
+  kills: "Vigilante's kills declared",
 };
 
 export function coverageFor(
@@ -108,13 +108,16 @@ export function coverageFor(
       if (step.kind === 'death') {
         events.deaths++;
         if (step.fields.monsterFear) events.fears++;
-        if (step.fields.hunterHaunt) events.hunter++;
-        if (!step.fields.monsterFear && !step.fields.hunterHaunt) {
+        if (!step.fields.monsterFear) {
           const item = before.hms?.deathQueue.find((d) => d.id === step.death);
           const victim = before.players.find((p) => p.id === item?.player);
           if (victim?.alive && item && before.hms?.saves?.includes(victim.id))
             events.prevented++;
         }
+        continue;
+      }
+      if (step.kind === 'declaration') {
+        if (step.action === 'vigilante') events.kills++;
         continue;
       }
       if (step.kind !== 'night-task') continue;
@@ -233,8 +236,9 @@ export function coverageReport(
     'a migrated database, each seat answering from its own view: at night the',
     'first players it is offered, by day one nomination of the planned seat',
     'and every vote yes. Each setup is played executing the Horror and',
-    'executing others. A game counts as finished when it ended with a winner;',
-    'anything else is a failure, whatever stopped it.',
+    'executing others, where a Vigilante also declares a kill on day two. A',
+    'game counts as finished when it ended with a winner; anything else is a',
+    'failure, whatever stopped it.',
     '',
     '## Setups',
     '',

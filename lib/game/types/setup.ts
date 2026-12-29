@@ -201,6 +201,28 @@ export const scriptRoles = (script?: string) => {
   const all = isCelestialsScript(script) ? HMS_ROLES : HOF_ROLES;
   return isPlusScript(script) ? all : all.filter((r) => !r.plus);
 };
+/**
+ * The script's roles and any Plus-only role among `known`. A role may move to
+ * Plus while a Standard table plays with it, and that table keeps it to its
+ * end. Never pass a player another seat's role: a listed one is in play.
+ */
+export const rolesWith = (
+  script: string | undefined,
+  known: readonly (string | undefined)[],
+) => {
+  const standard = !isPlusScript(script);
+  return scriptRoles(plusScript(script)).filter(
+    (r) => !(standard && r.plus) || known.includes(r.id),
+  );
+};
+/** The script's roles and every role this table was dealt. Not for players. */
+export const dealtRoles = (g: Pick<Game, 'script' | 'phase' | 'players'>) =>
+  g.phase === 'lobby'
+    ? scriptRoles(g.script)
+    : rolesWith(
+        g.script,
+        g.players.flatMap((p) => [p.role, p.fractured]),
+      );
 // A role with a minimum player count is not dealt, used as
 // a Horror mask or given as a Fractured second role below that count.
 export const fitsTable = (r: RoleDef | undefined, players: number) =>

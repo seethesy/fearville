@@ -307,13 +307,13 @@ export const HMS_RETIRED_ROLES: RoleDef[] = [
 // The Medium's id is 'hofmedium' because Divine Celestials already has a
 // 'medium' (role ids are unique across ALL_ROLES), like 'hoflibrarian'.
 export const HOF_PLUS = [
-  'vigilante',
+  'hunter',
+  'tracker',
   'guardian',
   'mayor',
   'hofmedium',
   'bodydouble',
-  'pastor',
-  'succubus',
+  'sphinx',
   'magistrate',
   'juror',
   'ghoul',
