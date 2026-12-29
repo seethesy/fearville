@@ -7,11 +7,13 @@ asks `/api/ui-text` when it loads, when it is shown again and every 30 seconds
 (every 5 seconds in edit mode). Each Worker isolate keeps the published text for
 30 seconds (`publishedText` in `lib/ui-text/published.ts`) and drops it at once
 when a text change goes through it, so a published edit reaches other open pages
-within about 60 seconds.
+within about 60 seconds. An offline page keeps the last text it loaded, or the
+bundled defaults.
 
 ## What is editable
 
-- Interface labels (`home.*`, `lobby.*`, `flow.*`, `nav.*`, `footer.*`).
+- Interface labels (`home.*`, `lobby.*`, `flow.*`, `nav.*`, `wallet.*`,
+  `shop.*`).
 - Every tutorial, section tutorial, Storyteller tour and Night Rite guide
   (`tutorial.<id>.title|summary`, `tutorial.<id>.<step>.title|body`).
 - Glossary (`glossary.<id>.term|definition|example`).
@@ -33,6 +35,9 @@ A glossary definition and its example, shown inside the term's popover, are
 one run of text there (`parseInlineOnly`): emphasis and links show, lists and
 paragraphs become lines, and a term they mention is plain words.
 Named placeholders such as `{count}` must be kept.
+
+Add a stable key in `lib/ui-text/registry.ts` and use it in the shared web UI.
+Never reuse a retired key: saved versions and older clients still name it.
 
 ## Editing
 
