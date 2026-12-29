@@ -192,6 +192,9 @@ test.describe('phone', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect(next).toBeEnabled();
     await expect(solved).not.toContainText('not in yet');
+    // A free puzzle has a score alone; stars belong to the campaign.
+    await expect(solved.getByText(/^Score \d+$/)).toBeAttached();
+    await expect(solved).not.toContainText(/star/i);
     expect(kept(seed).solved).not.toBeNull();
   });
 

@@ -13,6 +13,9 @@ export function ScoreCard({
   const score = result?.score;
   const [initial] = useState(!!score);
   const grid = view.pattern === 'grid';
+  // Stars mark progress in a campaign. A campaign level from a shared link is
+  // a free puzzle, for practice.
+  const campaign = view.source === 'campaign';
   if (view.pattern === 'ritual') return null;
   return (
     <>
@@ -22,7 +25,8 @@ export function ScoreCard({
         aria-atomic="true"
         className="sr-only"
       >
-        {score && `Score ${score.total}, ${score.stars} of 3 stars`}
+        {score &&
+          `Score ${score.total}${campaign ? `, ${score.stars} of 3 stars` : ''}`}
       </output>
       {score && result ? (
         <div className="score-card">
@@ -47,14 +51,16 @@ export function ScoreCard({
             <span>Total score</span>
             {score.total.toLocaleString('en-US')}
           </div>
-          <div aria-hidden="true" className="score-stars">
-            <span>{'★'.repeat(score.stars)}</span>
-            {'☆'.repeat(3 - score.stars)}
-          </div>
-          {score.next && (
+          {campaign && (
+            <div aria-hidden="true" className="score-stars">
+              <span>{'★'.repeat(score.stars)}</span>
+              {'☆'.repeat(3 - score.stars)}
+            </div>
+          )}
+          {campaign && score.next && (
             <p>Next star at {score.next.toLocaleString('en-US')}</p>
           )}
-          {view.source === 'campaign' || view.practice ? (
+          {campaign || view.practice ? (
             <p>Campaign levels don’t count for ranks.</p>
           ) : result.replayed ? (
             <p>Replays don’t count for ranks.</p>

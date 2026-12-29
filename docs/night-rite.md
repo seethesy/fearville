@@ -96,6 +96,8 @@ The HTTP suite uses local D1 fixtures and cleans up the test room and account. U
 
 Escape, laboratory and case attempts store a versioned breakdown with the confirmed solve. The Play tab groups solved first attempts by game and level, excluding campaigns. A visit records the board key even when an unfinished puzzle is discarded. Account deletion cascades to both tables.
 
+Stars belong to the campaign: one for solving a level, two from a score of 44,000 before the difficulty counts, three from 64,000 (`lib/puzzles/score.ts`). The Solved card shows them, and what the next one takes, for a campaign level alone; a new, replayed, shared, saved or challenge puzzle shows its score and no star, as does a campaign level opened from a shared link.
+
 The solved card uses the stored breakdown and records the attempt in the browser history entry so reload returns to the result. Share uses the public board address. A shared campaign puzzle is practice and leaves the recipient’s campaign locked until they progress. Each campaign stone uses its best stored score, or one star for an unscored solve.
 
 ### Puzzle ranks

@@ -80,6 +80,9 @@ for (const [name, viewport] of [
       }
       const solved = page.getByRole('region', { name: 'Solved' });
       await expect(solved).toBeVisible();
+      await expect(
+        solved.getByText(/^Score \d+, [123] of 3 stars$/),
+      ).toBeAttached();
       await expect(solved.getByRole('button', { name: 'Share' })).toHaveCount(
         1,
       );
