@@ -35,7 +35,7 @@ const CURSE_INTRO: Record<ReferenceScript, string> = {
 };
 
 /** What a tile and its popup show of one role or curse. */
-function look(anchor: string, script: ReferenceScript) {
+function look(anchor: string) {
   const entry = entryOf(anchor);
   if (!entry) return;
   if (entry.curse) {
@@ -75,16 +75,10 @@ function useWordOf() {
     curse ? word : nameOf(id, word);
 }
 
-function RoleTile({
-  anchor,
-  script,
-}: {
-  anchor: string;
-  script: ReferenceScript;
-}) {
+function RoleTile({ anchor }: { anchor: string }) {
   const nav = useReferenceNav();
   const wordOf = useWordOf();
-  const shown = look(anchor, script);
+  const shown = look(anchor);
   if (!shown) return null;
   return (
     <button
@@ -156,7 +150,7 @@ function EntryBody({
   script: ReferenceScript;
   strength: boolean;
 }) {
-  const shown = look(anchor, script);
+  const shown = look(anchor);
   if (!shown) return null;
   const { id, curse } = shown;
   return (
@@ -179,7 +173,7 @@ function RoleEntry({
   const nav = useReferenceNav();
   const popup = useRef<HTMLDivElement>(null);
   const anchor = nav.entry;
-  const shown = anchor && look(anchor, script);
+  const shown = anchor && look(anchor);
   return (
     <Dialog
       open={nav.entryOpen && !!shown}
@@ -239,7 +233,7 @@ export function RulesRoles({
         nav.sections.flatMap(({ side, items }) =>
           side
             ? items.flatMap(({ id }) => {
-                const shown = look(id, script);
+                const shown = look(id);
                 return shown ? [wordOf(shown)] : [];
               })
             : [],
@@ -287,7 +281,7 @@ export function RulesRoles({
               </p>
               <div className="role-tiles fit-tiles">
                 {items.map((item) => (
-                  <RoleTile key={item.id} anchor={item.id} script={script} />
+                  <RoleTile key={item.id} anchor={item.id} />
                 ))}
               </div>
             </section>

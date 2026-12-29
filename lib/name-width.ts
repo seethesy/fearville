@@ -67,10 +67,10 @@ const TIGHTER = 20;
 
 /** The width of a name's longest word, in ems of its own font size. */
 export function longestWord(name: string): number {
-  const widths = name
-    .split(/\s+/)
-    .map((word) =>
-      [...word].reduce((sum, c) => sum + (WIDTHS[c] ?? OTHER) - TIGHTER, 0),
-    );
+  const widths = name.split(/\s+/).map((word) => {
+    let width = 0;
+    for (const c of word) width += (WIDTHS[c] ?? OTHER) - TIGHTER;
+    return width;
+  });
   return Math.max(...widths) / 1000;
 }

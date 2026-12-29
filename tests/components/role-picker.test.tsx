@@ -194,9 +194,17 @@ const CURSES = [
 
 /** The Standard Villagers by what they do, weakest first in each. */
 const VILLAGERS = [
-  ...['carpenter', 'hoflibrarian', 'teacher'],
-  ...['mortician', 'judge', 'tracker', 'apothecary', 'detective', 'watchman'],
-  ...['doctor', 'hunter'],
+  'carpenter',
+  'hoflibrarian',
+  'teacher',
+  'mortician',
+  'judge',
+  'tracker',
+  'apothecary',
+  'detective',
+  'watchman',
+  'doctor',
+  'hunter',
 ];
 
 test('the tiles stand by main category, then from the weakest to the strongest', async () => {

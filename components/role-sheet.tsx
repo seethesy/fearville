@@ -34,10 +34,10 @@ export function RoleTiles({
 }) {
   const nameOf = useRoleName();
   return (
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A named group of buttons, not form fields.
     <div
       className="role-tiles fit-tiles is-four"
       style={tileRoom(among.map((r) => nameOf(r.id, r.name)))}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A named group of buttons, not form fields.
       role="group"
       aria-label={label}
     >
