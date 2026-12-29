@@ -519,6 +519,9 @@ progress::-moz-progress-bar {
     1em
   );
   letter-spacing: -0.02em;
+  /* Letters keep their exact widths, which some computers round to whole
+     pixels otherwise: `--word` would come out too short. */
+  text-rendering: geometricPrecision;
   overflow-wrap: normal;
   word-break: normal;
   hyphens: manual;
