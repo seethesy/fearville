@@ -37,18 +37,21 @@ function useOwnNotes(game: GameView) {
 }
 
 /** The players a night choice may name, in seat order, with their pictures.
- * One who cannot be chosen is gray and says why. */
+ * One who cannot be chosen is gray and says why, or for all of them only what
+ * `barred` says. */
 export function ChoiceTiles({
   game,
   label,
   options,
   chosen,
+  barred,
   onChoose,
 }: {
   game: GameView;
   label: string;
   options: Options;
   chosen: string[];
+  barred?: string;
   onChoose: (id: string) => void;
 }) {
   const note = useOwnNotes(game);
@@ -72,11 +75,12 @@ export function ChoiceTiles({
             unavailable={
               option.eligible
                 ? undefined
-                : option.id === game.me
-                  ? 'You can’t choose yourself.'
-                  : dead
-                    ? 'Dead'
-                    : 'Not tonight'
+                : (barred ??
+                  (option.id === game.me
+                    ? 'You can’t choose yourself.'
+                    : dead
+                      ? 'Dead'
+                      : 'Not tonight'))
             }
             note={note(option)}
             onChoose={() => onChoose(option.id)}

@@ -94,6 +94,12 @@ const ALLOWED_REVEALS: Reveal[] = [
     when: (c) => teamOf(c) === 'demon' && teamOf(c, c.owner) === 'minion',
   },
   {
+    rule: 'Voodoo Doctor: only living Villagers with no curse can be picked, so who is grayed out says they are cursed or no Villager, with one reason for everybody (docs/features.md Exorcist and Voodoo Doctor)',
+    secrets: ['role'],
+    at: ['nightChoice.options.*.eligible'],
+    when: (c) => seat(c)?.role === 'hexer',
+  },
+  {
     rule: "Medium's night channel: the two linked players read each other's channel messages during the night (docs/features.md Dawn)",
     secrets: ['message'],
     at: ['messages'],

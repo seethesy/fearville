@@ -303,6 +303,7 @@ export function TableNightChoice({
           }
           options={prompt.options}
           chosen={picked}
+          barred={prompt.barred}
           onChoose={(id) => {
             if (busy) return;
             const next = picked.includes(id)

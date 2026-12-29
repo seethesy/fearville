@@ -4,6 +4,7 @@
 import type { Game, Player } from '../types.ts';
 import { hardRule, softRule, type Verdict } from '../eligibility.ts';
 import type { ChoiceSpec } from './choices.ts';
+import { curseTargetVerdict } from './curses.ts';
 import { hms, targetLifeVerdict, type Task } from './shared.ts';
 
 // Abilities the engine refuses to turn on their own holder, whatever the
@@ -31,6 +32,10 @@ export function pickVerdict(
   if (t.role === 'psychic' && q.id === t.player)
     return hardRule(`${q.name} can’t choose themselves.`);
   if (life || !spec) return life;
+  if (t.role === 'hexer')
+    return g.nightChoices?.[t.key]?.target === q.id
+      ? null
+      : curseTargetVerdict(g, q);
   if (DEAD_AT_DUSK.includes(t.role) && !hms(g).nightStartDead.includes(q.id))
     return softRule(`${q.name} was not dead when the night began.`);
   if (spec.eligible(q)) return null;

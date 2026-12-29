@@ -101,6 +101,9 @@ function ownNightChoice(
     // An ability this choice spends for the rest of the game. An Amnesiac is
     // never told that theirs is one.
     ...(choiceTask.once && knowsAbility(me) && { once: choiceTask.once }),
+    // The one reason shown for everybody who can't be chosen, where the player
+    // must not learn which reason it is.
+    ...(choiceTask.barred && { barred: choiceTask.barred }),
     label: 'label' in choiceTask ? (choiceTask.label ?? '') : '',
     options: choiceTask.options.map((p) => ({
       ...p,

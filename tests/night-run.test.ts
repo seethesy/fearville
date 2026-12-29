@@ -52,7 +52,7 @@ function byHand(g: Game, now: number, run: Run = execute) {
   const fields: Field[] = state.controls.find(
     (c) => c.action === 'night',
   )!.fields;
-  // An empty list takes its first option that no other field has yet.
+  // An empty list takes its first open option that no other field has yet.
   const form = (all: boolean) => {
     const values: Record<string, unknown> = {};
     for (const f of fields)
@@ -60,7 +60,10 @@ function byHand(g: Game, now: number, run: Run = execute) {
         f.value || !(f.required || all)
           ? (f.value ?? '')
           : (f.options?.find(
-              (o) => o.value && !Object.values(values).includes(o.value),
+              (o) =>
+                o.value &&
+                !o.disabled &&
+                !Object.values(values).includes(o.value),
             )?.value ?? '');
     return values;
   };

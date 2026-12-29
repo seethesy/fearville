@@ -194,7 +194,7 @@
       // for each role.
       "files": ["lib/game/hof/night.ts"],
       "rules": {
-        "complexity": ["error", { "max": 70 }]
+        "complexity": ["error", { "max": 66 }]
       }
     },
     {

@@ -37,6 +37,10 @@ export type ChoiceSpec = {
   // A list the player picks one value from (Voodoo Doctor: the curse).
   pick?: { label: string; options: { value: string; label: string }[] };
   eligible: (q: Player) => boolean;
+  // What everybody who can't be chosen is marked with, in place of a reason of
+  // their own: telling the cases apart would say something the player must not
+  // be told.
+  barred?: string;
 };
 // Tasks each player may answer during the night-choice window.
 export function choiceTasks(g: Game) {

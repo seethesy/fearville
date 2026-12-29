@@ -8,6 +8,7 @@ import {
 } from '../types.ts';
 import { requireThat, tell } from '../engine/shared.ts';
 import type { SendResult } from '../engine/script.ts';
+import { hardRule, type Verdict } from '../eligibility.ts';
 import { abilityHints, messageCard, roleAnswer } from '../message-card.ts';
 import { keepStartInformation } from '../introductions.ts';
 import { team, clean, enforce, roleName } from './shared.ts';
@@ -21,6 +22,16 @@ export const curseLabel = (id: string) =>
 // Villager (the Detective's Sinful Villager counts as cursed).
 export const hexable = (g: Game, q: Player) =>
   team(q.role) === 'townsfolk' && !curseOf(g, q);
+/** Whether the Voodoo Doctor may choose them: a living Villager with no curse. */
+export const cursable = (g: Game, q: Player) =>
+  q.publicAlive && !q.departed && hexable(g, q);
+/** Why the Voodoo Doctor can't choose them, in the Storyteller's words. */
+export const curseTargetVerdict = (g: Game, q: Player): Verdict =>
+  cursable(g, q)
+    ? null
+    : hardRule(
+        `${q.name} ${team(q.role) === 'townsfolk' ? 'is already cursed' : 'is not a Villager'}. The Voodoo Doctor curses a living Villager with no curse.`,
+      );
 // The curse list a Voodoo Doctor or Ill Omen picks from.
 export const cursePick = () => ({
   label: 'Choose a curse',

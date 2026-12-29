@@ -482,7 +482,7 @@ export const HOF_ROLES: RoleDef[] = [
     'hexer',
     'Voodoo Doctor',
     'minion',
-    'Once per game, at night, visit a Villager and choose a curse. They carry it for the rest of the game.',
+    'Once per game, at night, visit a Villager who is not cursed and choose a curse. They carry it for the rest of the game.',
   ],
   [
     'monster',
