@@ -1,11 +1,12 @@
 // Crash reports from this browser: an error nothing caught, a promise
 // rejection nothing handled, and an error that put the error page up
-// (app/error.tsx, app/global-error.tsx) each send one report to Sentry. What a
+// (app/error.tsx, app/global-error.tsx) each send one report to Sentry, and so
+// does the app shell's word that iOS stopped the page before this one. What a
 // report holds is decided in ./error.ts and ./sentry.ts; nothing else is sent.
-import { isNativeShell } from '../native/bridge.ts';
+import { isNativeShell, NATIVE_EVENT } from '../native/bridge.ts';
 import { CRASH_CONFIG_META, parseCrashConfig } from './config.ts';
 import { deviceOf } from './device.ts';
-import { crashError } from './error.ts';
+import { crashError, type CrashError } from './error.ts';
 import type { CrashReport } from './sentry.ts';
 
 /** A page that keeps failing stops reporting after this many. */
@@ -37,21 +38,41 @@ export function forgetTable() {
 
 /** Sends one report of `thrown`, once however often it is noticed. */
 export function reportCrash(thrown: unknown, source: CrashReport['source']) {
-  if (!config || reports >= REPORTS_PER_PAGE_LOAD) return;
   if (typeof thrown === 'object' && thrown) {
     if (reported.has(thrown)) return;
     reported.add(thrown);
   }
+  const { pathname } = window.location;
+  send(crashError(thrown), source, pathname, {
+    ...(table && pathname === '/table' && { table }),
+  });
+}
+
+/** The path of `address` on this site, without its query string. */
+const pathOf = (address: unknown) => {
+  try {
+    return new URL(String(address), window.location.origin).pathname;
+  } catch {
+    return '/';
+  }
+};
+
+function send(
+  error: CrashError,
+  source: CrashReport['source'],
+  path: string,
+  at: Pick<CrashReport, 'table'> = {},
+) {
+  if (!config || reports >= REPORTS_PER_PAGE_LOAD) return;
   reports++;
-  const { origin, pathname } = window.location;
   const report: CrashReport = {
-    error: crashError(thrown),
+    error,
     source,
-    origin,
-    path: pathname,
+    origin: window.location.origin,
+    path,
     app: isNativeShell() ? 'ios' : 'browser',
     ...deviceOf(navigator.userAgent, navigator.maxTouchPoints),
-    ...(table && pathname === '/table' && { table }),
+    ...at,
   };
   // A failure here must not become a rejection that is reported in turn.
   import('./sentry.ts').then(
@@ -70,4 +91,16 @@ export function watchForCrashes() {
   window.addEventListener('unhandledrejection', ({ reason }) =>
     reportCrash(reason, 'unhandledrejection'),
   );
+  // iOS ended the page for its memory or its work, and the app shell loaded it
+  // again (mobile/native/ios). There is no error to tell of, only the path.
+  window.addEventListener(NATIVE_EVENT, (event) => {
+    const { type, path } = (event as CustomEvent<Record<string, unknown>>)
+      .detail;
+    if (type === 'stopped')
+      send(
+        { name: 'WebPageStopped', message: 'iOS stopped the page', stack: '' },
+        'app-shell',
+        pathOf(path),
+      );
+  });
 }

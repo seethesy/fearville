@@ -10,6 +10,8 @@ import {
   landingLeft,
   RING_RADII,
   ringShare,
+  ringTimes,
+  RIPPLES,
   rippleRadius,
   rippleStrength,
 } from '../lib/rite/escape-ending.ts';
@@ -94,4 +96,27 @@ void test('the scene waits only for what is left of the last block’s landing',
   assert.equal(landingLeft(1000, 9000), 0);
   // This device's board did not change at all.
   assert.equal(landingLeft(-Infinity, 1000), 0);
+});
+
+void test('a ring is on the page whenever it shows, and never all of them at once', () => {
+  const end = 700;
+  for (const width of WIDTHS) {
+    let most = 0;
+    for (let t = 0; t <= ENDING.total; t += 5) {
+      let on = 0;
+      for (const n of RIPPLES)
+        for (const ring of RING_RADII.keys()) {
+          const { from, to } = ringTimes(n, ring, width, end);
+          const there = t >= from && t < to;
+          if (there) on++;
+          const strength =
+            rippleStrength(t, n, width, end) *
+            ringShare(rippleRadius(t, n, width), ring);
+          if (strength > 1e-6)
+            assert.ok(there, `ripple ${n}, ring ${ring} at ${t}`);
+        }
+      most = Math.max(most, on);
+    }
+    assert.ok(most <= 6, `${most} rings at ${width}px`);
+  }
 });

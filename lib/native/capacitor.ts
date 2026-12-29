@@ -35,7 +35,9 @@ export function installCapacitorBridge() {
     network = plugin('Network'),
     browser = plugin('Browser'),
     // iOS only: ASWebAuthenticationSession (mobile/native/ios).
-    authSheet = plugin('FearvilleAuth');
+    authSheet = plugin('FearvilleAuth'),
+    // iOS only: says when iOS stopped the page before this one.
+    navigation = plugin('FearvilleNavigation');
   const emit = (detail: Record<string, unknown>) =>
     window.dispatchEvent(new CustomEvent('fearville:native', { detail }));
 
@@ -137,4 +139,8 @@ export function installCapacitorBridge() {
         : Promise.reject(new Error(`Unknown native method ${method}`));
     },
   };
+  // Last, so that a report of it already knows it comes from the app.
+  navigation?.addListener?.('pageStopped', (e) =>
+    emit({ type: 'stopped', path: e.path }),
+  );
 }

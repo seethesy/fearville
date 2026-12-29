@@ -9,6 +9,11 @@ const LIGHT = ['255,226,158', '255,194,96', '240,150,52'] as const;
 export const LIGHT_MARGIN = 60;
 /** The pictures of the frame's light, in the order they lie on each other. */
 export const LAYERS = ['haze', 'all', 'sides'] as const;
+/**
+ * The most canvas pixels each picture has for a CSS pixel. All of it is soft
+ * light: more would only take memory, which an iPhone gives a page little of.
+ */
+const SHARPNESS = { haze: 1, all: 1.5, sides: 1.5 } as const;
 
 type Stop = readonly [at: number, colour: number, strength: number];
 const paint = (gradient: CanvasGradient, stops: readonly Stop[]) => {
@@ -19,6 +24,11 @@ const paint = (gradient: CanvasGradient, stops: readonly Stop[]) => {
     );
   return gradient;
 };
+
+/** Empties canvases. Safari otherwise keeps their memory until much later. */
+export function dropCanvases(canvases: Iterable<HTMLCanvasElement>) {
+  for (const canvas of canvases) canvas.width = canvas.height = 0;
+}
 
 /** A canvas `side` CSS pixels square, cleared and ready to draw on. */
 function sheet(canvas: HTMLCanvasElement, side: number, dpr: number) {
@@ -82,9 +92,9 @@ export function drawFrameLight(
   canvases: readonly HTMLCanvasElement[],
   width: number,
 ) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const side = width + 2 * LIGHT_MARGIN;
   for (const [i, layer] of LAYERS.entries()) {
+    const dpr = Math.min(window.devicePixelRatio || 1, SHARPNESS[layer]);
     const g = canvases[i] && sheet(canvases[i], side, dpr);
     if (!g) continue;
     if (layer === 'haze') {
@@ -114,6 +124,9 @@ export function drawFrameLight(
   }
 }
 
+/** The side of a ring's picture, in canvas and CSS pixels alike. */
+export const RING_SHEET = 256;
+
 /**
  * A ripple's ring at `RING_RADII[ring]`: haze inside, a soft edge, haze
  * outside. `reach` is its outer edge as a share of its crest's radius.
@@ -121,12 +134,13 @@ export function drawFrameLight(
 export function drawRing(ring: number, band: number) {
   const canvas = document.createElement('canvas');
   // Soft enough to be drawn small and scaled up.
-  const g = sheet(canvas, 512, 1);
+  const g = sheet(canvas, RING_SHEET, 1);
+  const half = RING_SHEET / 2;
   const crest = RING_RADII[ring];
   const outer = crest + band;
   if (g) {
-    g.translate(256, 256);
-    g.scale(256 / outer, 256 / outer);
+    g.translate(half, half);
+    g.scale(half / outer, half / outer);
     const inner = Math.max(0, crest - band * 1.7);
     const at = (r: number) => (r - inner) / (outer - inner);
     g.fillStyle = paint(g.createRadialGradient(0, 0, inner, 0, 0, outer), [

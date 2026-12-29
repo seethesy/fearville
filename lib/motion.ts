@@ -90,6 +90,8 @@ export const MOTION = {
   endingCarriage: 900,
   /** The whole ending, up to the result. */
   ending: 1600,
+  /** The frame's light going out as the result arrives. */
+  endingLightOut: 300,
 } as const;
 
 export const EASE = {

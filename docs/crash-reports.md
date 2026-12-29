@@ -11,7 +11,11 @@ Logs ([server-foundations.md](server-foundations.md#http-helpers)).
 | An error nothing caught                                   | `error` on the window (`watchForCrashes`)                               |
 | A promise rejection nothing handled                       | `unhandledrejection` on the window                                      |
 | A render error that puts the error page up                | `useCrashReport` in `app/error.tsx` and `app/global-error.tsx`          |
+| iOS ended the app's web page (too much memory or graphics work), and Capacitor loaded it again | `FearvilleStoppedPages` in `mobile/native/ios/FearvilleBridgeViewController.swift`, then the `stopped` event in `lib/native/capacitor.ts`, sent by the page that loads next |
 | The test control on the staging tools page (`/staging`)   | the first row; the page does not exist in production                    |
+
+A stopped page leaves no error: its report is named `WebPageStopped` and holds
+the path the page was on, never the table or its phase.
 
 One error is one report however often it is noticed, and a page load sends at
 most ten. Nothing is sent where `SENTRY_BROWSER_DSN` is unset: local

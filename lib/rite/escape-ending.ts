@@ -7,7 +7,8 @@
 // and the carriage runs: it is off the screen as the harp's last chime
 // starts. Three very faint ripples open from the centre and cross the whole
 // screen with tiny glints riding them. Each one that reaches the board's
-// frame makes its light one step brighter; the light never dims again.
+// frame makes its light one step brighter; the light goes out as the result
+// arrives.
 import { MOTION } from '../motion.ts';
 
 /** How long the block that cleared the way takes to land, and its dust to rise. */
@@ -51,7 +52,8 @@ export const landingLeft = (moved: number, now: number) =>
 /** Pixels a ripple travels in a millisecond over a board `width` wide. */
 const speed = (width: number) =>
   (width * FRAME_SIDE) / (ENDING.glow + ENDING.hit - ENDING.start);
-const setsOff = (n: number) => ENDING.start + n * ENDING.gap;
+/** When ripple `n` leaves the centre. */
+export const setsOff = (n: number) => ENDING.start + n * ENDING.gap;
 
 /** How far ripple `n` has come from the centre. */
 export const rippleRadius = (t: number, n: number, width: number) =>
@@ -82,6 +84,9 @@ export function rippleStrength(
     fadeOut(t)
   );
 }
+/** When ripple `n` has faded out on its way to `end`, or with the scene. */
+export const rippleGone = (n: number, width: number, end: number) =>
+  Math.min(ENDING.total, setsOff(n) + end / speed(width));
 /** The width of ripple `n`'s band, which grows as it travels. */
 export const rippleWidth = (radius: number, n: number, end: number) =>
   (24 + 54 * Math.sqrt(Math.min(1, radius / end))) * 1.1 * (1 - 0.1 * n);
@@ -105,6 +110,19 @@ export function ringShare(radius: number, ring: number) {
   if (ring === RING_RADII.length - 1) return 1;
   const after = at(RING_RADII[ring + 1]);
   return Math.max(0, (after - here) / (after - own));
+}
+
+/** The time in which ring `ring` of ripple `n` can show at all. */
+export function ringTimes(n: number, ring: number, width: number, end: number) {
+  const reaches = (radius: number) => setsOff(n) + radius / speed(width);
+  const gone = rippleGone(n, width, end);
+  return {
+    from: ring ? reaches(RING_RADII[ring - 1]) : setsOff(n),
+    to:
+      ring === RING_RADII.length - 1
+        ? gone
+        : Math.min(gone, reaches(RING_RADII[ring + 1])),
+  };
 }
 
 /** The board's centre: brightness and scale of the glow. */

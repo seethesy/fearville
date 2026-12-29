@@ -20,6 +20,7 @@ import {
   type PuzzleAddress,
 } from './address';
 import { useAttempts, type OpenAttempt } from './attempt';
+import { keptResult, NO_RESULT } from './kept-result';
 import {
   rememberResult,
   waitingResult,
@@ -158,13 +159,13 @@ export function PuzzleArcade() {
     if ('pattern' in wanted) chooseGame(wanted.pattern);
     focusNext.current = 'title';
     const back = waitingResult();
+    const { puzzleResult, puzzleUnheard } = keptResult();
     const id =
-      window.history.state?.puzzleResult ??
-      (back?.search === location.search ? back.id : undefined);
+      puzzleResult ?? (back?.search === location.search ? back.id : undefined);
     if (back?.challenge && id === back.id)
       keepAddress(location.href, { ...history.state, challengePicker: id });
     if (back) rememberResult(null);
-    void open(id ? { id } : wanted, 'url').then(
+    void open(id ? { id, unheard: puzzleUnheard } : wanted, 'url').then(
       (next) => next && setAttempt(next),
     );
   }, [cancel, chooseGame, chooseLevel, open, setAttempt]);
@@ -236,7 +237,7 @@ export function PuzzleArcade() {
     show(next);
     keepAddress(puzzleUrl(addressOf(next.view)), {
       ...window.history.state,
-      puzzleResult: undefined,
+      ...NO_RESULT,
     });
   };
   const back = () => {

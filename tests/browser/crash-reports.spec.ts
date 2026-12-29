@@ -152,6 +152,39 @@ test('an uncaught error in the app’s code sends one report with the build, the
   expect(report.contexts.os.name).toMatch(/^(Windows|Linux|macOS)$/);
 });
 
+test('the app shell’s word that iOS stopped the last page sends one report, with that page’s path alone', async ({
+  page,
+}) => {
+  const { reports } = await standInForSentry(page);
+  // The shell's plugins, as Capacitor puts them on the page. Its word waits
+  // for the page that listens (FearvilleStoppedPages).
+  await page.addInitScript(() => {
+    const listen = (event: string, tell: (data: unknown) => void) => {
+      if (event === 'pageStopped')
+        tell({ path: '/puzzles?seed=private&name=private#private' });
+    };
+    Object.assign(window, {
+      Capacitor: {
+        isNativePlatform: () => true,
+        isPluginAvailable: (name: string) => name === 'FearvilleNavigation',
+        Plugins: { FearvilleNavigation: { addListener: listen } },
+      },
+    });
+  });
+  await page.goto('/privacy');
+  await expectReports(page, reports, 1);
+  const [{ exception, tags }] = reports;
+  expect(exception.values).toEqual([
+    {
+      type: 'WebPageStopped',
+      value: 'iOS stopped the page',
+      mechanism: { type: 'app-shell', handled: false },
+    },
+  ]);
+  expect(tags).toEqual({ path: '/puzzles', app: 'ios' });
+  expect(JSON.stringify(reports)).not.toContain('private');
+});
+
 test('a rejection nothing handles and an error page each send one report', async ({
   page,
 }) => {

@@ -2,7 +2,6 @@
 import { ChallengeButton } from './challenges';
 import { ScoreCard } from './score-card';
 import { InlineFeedback } from '@/components/feedback/inline';
-import { keepAddress } from '@/lib/page-change';
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import {
   RotateCcw,
@@ -23,6 +22,7 @@ import { ConcedeButton } from './concede';
 import { ConcededActions, ConcededPuzzle } from './conceded';
 import { PauseScreen, PuzzleOver } from './pause';
 import { PuzzlePlayer } from './player';
+import { useKeptResult } from './kept-result';
 import { SaveButton, useSaving } from './saving';
 import { ShareButton } from './share';
 import { HowToPlayButton } from './how-to-play';
@@ -138,14 +138,7 @@ function Playing({
   }, [status?.solved, status?.conceded, view.source, refresh]);
   const over = status?.over;
   const [feedback, setFeedback] = useState(false);
-  useEffect(() => {
-    // A reload comes back to how it ended.
-    if (status?.solved || status?.conceded)
-      keepAddress(window.location.href, {
-        ...window.history.state,
-        puzzleResult: view.id,
-      });
-  }, [status?.solved, status?.conceded, view.id]);
+  useKeptResult(view.id, status);
   const saving = useSaving(view.id, view.saved);
   useLeaving(line, onLeave);
   if (over)
