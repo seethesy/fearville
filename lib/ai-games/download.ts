@@ -1,6 +1,7 @@
 // What an admin takes away: one game as its two files, or the whole record as
-// a summary, two tables and every game's files. Both are zips, sent as they
-// are made, so the size of the record never has to fit in memory.
+// a summary, two tables and every game's files. Either can have the questions
+// for a reader with it (marks.ts). Both are zips, sent as they are made, so
+// the size of the record never has to fit in memory.
 import { curseName, roleName } from './entries.ts';
 import { PART_IDS, PARTS } from './enjoyment.ts';
 import { capital, one, rate } from './figures.ts';
@@ -17,6 +18,7 @@ import {
   type Line,
   type SeatRow,
 } from './library.ts';
+import { questionFile } from './marks.ts';
 import { pack, zipped, type Packed } from './zip.ts';
 
 // ---------------------------------------------------------------- tables
@@ -142,6 +144,33 @@ function lines(
     '',
   ];
 }
+/** What readers outside the app made of the games. No score has any of it. */
+function marks({ marks: list }: Figures): string[] {
+  if (!list.length) return [];
+  return [
+    '## Marks of readers outside the app',
+    '',
+    'Out of 5. They are no part of the score. The marks of two models or two versions of the questions are never added up.',
+    '',
+    ...heading([
+      'Model',
+      'Questions version',
+      'Games',
+      ...PART_IDS.map((p) => PARTS[p].name),
+      'Between readings',
+    ]),
+    ...list.map((m) =>
+      row([
+        m.model.replaceAll('|', '\\|'),
+        m.questions,
+        m.games,
+        ...PART_IDS.map((p) => one(m[p])),
+        one(m.spread),
+      ]),
+    ),
+    '',
+  ];
+}
 /** The figures of the record page as Markdown. */
 export function summaryOf(f: Figures, filters: Filters, now: Date): string {
   const decided = f.good + f.evil + f.jester;
@@ -198,6 +227,7 @@ export function summaryOf(f: Figures, filters: Filters, now: Date): string {
     ...lines('Skill', 'Wins', f.skills),
     ...perGame('Storyteller style', f.styles),
     ...perGame('Number of players', f.players),
+    ...marks(f),
     '`games.csv` has one row for each game and `seats.csv` one for each player of each game. `games/` holds the full log of every game, for reading (.md) and for programs (.json).',
     '',
   ].join('\n');
@@ -206,6 +236,13 @@ export function summaryOf(f: Figures, filters: Filters, now: Date): string {
 // ------------------------------------------------------------------ zips
 
 type File = { name: string; packed: Packed };
+const file = async (name: string, text: string): Promise<File> => ({
+  name,
+  packed: await pack(text),
+});
+async function* questions(asked: boolean): AsyncGenerator<File> {
+  if (asked) yield await file('questions.md', questionFile());
+}
 async function* logFiles(
   db: D1Database,
   games: readonly number[],
@@ -223,12 +260,10 @@ async function* everything(
   db: D1Database,
   filters: Filters,
   now: Date,
+  asked: boolean,
 ): AsyncGenerator<File> {
   const { figures, games } = await snapshot(db, filters);
-  const file = async (name: string, text: string) => ({
-    name,
-    packed: await pack(text),
-  });
+  yield* questions(asked);
   yield await file('summary.md', summaryOf(figures, filters, now));
   yield await file('games.csv', gamesCsv(games));
   const seats: SeatRow[] = [];
@@ -258,7 +293,16 @@ function streamOf(parts: AsyncGenerator<Uint8Array>) {
     },
   });
 }
-export const gameZip = (db: D1Database, id: number, now: Date) =>
-  streamOf(zipped(logFiles(db, [id]), now));
-export const recordZip = (db: D1Database, filters: Filters, now: Date) =>
-  streamOf(zipped(everything(db, filters, now), now));
+async function* oneGame(db: D1Database, id: number, asked: boolean) {
+  yield* questions(asked);
+  yield* logFiles(db, [id]);
+}
+/** `asked` puts the questions for a reader in with the logs. */
+export const gameZip = (db: D1Database, id: number, now: Date, asked = false) =>
+  streamOf(zipped(oneGame(db, id, asked), now));
+export const recordZip = (
+  db: D1Database,
+  filters: Filters,
+  now: Date,
+  asked = false,
+) => streamOf(zipped(everything(db, filters, now, asked), now));

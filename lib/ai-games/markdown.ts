@@ -147,11 +147,14 @@ function options(list: readonly TellerOption[], scored: boolean): string[] {
     ),
   );
 }
+/** An entry begins with its event's number, so that a reader can name it. */
 function entry(e: Entry): string[] {
   if (e.heading) return [`## ${e.did}`, ...(e.said ? ['', e.said] : []), ''];
   const { choice } = e;
   const did = [e.who, e.did].filter(Boolean).join(' ');
-  const lines = [`**${clock(e.at)} · ${did}**${e.said && ` ${e.said}`}`];
+  const lines = [
+    `**#${e.n} · ${clock(e.at)} · ${did}**${e.said && ` ${e.said}`}`,
+  ];
   const why = choice?.why ?? e.why;
   if (why) lines.push(`- Why: ${why}`);
   if (choice) {

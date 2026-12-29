@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Download, Eye, Trash2 } from 'lucide-react';
+import { Download, Eye, Trash2, Upload } from 'lucide-react';
 import { one, plural } from '@/lib/ai-games/figures';
 import { PART_IDS, PARTS } from '@/lib/ai-games/enjoyment';
 import type {
@@ -28,8 +28,10 @@ import {
 } from './controls';
 import { ENJOYMENT, OLD_WAY, PartStats } from './enjoyment';
 import { downloadOf, hasLog, Outcome, styleName } from './game';
+import { LoadMarks, MarkLines } from './marks';
 import { Remove } from './remove';
 import { ask, reason } from './request';
+import { Take } from './take';
 
 /** How often the page looks again while games are played, in milliseconds. */
 const LOOK = 15_000;
@@ -247,6 +249,7 @@ export function AiRecord({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
+  const [open, setOpen] = useState<'' | 'take' | 'marks'>('');
   const [round, setRound] = useState(0);
   const query = queryOf(filter);
 
@@ -305,14 +308,24 @@ export function AiRecord({
       <div className="ai-top">
         <PageTitle>AI games</PageTitle>
         {!!figures?.games && (
-          <a
-            className="secondary"
-            href={at('/api/admin/ai-games/download', query)}
-            download
-          >
-            <Download />
-            Download all
-          </a>
+          <>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setOpen('take')}
+            >
+              <Download />
+              Download all
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setOpen('marks')}
+            >
+              <Upload />
+              Load marks
+            </button>
+          </>
         )}
         <button type="button" className="primary button-small" onClick={onNew}>
           New AI game
@@ -381,6 +394,7 @@ export function AiRecord({
               </p>
             )}
           </section>
+          <MarkLines lines={figures.marks} />
           <Splits figures={figures} />
           <section className="panel">
             <h3>Games</h3>
@@ -409,6 +423,19 @@ export function AiRecord({
         </>
       ) : (
         !error && <p className="muted">Loading…</p>
+      )}
+      {open === 'take' && figures && (
+        <Take
+          title={`Download ${plural(figures.games, 'game')}`}
+          query={query}
+          onClose={() => setOpen('')}
+        />
+      )}
+      {open === 'marks' && (
+        <LoadMarks
+          onClose={() => setOpen('')}
+          onLoaded={() => setRound((n) => n + 1)}
+        />
       )}
       {removing !== null && (
         <Remove

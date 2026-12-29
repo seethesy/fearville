@@ -20,6 +20,8 @@ import {
   type Filters,
   type RunRow,
 } from './library.ts';
+import { readMarks, type Loaded } from './marks.ts';
+import { marksOf, placeMarks } from './marks-store.ts';
 import { abandonRun, openRun } from './record.ts';
 import { readRun, SPEEDS, type Speed } from './settings.ts';
 import { unpack } from './zip.ts';
@@ -176,13 +178,15 @@ async function finishedGame(id: number) {
 }
 /** A finished game as JSON text. Its log is null for one that has none. */
 export async function gameLog(id: number) {
-  const game = await finishedGame(id);
-  const [files, seats] = await Promise.all([
+  const row = await finishedGame(id);
+  const [files, seats, marks] = await Promise.all([
     filesOf(db(), [id], 'json'),
     seatRows(db(), id, id),
+    marksOf(db(), id),
   ]);
   const file = files.get(`${id}.json`);
-  return `{"row":${JSON.stringify(game)},"seats":${JSON.stringify(seats)},"log":${file ? await unpack(file.data) : 'null'}}`;
+  const rest = JSON.stringify({ row, seats, marks });
+  return `${rest.slice(0, -1)},"log":${file ? await unpack(file.data) : 'null'}}`;
 }
 export async function deleteGame(admin: Admin, id: number) {
   const game = await finishedGame(id);
@@ -203,14 +207,47 @@ export async function deleteGame(admin: Admin, id: number) {
   return { ok: true };
 }
 
-export async function downloadGame(id: number) {
+/** Loads a file of marks. The ones to be replaced are named in `replace`. */
+export async function loadMarks(
+  admin: Admin,
+  body: Record<string, unknown>,
+): Promise<Loaded> {
+  const { text, replace } = body;
+  if (typeof text !== 'string') throw new UserError('Choose a file of marks.');
+  const again = Array.isArray(replace) ? replace.map(Number) : undefined;
+  const { loaded, statements } = await placeMarks(
+    db(),
+    readMarks(text),
+    Date.now(),
+    again,
+  );
+  if (!statements.length) return loaded;
+  const { taken, replaced, refused } = loaded;
+  try {
+    await commit(
+      admin,
+      'ai games marks',
+      {
+        taken: taken.length,
+        replaced: replaced.length,
+        refused: refused.length,
+      },
+      { target: 'AI games', statements, output: '' },
+    );
+  } catch (e) {
+    rethrowPublic(e);
+  }
+  return loaded;
+}
+
+export async function downloadGame(id: number, questions: boolean) {
   await finishedGame(id);
   if (!(await filesOf(db(), [id], 'md')).size)
     throw new UserError('This game has no log to download.', 404);
-  return gameZip(db(), id, new Date());
+  return gameZip(db(), id, new Date(), questions);
 }
-export const downloadRecord = (filters: Filters) =>
-  recordZip(db(), filters, new Date());
+export const downloadRecord = (filters: Filters, questions: boolean) =>
+  recordZip(db(), filters, new Date(), questions);
 /** The filters in a query string. Anything else is no filter. */
 export function readFilters(params: URLSearchParams): Filters {
   const script = params.get('script');

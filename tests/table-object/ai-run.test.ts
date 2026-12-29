@@ -9,10 +9,14 @@ import {
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import * as download from '@/app/api/admin/ai-games/download/route';
 import * as game from '@/app/api/admin/ai-games/game/route';
+import * as marks from '@/app/api/admin/ai-games/marks/route';
 import * as record from '@/app/api/admin/ai-games/route';
 import * as run from '@/app/api/admin/ai-games/run/route';
 import { database } from '@/db';
+import { PART_IDS } from '@/lib/ai-games/enjoyment';
 import type { GameLog } from '@/lib/ai-games/log';
+import { QUESTIONS, type Loaded } from '@/lib/ai-games/marks';
+import type { GameMarks } from '@/lib/ai-games/marks-store';
 import type { RunView } from '@/lib/ai-games/keeper';
 import type { GameRow, Figures } from '@/lib/ai-games/library';
 import { defaultSeat, type RunSettings } from '@/lib/ai-games/settings';
@@ -58,6 +62,7 @@ const ROUTES = {
   '/api/admin/ai-games/run': run,
   '/api/admin/ai-games/game': game,
   '/api/admin/ai-games/download': download,
+  '/api/admin/ai-games/marks': marks,
 } as const;
 type Path = keyof typeof ROUTES;
 type Handler = (request: Request) => Promise<Response>;
@@ -115,11 +120,13 @@ test('every address refuses a player, a guest and somebody signed out', async ()
     '/api/admin/ai-games/run': { id, action: 'stop' },
     '/api/admin/ai-games/game': { id: 1, action: 'delete' },
     '/api/admin/ai-games/download': null,
+    '/api/admin/ai-games/marks': { text: '{}' },
   };
   for (const who of ['player', 'nobody', ''])
     for (const path of Object.keys(ROUTES) as Path[]) {
       const query = path.endsWith('/run') ? `?id=${id}` : '?id=1&game=1';
-      const answers = [await ask(who, path, query)];
+      const answers = [];
+      if ('GET' in ROUTES[path]) answers.push(await ask(who, path, query));
       if (bodies[path]) answers.push(await ask(who, path, '', bodies[path]));
       for (const response of answers) {
         expect(response.status, `${who} ${path}`).toBe(403);
@@ -210,6 +217,54 @@ test('a run plays by its own alarm, goes on after the server restarts, and is ke
       (g) => g.id === mine[0].id,
     ),
   ).toBe(false);
+});
+
+test('an admin loads marks, which are kept with the game and written to the audit log', async () => {
+  const id = await start();
+  await sleep(id);
+  const game = (await database()
+    .prepare('SELECT id FROM ai_games WHERE run=?')
+    .bind(id)
+    .first<number>('id'))!;
+  const reading = Object.fromEntries(
+    PART_IDS.map((p) => [p, { mark: 4, event: 1, why: 'The first night.' }]),
+  );
+  const text = JSON.stringify({
+    format: 'fearville-ai-game-marks',
+    questions: QUESTIONS,
+    model: 'reader',
+    games: [{ game, readings: [reading, reading, reading] }],
+  });
+  const load = () => admin<Loaded>('/api/admin/ai-games/marks', '', { text });
+  expect(await load()).toMatchObject({ taken: [game], unchecked: [] });
+  expect(await load()).toMatchObject({ taken: [], same: [game] });
+  const kept = await admin<{ marks: GameMarks }>(
+    '/api/admin/ai-games/game',
+    `?id=${game}`,
+  );
+  expect(kept.marks).toMatchObject({ model: 'reader', checked: true });
+  // Once for the file that changed something, and not for the other.
+  expect(
+    (
+      await database()
+        .prepare(
+          "SELECT admin,parameters FROM admin_audit WHERE action='ai games marks'",
+        )
+        .all()
+    ).results,
+  ).toEqual([
+    {
+      admin: 'admin',
+      parameters: JSON.stringify({ taken: 1, replaced: 0, refused: 0 }),
+    },
+  ]);
+  const wrong = await ask('admin', '/api/admin/ai-games/marks', '', {
+    text: 'no marks',
+  });
+  expect(wrong.status).toBe(400);
+  expect((await ask('admin', '/api/admin/ai-games/marks', '', {})).status).toBe(
+    400,
+  );
 });
 
 test('an admin pauses, resumes, speeds up and stops a run', async () => {

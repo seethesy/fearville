@@ -159,6 +159,52 @@
   text-align: right;
 }
 
+/* A dialog of the AI games, which stands outside their page. */
+.ai-dialog :is(.actions, output) :is(p, ul) {
+  margin: 0;
+}
+.ai-dialog output {
+  display: grid;
+  gap: 8px;
+}
+.ai-dialog output ul {
+  max-height: 260px;
+  padding-left: 20px;
+  overflow-y: auto;
+}
+.ai-dialog .actions {
+  justify-content: end;
+}
+.ai-dialog .actions :is(button, a) {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  text-decoration: none;
+}
+.ai-dialog .actions svg {
+  width: 18px;
+  height: 18px;
+}
+/* Why each reading gave a part its mark. */
+.ai-reasons {
+  display: grid;
+  gap: 14px;
+  margin: 12px 0 0;
+}
+.ai-reasons dt {
+  font-weight: 700;
+}
+.ai-reasons dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.ai-reasons small {
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+
 /* Setup: roles, the score's parts and the players. */
 .ai-preset {
   max-width: 420px;

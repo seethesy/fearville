@@ -967,6 +967,29 @@ export const aiGameSeats = sqliteTable(
 );
 // A game's two files, deflated and in base64, cut where one would not fit in
 // a row. A zip takes them as they are (lib/ai-games/zip.ts).
+// What a reader outside the app made of a game (lib/ai-games/marks.ts). They
+// stay when the log is removed.
+export const aiGameMarks = sqliteTable('ai_game_marks', {
+  game: integer('game')
+    .primaryKey()
+    .references(() => aiGames.id, { onDelete: 'cascade' }),
+  // The version of the questions they answer, and the model the file names.
+  questions: integer('questions').notNull(),
+  model: text('model').notNull(),
+  // 1 once every event they name was found in the log.
+  checked: integer('checked').notNull(),
+  loaded: integer('loaded').notNull(),
+  // The three readings as JSON. The rest is worked out from them, for sums.
+  readings: text('readings').notNull(),
+  suspense: real('suspense').notNull(),
+  surprise: real('surprise').notNull(),
+  agency: real('agency').notNull(),
+  social: real('social').notNull(),
+  presence: real('presence').notNull(),
+  mastery: real('mastery').notNull(),
+  fairness: real('fairness').notNull(),
+  spread: real('spread').notNull(),
+});
 export const aiGameLogs = sqliteTable(
   'ai_game_logs',
   {

@@ -6,16 +6,20 @@ import {
 } from '@/lib/ai-games/service';
 import { errorResponse } from '@/lib/http';
 
-/** One game as a zip, or the whole record under the page's filters. */
+/**
+ * One game as a zip, or the whole record under the page's filters. With
+ * `questions`, the ones for a reader outside the app are in it.
+ */
 export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     const params = new URL(request.url).searchParams;
     const game = params.get('game');
+    const questions = params.has('questions');
     const body =
       game === null
-        ? downloadRecord(readFilters(params))
-        : await downloadGame(Number(game));
+        ? downloadRecord(readFilters(params), questions)
+        : await downloadGame(Number(game), questions);
     const name =
       game === null
         ? 'fearville-ai-games'

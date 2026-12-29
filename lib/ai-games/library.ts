@@ -38,6 +38,19 @@ export const GROUPS = {
   archetypes: 'archetype',
   skills: 'skill',
 } as const;
+/**
+ * The marks of readers outside the app, on average and out of 5: one line for
+ * each model and version of the questions, which are never added up.
+ */
+export type MarkLine = {
+  questions: number;
+  model: string;
+  games: number;
+  /** Of those, the ones whose log was gone when the marks came. */
+  unchecked: number;
+  /** How far apart the readings of one part were. */
+  spread: number;
+} & Record<Part, number>;
 /** What the figures can be split by. */
 export type Split = keyof typeof GROUPS | 'styles' | 'players';
 export type Figures = {
@@ -51,6 +64,7 @@ export type Figures = {
   /** Games with a winner whose score is of the old way, and left out. */
   old: number;
   checks: { tried: number; failed: number };
+  marks: MarkLine[];
 } & Averages &
   Record<Split, Line[]>;
 export type GameRow = {
@@ -167,6 +181,12 @@ function figureStatements(db: D1Database, filters: Filters) {
     perGame('style'),
     perGame('players'),
     ...Object.values(GROUPS).map(perSeat),
+    of(
+      `SELECT m.questions,m.model,COUNT(*) AS games,SUM(m.checked=0) AS unchecked,
+       ${['spread', ...PART_IDS].map((c) => `AVG(m.${c})*10 AS ${c}`).join(',')}
+       FROM ai_game_marks m JOIN ai_games g ON g.id=m.game WHERE ${where}
+       GROUP BY m.questions,m.model ORDER BY m.questions DESC,m.model`,
+    ),
   ];
 }
 function figuresFrom(results: readonly D1Result[]): Figures {
@@ -179,6 +199,7 @@ function figuresFrom(results: readonly D1Result[]): Figures {
       seats: l.seats,
       wins: l.wins ?? 0,
     }));
+  const marks = results[FIGURES - 1].results as MarkLine[];
   return {
     games: totals.games,
     good: totals.good ?? 0,
@@ -188,6 +209,12 @@ function figuresFrom(results: readonly D1Result[]): Figures {
     old: totals.old ?? 0,
     ...averaged(totals),
     checks: { tried: totals.tried ?? 0, failed: totals.failed ?? 0 },
+    marks: marks.map((m) => ({
+      ...m,
+      ...(Object.fromEntries(
+        (['spread', ...PART_IDS] as const).map((c) => [c, tenth(m[c])!]),
+      ) as Pick<MarkLine, 'spread' | Part>),
+    })),
     styles: lines(1),
     players: lines(2),
     ...(Object.fromEntries(
@@ -195,7 +222,8 @@ function figuresFrom(results: readonly D1Result[]): Figures {
     ) as Record<keyof typeof GROUPS, Line[]>),
   };
 }
-const FIGURES = 3 + Object.keys(GROUPS).length;
+/** How many statements the figures take. */
+const FIGURES = 4 + Object.keys(GROUPS).length;
 
 export const PAGE = 50;
 /** The record page: its figures and the newest games before `before`. */

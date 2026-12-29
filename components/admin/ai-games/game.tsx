@@ -6,12 +6,15 @@ import { capital, one } from '@/lib/ai-games/figures';
 import { versionOf, type GameLog } from '@/lib/ai-games/log';
 import { FORMULA } from '@/lib/ai-games/enjoyment';
 import type { GameRow, SeatRow } from '@/lib/ai-games/library';
+import type { GameMarks } from '@/lib/ai-games/marks-store';
 import { PageTitle, Seg, Stat } from './controls';
 import { ENJOYMENT, OLD_WAY, PartStats, PlayerEnjoyment } from './enjoyment';
 import { LogView } from './log-view';
+import { Marks } from './marks';
 import { Remove } from './remove';
 import { ask, reason } from './request';
 import { Seats } from './seats';
+import { DOWNLOAD, Take } from './take';
 
 /** How a finished game came out, as a chip shows it. */
 export function Outcome({ game }: { game: Pick<GameRow, 'winner' | 'state'> }) {
@@ -26,8 +29,7 @@ export const styleName = (id: string) =>
   id in STYLES ? STYLES[id as keyof typeof STYLES].name : capital(id);
 /** A game that was given up has no log, and so nothing to download. */
 export const hasLog = (game: GameRow) => game.checks_tried !== null;
-export const downloadOf = (id: number) =>
-  `/api/admin/ai-games/download?game=${id}`;
+export const downloadOf = (id: number) => `${DOWNLOAD}?game=${id}`;
 
 const share = (n: number, of: number) => (of ? `${n} of ${of}` : '–');
 function PlayerFigures({ log }: { log: GameLog }) {
@@ -83,13 +85,19 @@ function Felt({ row, seats }: { row: GameRow; seats: readonly SeatRow[] }) {
   );
 }
 
-type Finished = { row: GameRow; seats: SeatRow[]; log: GameLog | null };
+type Finished = {
+  row: GameRow;
+  seats: SeatRow[];
+  marks: GameMarks | null;
+  log: GameLog | null;
+};
 /** One finished game: its result, its players, its log and their figures. */
 export function Game({ id, onRecord }: { id: number; onRecord: () => void }) {
   const [game, setGame] = useState<Finished | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<'log' | 'stats'>('log');
   const [removing, setRemoving] = useState(false);
+  const [taking, setTaking] = useState(false);
   useEffect(() => {
     let here = true;
     void ask<Finished>(`/game?id=${id}`)
@@ -153,10 +161,14 @@ export function Game({ id, onRecord }: { id: number; onRecord: () => void }) {
                   value={tab}
                   onChange={setTab}
                 />
-                <a className="secondary" href={downloadOf(id)} download>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setTaking(true)}
+                >
                   <Download />
                   Download
-                </a>
+                </button>
               </>
             )}
             <button
@@ -171,6 +183,9 @@ export function Game({ id, onRecord }: { id: number; onRecord: () => void }) {
         </>
       )}
       {game && <Felt row={game.row} seats={game.seats} />}
+      {game?.marks && (
+        <Marks marks={game.marks} row={game.row} log={game.log} />
+      )}
       {log && (
         <div className="ai-cols">
           <section className="panel">
@@ -191,6 +206,13 @@ export function Game({ id, onRecord }: { id: number; onRecord: () => void }) {
             )}
           </section>
         </div>
+      )}
+      {taking && (
+        <Take
+          title={`Download game ${id}`}
+          query={`game=${id}`}
+          onClose={() => setTaking(false)}
+        />
       )}
       {removing && (
         <Remove id={id} onClose={() => setRemoving(false)} onDone={onRecord} />
