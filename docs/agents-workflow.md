@@ -146,6 +146,8 @@ Before starting a new issue:
 
 Resume an existing issue branch instead of creating another. Never implement concurrent issues in the same working tree; use separate isolated worktrees when needed. Preserve unrelated work and never run destructive Git operations without authorization.
 
+**Cloud sessions** (Claude Code on the web, Claude project threads) have no worktree and no persistent base branch. Use the assigned branch as it is: do not rename it or create another. Follow the PR title and body rules for the requested scope, and start each tracked commit subject with its issue key. Use `gh api` where `gh pr` and `gh run` are unavailable.
+
 ### 3. Implementation and verification
 
 - Implement the issue's approved requirements following established code patterns.
