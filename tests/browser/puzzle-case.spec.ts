@@ -12,6 +12,7 @@ import {
   DESKTOP,
   openPuzzle,
   ownRateLimit,
+  resetPuzzle,
   PHONE,
   pointer,
   solveCase,
@@ -171,7 +172,7 @@ test.describe('checks and notes', () => {
       .toHaveLength(1);
     expect(heard).not.toContain('puzzle.failed');
     // Reset empties the street, all but the killing.
-    await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    await resetPuzzle(page);
     await expect(page.locator('.case-slot[data-full]')).toHaveCount(1);
   });
 
@@ -192,7 +193,16 @@ test.describe('checks and notes', () => {
     const count = await caseClues(page).count();
     await caseClues(page).first().click();
     await expect(page.getByText(`${count - 1} left`)).toBeVisible();
-    await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    // Marks alone are nothing to reset: a piece on the street is.
+    await expect(
+      page.getByRole('button', { name: 'Reset', exact: true }),
+    ).toBeDisabled();
+    // The mark above rules out a suspect: place an activity.
+    const piece = (await caseAnswer(page, SEED, 1)).at(-1)!;
+    await casePiece(page, piece.name).click();
+    await caseSlot(page, piece, 'empty').click();
+    await resetPuzzle(page);
+    await expect(caseSlot(page, piece, 'empty')).toBeVisible();
     await expect(marked('ruled out')).toBeVisible();
     // Leaving sends what is still to be sent.
     await page.getByRole('button', { name: 'Back to Puzzle Room' }).click();

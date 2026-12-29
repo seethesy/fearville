@@ -1,8 +1,7 @@
 // The laboratory shelves as a player meets them: each vial's spoken name,
-// what a tap on a vial does and what a screen reader hears when a pour locks
-// one. The Night Rite and the Puzzle Room share these, so both follow the
+// what a tap on a vial does and what a screen reader hears of a pour. The Night Rite and the Puzzle Room share these, so both follow the
 // same rules in the same words.
-import { pour, vialLocked, vialUnits } from './lab.ts';
+import { pour, vialLocked, vialUnits, type Pour } from './lab.ts';
 import type { Vial } from './types.ts';
 
 /** Each liquid's colour and substance, by its number in `Vial.layers`. */
@@ -55,6 +54,10 @@ export function vialName(vial: Vial, number: number, selected = false) {
   return `${start}${runs.length > 1 ? ', from the bottom' : ''}: ${contents}; ${left}`;
 }
 
+/** A vial's number on the shelves, as its spoken name has it. */
+export const numberOf = (vials: Vial[], id: string) =>
+  vials.findIndex((vial) => vial.id === id) + 1;
+
 export type VialTap =
   /** Picks the vial to pour from. */
   | { kind: 'pick' }
@@ -92,4 +95,13 @@ export const lockNotice = (before: Vial[], after: Vial[]) =>
         ? `Vial ${i + 1} is full of ${LIQUID_NAMES[vial.layers[0]]} and locked.`
         : [];
     })
+    .join(' ');
+
+/** What a screen reader hears of a pour: the two vials, and a lock it made. */
+export const pourNotice = ({ from, to }: Pour, before: Vial[], after: Vial[]) =>
+  [
+    `Poured vial ${numberOf(before, from)} into vial ${numberOf(before, to)}.`,
+    lockNotice(before, after),
+  ]
+    .filter(Boolean)
     .join(' ');

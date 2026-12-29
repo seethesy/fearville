@@ -833,15 +833,13 @@
 }
 .puzzle-tools {
   display: flex;
-  flex-wrap: wrap;
   gap: 10px;
 }
-.puzzle-undo {
-  flex: 1 1 0;
-}
-.puzzle-reset {
+/* Undo and Reset: the same square with an icon alone. */
+.puzzle-tool {
   flex: none;
   width: 58px;
+  height: 58px;
   padding: 0;
 }
 /* The button that checks an answer, with Reset beside it. */
@@ -922,7 +920,7 @@
 }
 /* Under the metrics, How to play and the tools, whole on the first screen. */
 .puzzle-play .lab-viewport .lab-shelves {
-  height: clamp(300px, calc(100dvh - 480px), 480px);
+  height: clamp(300px, calc(100dvh - 492px), 480px);
 }
 @media (min-width: 801px) {
   .puzzle-play .puzzle-player {
@@ -951,9 +949,6 @@
   .puzzle-play .puzzle-tools,
   .puzzle-play .puzzle-solved {
     grid-area: tools;
-  }
-  .puzzle-play .puzzle-undo {
-    max-width: 220px;
   }
   .puzzle-play .puzzle-solved {
     justify-self: start;
@@ -1200,13 +1195,10 @@
     margin-top: auto;
   }
   .puzzle-play .puzzle-tools {
-    flex-wrap: nowrap;
+    justify-content: space-between;
     padding: 14px 3px 4px;
     background: linear-gradient(transparent, var(--slate-end) 14px);
     box-shadow: 0 7px 0 var(--slate-end);
-  }
-  .puzzle-play .puzzle-tools button {
-    min-height: 54px;
   }
   .puzzle-play .puzzle-solved {
     margin-top: auto;

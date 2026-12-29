@@ -1,14 +1,16 @@
 'use client';
 import { useRef, useState, type RefObject } from 'react';
-import type { Pour } from '@/lib/rite/lab';
+import { pour, type Pour } from '@/lib/rite/lab';
 import {
   LOCKED_VIAL_REASON,
   lockNotice,
+  pourNotice,
   REFUSED_POUR_REASON,
   sameShelves,
   tapVial,
 } from '@/lib/rite/vials';
 import type { Vial } from '@/lib/rite/types';
+import { useSpoken } from '@/components/rite/spoken';
 import { refuse, refusePour } from './use-glide';
 
 /**
@@ -72,17 +74,26 @@ export function useVialTaps({
 }
 
 /**
- * The words for a polite live region when the shelves this device shows gain
- * a locked vial. Vials already locked when the shelves open say nothing, and
- * the next change to the shelves clears the words. While `waiting`, the
- * shelves may show a move the server has not answered yet, so nothing is said.
+ * What a screen reader hears in a vigil when the shelves this device shows
+ * change: this member's own pour once the server has it (`own` names it as it
+ * is made), and a vial that anyone's pour locked. Vials already locked when
+ * the shelves open say nothing, and the next change to the shelves clears the
+ * words. While `waiting`, the shelves may show a move the server has not
+ * answered yet, so nothing is said.
  */
-export function useLockNotice(vials: Vial[], waiting: boolean) {
+export function useShelfNotice(vials: Vial[], waiting: boolean) {
   const [seen, setSeen] = useState(vials);
-  const [notice, setNotice] = useState('');
+  const [mine, own] = useState<Pour | null>(null);
+  const { said, say } = useSpoken();
   if (!waiting && !sameShelves(seen, vials)) {
+    const after = mine && pour(seen, mine);
     setSeen(vials);
-    setNotice(lockNotice(seen, vials));
+    own(null);
+    say(
+      after && sameShelves(after, vials)
+        ? pourNotice(mine, seen, vials)
+        : lockNotice(seen, vials),
+    );
   }
-  return notice;
+  return { said, own };
 }

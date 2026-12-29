@@ -2,7 +2,17 @@
 // top row, the counts and the clock in one row, the board, and Undo and Reset as
 // a row on the bottom edge.
 import { expect, test } from '@playwright/test';
-import { box, DESKTOP, openPuzzle, PHONE } from './puzzles';
+import {
+  box,
+  DESKTOP,
+  freeEscapeBlock,
+  nextPour,
+  openPuzzle,
+  PHONE,
+  pressSlide,
+  readEscape,
+  resetPuzzle,
+} from './puzzles';
 import { withSwitches } from './support';
 
 withSwitches({ 'rite.ritual': 'on' });
@@ -15,14 +25,43 @@ test.describe('phone', () => {
       page,
     }) => {
       await openPuzzle(page, pattern);
-      for (const name of ['Undo', 'Reset']) {
-        const tool = await box(page.getByRole('button', { name, exact: true }));
-        expect(tool.top, name).toBeGreaterThanOrEqual(PHONE.height / 2);
-        expect(tool.bottom, name).toBeLessThanOrEqual(PHONE.height);
+      const tool = (name: string) =>
+        page.getByRole('button', { name, exact: true });
+      for (const width of [375, PHONE.width]) {
+        await page.setViewportSize({ ...PHONE, width });
+        const row = await box(page.locator('.puzzle-tools'));
+        const undo = await box(tool('Undo'));
+        const reset = await box(tool('Reset'));
+        for (const side of [undo, reset]) {
+          expect(side.top).toBeGreaterThanOrEqual(PHONE.height / 2);
+          expect(side.bottom).toBeLessThanOrEqual(PHONE.height);
+          expect(side.width).toBeGreaterThanOrEqual(44);
+          expect(side.height).toBe(side.width);
+        }
+        expect(reset.width).toBe(undo.width);
+        // At the two ends of the row.
+        expect(undo.left - row.left).toBeLessThan(5);
+        expect(row.right - reset.right).toBeLessThan(5);
       }
-      await page.getByRole('button', { name: 'Reset', exact: true }).click();
       const notice = page.locator('.puzzle-feedback');
-      await expect(notice).toHaveText('Puzzle reset.');
+      const move = async () => {
+        if (pattern === 'lab') {
+          const { from, to } = await nextPour(page);
+          await page.locator('.lab-shelves .vial').nth(from).click();
+          await page.locator('.lab-shelves .vial').nth(to).click();
+        } else {
+          const { blocks, ...board } = await readEscape(page);
+          const { block, to } = freeEscapeBlock({ blocks, ...board });
+          await pressSlide(page, blocks, { block: block.id, ...to });
+        }
+        await expect(tool('Undo')).toBeEnabled();
+      };
+      await move();
+      await resetPuzzle(page);
+      await expect(notice).toHaveCount(0);
+      await move();
+      await tool('Undo').click();
+      await expect(notice).toHaveText('Last move undone.');
       const tools = await box(page.locator('.puzzle-tools'));
       expect((await box(notice)).bottom).toBeLessThanOrEqual(tools.top);
     });

@@ -22,6 +22,10 @@ const PUZZLE_RULES: Record<Pattern, string> = {
     'Match each omen’s symbols with an entry in the grimoire to discover its control and starting setting. Symbol order does not matter. Then apply any inscription rules in order and set the altar.',
 };
 
+/** What a score is for; the Ritual of Divination has none. */
+const LEADERBOARD_RULE =
+  'Campaign levels and replays stay out of the Leaderboard.';
+
 /** The rules as a section of the playing screen (hidden on phones). */
 export function HowToPlayText({ pattern }: { pattern: Pattern }) {
   const id = useId();
@@ -30,6 +34,7 @@ export function HowToPlayText({ pattern }: { pattern: Pattern }) {
       <h2 id={id}>How to play</h2>
       {pattern === 'grid' && <p className="hint">{CASE_STORY}</p>}
       <p className="hint">{PUZZLE_RULES[pattern]}</p>
+      {pattern !== 'ritual' && <p className="hint">{LEADERBOARD_RULE}</p>}
     </section>
   );
 }
@@ -58,6 +63,7 @@ export function HowToPlayButton({ pattern }: { pattern: Pattern }) {
           </DialogHeader>
           {pattern === 'grid' && <p>{CASE_STORY}</p>}
           <DialogDescription>{PUZZLE_RULES[pattern]}</DialogDescription>
+          {pattern !== 'ritual' && <p>{LEADERBOARD_RULE}</p>}
         </DialogContent>
       </Dialog>
     </>
