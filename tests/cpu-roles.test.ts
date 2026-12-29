@@ -300,8 +300,9 @@ void test('each curse changes how its player plays', () => {
   for (const { events } of cursed('amnesiac')) {
     const [first] = only(events, 'visit').filter((e) => e.targets.length === 1);
     if (first) assert.match(first.choice.why, /do not know what I do|keep it/);
+    const [answer] = only(events, 'tell');
     for (const e of only(events, 'say'))
-      if (e.cycle === 1 && e.claim?.kind === 'role')
+      if (e.claim?.kind === 'role' && !(answer && answer.n < e.n))
         assert.fail(`an Amnesiac says ${e.text}`);
   }
   // A Fractured player knows both roles and plays the one of the night.

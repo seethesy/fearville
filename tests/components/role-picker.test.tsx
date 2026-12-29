@@ -199,12 +199,12 @@ const VILLAGERS = [
   'teacher',
   'mortician',
   'judge',
-  'tracker',
-  'apothecary',
   'detective',
+  'apothecary',
   'watchman',
+  'pastor',
   'doctor',
-  'hunter',
+  'vigilante',
 ];
 
 test('the tiles stand by main category, then from the weakest to the strongest', async () => {
@@ -218,12 +218,8 @@ test('the tiles stand by main category, then from the weakest to the strongest',
         .querySelectorAll('.role-button'),
     ].map((el) => el.getAttribute('aria-label')!);
   const names = (list: string[]) => list.map((id) => role(id)!.name);
-  // Two that are equally strong stand by name, whatever it is.
-  expect(new Set(ids('Villagers'))).toEqual(new Set(names(VILLAGERS)));
-  const settled = (list: string[]) =>
-    list.filter((n) => !names(['apothecary', 'detective']).includes(n));
-  expect(settled(ids('Villagers'))).toEqual(settled(names(VILLAGERS)));
-  expect(ids('Haunts')).toEqual(names(['banshee', 'basilisk', 'sphinx']));
+  expect(ids('Villagers')).toEqual(names(VILLAGERS));
+  expect(ids('Haunts')).toEqual(names(['banshee', 'basilisk', 'succubus']));
   expect(ids('Horrors')).toEqual(names(['monster', 'wraith']));
 });
 

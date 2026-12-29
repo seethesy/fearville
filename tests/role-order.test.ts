@@ -29,11 +29,9 @@ void test('Horrors of Fearville stands by category, then by strength', () => {
         'mortician',
         'judge',
         'tracker',
-        // Equally strong, so by name: these two change places with the
-        // apothecary's name.
-        ...['apothecary', 'detective'].sort((a, b) =>
-          role(a)!.name.localeCompare(role(b)!.name),
-        ),
+        // Equally strong, so by name.
+        'detective',
+        'apothecary',
         'watchman',
       ],
     ],
