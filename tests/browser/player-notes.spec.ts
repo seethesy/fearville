@@ -153,8 +153,8 @@ for (const viewport of [PHONE, WIDE]) {
       await expect(picked).toBeVisible();
       await expect(maybe).toHaveAttribute('aria-pressed', 'true');
 
-      // The guess, Maybe and Confirmed share one row; a long name is cut off
-      // with an ellipsis.
+      // The guess, Maybe and Confirmed share one row; a long name is set
+      // smaller until it fits whole.
       const [g, m, c] = await Promise.all([
         boxOf(picked),
         boxOf(maybe),
@@ -168,13 +168,10 @@ for (const viewport of [PHONE, WIDE]) {
       expect(m.x + m.width).toBeLessThanOrEqual(c.x + 1);
       await expectWithinWidth(confirmed);
       const name = picked.locator('.notes-role-name');
+      await expect(name).toHaveText(longest);
       expect(
-        await name.evaluate((el) => getComputedStyle(el).textOverflow),
-      ).toBe('ellipsis');
-      if (phone)
-        expect(
-          await name.evaluate((el) => el.scrollWidth > el.clientWidth),
-        ).toBe(true);
+        await name.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
       await expectNoSidewaysScroll(page);
 
       // Confirmed replaces Maybe, and the closed row shows the guess.

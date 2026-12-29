@@ -28,6 +28,8 @@ async function signInDemo(page: Page) {
 async function hubLook(page: Page): Promise<Look> {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // A whole code lights the button that joins a table.
+  await page.getByRole('textbox', { name: 'Enter A Code' }).fill('ABCDEF');
   const home = await readLook(page);
   await page.goto('/account?tab=history');
   await expect(

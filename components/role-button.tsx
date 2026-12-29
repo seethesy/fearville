@@ -196,7 +196,9 @@ export function RoleButton({
           <CurseIcon curse={id} tone="team" />
         )}
         <FitName name={name} className="role-button-name" hidden />
-        {/* The button's own name says it to a screen reader. */}
+        {/* The button's own name says it to a screen reader; the space keeps
+            the two words apart in what is shown. */}
+        {k && ' '}
         {k && <CurseMark curse={k} />}
         <span className="role-button-meta" aria-hidden="true">
           {lean ??

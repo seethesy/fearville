@@ -170,7 +170,7 @@ export async function readLook(page: Page): Promise<Look> {
         ? `rgb(${pageBackdrop.r}, ${pageBackdrop.g}, ${pageBackdrop.b})`
         : 'picture',
       primary: styles(
-        '.primary:not([aria-pressed="true"])',
+        '.primary:not([aria-pressed="true"], :disabled, [aria-disabled="true"])',
         (s) =>
           `${s.backgroundImage} | ${s.color} | ${s.borderTopLeftRadius} | ${s.minHeight}`,
       ),

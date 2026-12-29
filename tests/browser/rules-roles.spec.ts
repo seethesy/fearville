@@ -152,14 +152,14 @@ test('Rules: previous and next stay in the side, and closing goes back to the ti
     await expect(entry(0)).toBeVisible();
     await expectFocusTrapped(entry(0), 8);
     await entry(0).getByRole('button', { name: 'Previous' }).click();
-    await expect(entry(-1)).toContainText('4 of 4');
+    await expect(entry(-1)).toContainText('2 of 2');
     await entry(-1).getByRole('button', { name: 'Next' }).click();
     await entry(0).getByRole('button', { name: 'Next' }).click();
-    await expect(entry(1)).toContainText('2 of 4');
+    await expect(entry(1)).toContainText('2 of 2');
     await page.keyboard.press('Escape');
     await expect(popup(page)).toHaveCount(0);
     await expect(page.locator(`#role-${ids[1]}`)).toBeFocused();
-    await expect(tiles(page)).toHaveCount(4);
+    await expect(tiles(page)).toHaveCount(2);
   }
 });
 
@@ -239,12 +239,15 @@ test('Rules tab in a game: the same tiles, filter and popup', async ({
   await openFixture(page, 'discussion');
   await openTab(page, 'Rules');
   await expectSides(page, 'horrors');
-  await page.locator('#role-doctor').click();
+  const [first, second] = scriptSections('horrors').flatMap(
+    ({ side: team, items }) => (team ? items.map(({ id }) => id) : []),
+  );
+  await page.locator(`#${first}`).click();
   await expect(popup(page)).toContainText('1 of 35');
   await popup(page).getByRole('button', { name: 'Next' }).click();
   await expect(popup(page)).toContainText('2 of 35');
   await popup(page).getByRole('button', { name: 'Close' }).click();
-  await expect(page.locator('#role-detective')).toBeFocused();
+  await expect(page.locator(`#${second}`)).toBeFocused();
 });
 
 test('Standard rules omit Plus roles from both scripts, search, popups and links', async ({
@@ -257,7 +260,7 @@ test('Standard rules omit Plus roles from both scripts, search, popups and links
   await expect(tiles(page)).toHaveCount(23);
   await expect(side(page, 'Plus')).toHaveCount(0);
   await expect(page.locator('.rules-reference')).not.toContainText(
-    /Vigilante|Mayor|Plus/,
+    /Tracker|Mayor|Plus/,
   );
   await page.locator('#curse-vengeful').click();
   await expect(popup(page)).toBeVisible();
