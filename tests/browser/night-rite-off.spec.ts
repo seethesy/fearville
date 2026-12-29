@@ -1,7 +1,7 @@
 // With the Night Rite off a table shows nothing of it: no vigil, board,
 // column, Controls row or Ready to start? row for the Storyteller and nothing
-// for players. The Storyteller's Game tab keeps one Puzzle Room row, and the
-// Puzzle Room leads back to the table. The Night Rite step's switch turns it
+// for players. The navigation has a puzzle to play beside the game
+// (puzzle-room-entry.spec.ts), which a table with the Night Rite has not. The Night Rite step's switch turns it
 // on again without a reload, and each vigil is named after its puzzle.
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -28,6 +28,9 @@ const RITE =
 /** The table's own content (the tab panels), without the shell. */
 const content = (page: Page) => page.locator('main');
 
+const puzzleButton = (page: Page) =>
+  page.getByRole('button', { name: 'Puzzle', exact: true });
+
 async function expectNoRite(page: Page) {
   await expect(content(page)).not.toContainText(RITE);
   await expect(page.locator('.night-rite')).toHaveCount(0);
@@ -37,16 +40,14 @@ for (const { name, viewport } of SIZES)
   test.describe(name, () => {
     test.use({ viewport });
 
-    test('with the Night Rite off only the Puzzle Room row shows, and it leads back', async ({
+    test('with the Night Rite off only the puzzle in the navigation shows', async ({
       page,
     }) => {
       await skipTutorials(page);
       await closeNightPopups(page);
       for (const fixture of ['night-2-no-rite', 'voting-no-rite']) {
         await openFixture(page, fixture);
-        await expect(
-          page.getByRole('link', { name: 'Puzzle Room' }),
-        ).toBeVisible();
+        await expect(puzzleButton(page)).toBeVisible();
         await expectNoRite(page);
       }
       // A player's screens show nothing of it either.
@@ -70,20 +71,13 @@ for (const { name, viewport } of SIZES)
       await expect(
         page.getByRole('button', { name: 'Night Rite', exact: true }),
       ).toHaveCount(0);
-      // The Puzzle Room row opens the Puzzle Room; Back to the table returns.
+      // The puzzle beside the game stands in the navigation, for everyone.
       await openTab(page, 'Game');
-      const row = page.getByRole('link', { name: 'Puzzle Room' });
-      await expect(row).toHaveAttribute('href', '/puzzles?from=table');
+      await expect(page.getByRole('link', { name: 'Puzzle Room' })).toHaveCount(
+        0,
+      );
+      await expect(puzzleButton(page)).toBeVisible();
       await expectNoSidewaysScroll(page);
-      await row.click();
-      await expect(page).toHaveURL(/\/puzzles\?from=table$/);
-      const back = page.getByRole('link', { name: 'Back to the table' });
-      await expect(back).toBeVisible();
-      await back.click();
-      await expect(page).toHaveURL(/\/table$/);
-      await expect(
-        page.getByRole('link', { name: 'Puzzle Room' }),
-      ).toBeVisible();
 
       // The game's end shows no Night Rite either.
       await openFixture(page, 'ended-no-rite');
@@ -104,6 +98,7 @@ for (const { name, viewport } of SIZES)
       });
       const toggle = rite.getByRole('switch', { name: /Night Rite/ });
       await expect(toggle).toHaveAttribute('aria-checked', 'true');
+      await expect(puzzleButton(page)).toHaveCount(0);
       // Each vigil goes by its puzzle's name.
       const vigils = rite.locator('.rite-vigil h3');
       await expect(vigils).toHaveCount(4);
@@ -126,6 +121,7 @@ for (const { name, viewport } of SIZES)
         rite.getByRole('button', { name: 'Shuffle vigils' }),
       ).toHaveCount(0);
       await expect(vigils).toHaveCount(0);
+      await expect(puzzleButton(page)).toBeVisible();
       await expect(
         page
           .getByRole('navigation', { name: 'Setup steps' })
@@ -153,6 +149,7 @@ for (const { name, viewport } of SIZES)
         rite.getByRole('button', { name: 'Shuffle vigils' }),
       ).toBeVisible();
       await expect(vigils).toHaveCount(4);
+      await expect(puzzleButton(page)).toHaveCount(0);
       await openTab(page, 'Controls');
       await expect(
         page.getByRole('button', { name: 'Night Rite', exact: true }),

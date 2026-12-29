@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   BAR_ITEMS,
+  barRow,
   phoneBar,
   tableTabs,
   type TableTab,
@@ -149,4 +150,46 @@ void test('an Online Play lobby gives players Messages, in the bar on a phone', 
       ),
       labels(tabsFor(viewer)),
     );
+});
+
+/** A phone's bar by its spoken names, from left to right. */
+const spokenRow = (tabs: TableTab[], puzzle: boolean) =>
+  barRow(tabs, puzzle).map((value) => {
+    const tab = tabs.find((item) => item.value === value);
+    return (
+      tab?.short ?? tab?.label ?? { puzzle: 'Puzzle', more: 'More' }[value]
+    );
+  });
+
+void test('the puzzle stands fourth in a phone bar, before the last of five items', () => {
+  assert.deepEqual(
+    viewers.map((viewer) => spokenRow(tabsFor(viewer), true)),
+    [
+      ['Lobby', 'Setup', 'Messages', 'Puzzle', 'More'],
+      ['Game', 'Seats', 'Messages', 'Puzzle', 'More'],
+      ['Lobby', 'Cosmetic', 'Recap', 'Puzzle', 'Rules'],
+      ['Game', 'Notes', 'Messages', 'Puzzle', 'More'],
+    ],
+  );
+  const online = tableTabs({
+    phase: 'lobby',
+    host: false,
+    players,
+    online: {},
+  });
+  assert.deepEqual(spokenRow(online, true), [
+    'Lobby',
+    'Cosmetic',
+    'Messages',
+    'Puzzle',
+    'More',
+  ]);
+});
+
+void test('without the puzzle a phone bar keeps its four items', () => {
+  for (const viewer of viewers) {
+    const row = spokenRow(tabsFor(viewer), false);
+    assert.equal(row.length, BAR_ITEMS, viewer.name);
+    assert.ok(!row.includes('Puzzle'), viewer.name);
+  }
 });

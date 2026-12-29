@@ -40,16 +40,11 @@ const choice = (within: Locator, group: string | RegExp, name: string) =>
 
 /**
  * The open task's name and its button are on screen (above the phone's bar),
- * and the Night Rite (or, while it is off, the Puzzle Room row) starts below
- * the path. `top` measures it as a real table opens, without the Sandbox
- * toolbar.
+ * and the Night Rite, where the game has one, starts below the path. `top`
+ * measures it as a real table opens, without the Sandbox toolbar.
  */
 async function expectTaskInView(page: Page, { top = false } = {}) {
-  await expect(
-    page
-      .getByRole('region', { name: 'Night Rite' })
-      .or(page.getByRole('region', { name: 'Puzzles' })),
-  ).toBeVisible();
+  await expect(page.locator('.night-card .primary')).toBeVisible();
   const fit = await page.evaluate((top) => {
     const toolbar = document.querySelector<HTMLElement>('.sandbox-toolbar');
     if (top) {
@@ -67,7 +62,9 @@ async function expectTaskInView(page: Page, { top = false } = {}) {
       heading: box('.night-card h3'),
       action: box('.night-card .primary'),
       path: box('.night-path').bottom,
-      rite: box('.night-rite, .puzzle-room-row').top,
+      rite:
+        document.querySelector('.night-rite')?.getBoundingClientRect().top ??
+        Infinity,
     };
     toolbar?.style.removeProperty('display');
     return result;

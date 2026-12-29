@@ -204,6 +204,7 @@ nightConfirmation: null
 nightIntroduction: null | object
 nightIntroduction.id: string
 nightIntroduction.text: string
+nightRite: boolean
 noExecution: boolean
 notebook: null | object
 notebook.players: object
@@ -778,6 +779,7 @@ nightConfirmation.statuses[].locked: boolean
 nightConfirmation.statuses[].name: string
 nightConfirmation.task: string
 nightIntroduction: null
+nightRite: boolean
 noExecution: boolean
 notebook: null
 observer: boolean

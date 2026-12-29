@@ -748,7 +748,8 @@ export const puzzleAttempts = sqliteTable(
       onDelete: 'cascade',
     }),
     guest: text('guest'),
-    // free | campaign | saved, and which campaign level or saved puzzle.
+    // free | campaign | saved | challenge | table (played beside a game: no
+    // score), and which campaign level, saved puzzle or challenge.
     source: text('source').notNull(),
     ref: text('ref'),
     pattern: text('pattern').notNull(),

@@ -142,7 +142,7 @@ export function RiteSetup({
         <p className="hint">
           {on
             ? 'These settings are fixed once the game starts.'
-            : 'With the Night Rite off, the game shows no vigils, puzzles or Night Rite controls. The Puzzle Room stays open from the Game tab.'}
+            : 'With the Night Rite off, the game shows no vigils or Night Rite controls. Everyone at the table can open a puzzle of their own from the menu.'}
         </p>
       </div>
       {error && (

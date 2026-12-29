@@ -12,7 +12,8 @@ import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
 /** The puzzle an address asks to play; a free one is named by its seed. */
 export type PuzzleAddress =
   | (Extract<PuzzleSource, { source: 'free' }> & { seed: string })
-  | Exclude<PuzzleSource, { source: 'free' }>;
+  // A puzzle at a table has no address: it opens over the table's own page.
+  | Exclude<PuzzleSource, { source: 'free' | 'table' }>;
 
 /** A level from a link or the browser's memory: a number or an old name. */
 export const levelFrom = (level: string | null, name: string | null) => {

@@ -1,8 +1,7 @@
 'use client';
 // A player's Game tab at night: Tonight first (their night choice, or a quiet
-// frame while they wait), then the Night Rite row or a way into the Puzzle
-// Room. The vigil's puzzle
-// opens on its own screen. Every player gets this layout whatever their role,
+// frame while they wait), then the Night Rite row, or a way into the Puzzle
+// Room for a player without a vigil. The vigil's puzzle opens on its own screen. Every player gets this layout whatever their role,
 // so a glance at a screen does not show who acts tonight.
 import {
   useEffect,
@@ -330,23 +329,26 @@ export function PlayerNight({
         {hints}
         {actions}
       </section>
-      <div className="night-side">
-        {rite ? (
-          <VigilRow
-            game={game}
-            rite={rite}
-            onOpen={() => tonight.setPuzzleOpen(true)}
-          />
-        ) : (
-          <AppLink href="/puzzles" className="panel puzzle-room-row">
-            <span className="puzzle-room-icon" aria-hidden="true">
-              <Puzzle />
-            </span>
-            <strong>Puzzle Room</strong>
-            <ChevronRight aria-hidden="true" />
-          </AppLink>
-        )}
-      </div>
+      {/* Without the Night Rite the puzzle opens from the navigation. */}
+      {game.nightRite !== false && (
+        <div className="night-side">
+          {rite ? (
+            <VigilRow
+              game={game}
+              rite={rite}
+              onOpen={() => tonight.setPuzzleOpen(true)}
+            />
+          ) : (
+            <AppLink href="/puzzles" className="panel puzzle-room-row">
+              <span className="puzzle-room-icon" aria-hidden="true">
+                <Puzzle />
+              </span>
+              <strong>Puzzle Room</strong>
+              <ChevronRight aria-hidden="true" />
+            </AppLink>
+          )}
+        </div>
+      )}
     </div>
   );
 }

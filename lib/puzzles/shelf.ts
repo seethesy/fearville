@@ -38,7 +38,7 @@ export async function puzzleShelf(
       >(),
     db
       .prepare(
-        'SELECT id,pattern,level,EXISTS(SELECT 1 FROM puzzle_attempts a WHERE a.account=s.account AND a.board_key=s.board_key AND a.solved IS NOT NULL) AS solved FROM puzzle_saves s WHERE account=? ORDER BY created DESC, rowid DESC',
+        "SELECT id,pattern,level,EXISTS(SELECT 1 FROM puzzle_attempts a WHERE a.account=s.account AND a.board_key=s.board_key AND a.source!='table' AND a.solved IS NOT NULL) AS solved FROM puzzle_saves s WHERE account=? ORDER BY created DESC, rowid DESC",
       )
       .bind(owner.account)
       .all<{ id: string; pattern: Pattern; level: Level; solved: number }>(),
