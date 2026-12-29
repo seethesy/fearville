@@ -230,7 +230,13 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   await expect
     .element(page.getByText('Villagers: 0 picked, 3 needed.'))
     .toBeVisible();
-  for (const role of ['Doctor', 'Teacher', 'Hunter', 'Basilisk', 'Monster']) {
+  for (const role of [
+    'Doctor',
+    'Teacher',
+    'Vigilante',
+    'Basilisk',
+    'Monster',
+  ]) {
     focus(button(role));
     await press(' ');
     await expect.element(button(role)).toHaveAttribute('aria-pressed', 'true');
@@ -273,7 +279,7 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
     games: 2,
     roles: {
       from: 'picked',
-      roles: ['doctor', 'teacher', 'hunter', 'basilisk', 'monster'],
+      roles: ['doctor', 'teacher', 'vigilante', 'basilisk', 'monster'],
       curses: [],
     },
   });

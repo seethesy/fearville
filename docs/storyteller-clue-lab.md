@@ -5,7 +5,7 @@
 Policy `clue-utility-2`, seed `clue-lab`. Every replay is the eight-seat
 Lanterns example with made-up seat ids (`s1` to `s8`): Librarian, Watchman
 (the Detective’s Sinful Villager), Teacher, Drifter, Detective, Carpenter
-(Amnesiac), Gargoyle and Monster. An option is written as its seats and
+(Amnesiac), Succubus and Monster. An option is written as its seats and
 the role it names. The neutral pick uses the seed alone; the policy pick
 is the best score. Both choose among the same legal options.
 

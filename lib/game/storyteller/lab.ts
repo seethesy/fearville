@@ -71,7 +71,10 @@ function resolveTo(r: Replay, key?: string) {
       ? { target: choice.target, target2: choice.target2, choiceId: choice.id }
       : task.role === 'detective'
         ? { target: seatId(4), target2: seatId(6) }
-        : {};
+        : // The Succubus always visits the Drifter; no clue reads it.
+          task.role === 'succubus'
+          ? { target: seatId(4) }
+          : {};
     if (task.role === 'detective') {
       const [a, b] = [fields.target, fields.target2].map((id) =>
         r.g.players.find((p) => p.id === id)!,
@@ -418,7 +421,7 @@ export function labReport(): string {
     `Policy \`${POLICY_VERSION}\`, seed \`${LAB_SEED}\`. Every replay is the eight-seat`,
     'Lanterns example with made-up seat ids (`s1` to `s8`): Librarian, Watchman',
     '(the Detective’s Sinful Villager), Teacher, Drifter, Detective, Carpenter',
-    '(Amnesiac), Gargoyle and Monster. An option is written as its seats and',
+    '(Amnesiac), Succubus and Monster. An option is written as its seats and',
     'the role it names. The neutral pick uses the seed alone; the policy pick',
     'is the best score. Both choose among the same legal options.',
     '',

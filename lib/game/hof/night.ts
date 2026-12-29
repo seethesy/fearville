@@ -19,7 +19,7 @@ import { refreshedInfoRoles } from '../../rite/engine.ts';
 import {
   TEAM_NAMES,
   curseDef,
-  scriptRoles,
+  dealtRoles,
   HOF_FIRST,
   HOF_OTHER,
   type Game,
@@ -889,11 +889,7 @@ export function hofResolve(
       const text = `Roles that visited ${target.name} this game: ${roles || 'none'}.`;
       send(text, [
         playersPart([target]),
-        rolesAnswer(
-          roles,
-          scriptRoles(g.script),
-          'Roles that visited them this game',
-        ),
+        rolesAnswer(roles, dealtRoles(g), 'Roles that visited them this game'),
       ]);
       return text;
     }

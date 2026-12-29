@@ -1022,13 +1022,24 @@ void test('the Gargoyle sees every role until the night-choice timer ends', () =
     'judge',
     'monster',
     'hunter',
+    'mortician',
+    'teacher',
   ]);
   P(g, 6).curse = 'drunk';
   const v = view(g, as(g, 1), 1, clock);
   assert.ok(v.glimpse);
   assert.deepEqual(
     v.glimpse.entries.map((e) => e.role),
-    ['Gargoyle', 'Doctor', 'Watchman', 'Judge', 'Monster', 'Hunter'],
+    [
+      'Gargoyle',
+      'Doctor',
+      'Watchman',
+      'Judge',
+      'Monster',
+      'Hunter',
+      'Mortician',
+      'Teacher',
+    ],
   );
   assert.equal(view(g, as(g, 2), 1, clock).glimpse, null);
   assert.equal(view(g, as(g, 1), 1, g.nightChoiceDeadline! + 1).glimpse, null);
@@ -1364,9 +1375,9 @@ void test('the Carpenter learns how many seats apart the two closest Evil player
     'judge',
     'mortician',
     'teacher',
-    'hunter',
+    'vigilante',
     'monster', // 9
-    'tracker',
+    'pastor',
   ];
   const learn = (third: string, sinful = false) => {
     const g = game(seats.map((r, i) => (i === 2 ? third : r)));
@@ -1484,7 +1495,7 @@ void test('the Tracker learns whom their target visited, except a hidden Wraith'
   assert.equal(lastTo(g, 1), 'P4 visited P6 tonight.');
 });
 
-void test('the four new roles are Standard roles dealt in both versions; the retired four never are', () => {
+void test('the Carpenter, Apothecary and Drifter are dealt in both versions, the Tracker only in Plus and the retired four never', () => {
   const added = ['carpenter', 'apothecary', 'tracker', 'drifter'];
   const retired = ['bodyguard', 'psychic', 'sheriff', 'researcher'];
   for (const script of ['horrors', 'horrorsPlus'] as const) {
@@ -1508,10 +1519,15 @@ void test('the four new roles are Standard roles dealt in both versions; the ret
           ),
         );
     }
-    for (const id of added) assert.ok(dealt.has(id), `${script}: ${id}`);
+    for (const id of added)
+      assert.equal(
+        dealt.has(id),
+        id !== 'tracker' || script === 'horrorsPlus',
+        `${script}: ${id}`,
+      );
     for (const id of retired) assert.ok(!dealt.has(id), `${script}: ${id}`);
   }
-  for (const id of added) assert.ok(role(id) && !role(id)!.plus, id);
+  for (const id of added) assert.equal(!!role(id)!.plus, id === 'tracker', id);
   for (const id of retired) {
     assert.ok(!HOF_ROLES.some((r) => r.id === id), id);
     assert.ok(role(id), `${id} still resolves for saved tables`);

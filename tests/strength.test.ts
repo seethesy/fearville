@@ -664,20 +664,20 @@ void test('verdict, subcategories, Travelers and unrated roles', () => {
   assert.equal(subcategoryValue([5, 5, 5]), 5);
 
   const evilHeavy = teamStrength({
-    roles: ['hoflibrarian', 'teacher', 'hunter', 'wraith', 'basilisk'],
+    roles: ['hoflibrarian', 'teacher', 'vigilante', 'wraith', 'basilisk'],
     curses: [],
     script: 'horrors',
     players: 5,
   })!;
   assert.equal(evilHeavy.verdict, 'Favours Evil');
-  // Standard shows no Plus-only subcategory (Support, Vote control).
+  // Standard shows no Plus-only subcategory (Support, Deception).
   assert.deepEqual(
     evilHeavy.good.categories.map((c) => c.category),
     ['Information', 'Protection', 'Offense'],
   );
   assert.deepEqual(
     evilHeavy.evil.categories.map((c) => c.category),
-    ['Killing', 'Disruption', 'Deception'],
+    ['Killing', 'Disruption', 'Vote control'],
   );
   assert.equal(
     evilHeavy.good.categories.find((c) => c.category === 'Protection')!.value,

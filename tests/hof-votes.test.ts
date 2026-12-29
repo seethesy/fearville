@@ -612,7 +612,7 @@ void test('each Ghoul kill can be saved like any other', () => {
 
 // ---------------------------------------------------------------- catalog
 
-void test('all four are Plus only, with icons, tips and their catalog text', () => {
+void test('the Succubus is in both versions and the other three are Plus only, with icons, tips and their catalog text', () => {
   const text: Record<string, [string, string]> = {
     succubus: [
       'minion',
@@ -632,10 +632,11 @@ void test('all four are Plus only, with icons, tips and their catalog text', () 
     ],
   };
   for (const [id, [team, description]] of Object.entries(text)) {
-    assert.equal(role(id)?.plus, true, id);
+    const plus = id !== 'succubus';
+    assert.equal(!!role(id)?.plus, plus, id);
     assert.equal(role(id)?.team, team, id);
     assert.equal(role(id)?.description, description, id);
-    assert.ok(!scriptRoles('horrors').some((r) => r.id === id), id);
+    assert.equal(!scriptRoles('horrors').some((r) => r.id === id), plus, id);
     assert.ok(
       scriptRoles('horrorsPlus').some((r) => r.id === id),
       id,

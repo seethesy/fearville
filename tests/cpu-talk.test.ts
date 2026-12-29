@@ -23,16 +23,16 @@ function morning(skill: Skill): Match {
         roles: [
           'detective',
           'doctor',
-          'tracker',
+          'pastor',
           'teacher',
-          'hunter',
+          'vigilante',
           'drifter',
           'basilisk',
           'monster',
         ],
         curses: ['sinful'],
       },
-      seats: { 1: { role: 'hunter' } },
+      seats: { 1: { role: 'vigilante' } },
     }),
   );
   while (m.game.phase !== 'discovery') step(m);
@@ -51,7 +51,7 @@ void test('two claims that cannot both be true cost at least one speaker trust',
       ],
       [
         'a role and a result that says otherwise',
-        { by: 's2', claim: { kind: 'role', role: 'tracker' } },
+        { by: 's2', claim: { kind: 'role', role: 'pastor' } },
         {
           by: 's2',
           claim: {

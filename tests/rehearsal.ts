@@ -85,7 +85,11 @@ export async function rehearse(gamesEach = GAMES_EACH) {
       )) {
         const p = pilot({ seats: setup.players, secret: () => secret });
         const now = await start(p, 1_000);
-        await playOut(p, now, { execute: executed });
+        await playOut(p, now, {
+          execute: executed,
+          // Vigilantes spend their kill in half of the games.
+          ...(executed === 'others' && { kill: 2 }),
+        });
         rehearsals.push({
           setup,
           executed,

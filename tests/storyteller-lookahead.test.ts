@@ -45,7 +45,7 @@ let played: Promise<Played> | undefined;
  */
 function riteGame() {
   played ??= (async () => {
-    const [secret] = secretsFor('horrors-7-lanterns', 1, 'lookahead-b');
+    const [secret] = secretsFor('horrors-7-lanterns', 1, 'lookahead-f');
     const p = pilot({ seats: 7, secret: () => secret });
     await p.table.act(seat(1), { action: 'automaticRite', enabled: true }, 900);
     await playOut(p, await start(p, 1_000), { execute: 'others', rite: true });

@@ -107,12 +107,12 @@ void test('a Standard deal never includes a Plus-only role; Plus can deal any Ho
     'guardian',
     'hexer',
     'hofmedium',
+    'hunter',
     'juror',
     'magistrate',
     'mayor',
-    'pastor',
-    'succubus',
-    'vigilante',
+    'sphinx',
+    'tracker',
   ]);
   assert.ok(scriptRoles('horrors').every((r) => !r.plus));
   assert.equal(scriptRoles('horrorsPlus').length, HOF_ROLES.length);
@@ -142,7 +142,7 @@ void test('a Standard deal never includes a Plus-only role; Plus can deal any Ho
       execute(
         g,
         host,
-        { action: 'assignRole', player: g.players[0].id, role: 'vigilante' },
+        { action: 'assignRole', player: g.players[0].id, role: 'hunter' },
         1,
       ),
     /this script/,
@@ -152,13 +152,13 @@ void test('a Standard deal never includes a Plus-only role; Plus can deal any Ho
   execute(
     g,
     host,
-    { action: 'assignRole', player: g.players[0].id, role: 'vigilante' },
+    { action: 'assignRole', player: g.players[0].id, role: 'hunter' },
     2,
   );
   g.script = 'horrors';
   assert.ok(
     view(g, host, 1, 3).issues.some((i) =>
-      /Vigilante is a Horrors of Fearville Plus role/.test(i),
+      /Hunter is a Horrors of Fearville Plus role/.test(i),
     ),
   );
 });

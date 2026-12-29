@@ -509,7 +509,7 @@ void test('Friends, invitations and ratings', async (context) => {
         voting: 5,
         bluff1: 'doctor',
         bluff2: 'watchman',
-        bluff3: 'hunter',
+        bluff3: 'vigilante',
         redHerring: state.players[0].id,
       });
       await action({ action: 'start' });

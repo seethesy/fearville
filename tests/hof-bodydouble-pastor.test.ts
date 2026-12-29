@@ -403,11 +403,12 @@ void test('a feared or Drunk Pastor changes nothing that night', () => {
   }
 });
 
-void test('both roles are Plus-only Villagers with the issue’s tips in the rules reference and Game flow', () => {
+void test('both roles are Villagers, the Body Double Plus-only, with the issue’s tips in the rules reference and Game flow', () => {
   for (const id of ['bodydouble', 'pastor']) {
     assert.equal(role(id)?.team, 'townsfolk');
-    assert.equal(role(id)?.plus, true);
-    assert.ok(!scriptRoles('horrors').some((r) => r.id === id));
+    const plus = id === 'bodydouble';
+    assert.equal(!!role(id)?.plus, plus);
+    assert.equal(!scriptRoles('horrors').some((r) => r.id === id), plus);
     assert.ok(scriptRoles('horrorsPlus').some((r) => r.id === id));
   }
   assert.equal(

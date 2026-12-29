@@ -44,9 +44,9 @@
       - button "Change role distribution"
       - region "Role set":
         - region "Balance (Storyteller only)":
-          - button "Good strength none in play"
+          - button "Good strength none yet"
           - status: No verdict yet
-          - button "Evil strength none in play"
+          - button "Evil strength none yet"
           - paragraph: Choose Villagers and Evil roles to compare the teams.
         - list "Chosen and needed":
           - listitem: Villagers 0/8
@@ -63,35 +63,35 @@
           - button "About Detective"
           - button "Watchman": Strength 4 of 5
           - button "About Watchman"
-          - button "Judge": Strength 4 of 5
+          - button "Judge": Strength 3 of 5
           - button "About Judge"
-          - button "Mortician": Strength 3 of 5
+          - button "Mortician": Strength 2 of 5
           - button "About Mortician"
-          - button "Vigilante": Strength 4 of 5
+          - button "Vigilante": Strength 3 of 5
           - button "About Vigilante"
-          - button "Librarian": Strength 2 of 5
+          - button "Librarian": Strength 3 of 5
           - button "About Librarian"
-          - button "Teacher": Strength 2 of 5
+          - button "Teacher": Strength 4 of 5
           - button "About Teacher"
           - button "Carpenter": Strength 2 of 5
           - button "About Carpenter"
-          - button "Mayor": Strength 2 of 5
+          - button "Mayor": Strength 5 of 5
           - button "About Mayor"
           - button "Hunter": Strength 2 of 5
           - button "About Hunter"
-          - button "Apothecary": Strength 2 of 5
+          - button "Apothecary": Strength 4 of 5
           - button "About Apothecary"
           - button "Tracker": Strength 3 of 5
           - button "About Tracker"
-          - button "Medium": Strength 3 of 5
+          - button "Medium": Strength 5 of 5
           - button "About Medium"
           - button "Body Double": Strength 4 of 5
           - button "About Body Double"
           - button "Pastor": Strength 3 of 5
           - button "About Pastor"
-          - button "Magistrate": Strength 3 of 5
+          - button "Magistrate": Strength 2 of 5
           - button "About Magistrate"
-          - button "Exorcist": Strength 2 of 5
+          - button "Exorcist": Strength 4 of 5
           - button "About Exorcist"
         - heading "Travelers · 0 / 1" [level=3]
         - group "Travelers":
@@ -115,7 +115,7 @@
           - button "About Gargoyle"
           - button "Succubus": Strength 4 of 5
           - button "About Succubus"
-          - button "Hexer": Strength 3 of 5
+          - button "Hexer": Strength 5 of 5
           - button "About Hexer"
         - heading "Horrors · 0 / 1" [level=3]
         - group "Horrors":
@@ -129,13 +129,13 @@
         - heading "Curses · 0 / 2" [level=3]
         - group "Curses":
           - text: ""
-          - button "Drunk": Takes 3 from Good
+          - button "Drunk": Takes 4 from Good
           - button "About Drunk (curse)"
-          - button "Vengeful": Takes 2 from Good
+          - button "Vengeful": Takes 1 from Good
           - button "About Vengeful (curse)"
           - button "Sinful": Takes 3 from Good
           - button "About Sinful (curse)"
-          - button "Fractured": Takes 1 from Good
+          - button "Fractured": Takes 3 from Good
           - button "About Fractured (curse)"
           - button "Amnesiac": Takes 2 from Good
           - button "About Amnesiac (curse)"

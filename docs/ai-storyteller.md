@@ -657,18 +657,20 @@ winner. Players nominate, vote and talk; the table's ordinary timers move
 the day from discovery to discussion, nominations and the review. The
 server takes only the steps below, and no chat or note decides any of them.
 
-| Moment                                                     | Step         | What decides it                                                                                                                                                              |
-| ---------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Introductions (night 1)                                    | `night-task` | The engine, at seven seats or more. Dawn waits one more night choice length after they are sent                                                                              |
-| Fractured                                                  | `night-task` | Which of the two roles the player has tonight: the neutral pick. The engine then opens that role's own choice                                                                |
-| Librarian, Teacher                                         | `night-task` | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                                                                                      |
-| Detective, Judge, Apothecary, Watchman, Tracker, Mortician | `night-task` | The engine's truthful answer to the seat's own choice                                                                                                                        |
-| Carpenter, Gargoyle                                        | `night-task` | The engine                                                                                                                                                                   |
-| Doctor, Basilisk                                           | `night-task` | The seat's own choice; the engine records the save or the fear                                                                                                               |
-| Monster, Wraith                                            | `night-task` | The seat's own choice (and the Wraith's hiding); the engine queues the death                                                                                                 |
-| A queued death                                             | `death`      | The engine settles it. A Monster's kill that goes through frightens one living neighbor, and a working Hunter's night death takes one living Haunt, each by the neutral pick |
-| Dawn                                                       | `dawn`       | The engine, then `automaticWinner`: a game that is already won ends at dawn                                                                                                  |
-| The day's review                                           | `day-end`    | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner                                                              |
+| Moment                                            | Step          | What decides it                                                                                                                                                              |
+| ------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Introductions (night 1)                           | `night-task`  | The engine, at seven seats or more. Dawn waits one more night choice length after they are sent                                                                              |
+| Fractured                                         | `night-task`  | Which of the two roles the player has tonight: the neutral pick. The engine then opens that role's own choice                                                                |
+| Librarian, Teacher                                | `night-task`  | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                                                                                      |
+| Detective, Judge, Apothecary, Watchman, Mortician | `night-task`  | The engine's truthful answer to the seat's own choice                                                                                                                        |
+| Carpenter                                         | `night-task`  | The engine                                                                                                                                                                   |
+| Doctor, Basilisk                                  | `night-task`  | The seat's own choice; the engine records the save or the fear                                                                                                               |
+| Succubus                                          | `night-task`  | The seat's own choice; the engine records whose vote is replaced tomorrow                                                                                                    |
+| Monster, Wraith                                   | `night-task`  | The seat's own choice (and the Wraith's hiding); the engine queues the death                                                                                                 |
+| A queued death                                    | `death`       | The engine settles it. A Monster's kill that goes through frightens one living neighbor, and a working Hunter's night death takes one living Haunt, each by the neutral pick |
+| A Vigilante's declared kill                       | `declaration` | The player declares it by day; the engine rules whether it works                                                                                                             |
+| Dawn                                              | `dawn`        | The engine, then `automaticWinner`: a game that is already won ends at dawn                                                                                                  |
+| The day's review                                  | `day-end`     | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner                                                              |
 
 Neutral rules stand in where the story would otherwise decide. Each is
 `neutralPick` over the legal options, fixed by the match's secret seed and
@@ -678,7 +680,9 @@ the players said:
 - **Monster's fear:** one of the engine's living neighbors of the victim.
   A prevented death frightens nobody.
 - **Hunter's Haunt:** one of the living Haunts, when a working Hunter dies
-  at night. A prevented death takes nobody.
+  at night. A prevented death takes nobody. The Hunter, Tracker and Gargoyle
+  are Plus roles: a Standard game holds one only if it was dealt it before,
+  and the server then plays it on to its end.
 - **Fractured:** the dealt role or the second role, each night.
 - **Impaired Detective, Judge, Apothecary:** Yes or No.
 - **Impaired Watchman, Tracker:** what really happened, or one other
@@ -945,7 +949,8 @@ director code. They may ask for what a real table cannot:
 | `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound                                                                                                                                                        |
 | `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery                                                                                                                                                         |
 | `tests/storyteller-standard.test.ts`  | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list                                                                                           |
-| `tests/storyteller-setups.test.ts`    | The positive list: complete, Balanced, every Standard role and curse covered, nothing Plus-only; the coverage, opportunity and lookahead reports are current and the lookahead replays the clues given                                                           |
+| `tests/standard-roles.test.ts`        | The Vigilante, Pastor and Succubus at Standard AI tables to their end, a declared kill included; a running Standard game that holds a Hunter, Tracker and Gargoyle                                                                                               |
+| `tests/storyteller-setups.test.ts`    | The positive list: complete, Balanced, no two sets of either version the same, every Standard role and curse covered, nothing Plus-only; the coverage, opportunity and lookahead reports are current and the lookahead replays the clues given                   |
 | `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event                                                                                                                                                                     |
 | `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                                                                                                                                                                        |
 | `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views                                                                                                                                                      |

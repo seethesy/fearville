@@ -35,7 +35,7 @@ const EIGHT = [
   'detective',
   'mortician',
   'teacher',
-  'hunter',
+  'vigilante',
   'executioner',
   'basilisk',
   'monster',

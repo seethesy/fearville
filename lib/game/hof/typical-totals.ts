@@ -4,7 +4,7 @@
 // sets with the standard counts, by version and player count.
 
 /** A key of the ratings, weights, counts and versions the totals were made from. */
-export const TYPICAL_INPUTS = 'd9387ebfe17f37d8';
+export const TYPICAL_INPUTS = 'dae5447886697710';
 
 export const TYPICAL_TOTALS: Readonly<
   Record<
@@ -13,12 +13,12 @@ export const TYPICAL_TOTALS: Readonly<
   >
 > = {
   horrors: {
-    5: { good: 10, evil: 6.494 },
-    6: { good: 13.164, evil: 6.508 },
-    7: { good: 13.574, evil: 6.498 },
-    8: { good: 13.552, evil: 6.499 },
-    9: { good: 16.462, evil: 6.504 },
-    10: { good: 16.7, evil: 6.51 },
+    5: { good: 10.307, evil: 6.825 },
+    6: { good: 13.607, evil: 6.836 },
+    7: { good: 14.202, evil: 6.826 },
+    8: { good: 14.188, evil: 6.833 },
+    9: { good: 17.301, evil: 6.834 },
+    10: { good: 17.756, evil: 6.843 },
   },
   horrorsPlus: {
     5: { good: 10.587, evil: 7.613 },
