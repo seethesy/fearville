@@ -155,6 +155,59 @@ void test('a waiting lantern shows what its player sent, and a second device see
   assert.deepEqual(rows(savedGame(JSON.stringify(g))), rows(g));
 });
 
+void test('a plague that has struck and a Nightmare who has found a player stay on the path', () => {
+  const g = night('celestialsPlus');
+  const [p2, p3, p4] = ['P2', 'P3', 'P4'].map((n) => seat(g, n));
+  g.night = 2;
+  g.hms!.infected = { target: p2.id, by: '', night: 1 };
+  p3.role = 'nightmare';
+  p3.alive = false;
+  g.hms!.nightmare = { player: p3.id, bound: '', used: false };
+  const ahead = rows(g).map((t) => t.key);
+  const nightmare = 'nightmare:' + p3.id;
+  for (const key of ['plague', nightmare]) {
+    while (current(g).key !== key)
+      execute(
+        g,
+        host,
+        { action: 'nightSkip', task: current(g).key, night: g.night },
+        now,
+      );
+    execute(
+      g,
+      host,
+      settled(
+        g,
+        { action: 'night', task: key, night: g.night, target: p4.id },
+        now,
+      ),
+      now,
+    );
+  }
+  // The rules no longer list them; the Storyteller still reads them in place.
+  assert.ok(!tasks(g).some((t) => ['plague', nightmare].includes(t.key)));
+  const through = ahead.slice(0, ahead.indexOf(nightmare) + 1);
+  assert.deepEqual(
+    rows(g)
+      .filter((t) => t.done)
+      .map((t) => t.key),
+    through,
+  );
+  assert.deepEqual(
+    [row(g, 'plague'), row(g, 'nightmare')].map((t) => [
+      t.name,
+      t.done,
+      t.concerns,
+    ]),
+    [
+      ['Plague · P2', true, [p2.id]],
+      ['Nightmare · P3', true, [p3.id]],
+    ],
+  );
+  assert.equal(row(g, 'plague').result, 'P2');
+  assert.match(row(g, 'nightmare').result!, /^P4/);
+});
+
 void test('undoing a night task puts its lantern out and opens it again', () => {
   const g = night('celestialsPlus');
   const before = rows(g).map(({ key, done }) => [key, done]);
