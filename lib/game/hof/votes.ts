@@ -89,6 +89,9 @@ export function aboutToBeExecuted(g: Game) {
   if (!isHof(g) || !isDay(g) || g.active || ruledToday(g)) return '';
   if (pardonedToday(g)) return '';
   const target = candidate(g).target;
+  // Dead already, by a declaration earlier in the review: nobody to pardon.
+  if (!g.players.some((p) => p.id === target && p.publicAlive && !p.departed))
+    return '';
   if (
     g.director &&
     g.script === 'horrorsPlus' &&

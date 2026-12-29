@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { catchingUp } from '@/lib/motion';
 import { haptic } from '@/lib/native/bridge';
 import {
+  CHOICE_QUESTION,
   TONIGHT_CARD,
   onScreen,
   watchChoice,
@@ -25,7 +26,9 @@ export function ChoiceReminder({ choice }: { choice: string | null }) {
     const look = () => {
       const next = watchChoice(watch.current, {
         choice,
-        seen: onScreen(document.querySelector(TONIGHT_CARD)),
+        seen: [TONIGHT_CARD, CHOICE_QUESTION].some((part) =>
+          onScreen(document.querySelector(part)),
+        ),
         opened,
         at: performance.now(),
       });

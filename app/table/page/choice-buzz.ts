@@ -49,6 +49,9 @@ export function watchChoice(
 
 /** The Tonight card, marked in night.tsx. */
 export const TONIGHT_CARD = '[data-slot="tonight-card"]';
+/** The choice's own question over it (components/night-choice/once-question.tsx):
+ * the player is answering, so the choice is not waiting out of sight. */
+export const CHOICE_QUESTION = '.choice-question';
 const STEP = 24;
 /** This much of the card's height in view is enough to notice it. */
 const ENOUGH = 120;

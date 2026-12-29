@@ -47,7 +47,7 @@ export function OnceQuestion({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <AlertDialogContent className="action-dialog">
+      <AlertDialogContent className="action-dialog choice-question">
         <AlertDialogHeader>
           <AlertDialogTitle>
             {once.ask

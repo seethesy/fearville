@@ -31,6 +31,8 @@ import { readMessages } from './reads.ts';
 import { lastMarkedNight, notebookProblem } from '../notebook.ts';
 import { tasks, nightChoiceTask, UNSAVED } from './lifecycle.ts';
 import { resetOnline } from '../online.ts';
+/** The clock of an earlier phase whose time had run out, once it is back. */
+const RESTORED_SECONDS = 15;
 export function executeSeatCommand(
   g: Game,
   actor: Actor,
@@ -276,7 +278,10 @@ export function executeSeatCommand(
     resetOnline(g);
     g.history = g.history.slice(0, index);
     if (g.deadline !== null) {
-      g.remaining = Math.max(1, Math.ceil((g.deadline - entry.at) / 1000));
+      // A phase whose time had run out comes back with a little of it, paused,
+      // so the phones stay quiet until the Storyteller starts the clock.
+      const left = Math.ceil((g.deadline - entry.at) / 1000);
+      g.remaining = left > 0 ? left : RESTORED_SECONDS;
       g.deadline = null;
     }
     // So does a pause of the night choices: they keep the time they had.

@@ -194,6 +194,7 @@ export function declareClaim(
 
 /** Rules on the declaration that has waited longest. */
 export function ruleClaim(g: Game, c: Command, now: number): string {
+  requireThat(isDay(g), 'Declarations are ruled on during the day.');
   const claim = waitingClaims(g)[0];
   requireThat(claim, 'No declaration is waiting.');
   requireThat(

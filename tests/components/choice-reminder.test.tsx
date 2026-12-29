@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ChoiceReminder } from '@/app/table/page/choice-reminder';
+import { OnceQuestion } from '@/components/night-choice/once-question';
 import { Sheet } from '@/components/ui/sheet';
 import { allowHaptics } from '@/lib/native/bridge';
 
@@ -83,6 +84,31 @@ test('the card in view keeps the phone still; a tab, a sheet or a puzzle over it
   expect(await buzzes()).toEqual([DOUBLE]);
   await press('Back');
   expect(await buzzes()).toEqual([]);
+});
+
+test('the choice’s own question over the card is no reason to buzz', async () => {
+  const ask = (open: boolean) => (
+    <>
+      <Table choice="a" />
+      <OnceQuestion
+        open={open}
+        once={{ ask: 'Visit {who}?' }}
+        who="P3"
+        pick=""
+        clock={null}
+        online
+        onClose={() => {}}
+        onConfirm={() => {}}
+      />
+    </>
+  );
+  const { rerender } = await render(ask(false));
+  await buzzes();
+  await rerender(ask(true));
+  await expect
+    .element(page.getByRole('alertdialog', { name: 'Visit P3?' }))
+    .toBeVisible();
+  expect(await buzzes(11_000)).toEqual([]);
 });
 
 test('scrolled out of view the card does not count as on screen', async () => {

@@ -204,6 +204,15 @@ void test('one Undo takes back the tap that ended a phase, and its time', () => 
   assert.equal(g.remaining, 10);
 });
 
+void test('Undo into a phase whose time had run out gives it 15 quiet seconds', () => {
+  const g = day('discovery');
+  execute(g, host, { action: 'advance' }, g.deadline! + 20_000);
+  execute(g, host, { action: 'undo' }, 230_000);
+  assert.equal(g.phase, 'discovery');
+  assert.equal(g.deadline, null);
+  assert.equal(g.remaining, 15);
+});
+
 void test('a tap on the clock that arrives after the phase changed does nothing', () => {
   const g = day('discovery');
   const saw = token(g);

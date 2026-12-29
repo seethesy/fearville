@@ -248,10 +248,13 @@ export async function playOut(pilot: Pilot, from: number, plan: Plan) {
         sent = true;
         break;
       }
+    // Anybody may declare a kill; here only the Vigilante does.
     if (!sent && plan.kill && g.day >= plan.kill && g.phase !== 'night')
-      for (const n of open) {
+      for (const n of open.filter((at) =>
+        g.players.some((p) => p.id === seatId(at) && p.role === 'vigilante'),
+      )) {
         const control = seen(table, n, now + 1_000).controls.find(
-          (c) => c.action === 'vigilanteDeclare',
+          (c) => c.action === 'vigilanteDeclare' && !c.reason,
         );
         const target =
           control && optionsOf(control, 'target').find(planned(g, plan));

@@ -539,3 +539,24 @@ void test('a table the server runs rules at once, by the same rules and in the s
     'Seat 4 dies.',
   ]);
 });
+
+void test('a jump to the night answers the declarations that wait, and none is ruled on by night', () => {
+  const g = table();
+  declare(g, 2, 'vigilante', 5);
+  execute(g, host, { action: 'overridePhase', phase: 'night' }, NOW);
+  assert.equal(told(g).at(-1), 'Nothing happens.');
+  assert.deepEqual(waitingClaims(g), []);
+  assert.throws(() => rule(g), /during the day/);
+});
+
+void test('nobody can be pardoned once the leader has died of a declaration', () => {
+  const g = table();
+  doom(g, 6);
+  declare(g, 1, 'vigilante', 6);
+  rule(g);
+  assert.equal(P(g, 6).publicAlive, false);
+  assert.throws(
+    () => declare(g, 3, 'magistrate'),
+    /Nobody is about to be executed/,
+  );
+});

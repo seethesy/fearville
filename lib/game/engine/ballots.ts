@@ -9,6 +9,7 @@ import {
 } from '../types.ts';
 import { hmsAction } from '../rules/actions.ts';
 import { pendingDeath, requireNoPendingDeath } from '../rules/night.ts';
+import { dropClaims } from '../rules/claims.ts';
 import { polestarShielded, requireNoWaitingClaim } from '../rules/shared.ts';
 import { requireThat, person, enforce, nameOf, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
@@ -167,6 +168,8 @@ export function voteCommand(
       if (g.active) g.active = null;
       // Back into the day: whether there is an execution is open again.
       if (c.phase !== 'night') delete g.noExecution;
+      // The night has no ruling on a declaration made by day.
+      else dropClaims(g, now);
       setPhase(g, c.phase as Phase, now);
       log(g, 'Phase changed manually.', now);
       return (
