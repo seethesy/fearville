@@ -81,6 +81,17 @@ async function standInForSentry(page: Page) {
   return { requests, reports };
 }
 
+/**
+ * The page's scripts, the crash watcher's among them, can start after its load
+ * event. They have once React has taken the page over.
+ */
+const listening = (page: Page) =>
+  page.waitForFunction(() =>
+    Object.keys(document.querySelector('main')!).some((key) =>
+      key.startsWith('__react'),
+    ),
+  );
+
 /** Throw `count` errors that nothing catches, each from its own task. */
 const throwErrors = (page: Page, message: string, count = 1) =>
   page.evaluate(
@@ -287,6 +298,7 @@ test('a page that keeps failing stops after ten reports', async ({ page }) => {
   const { reports } = await standInForSentry(page);
   const errors = thrownErrors(page);
   await page.goto('/privacy');
+  await listening(page);
   await throwErrors(page, 'Again', 11);
   await expect.poll(() => reports.length).toBe(10);
   await throwErrors(page, 'And again');
@@ -301,6 +313,7 @@ test('a page that keeps failing stops after ten reports', async ({ page }) => {
 
   // A new page load starts again.
   await page.reload();
+  await listening(page);
   await throwErrors(page, 'Again');
   await expect.poll(() => reports.length).toBe(11);
 });

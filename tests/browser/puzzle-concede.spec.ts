@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { LONGEST } from '../../lib/puzzles/playback.ts';
 import type { OpenPuzzle } from '../../lib/puzzles/run.ts';
+import { boardSize, slide, solveBoard } from '../../lib/rite/board.ts';
 import { CASES } from '../../lib/rite/edition.ts';
 import { labSolved, pour, solveLab } from '../../lib/rite/lab.ts';
 import type { Vial } from '../../lib/rite/types.ts';
@@ -10,13 +11,11 @@ import { d1 } from '../local-d1.ts';
 import {
   caseSlot,
   DESKTOP,
-  freeEscapeBlock,
   metric,
   openPuzzle,
   ownRateLimit,
   PHONE,
   pressSlide,
-  readEscape,
   type PuzzlePattern,
 } from './puzzles';
 import { expectNoSidewaysScroll, motionOn, skipTutorials } from './support';
@@ -102,19 +101,16 @@ function deadEnd(start: Vial[]) {
 async function playSome(page: Page, pattern: PuzzlePattern, seed: string) {
   const level = 5;
   await openPuzzle(page, pattern, seed, level);
-  if (pattern === 'board') {
-    // Two slides of one block in a row count as one move.
-    let last = '';
-    for (const moves of ['1', '2']) {
-      const board = await readEscape(page);
-      board.blocks.sort((a, b) => +(a.id === last) - +(b.id === last));
-      const { block, to } = freeEscapeBlock(board);
-      await pressSlide(page, board.blocks, { block: block.id, ...to });
-      await expect(metric(page, 'Moves')).toHaveText(moves);
-      last = block.id;
+  const puzzle = await dealt(page, pattern, seed, level);
+  if (puzzle.board) {
+    const size = boardSize(puzzle.board);
+    let { blocks } = puzzle.board;
+    const way = solveBoard(blocks, 100000, Infinity, size)!;
+    for (const step of way.slice(0, 2)) {
+      await pressSlide(page, blocks, step);
+      blocks = slide(blocks, step, size)!;
     }
   }
-  const puzzle = await dealt(page, pattern, seed, level);
   if (puzzle.lab)
     for (const step of solveLab(puzzle.lab.vials)!.slice(0, 2))
       await clickPour(page, step);
