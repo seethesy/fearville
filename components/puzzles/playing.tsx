@@ -4,7 +4,6 @@ import { PuzzleLoading } from './puzzle-loading';
 import { ChallengeButton } from './challenges';
 import { ScoreCard } from './score-card';
 import { InlineFeedback } from '@/components/feedback/inline';
-import { keepAddress } from '@/lib/page-change';
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import {
   RotateCcw,
@@ -12,21 +11,21 @@ import {
   Puzzle,
   ArrowLeft,
   ArrowRight,
-  Check,
-  Link2,
 } from 'lucide-react';
-import { useConfirmed } from '@/hooks/use-tap';
 import { ActionLabel } from '@/components/action-label';
 import { useAccount } from '@/components/hub/account-context';
 import { HubShell } from '@/components/hub/shell';
 import type { AttemptLine } from '@/lib/puzzles/line';
 import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
-import { PATTERNS } from '@/lib/rite/types';
-import { addressOf, puzzleUrl, type PuzzleAddress } from './address';
+import { GAME_NAMES, isPattern } from '@/lib/puzzles/games';
 import { useLeaving, useLine, type OpenAttempt } from './attempt';
+import { ConcedeButton } from './concede';
+import { ConcededActions, ConcededPuzzle } from './conceded';
 import { PauseScreen, PuzzleOver } from './pause';
 import { PuzzlePlayer } from './player';
+import { useKeptResult } from './kept-result';
 import { SaveButton, useSaving } from './saving';
+import { ShareButton } from './share';
 import { HowToPlayButton } from './how-to-play';
 
 type PlayingProps = {
@@ -45,6 +44,8 @@ type PlayingProps = {
   /** Goes on to another puzzle, by this name; none after the last one. */
   onward?: { label: string; wanted: PuzzleSource };
   onOnward: (wanted: PuzzleSource) => void;
+  /** A new free puzzle of this game, which a conceded one offers. */
+  another?: PuzzleSource;
   /** Plays the same puzzle from its start, as a new attempt. */
   onAgain: () => void;
   /** Opens this attempt again on this page. */
@@ -76,16 +77,15 @@ export function PlayingScreen(props: PlayingProps) {
           </button>
           <div className="puzzle-play-title">
             <h1 ref={title} tabIndex={-1}>
-              {named ? PATTERNS[named.pattern] : 'Saved puzzle'}
+              {named ? GAME_NAMES[named.pattern] : 'Saved puzzle'}
             </h1>
             <p className="puzzle-level">{level && `Level ${level}`}</p>
           </div>
-          {named && <HowToPlayButton pattern={named.pattern} />}
+          {named && isPattern(named.pattern) && (
+            <HowToPlayButton pattern={named.pattern} />
+          )}
           {attempt?.view.source === 'free' && (
-            <CopyReplayLink
-              address={addressOf(attempt.view)}
-              className="puzzle-top-copy"
-            />
+            <ShareButton view={attempt.view} className="puzzle-top-share" />
           )}
         </header>
         <section
@@ -120,6 +120,7 @@ function Playing({
   onBack,
   onward,
   onOnward,
+  another,
   onAgain,
   onReopen,
   onLeave,
@@ -127,17 +128,12 @@ function Playing({
   const { refresh } = useAccount();
   const status = useLine(line);
   useEffect(() => {
-    if (status?.solved && view.source === 'challenge') void refresh();
-  }, [status?.solved, view.source, refresh]);
+    if ((status?.solved || status?.conceded) && view.source === 'challenge')
+      void refresh();
+  }, [status?.solved, status?.conceded, view.source, refresh]);
   const over = status?.over;
   const [feedback, setFeedback] = useState(false);
-  useEffect(() => {
-    if (status?.solved)
-      keepAddress(window.location.href, {
-        ...window.history.state,
-        puzzleResult: view.id,
-      });
-  }, [status?.solved, view.id]);
+  useKeptResult(view.id, status);
   const saving = useSaving(view.id, view.saved);
   useLeaving(line, onLeave);
   if (over)
@@ -149,6 +145,19 @@ function Playing({
         onAgain={() => (over === 'gone' ? onAgain() : onReopen(view))}
         onLeave={onBack}
       />
+    );
+  if (status?.conceded)
+    return (
+      <ConcededPuzzle view={view} line={line} status={status}>
+        <ConcededActions
+          next={next}
+          busy={busy}
+          error={error}
+          onNew={() => another && onOnward(another)}
+          onAgain={onAgain}
+          onBack={onBack}
+        />
+      </ConcededPuzzle>
     );
   const { steps, moves, checks, solved, notes } = view;
   return (
@@ -163,6 +172,7 @@ function Playing({
           onResume={() => line.resume()}
           saver={<SaveButton saving={saving} />}
           onLeave={onBack}
+          concede={<ConcedeButton onConcede={() => line.concede()} />}
         />
       )}
       solvedActions={(kept) => (
@@ -189,11 +199,11 @@ function Playing({
               view.source !== 'campaign' &&
               !view.practice && (
                 <ChallengeButton
-                  attempt={view.id}
+                  view={view}
                   total={status.result.score.total}
                 />
               )}
-            <CopyReplayLink address={addressOf({ ...view, source: 'free' })} />
+            <ShareButton view={view} result={status?.result} />
             {kept && <SaveButton saving={saving} />}
             <ResultButton onClick={() => setFeedback(!feedback)}>
               <MessageSquare aria-hidden="true" size={18} /> Feedback
@@ -224,45 +234,4 @@ function ResultButton(props: {
   children: ReactNode;
 }) {
   return <button type="button" className="secondary" {...props} />;
-}
-
-/** Copies the puzzle's replay link and says so beside the button. */
-function CopyReplayLink({
-  address,
-  className = '',
-}: {
-  address: PuzzleAddress;
-  className?: string;
-}) {
-  const [note, setNote] = useState('');
-  const [copied, confirmCopied] = useConfirmed();
-  return (
-    <span className={`puzzle-copy ${className}`}>
-      <button
-        type="button"
-        className="secondary"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(puzzleUrl(address).toString());
-            setNote('Replay link copied.');
-            confirmCopied();
-          } catch {
-            setNote(puzzleUrl(address).toString());
-          }
-        }}
-      >
-        {copied ? (
-          <Check size={18} aria-hidden="true" className="tap-copied" />
-        ) : (
-          <Link2 size={18} aria-hidden="true" />
-        )}
-        {className ? 'Copy replay link' : 'Share'}
-      </button>
-      <output className="puzzle-copy-note">
-        <span key={note} className="tap-note">
-          {note}
-        </span>
-      </output>
-    </span>
-  );
 }

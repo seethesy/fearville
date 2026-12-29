@@ -20,6 +20,7 @@ import {
 } from '@/lib/scene';
 import { prefersReducedMotion } from '@/lib/motion';
 import { Blaze } from './scene-blaze';
+import { SceneClouds } from './scene-clouds';
 
 // The drawn scene behind a page: one night sky and moon, and the picture of
 // the place the page or the table's phase is in. Every measure is in the picture's
@@ -342,6 +343,7 @@ const PICTURES: Record<Place, (sailor?: Sailor) => ReactNode> = {
   hill: () => (
     <>
       <Art src="hill.svg" at={[0, 0, 390, 480]} />
+      <SceneClouds />
       <Fog top={262} height={80} slow />
     </>
   ),
@@ -681,7 +683,8 @@ function SceneStage({ place, strip, sailor }: SceneProps) {
     return () => window.removeEventListener('pagehide', leave);
   }, [place]);
 
-  useSkyFollow(sky, !still);
+  // On the hill the moon stays behind the top row and leaves with it.
+  useSkyFollow(sky, !still && place !== 'hill');
 
   return (
     <div

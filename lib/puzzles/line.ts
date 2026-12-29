@@ -6,13 +6,20 @@ import {
   type AttemptNotes,
   type AttemptState,
   type AttemptView,
+  type ConcededAnswer,
 } from './types.ts';
+
+const NOT_CONCEDED =
+  'No connection. The puzzle is still paused. Try again when you are back online.';
 
 /** What the server said, or that it could not be reached (`status` 0). */
 export type Said = {
   status: number;
   code?: string;
   state?: AttemptState;
+  /** How a conceded puzzle is solved. */
+  answer?: ConcededAnswer;
+  error?: string;
 };
 /** Sends one request; `last` for one that must outlive the page. */
 export type Send = (
@@ -20,8 +27,22 @@ export type Send = (
   last: boolean,
 ) => Promise<Said>;
 
+/**
+ * Steps with the one that solves the puzzle, or a check, among them that the
+ * server has not confirmed: enough for another page to say them again.
+ */
+export type Unheard = {
+  holder: string;
+  from: number;
+  steps: string[];
+  /** The time these steps were played up to. */
+  until: number;
+};
+
 /** What the playing screen shows of the line to the server. */
 export type LineView = {
+  /** The answer to these steps decides whether the puzzle is solved. */
+  deciding?: Unheard;
   result?: AttemptState;
   /** The time played, as of `at` on this page's clock, and still running? */
   active: number;
@@ -33,6 +54,10 @@ export type LineView = {
   offline: boolean;
   /** The server confirmed the solve. */
   solved: boolean;
+  /** The server confirmed that the puzzle was given up. */
+  conceded: boolean;
+  /** How it is solved, once the server has said so. */
+  answer?: ConcededAnswer;
   /**
    * The line is over: the puzzle was opened somewhere else, is no longer
    * kept, or this page and the server disagree about it.
@@ -70,6 +95,9 @@ export class AttemptLine {
   /** The steps solve the puzzle: its time is over, once they are heard. */
   private finishing = false;
   private left = false;
+  /** The last steps are on their way before the puzzle is given up. */
+  private conceding = false;
+  private answer?: ConcededAnswer;
   /** The server knows that it was left. */
   private parted = false;
   private parting?: Promise<void>;
@@ -138,20 +166,28 @@ export class AttemptLine {
     this.queue.push(CHECK);
     this.open = false;
     const at = this.known.seq + this.queue.length;
+    const answered = new Promise<boolean>((answer) =>
+      this.asked.push({ at, answer }),
+    );
     this.sendIn(0);
     this.changed();
-    return new Promise<boolean>((answer) => this.asked.push({ at, answer }));
+    return answered;
   }
   note(notes: AttemptNotes) {
     this.notes = notes;
     this.sendIn(GATHER_MS);
   }
 
+  /** Nothing more can be played: the puzzle is solved or given up. */
+  private get ended() {
+    return this.known.solved || !!this.known.conceded;
+  }
+
   pause() {
     if (this.stop()) this.now();
   }
   private stop() {
-    if (!this.wanted || this.known.solved) return false;
+    if (!this.wanted || this.ended) return false;
     // A solve on its way still needs the clock's word to be taken.
     if (this.finishing) return true;
     this.tick();
@@ -165,7 +201,7 @@ export class AttemptLine {
     this.sendIn(0);
   }
   resume() {
-    if (this.wanted || this.known.solved) return;
+    if (this.wanted || this.ended) return;
     this.wanted = true;
     this.awake = this.clock.at = Date.now();
     this.now();
@@ -188,8 +224,47 @@ export class AttemptLine {
     // Steps kept through a pause need a word of their own before the last.
     for (let words = 0; words < 5 && !this.parted; words++) {
       await this.tell(true);
-      if (this.failed || this.over || this.known.solved) return;
+      if (this.failed || this.over || this.ended) return;
     }
+  }
+  /**
+   * Gives the puzzle up. Its clock stands still, so the steps the server does
+   * not have yet go first, and it answers from the position on the screen.
+   * Resolves to why that failed, the puzzle still paused, or to nothing: then
+   * `view()` says how it ended. Asked again after it was given up, it fetches
+   * the answer again.
+   */
+  async concede(): Promise<string | undefined> {
+    if (this.conceding) return;
+    this.conceding = true;
+    try {
+      this.stop();
+      for (let words = 0; words < 5 && this.unheard; words++) {
+        await this.tell(true);
+        if (this.failed) return NOT_CONCEDED;
+      }
+      if (this.over || this.known.solved) return;
+      if (this.unheard) return NOT_CONCEDED;
+      const { id, holder } = this;
+      const said = await this.send({ action: 'concede', id, holder }, true);
+      if (said.state) {
+        this.answer = said.answer;
+        this.hear(said.state);
+      } else if (said.code === ATTEMPT_ELSEWHERE) this.over = 'elsewhere';
+      else if (said.code === ATTEMPT_GONE) this.over = 'gone';
+      else return (said.status && said.error) || NOT_CONCEDED;
+    } finally {
+      this.conceding = false;
+      this.changed();
+    }
+  }
+  /** Something here still has to reach the server before a last word. */
+  private get unheard() {
+    return (
+      !this.over &&
+      !this.ended &&
+      (this.known.running || !!this.queue.length || !!this.notes)
+    );
   }
   /** The puzzle is on the screen (again). */
   enter() {
@@ -232,15 +307,16 @@ export class AttemptLine {
   }
 
   private async tell(last: boolean) {
-    if (this.over || this.known.solved) return;
+    if (this.over || this.ended) return;
     clearTimeout(this.timer);
     this.due = Infinity;
     this.tick();
     const { id, holder, notes, wanted, left } = this;
     const { seq: from, running } = this.known;
     // With the clock stopped the server takes no steps. They wait until it
-    // goes on, or start it for a moment when the puzzle is left.
-    const quiet = !wanted && !running && !(left && this.queue.length);
+    // goes on, or start it for a moment when the puzzle is left or given up.
+    const closing = left || this.conceding;
+    const quiet = !wanted && !running && !(closing && this.queue.length);
     const run = wanted || (!running && !quiet);
     const played = this.clock.active - this.heard.active;
     const idle = Math.max(0, Date.now() - this.heard.at - played);
@@ -279,13 +355,13 @@ export class AttemptLine {
     const late =
       state.seq < this.known.seq ||
       (state.seq === this.known.seq && state.active < this.known.active);
-    if (late || this.known.solved) return;
+    if (late || this.ended) return;
     this.queue.splice(0, state.seq - this.known.seq);
     if (!this.queue.length) this.open = false;
     this.known = state;
     this.tick();
     if (
-      state.solved ||
+      this.ended ||
       !this.wanted ||
       Math.abs(this.clock.active - state.active) > DRIFT_MS
     )
@@ -298,7 +374,7 @@ export class AttemptLine {
     });
   }
   private goOn() {
-    if (this.over || this.known.solved) return;
+    if (this.over || this.ended) return;
     if (this.failed)
       this.sendIn(RETRY_MS[Math.min(this.failed, RETRY_MS.length) - 1], true);
     else if (this.left) return;
@@ -323,13 +399,26 @@ export class AttemptLine {
     this.awake = this.clock.at = now;
   }
   private look(): LineView {
+    const decided = !this.finishing && !this.asked.length;
     return {
+      ...(decided || !this.queue.length || this.known.solved
+        ? {}
+        : {
+            deciding: {
+              holder: this.holder,
+              from: this.known.seq,
+              steps: [...this.queue],
+              until: this.heard.at + this.clock.active - this.heard.active,
+            },
+          }),
       active: this.clock.active,
       at: this.clock.at,
-      running: this.wanted && !this.finishing && !this.known.solved,
+      running: this.wanted && !this.finishing && !this.ended,
       waiting: this.queue.length > 0,
       offline: this.failed > 0,
       solved: this.known.solved,
+      conceded: !!this.known.conceded,
+      answer: this.answer,
       ...(this.known.solved ? { result: this.known } : {}),
       over: this.over,
     };

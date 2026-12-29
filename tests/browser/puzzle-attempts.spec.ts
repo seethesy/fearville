@@ -17,6 +17,7 @@ import {
   playButton,
   pressSlide,
   readEscape,
+  resetPuzzle,
   solvePuzzle,
 } from './puzzles';
 import {
@@ -168,8 +169,20 @@ test.describe('phone', () => {
     await expect(pause(page)).toHaveText(/0:0[1-9]/);
     const reset = page.getByRole('button', { name: 'Reset', exact: true });
     await expect(reset).toHaveText('');
+    // The clock runs on behind the question, and Cancel changes nothing.
+    const { blocks } = await readEscape(page);
     await reset.click();
+    const clock = page.locator('.puzzle-clock .figure');
+    const shown = await clock.textContent();
+    await expect(clock).not.toHaveText(shown!);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    // While the question fades out it still has a Reset button of its own.
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(reset).toBeFocused();
+    expect((await readEscape(page)).blocks).toEqual(blocks);
+    await resetPuzzle(page);
     expect((await readEscape(page)).blocks).toEqual(start);
+    await expect(reset).toBeDisabled();
     await expect(metric(page, 'Moves')).toHaveText('3');
     await expect(pause(page)).not.toHaveText(/0:00/);
     await expect.poll(() => kept(seed).moves).toBe(3);
@@ -192,6 +205,9 @@ test.describe('phone', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect(next).toBeEnabled();
     await expect(solved).not.toContainText('not in yet');
+    // A free puzzle has a score alone; stars belong to the campaign.
+    await expect(solved.getByText(/^Score \d+$/)).toBeAttached();
+    await expect(solved).not.toContainText(/star/i);
     expect(kept(seed).solved).not.toBeNull();
   });
 

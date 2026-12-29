@@ -78,7 +78,7 @@ test('a locked vial is refused by tap and by key, says why and stays focusable',
   expect(sent).not.toHaveBeenCalled();
 });
 
-test('a pour that locks a vial is announced once the server accepts it, and an undo says nothing', async () => {
+test('a pour is announced once the server accepts it, with the vial it locks, and an undo says nothing', async () => {
   const { server } = await open();
   // Vial 4 was locked when the board opened.
   await expect.element(announced).toHaveTextContent(/^$/);
@@ -89,16 +89,26 @@ test('a pour that locks a vial is announced once the server accepts it, and an u
   server.answer(true);
   await expect
     .element(announced)
-    .toHaveTextContent(/^Vial 2 is full of red with threads and locked\.$/);
+    .toHaveTextContent(
+      /^Poured vial 1 into vial 2\. Vial 2 is full of red with threads and locked\.$/,
+    );
   // The same shelves in the next poll change nothing; an undo clears it.
   server.show([[0], [1, 1, 1, 1], [0, 0, 0], [2, 2, 2, 2], []]);
-  await expect.element(announced).toHaveTextContent(/^Vial 2 is full/);
+  await expect.element(announced).toHaveTextContent(/^Poured vial 1/);
   server.show(START);
   await expect.element(vial(2)).toHaveAccessibleName(/room for 2 more units$/);
   await expect.element(announced).toHaveTextContent(/^$/);
 });
 
-test('a pour the server refuses is never announced as a lock', async () => {
+test('of another member’s pour only the lock is announced', async () => {
+  const { server } = await open('wait');
+  server.show([[0], [1, 1, 1, 1], [0, 0, 0], [2, 2, 2, 2], []]);
+  await expect
+    .element(announced)
+    .toHaveTextContent(/^Vial 2 is full of red with threads and locked\.$/);
+});
+
+test('a pour the server refuses is never announced', async () => {
   const { server } = await open();
   await vial(1).click();
   await vial(2).click();

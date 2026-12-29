@@ -242,6 +242,73 @@
     var(--night)
   );
 }
+/* The hill: a small moon and curled clouds behind the page's top row, dimmed
+   to a little over half strength over a dark sky. They keep clear of a phone's
+   status bar, as the row does. */
+.scene {
+  --scene-inset: max(0px, env(safe-area-inset-top) - 5px);
+}
+.scene[data-place='hill'] {
+  & .scene-sky {
+    background: linear-gradient(
+      var(--night),
+      var(--slate-end) calc(84 * var(--u)),
+      var(--slate-top) calc(260 * var(--u))
+    );
+  }
+  & .scene-dim {
+    background: linear-gradient(
+      transparent calc(60 * var(--u)),
+      color-mix(in srgb, var(--night) 14%, transparent) calc(112 * var(--u)),
+      color-mix(in srgb, var(--night) 12%, transparent) 40%,
+      color-mix(in srgb, var(--night) 30%, transparent) 64%,
+      var(--night)
+    );
+  }
+  & .scene-moon {
+    opacity: var(--hill-light, 0.62);
+    translate: 0 var(--scene-inset);
+  }
+  & .scene-moon::before {
+    opacity: 0.25;
+  }
+}
+.scene-clouds {
+  overflow: visible;
+  opacity: var(--hill-light, 0.62);
+  translate: 0 var(--scene-inset);
+}
+.scene-clouds path {
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.scene-clouds .scene-clouds-curls {
+  fill: none;
+  stroke: var(--cloud-line);
+  stroke-linecap: round;
+}
+.scene-clouds-far {
+  --cloud: color-mix(in srgb, var(--slate-top) 55%, var(--night));
+  --cloud-line: color-mix(in srgb, var(--gold-end) 42%, var(--slate-end));
+}
+.scene-clouds-near {
+  --cloud: color-mix(in srgb, var(--slate-top) 35%, var(--night));
+  --cloud-line: color-mix(in srgb, var(--gold-end) 72%, var(--slate-end));
+}
+.scene-clouds linearGradient:first-child stop {
+  stop-color: var(--cloud);
+}
+.scene-clouds linearGradient:nth-child(2) stop {
+  stop-color: var(--cloud-line);
+}
+/* A puzzle in play has the page to itself; its pause screen has the moon. */
+.puzzle-room-playing > .scene:not(:has(~ .shell-body .puzzle-cover)) {
+  --hill-light: 0;
+}
+/* On the campaign's map the moon stands behind the crypt. */
+.scene:has(~ .shell-body .campaign) .scene-moon {
+  --hill-light: 0;
+}
 /* A table's top row and its cards stand on the picture: darker at the top
    edge alone, so the sky behind the phase's name stays clear. */
 .table-shell > .scene .scene-dim {
@@ -598,7 +665,12 @@
 /* On a change of place the moon travels to its new spot (SCENE_MOTION in
    lib/scene.ts). */
 .scene:not([data-still]) .scene-moon {
-  transition: transform 620ms cubic-bezier(0.3, 0.75, 0.25, 1);
+  transition:
+    transform 620ms cubic-bezier(0.3, 0.75, 0.25, 1),
+    opacity 300ms;
+}
+.scene:not([data-still]) .scene-clouds {
+  transition: opacity 300ms;
 }
 
 /* What is alive in a scene: slow loops of transform and opacity. None run
@@ -620,6 +692,12 @@
   & .scene-fog-slow {
     animation-duration: 21s;
     animation-direction: alternate-reverse;
+  }
+  & .scene-clouds-far {
+    animation: scene-cloud 26s ease-in-out infinite alternate;
+  }
+  & .scene-clouds-near {
+    animation: scene-cloud 18s ease-in-out infinite alternate-reverse;
   }
   & .scene-sail {
     animation: scene-sail 6s ease-in-out infinite;
@@ -690,7 +768,7 @@
   }
   /* The sky follows the page at about a fifth of its speed. */
   @supports (animation-timeline: scroll()) {
-    & .scene-sky {
+    &:not([data-place='hill']) .scene-sky {
       animation: scene-sky linear both;
       animation-timeline: scroll(root);
       animation-range: 0px calc(500 * var(--u));
@@ -832,6 +910,14 @@
   }
   to {
     transform: translateX(8%);
+  }
+}
+@keyframes scene-cloud {
+  from {
+    transform: translateX(-9px);
+  }
+  to {
+    transform: translateX(9px);
   }
 }
 @keyframes scene-sail {

@@ -23,7 +23,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       'The app asks once more before you use an ability you have only once. You can turn that off in Settings.',
       'The Storyteller decides when each part of the day ends. At 0:00 the table waits, and a vote can change until the Storyteller closes it.',
       'When you play in person, every player’s phone rings when time is up. Your phone also buzzes while a night choice waits off your screen.',
-      'At night everyone chooses at the same time, Fractured players and players woken by the Medium included.',
+      'At night everyone chooses at the same time, Fractured players and players woken by the Medium included. The night’s results then reach everyone together.',
       'In games without the Night Rite, tap Puzzle in the bar at any time. It tells you when your night choice, a vote or the end of the game is waiting, and your board is still there when you come back.',
       'For Storytellers: the app finishes every night task that needs no decision from you, and stops at the ones that do.',
     ],
@@ -38,6 +38,19 @@ export const WHATS_NEW: WhatsNewEntry[] = [
       'The Vigilante, the Pastor and the Succubus are now in the Standard version. The Hunter, the Tracker and the Nightstalker are in Plus. Games being played keep their roles.',
       'Ten roles have new icons, and roles are listed by what they do. A role’s card names that too: Knowledge, Defense, Killing and so on.',
       'For Storytellers: every role and curse has a new strength, 2.5 against 2.5 is a fair game at every table size, and each curse shows whether its holder knows about it.',
+    ],
+  },
+  {
+    date: '2026-12-29',
+    id: '2026-12-29',
+    points: [
+      'The Puzzle Room’s Ranks are now the Leaderboard: see the best three on a podium by Highscore, Fastest or Total, among friends or globally.',
+      'Stuck on a puzzle? Concede it from the pause screen and watch it solve itself. Your own results show how many you completed and conceded.',
+      'Challenge a friend face to face: pick who to duel and send your score to beat. Share a puzzle from your phone’s share sheet, or by link, text or email.',
+      'Campaign levels show gold stars in an arc on the map, in a level’s popup and when you solve it. Other puzzles show just your score.',
+      'Reset now asks before it puts a puzzle back to the start. Undo and Reset are matching buttons at the two ends of the row, with less text around the puzzles.',
+      'Escape Fearville’s ending is lighter on your phone. If the page ever reloads, you land on your result with the same score.',
+      'The Puzzle Room’s header is shorter, with the moon and drifting clouds behind it.',
     ],
   },
   {

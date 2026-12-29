@@ -774,6 +774,8 @@ export const puzzleAttempts = sqliteTable(
     // The open page that may move this attempt on.
     holder: text('holder').notNull(),
     solved: integer('solved'),
+    // When the player gave it up and saw the answer. Never set with `solved`.
+    conceded: integer('conceded'),
     created: integer('created').notNull(),
     updated: integer('updated').notNull(),
     score: text('score'),

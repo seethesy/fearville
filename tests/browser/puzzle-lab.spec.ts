@@ -1,6 +1,6 @@
 // Alchemist's Laboratory: the largest board shows whole on a phone's screen
 // with the tools, its vials are large enough to tap, a selected vial lifts
-// off the shelf, a pour says what it did, and a vial full of one liquid is
+// off the shelf, a pour is told to a screen reader, and a vial full of one liquid is
 // locked.
 import { expect, test } from '@playwright/test';
 import { pour, solveLab, vialLocked } from '../../lib/rite/lab.ts';
@@ -8,6 +8,7 @@ import type { Vial } from '../../lib/rite/types.ts';
 import {
   box,
   DESKTOP,
+  expectToldOnly,
   metric,
   nextPour,
   openLabBoard,
@@ -72,7 +73,9 @@ for (const viewport of [PHONE, { width: 320, height: 640 }])
           ).toBe(true);
       });
       // A notice covers the line under the shelves and moves nothing.
-      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+      const pair = illegalPour(await readShelves(page))!;
+      await page.locator('.lab-shelves .vial').nth(pair.from).click();
+      await page.locator('.lab-shelves .vial').nth(pair.to).click();
       await expect(page.locator('.puzzle-feedback')).toBeVisible();
       expect(await box(page.locator('.lab-shelves'))).toEqual(shelves);
     });
@@ -110,9 +113,14 @@ for (const [name, viewport, motion] of [
 
       await shelf.nth(to).click();
       await expect(metric(page, 'Moves')).toHaveText('1');
-      await expect(
-        page.getByText(`Poured vial ${from + 1} into vial ${to + 1}.`),
-      ).toBeVisible();
+      // The shelves show the pour; only a screen reader gets it in words.
+      await expectToldOnly(
+        page,
+        new RegExp(`^Poured vial ${from + 1} into vial ${to + 1}\\.`),
+      );
+      await expect(page.locator('.puzzle-selection')).toHaveText(
+        'Choose a vial to begin a pour.',
+      );
     });
 
     test('an impossible pour keeps its message and is not a move', async ({
@@ -158,7 +166,8 @@ for (const [name, viewport, motion] of [
       }
       const vial = shelf.nth(locked);
       await expect(vial).toHaveAccessibleName(/; full and locked$/);
-      await expect(status).toHaveText(
+      await expectToldOnly(
+        page,
         new RegExp(
           `into vial ${locked + 1}\\. Vial ${locked + 1} is full of .+ and locked\\.$`,
         ),

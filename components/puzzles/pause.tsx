@@ -30,6 +30,7 @@ export function PauseScreen({
   onResume,
   onLeave,
   saver,
+  concede,
 }: {
   /** The time played, in milliseconds. */
   active: number;
@@ -37,6 +38,8 @@ export function PauseScreen({
   onLeave: () => void;
   /** Keeps the puzzle among the saved ones. */
   saver?: ReactNode;
+  /** Gives the puzzle up, once the player has said so again. */
+  concede?: ReactNode;
 }) {
   return (
     <Cover title="Paused">
@@ -52,6 +55,7 @@ export function PauseScreen({
       <button type="button" className="secondary" onClick={onLeave}>
         Save and leave
       </button>
+      {concede}
     </Cover>
   );
 }

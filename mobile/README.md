@@ -63,8 +63,9 @@ still available for the Android prototype; it does not override iOS build
 configurations. Re-run `sync:ios` after changing plugins or bundled web assets.
 
 `FearvilleBridgeViewController` registers `FearvilleAuth` and the navigation
-policy plugin. SceneDelegate instantiates this controller and handles both
-cold-launch and resumed Universal Links. Google uses
+policy plugin, and tells the next page when iOS stopped the one before it
+([crash reports](../docs/crash-reports.md)). SceneDelegate instantiates this
+controller and handles both cold-launch and resumed Universal Links. Google uses
 `ASWebAuthenticationSession`, which captures `fearville://signin` directly;
 no custom URL Type is needed. The page (`lib/accounts/sign-in.ts`) exchanges the
 code same-origin, and the server sets the HttpOnly `ct_account` cookie.

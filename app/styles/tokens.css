@@ -245,3 +245,17 @@
     --bar-space: calc(56px + max(10px, env(safe-area-inset-bottom)));
   }
 }
+/* The beveled gold star of a campaign, lit and shaded, and the dark one of a
+   star not won yet. */
+:root {
+  --star-top: #fff3b8;
+  --star-mid: #ffc23d;
+  --star-end: #d8730c;
+  --star-light: #fffbe0;
+  --star-shade: #b9560a;
+  --star-edge: #6b2c04;
+  --star-off-top: #2b201a;
+  --star-off-end: #5a483d;
+  --star-off-edge: #0c0706;
+  --star-off-rim: #b0947f;
+}

@@ -190,9 +190,10 @@ test.describe('an Escape vigil on a phone', () => {
     const { block, step } = blockedEscapeBlock(board);
     await swipeEscape(page, board, block, step, { scope: rite });
     await expect(rite.locator('[data-refused-by]')).toHaveCount(1);
-    await expect(rite.getByRole('alert')).toHaveText(
-      'That action could not be completed.',
-    );
+    await expect(rite.getByRole('alert')).toHaveCount(0);
+    const told = rite.getByText('That slide is blocked.');
+    await expect(told).toHaveCount(1);
+    expect(await told.evaluate((el) => !!el.closest('.sr-only'))).toBe(true);
     const { sounds, nudged } = await log();
     expect(sounds.filter((event) => event === 'rite.illegal')).toHaveLength(1);
     expect(nudged).toEqual([block.id]);

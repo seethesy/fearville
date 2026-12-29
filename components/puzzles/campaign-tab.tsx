@@ -17,8 +17,10 @@ import {
 } from '@/components/ui/dialog';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { useAccount } from '@/components/hub/account-context';
+import { MOST_POINTS, STAR_POINTS } from '@/lib/puzzles/score';
 import type { CampaignProgress, PuzzleScore } from '@/lib/puzzles/types';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
+import { Star, StarArc, StarTotal } from './star';
 
 /** The levels one map holds: nine graves and the crypt they lead to. */
 const CHAPTER = 10;
@@ -124,14 +126,8 @@ function LevelStone({
         {level}
       </span>
       {state === 'solved' && (
-        <span className="campaign-stars">
-          <span id={'level-stars-' + level} className="sr-only">
-            {best?.stars ?? 1} of 3 stars
-          </span>
-          {'★'.repeat(best?.stars ?? 1)}
-        </span>
+        <StarArc id={'level-stars-' + level} won={best?.stars ?? 1} />
       )}
-
       {state !== 'waiting' && (
         <span className="campaign-slab">
           {state === 'solved' ? (
@@ -148,6 +144,84 @@ function LevelStone({
         </span>
       )}
     </button>
+  );
+}
+
+/** A solved level's popup: its stars, its best score and Replay. */
+function LevelPopup({
+  level,
+  best,
+  busy,
+  onClose,
+  onReplay,
+}: {
+  level: number;
+  best: PuzzleScore;
+  busy: boolean;
+  onClose: () => void;
+  onReplay: () => void;
+}) {
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="campaign-popup">
+        <DialogHeader>
+          <DialogTitle>Level {level}</DialogTitle>
+        </DialogHeader>
+        <StarArc won={best.stars} className="star-arc-big" />
+        <p className="campaign-best figure">
+          {best.total.toLocaleString('en-US')}
+        </p>
+        <StarMeter best={best} />
+        {best.next && (
+          <p className="sr-only">
+            Next star at {best.next.toLocaleString('en-US')}
+          </p>
+        )}
+        <button
+          type="button"
+          className="primary"
+          disabled={busy}
+          onClick={onReplay}
+        >
+          Replay
+        </button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** How far a score has come, and the scores that win the next stars. */
+function StarMeter({ best }: { best: PuzzleScore }) {
+  const most = MOST_POINTS * best.modifier;
+  return (
+    <div className="star-meter" aria-hidden="true">
+      <b style={{ width: `${(best.total / most) * 100}%` }} />
+      <span style={{ left: '4%' }}>
+        <Star />
+      </span>
+      {STAR_POINTS.map((points, i) => (
+        <span key={points} style={{ left: `${(points / MOST_POINTS) * 100}%` }}>
+          <Star won={best.stars > i + 1} />
+          <small>{(points * best.modifier).toLocaleString('en-US')}</small>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The app's own moon, in the place of the one painted behind the crypt. */
+function CryptMoon() {
+  return (
+    <span className="campaign-moon">
+      <img
+        src="/scenes/moon.webp"
+        alt=""
+        draggable={false}
+        onError={(event) => {
+          event.currentTarget.parentElement!.hidden = true;
+        }}
+      />
+    </span>
   );
 }
 
@@ -211,6 +285,10 @@ export function CampaignTab({
         : open(level)
           ? 'next'
           : 'locked';
+  const won = [...solved].reduce(
+    (stars, level) => stars + (progress?.best?.[level]?.stars ?? 1),
+    0,
+  );
   const all = Array.from({ length: levels }, (_, i) => i + 1);
   const next = all.find((level) => stateOf(level) === 'next');
   const chapters = Array.from({ length: Math.ceil(levels / CHAPTER) }, (_, i) =>
@@ -242,46 +320,22 @@ export function CampaignTab({
         ) : (
           <h2>{PATTERNS[game]}</h2>
         )}
-        {progress && (
-          <span aria-label="Campaign stars">
-            ★{' '}
-            {progress.solved.reduce(
-              (n, stage) => n + (progress.best?.[stage]?.stars ?? 1),
-              0,
-            )}{' '}
-            / {progress.levels * 3}
-          </span>
-        )}
+        {progress && <StarTotal won={won} of={progress.levels * 3} />}
         <div aria-live="polite">
           {error && <p className="error">{error}</p>}
         </div>
       </div>
       {selected && record && (
-        <Dialog open onOpenChange={(open) => !open && select(undefined)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Level {selected}</DialogTitle>
-            </DialogHeader>
-            <p>
-              {'★'.repeat(record.stars)} ·{' '}
-              {record.total.toLocaleString('en-US')}
-            </p>
-            {record.next && (
-              <p>Next star at {record.next.toLocaleString('en-US')}</p>
-            )}
-            <button
-              type="button"
-              className="primary"
-              disabled={busy}
-              onClick={() => {
-                select(undefined);
-                onPlay(selected);
-              }}
-            >
-              Replay
-            </button>
-          </DialogContent>
-        </Dialog>
+        <LevelPopup
+          level={selected}
+          best={record}
+          busy={busy}
+          onClose={() => select(undefined)}
+          onReplay={() => {
+            select(undefined);
+            onPlay(selected);
+          }}
+        />
       )}
       <div className="campaign-maps" ref={map}>
         {chapters.map((chapter) => (
@@ -294,6 +348,7 @@ export function CampaignTab({
               height={1688}
               draggable={false}
             />
+            {chapter.length === CHAPTER && <CryptMoon />}
             {chapter.map((level) => (
               <LevelStone
                 key={level}

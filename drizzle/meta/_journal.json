@@ -232,6 +232,13 @@
       "when": 1798420461348,
       "tag": "0032_public_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1798503754048,
+      "tag": "0033_puzzle_conceded",
+      "breakpoints": true
     }
   ]
 }

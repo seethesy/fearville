@@ -1,0 +1,80 @@
+/* The top of the Puzzle Room (components/puzzles/room.tsx) and the moon on
+   the campaign's map. The scene behind it is in scenes.css. */
+
+/* On a phone the tabs come right under the row with the logo: they start 47px
+   and their line ends 87px under the status bar, and what follows starts 12px
+   lower. A tab can be tapped a little past its own box, and Help and Settings
+   keep all of theirs. */
+@media (max-width: 800px) {
+  .puzzle-room .shell-side {
+    padding-bottom: 0;
+  }
+  .puzzle-room .shell-foot {
+    position: relative;
+    z-index: 3;
+  }
+  .hub.puzzle-room .shell-main {
+    padding-top: 0;
+  }
+  .puzzle-chooser {
+    margin-top: -7px;
+  }
+  .puzzle-room-tabs {
+    height: 40px;
+  }
+  .puzzle-room-tabs > button {
+    min-height: 0;
+    font-size: 1.1875rem;
+  }
+  .puzzle-room-tabs > button::after {
+    content: '';
+    position: absolute;
+    inset: 0 -6px -12.5px;
+  }
+  .puzzle-chooser:has(.puzzle-room-tabs) {
+    --room-top: 29px;
+  }
+  .puzzle-chooser:has(.puzzle-table-back) {
+    --room-top: 43px;
+  }
+  .puzzle-chooser:has(.puzzle-table-back):has(.puzzle-room-tabs) {
+    --room-top: 95px;
+  }
+  /* The map starts at the top of the page; on a narrow phone it is a little
+     lower, so that the crypt and its stars stay clear of the name. */
+  .campaign-maps {
+    margin-top: max(-145px, 4px - 153 * min(100vw, 440px) / 390);
+  }
+}
+
+/* On a wide screen the moon stands between the second and the third tab. */
+@media (min-width: 801px) {
+  .puzzle-room-tabs {
+    max-width: max(640px, 400 * var(--u));
+  }
+}
+
+/* The sky over the last map is the scene's, clouds and all. */
+.campaign-map:last-child {
+  --sky-fade: linear-gradient(#0000 6%, #000 15%, #000 84%, #0000 92%);
+}
+/* It covers the moon painted on the map, and the crypt covers its foot. */
+.campaign-moon {
+  --u: calc(100cqw / 390);
+  position: absolute;
+  top: calc(159 * var(--u));
+  left: calc(146 * var(--u));
+  width: calc(132 * var(--u));
+  height: calc(132 * var(--u));
+  border-radius: 50%;
+  background: var(--slate-end);
+}
+.campaign-moon[hidden] {
+  display: none;
+}
+.campaign-moon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0.62;
+}

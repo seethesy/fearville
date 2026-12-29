@@ -7,9 +7,8 @@ import type { StandalonePuzzle } from '../rite/puzzle.ts';
 import type { Pattern } from '../rite/types.ts';
 import { CAMPAIGN_CASES } from './campaign-cases.ts';
 import { CAMPAIGN } from './campaign-data.ts';
+import { CAMPAIGN_LEVEL } from './games.ts';
 
-/** The difficulty the campaign's puzzles are played at. */
-const CAMPAIGN_LEVEL = 1;
 /** How many levels a game's campaign has; 0 for a game without one. */
 export const campaignLength = (pattern: Pattern) =>
   pattern === 'grid'

@@ -7,19 +7,25 @@ import {
   useState,
 } from 'react';
 import { useReducedMotion } from '@/hooks/use-motion';
-import { newMoment, prefersReducedMotion } from '@/lib/motion';
+import { MOTION, newMoment, prefersReducedMotion } from '@/lib/motion';
 import { ENDING, landingLeft } from '@/lib/rite/escape-ending';
 import type { Block } from '@/lib/rite/types';
 import { playSound } from '@/components/hub/sound';
-import { drawFrameLight, LAYERS, LIGHT_MARGIN } from './escape-light';
+import {
+  drawFrameLight,
+  dropCanvases,
+  LAYERS,
+  LIGHT_MARGIN,
+} from './escape-light';
 import { playEscapeEnding } from './escape-scene';
 
 /**
  * Where an Escape board is in its ending: not solved; the block that cleared
- * the way still landing; the scene playing; or over, with the frame lit and
- * the result showing.
+ * the way still landing; the scene playing; or over, the frame's light gone
+ * out and the result showing. `lit` is a solved board without a result over
+ * it, as the Storyteller sees one: its frame stays lit.
  */
-export type EndingPhase = 'idle' | 'landing' | 'playing' | 'lit';
+export type EndingPhase = 'idle' | 'landing' | 'playing' | 'over' | 'lit';
 
 const place = (blocks: Block[] | undefined) =>
   (blocks ?? []).map((block) => `${block.id}:${block.x},${block.y}`).join(' ');
@@ -29,7 +35,7 @@ const place = (blocks: Block[] | undefined) =>
  * names the solve, or is null while the puzzle is unsolved; `blocks` is the
  * board as this device shows it. The scene starts once the block that moved
  * last has landed, and plays once per key on a device: a load, a reload, a
- * reconnect and Reduce motion go straight to `lit`. The solved sound starts
+ * reconnect and Reduce motion go straight to `over`. The solved sound starts
  * as the centre's glow goes (at once under Reduce motion). A tap or a key
  * during the scene goes to the result, and the sound rings out.
  */
@@ -54,7 +60,7 @@ export function useEscapeEnding(
     shown.current = board;
     moved.current = performance.now();
   }, [board]);
-  /** The solve is over: the board is lit, and its sound has started. */
+  /** The ending is over, and its sound has started. */
   const finish = useCallback(
     (live: boolean) => {
       if (live && key) playSound('puzzle.solved', key);
@@ -84,7 +90,7 @@ export function useEscapeEnding(
       ? 'landing'
       : stage.playing && !reduced
         ? 'playing'
-        : 'lit';
+        : 'over';
   useEffect(
     () => (phase === 'playing' ? onSkip(() => finish(true)) : undefined),
     [phase, finish],
@@ -92,7 +98,7 @@ export function useEscapeEnding(
   return {
     phase,
     ending: phase === 'landing' || phase === 'playing',
-    live: phase === 'lit' && stage.live,
+    live: phase === 'over' && stage.live,
   };
 }
 
@@ -173,6 +179,19 @@ export function EscapeEnding({
 
 function Light({ phase, clear }: { phase: EndingPhase; clear: boolean }) {
   const light = useRef<HTMLSpanElement>(null);
+  // A board that opens on its result was never lit here.
+  const [out, setOut] = useState(phase === 'over');
+  useEffect(() => {
+    if (phase !== 'over' || out) return;
+    const timer = setTimeout(
+      () => {
+        dropCanvases(light.current?.querySelectorAll('canvas') ?? []);
+        setOut(true);
+      },
+      prefersReducedMotion() ? 0 : MOTION.endingLightOut,
+    );
+    return () => clearTimeout(timer);
+  }, [phase, out]);
   // Drawn for the board's own width, and again when that changes.
   useLayoutEffect(() => {
     const element = light.current;
@@ -216,10 +235,13 @@ function Light({ phase, clear }: { phase: EndingPhase; clear: boolean }) {
     };
   }, [phase, clear]);
   return (
-    <span className="escape-light" aria-hidden="true" ref={light}>
-      {LAYERS.map((layer) => (
-        <canvas key={layer} data-layer={layer} />
-      ))}
+    <span
+      className={out ? undefined : 'escape-light'}
+      aria-hidden="true"
+      hidden={out}
+      ref={light}
+    >
+      {!out && LAYERS.map((layer) => <canvas key={layer} data-layer={layer} />)}
     </span>
   );
 }

@@ -204,28 +204,37 @@ export function onLifecycle(
 
 // ── Share sheet ─────────────────────────────────────────────────────────────
 
+export type ShareContent = { title: string; text?: string; url: string };
 export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'unavailable';
 
-/** Share a table invite link: native sheet, Web Share, then the clipboard. */
-export async function share(content: {
-  title: string;
-  text?: string;
-  url: string;
-}): Promise<ShareResult> {
+/**
+ * Open the share sheet of the shell or the browser. 'unavailable' when there
+ * is none or it did not open.
+ */
+export async function openShareSheet(
+  content: ShareContent,
+): Promise<Exclude<ShareResult, 'copied'>> {
   if (hasCapability('share')) {
     const result = await call('share', 'share.open', content);
     if (result.ok) return result.value === false ? 'cancelled' : 'shared';
   }
   const nav = browserNavigator();
-  if (typeof nav?.share === 'function') {
-    try {
-      await nav.share(content);
-      return 'shared';
-    } catch (error) {
-      if ((error as { name?: string })?.name === 'AbortError')
-        return 'cancelled';
-    }
+  if (typeof nav?.share !== 'function') return 'unavailable';
+  try {
+    await nav.share(content);
+    return 'shared';
+  } catch (error) {
+    return (error as { name?: string })?.name === 'AbortError'
+      ? 'cancelled'
+      : 'unavailable';
   }
+}
+
+/** Share a table invite link: the share sheet, or else the clipboard. */
+export async function share(content: ShareContent): Promise<ShareResult> {
+  const sheet = await openShareSheet(content);
+  if (sheet !== 'unavailable') return sheet;
+  const nav = browserNavigator();
   if (typeof nav?.clipboard?.writeText === 'function') {
     try {
       await nav.clipboard.writeText(content.url);
