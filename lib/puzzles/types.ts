@@ -50,6 +50,10 @@ export type Results = {
   average: number;
   fastest: number;
   meanTime: number;
+  /** The sum of the scores behind `played`. */
+  total?: number;
+  /** How many counted puzzles the player has conceded. */
+  conceded?: number;
 };
 export type AttemptState = {
   score?: PuzzleScore;
@@ -62,6 +66,8 @@ export type AttemptState = {
   active: number;
   running: boolean;
   solved: boolean;
+  /** Given up: the player has seen the answer, and the attempt is over. */
+  conceded?: boolean;
 };
 /** An attempt as the player's browser opens it: never its answer. */
 export type AttemptView = AttemptState & {
@@ -112,6 +118,8 @@ export type Challenge = {
   level: Level;
   target: number;
   result: number | null;
+  /** The recipient gave the puzzle up. */
+  conceded?: boolean;
   incoming: boolean;
   available: boolean;
 };
