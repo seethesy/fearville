@@ -176,6 +176,8 @@ test.describe('phone', () => {
     const shown = await clock.textContent();
     await expect(clock).not.toHaveText(shown!);
     await page.getByRole('button', { name: 'Cancel' }).click();
+    // While the question fades out it still has a Reset button of its own.
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(reset).toBeFocused();
     expect((await readEscape(page)).blocks).toEqual(blocks);
     await resetPuzzle(page);
