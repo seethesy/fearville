@@ -24,8 +24,8 @@ export function requireLevel(game: RoomGame, level: Level) {
 
 /**
  * The game, once a board of it at `level` may be served: it is on, has the
- * level and has boards to deal, which the games of the Puzzle Room alone do
- * not have. Another board never stands in for a refused one.
+ * level and can be played, which the games of the Puzzle Room alone cannot
+ * yet. Another board never stands in for a refused one.
  */
 export function playable(
   flags: AnyFlags,
