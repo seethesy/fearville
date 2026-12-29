@@ -1,6 +1,6 @@
 // The Storyteller's role and curse buttons in the Setup tab's Roles step:
-// each shows its overall strength (a Traveler its lean), a curse drops the
-// word "curse", a chosen tile fills with its colour and no check mark, and
+// each shows its overall strength (a Traveler its lean), a curse says whether
+// it is hidden or known, a chosen tile fills with its colour and no check mark, and
 // every role and curse has a card with its description and, for a role, its
 // four subcategory ratings. On a phone the card opens by holding the tile,
 // or from a button only a screen reader finds, without changing the choice;
@@ -17,7 +17,16 @@ import {
 } from './support';
 
 const WIDE = { width: 1440, height: 900 };
-const CURSES = ['Drunk', 'Vengeful', 'Sinful', 'Fractured', 'Amnesiac'];
+/** Each curse, and whether its player is told about it. */
+const CURSES = {
+  Drunk: 'hidden',
+  Vengeful: 'known',
+  Sinful: 'hidden',
+  Fractured: 'known',
+  Amnesiac: 'known',
+};
+const curseTile = (name: keyof typeof CURSES) =>
+  `${name}, ${CURSES[name]} curse`;
 
 const picker = (page: Page) =>
   page.getByRole('region', { name: 'Roles step' }).locator('.role-picker');
@@ -38,8 +47,8 @@ const card = (page: Page, name: string) =>
   page.getByRole('note', { name: `${name} card` });
 
 /** Hold a tile as a finger does, until its card opens. */
-async function hold(page: Page, name: string) {
-  const tile = pill(page, name);
+async function hold(page: Page, tileName: string, name: string) {
+  const tile = pill(page, tileName);
   const touch = { pointerType: 'touch', bubbles: true };
   await tile.dispatchEvent('pointerdown', touch);
   await expect(card(page, name)).toBeVisible();
@@ -69,19 +78,27 @@ test('phone: strength on every tile, cards by a hold, filled when chosen and fou
   await page.setViewportSize(PHONE);
   await openRoles(page);
 
-  // Curses: the name alone, the strength in the curse colour and a card.
+  // Curses: the name, hidden or known, the strength in the curse colour and a
+  // card.
   const curses = group(page, 'Curses');
-  for (const name of CURSES) {
-    const button = curses.getByRole('button', { name, exact: true });
+  for (const name of Object.keys(CURSES) as (keyof typeof CURSES)[]) {
+    const button = curses.getByRole('button', { name: curseTile(name) });
     await expect(button).toHaveAccessibleDescription(/^Takes \d from Good$/);
     await expect(button.locator('.strength-pips')).toBeVisible();
-    await expect(button).not.toContainText('curse');
+    await expect(button.locator('.curse-mark')).toHaveText(
+      CURSES[name] === 'hidden' ? 'Hidden' : 'Known',
+    );
   }
-  await hold(page, 'Vengeful');
+  await hold(page, curseTile('Vengeful'), 'Vengeful');
   await expect(card(page, 'Vengeful')).toContainText('When you die');
-  await expect(card(page, 'Vengeful')).toContainText('Counts against Good.');
+  await expect(card(page, 'Vengeful')).toContainText(
+    'The player knows they have this curse.',
+  );
   // Opening the card never changes the choice.
-  await expect(pill(page, 'Vengeful')).toHaveAttribute('aria-pressed', 'false');
+  await expect(pill(page, curseTile('Vengeful'))).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
   // A tap elsewhere closes it.
   await page.getByRole('list', { name: 'Chosen and needed' }).click();
   await expect(card(page, 'Vengeful')).toHaveCount(0);
@@ -132,11 +149,11 @@ test('phone: strength on every tile, cards by a hold, filled when chosen and fou
   await expect(
     picker(page).getByRole('heading', { name: /^Villagers · 1 \/ 6$/ }),
   ).toBeVisible();
-  await pill(page, 'Amnesiac').click();
+  await pill(page, curseTile('Amnesiac')).click();
   await expect(
     picker(page).getByRole('heading', { name: /^Curses · 1 \/ 1$/ }),
   ).toBeVisible();
-  await pill(page, 'Amnesiac').click();
+  await pill(page, curseTile('Amnesiac')).click();
   await expect(
     picker(page).getByRole('heading', { name: /^Curses · 0 \/ 1$/ }),
   ).toBeVisible();
@@ -189,6 +206,8 @@ test('desktop: a card opens on hover and on keyboard focus and closes when eithe
   await expect(card(page, 'Wraith')).toHaveCount(0);
 
   // A curse's card on hover too.
-  await pill(page, 'Fractured').hover();
-  await expect(card(page, 'Fractured')).toContainText('Counts against Good.');
+  await pill(page, curseTile('Fractured')).hover();
+  await expect(card(page, 'Fractured')).toContainText(
+    'The player knows they have this curse.',
+  );
 });

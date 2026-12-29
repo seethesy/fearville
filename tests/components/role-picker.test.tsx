@@ -1,6 +1,7 @@
 import { expect, inject, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { PlaceChip } from '@/components/role-assignment-palette';
 import { RolePicker } from '@/components/role-picker';
 import {
   TableActions,
@@ -69,7 +70,7 @@ test('taps while a save is out go together in the next one, and the last choice 
   );
   await tile('Doctor').click();
   await tile('Monster').click();
-  await tile('Drunk').click();
+  await tile('Drunk, hidden curse').click();
   await tile('Doctor').click();
   await expect.element(tile('Doctor')).toHaveAttribute('aria-pressed', 'false');
   expect(sent).toHaveLength(1);
@@ -154,4 +155,61 @@ test('the Detective’s minus shows on its card and in Good’s Utility total', 
       .querySelector('b [aria-hidden]')?.textContent;
   expect(total('Utility')).toBe('−3');
   expect(total('Curses')).toBe('−4');
+});
+
+const CURSES = [
+  ['drunk', 'Drunk', 'Hidden'],
+  ['sinful', 'Sinful', 'Hidden'],
+  ['vengeful', 'Vengeful', 'Known'],
+  ['fractured', 'Fractured', 'Known'],
+  ['amnesiac', 'Amnesiac', 'Known'],
+] as const;
+
+test('a curse says on its tile and its card whether its player is told', async () => {
+  await open(() => Response.json({}));
+  for (const [, name, word] of CURSES) {
+    const curse = tile(`${name}, ${word.toLowerCase()} curse`);
+    await expect.element(curse).toHaveTextContent(`${name}${word}`);
+    // An open or a closed eye, beside the role's own drawing.
+    expect(curse.element().querySelector('.curse-mark svg')).not.toBeNull();
+    await curse.hover();
+    const card = page.getByRole('note', { name: `${name} card` });
+    await expect.element(card).toHaveTextContent(word);
+    await expect
+      .element(card)
+      .toHaveTextContent(
+        word === 'Hidden'
+          ? 'The player is not told about this curse.'
+          : 'The player knows they have this curse.',
+      );
+    await expect.element(card).not.toHaveTextContent('Counts against Good');
+    // Its minus stays.
+    await expect.element(card).toHaveTextContent(/−\d/);
+  }
+});
+
+test('a curse still to place carries the same mark, and a role has none', async () => {
+  const chip = (kind: 'role' | 'curse', id: string) => (
+    <PlaceChip
+      key={id}
+      item={{ kind, id, from: '' }}
+      held={false}
+      label={id}
+      drag={{} as React.ComponentProps<typeof PlaceChip>['drag']}
+      onClick={() => {}}
+    />
+  );
+  await render(
+    <>
+      {CURSES.map(([id]) => chip('curse', id))}
+      {chip('role', 'doctor')}
+    </>,
+  );
+  for (const [id, name, word] of CURSES)
+    await expect
+      .element(page.getByRole('button', { name: id }))
+      .toHaveTextContent(`${name}${word}`);
+  await expect
+    .element(page.getByRole('button', { name: 'doctor' }))
+    .toHaveTextContent(/^Doctor$/);
 });

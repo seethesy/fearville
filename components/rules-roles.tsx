@@ -15,6 +15,7 @@ import {
 import { roleTips } from '@/lib/game/role-tips';
 import { teamName, toneOf } from './bubble-picker-model';
 import { BubblePicker } from './bubble-picker';
+import { curseWord } from './curse-mark';
 import { FitName, tileRoom } from './fit-name';
 import { GlossaryText } from './glossary-text';
 import { CurseIcon, RoleIcon } from './role-icon';
@@ -31,9 +32,9 @@ export function PlusBadge() {
 
 const CURSE_INTRO: Record<ReferenceScript, string> = {
   horrors:
-    'There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse. In Plus, the Hexer can place a curse on an uncursed Villager during play and the Exorcist can lift one.',
+    'There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a known curse. In Plus, the Hexer can place a curse on an uncursed Villager during play and the Exorcist can lift one.',
   holyMoonStars:
-    'The Storyteller places curses on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a shown curse.',
+    'The Storyteller places curses on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a known curse.',
 };
 
 /** What a tile and its popup show of one role or curse. */
@@ -49,7 +50,7 @@ function look(anchor: string, script: ReferenceScript) {
       word: name,
       icon: <CurseIcon curse={id} tone="team" />,
       side: 'Curse',
-      sideText: `Curse · ${hidden ? 'Hidden' : 'Shown'}`,
+      sideText: `Curse · ${curseWord({ hidden })}`,
       plus: false,
       minPlayers: undefined,
       text: description as ReactNode,

@@ -266,7 +266,7 @@ export function hostPhaseControls(
             setupFields.push(
               select(
                 'curse_' + k.id,
-                `${k.name} curse (${k.hidden ? 'hidden' : 'shown'}) · Villager`,
+                `${k.name} curse (${k.hidden ? 'hidden' : 'known'}) · Villager`,
                 none.concat(curseOptions),
                 pickable(
                   curseOptions,

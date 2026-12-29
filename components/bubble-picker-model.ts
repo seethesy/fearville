@@ -17,7 +17,7 @@
 // of the role that player holds, which only the Storyteller's view carries,
 // so `storyteller: false` (neutral mode, for player-facing pickers) never
 // reads a player's role: every bubble is one neutral colour.
-import { CURSES, role, type Team } from '../lib/game/types/roles.ts';
+import { CURSES, curseDef, role, type Team } from '../lib/game/types/roles.ts';
 import { TEAM_NAMES, TEAM_ORDER } from '../lib/game/types/setup.ts';
 import type { Option } from '../lib/game/types/state.ts';
 import { choosable } from '../lib/game/eligibility.ts';
@@ -241,7 +241,9 @@ export function describe(b: Bubble, storyteller: boolean): string {
   return [
     b.note ?? '',
     storyteller && b.team ? teamLabel(b.team) : '',
-    storyteller && b.curseId ? 'Curse' : '',
+    storyteller && b.curseId
+      ? `${curseDef(b.curseId)?.hidden ? 'Hidden' : 'Known'} curse`
+      : '',
     b.reason
       ? b.blocked
         ? `Can’t pick: ${b.reason}`

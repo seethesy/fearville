@@ -11,6 +11,7 @@ import {
 } from '@/lib/game/hof/strength';
 import { curseDef, role } from '@/lib/game/types';
 import { teamName, toneOf } from './bubble-picker-model';
+import { CurseMark, curseTold } from './curse-mark';
 import { CurseIcon, RoleIcon } from './role-icon';
 import { SignedFigure, StrengthPips } from './strength-pips';
 import { useLiveText } from './text-context';
@@ -52,6 +53,7 @@ export function RoleCard({
           <CurseIcon curse={id} tone="team" />
           <strong>{k.name}</strong>
           <span className="role-card-team">Curse</span>
+          <CurseMark curse={k} />
           {rating && (
             <span className="role-card-strength">
               <StrengthPips
@@ -64,7 +66,7 @@ export function RoleCard({
           )}
         </div>
         <p className="role-card-text">{k.description}</p>
-        <p className="role-card-note">Counts against Good.</p>
+        <p className="role-card-note">{curseTold(k)}</p>
         {reason && <p className="role-card-reason">{reason}</p>}
       </div>
     );

@@ -27,6 +27,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronDown, Check, Ban } from 'lucide-react';
 import { curseDef, role } from '@/lib/game/types';
 import { cn } from '@/lib/utils';
+import { curseWord } from './curse-mark';
 import { useLiveText } from './text-context';
 import { RoleStrength } from './strength-pips';
 import {
@@ -414,7 +415,7 @@ function BubbleCard({
         )}
         {storyteller && curse && (
           <span className="bubble-card-team" data-tone="curse">
-            Curse
+            Curse · {curseWord(curse)}
           </span>
         )}
       </div>

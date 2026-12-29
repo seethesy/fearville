@@ -129,15 +129,15 @@
         - heading "Curses · 0 / 2" [level=3]
         - group "Curses":
           - text: ""
-          - button "Drunk": Takes 3 from Good
+          - button "Drunk, hidden curse": Takes 4 from Good
           - button "About Drunk (curse)"
-          - button "Vengeful": Takes 2 from Good
+          - button "Vengeful, known curse": Takes 1 from Good
           - button "About Vengeful (curse)"
-          - button "Sinful": Takes 3 from Good
+          - button "Sinful, hidden curse": Takes 3 from Good
           - button "About Sinful (curse)"
-          - button "Fractured": Takes 1 from Good
+          - button "Fractured, known curse": Takes 3 from Good
           - button "About Fractured (curse)"
-          - button "Amnesiac": Takes 2 from Good
+          - button "Amnesiac, known curse": Takes 2 from Good
           - button "About Amnesiac (curse)"
       - paragraph:
         - text: Choose 8 Villagers, 1 Traveler, 2 Haunts, 1 Horror and 2

@@ -18,6 +18,7 @@ import {
 import { curseRating, hasStrength, roleRating } from '@/lib/game/hof/strength';
 import { curseDef, role } from '@/lib/game/types';
 import { toneOf } from './bubble-picker-model';
+import { CurseMark, curseLabel } from './curse-mark';
 import { FitName } from './fit-name';
 import { RoleCard } from './role-card';
 import { CurseIcon, RoleIcon } from './role-icon';
@@ -160,7 +161,7 @@ export function RoleButton({
         className="role-button fit-box notched"
         data-team={team}
         data-blocked={blocked || undefined}
-        aria-label={name}
+        aria-label={k ? curseLabel(k) : name}
         aria-describedby={
           [meta && metaId, open && cardId].filter(Boolean).join(' ') ||
           undefined
@@ -195,6 +196,8 @@ export function RoleButton({
           <CurseIcon curse={id} tone="team" />
         )}
         <FitName name={name} className="role-button-name" hidden />
+        {/* The button's own name says it to a screen reader. */}
+        {k && <CurseMark curse={k} />}
         <span className="role-button-meta" aria-hidden="true">
           {lean ??
             (rating && (

@@ -697,6 +697,10 @@
 .place-chip[data-team='curse'] {
   --tc: var(--curse);
 }
+.place-chip-name {
+  display: grid;
+  min-width: 0;
+}
 .place-chip > svg {
   flex: none;
   width: 26px;
