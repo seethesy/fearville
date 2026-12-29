@@ -1568,17 +1568,27 @@ button[data-refused-by][data-refused-by] {
 
 /* Escape Fearville's ending (components/rite/escape-ending.tsx), in place of
    the solved moment above, in MOTION.ending. The frame carries the phase in
-   `data-ending`: landing (the last block glides home), playing, then lit,
+   `data-ending`: landing (the last block glides home), playing, then over,
    which is the still end state that Reduce motion and a reload show at once.
    Where the viewer's own board shows the way clear, the carriage is gone and
-   the blocks left behind are dimmed. The light stays at full strength until
-   the puzzle is left or started again. */
+   the blocks left behind are dimmed. The light goes out as the result
+   arrives. The Storyteller's board (lit) has no result and stays lit. */
 .escape-light {
   position: absolute;
   inset: var(--light-margin, -16%);
   z-index: 7;
   mix-blend-mode: screen;
   pointer-events: none;
+}
+.escape-frame[data-ending='over'] .escape-light {
+  opacity: 0;
+  /* MOTION.endingLightOut */
+  animation: ending-light-out 300ms var(--ease-out);
+}
+@keyframes ending-light-out {
+  from {
+    opacity: 1;
+  }
 }
 .escape-light canvas {
   position: absolute;
@@ -1601,11 +1611,19 @@ button[data-refused-by][data-refused-by] {
 .escape-frame[data-ending='landing'][data-way-clear] [data-key] {
   visibility: visible;
 }
-.escape-frame[data-way-clear]:is([data-ending='playing'], [data-ending='lit'])
+.escape-frame[data-way-clear]:is(
+    [data-ending='playing'],
+    [data-ending='over'],
+    [data-ending='lit']
+  )
   [data-key] {
   visibility: hidden;
 }
-.escape-frame[data-way-clear]:is([data-ending='playing'], [data-ending='lit'])
+.escape-frame[data-way-clear]:is(
+    [data-ending='playing'],
+    [data-ending='over'],
+    [data-ending='lit']
+  )
   .escape-piece:not([data-key]) {
   opacity: 0.6;
 }
@@ -1655,6 +1673,7 @@ button[data-refused-by][data-refused-by] {
   .escape-ending {
     display: none;
   }
+  .escape-frame[data-ending='over'] .escape-light,
   .puzzle-player[data-ending] .puzzle-tools,
   .puzzle-solved[data-rising],
   .rite-result[data-rising] .rite-solved {
@@ -1663,6 +1682,7 @@ button[data-refused-by][data-refused-by] {
 }
 :where(.reduce-motion, [data-reduced-motion='true'])
   :is(
+    .escape-frame[data-ending='over'] .escape-light,
     .puzzle-player[data-ending] .puzzle-tools,
     .puzzle-solved[data-rising],
     .rite-result[data-rising] .rite-solved

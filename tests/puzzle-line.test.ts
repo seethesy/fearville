@@ -110,6 +110,34 @@ void test('a lost connection keeps the moves, and the solve, until it is back', 
   assert.equal(p.line.view().active, p.row().active);
 });
 
+void test('a page that goes before its solve is heard leaves what the next one needs to say it, once', async (t) => {
+  const p = await page(t);
+  p.line.push(p.solution[0]);
+  await p.wait(1000);
+  assert.equal(p.line.view().deciding, undefined, 'only a solve or a check');
+  p.wire.up = false;
+  const [, ...rest] = p.solution;
+  for (const step of rest.slice(0, -1)) p.line.push(step);
+  const solved = Date.now();
+  p.line.push(rest.at(-1)!, 'solve');
+  const { until, ...word } = p.line.view().deciding!;
+  assert.deepEqual(word, { holder: 'here', from: 1, steps: rest });
+  assert.equal(until, solved);
+
+  // The next page says it, two seconds later and twice.
+  await p.wait(2000);
+  for (const idle of [Date.now() - until, 0])
+    await playAttempt(
+      p.db,
+      owner,
+      { id: p.id, ...word, run: true, idle },
+      Date.now(),
+    );
+  assert.equal(p.row().moves, p.solution.length);
+  assert.equal(p.row().active, 1000);
+  assert.ok(p.row().solved);
+});
+
 void test('a pause stops the clock at once and resuming starts it', async (t) => {
   const p = await page(t);
   await p.wait(5000);

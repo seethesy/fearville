@@ -18,7 +18,7 @@ import type { CrashError } from './error.ts';
 export type CrashReport = {
   error: CrashError;
   /** What noticed the crash. */
-  source: 'error' | 'unhandledrejection' | 'error-page';
+  source: 'error' | 'unhandledrejection' | 'error-page' | 'app-shell';
   /** The page's origin, and its path without the query string. */
   origin: string;
   path: string;

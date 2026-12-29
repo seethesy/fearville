@@ -20,8 +20,22 @@ export type Send = (
   last: boolean,
 ) => Promise<Said>;
 
+/**
+ * Steps with the one that solves the puzzle, or a check, among them that the
+ * server has not confirmed: enough for another page to say them again.
+ */
+export type Unheard = {
+  holder: string;
+  from: number;
+  steps: string[];
+  /** The time these steps were played up to. */
+  until: number;
+};
+
 /** What the playing screen shows of the line to the server. */
 export type LineView = {
+  /** The answer to these steps decides whether the puzzle is solved. */
+  deciding?: Unheard;
   result?: AttemptState;
   /** The time played, as of `at` on this page's clock, and still running? */
   active: number;
@@ -138,9 +152,12 @@ export class AttemptLine {
     this.queue.push(CHECK);
     this.open = false;
     const at = this.known.seq + this.queue.length;
+    const answered = new Promise<boolean>((answer) =>
+      this.asked.push({ at, answer }),
+    );
     this.sendIn(0);
     this.changed();
-    return new Promise<boolean>((answer) => this.asked.push({ at, answer }));
+    return answered;
   }
   note(notes: AttemptNotes) {
     this.notes = notes;
@@ -323,7 +340,18 @@ export class AttemptLine {
     this.awake = this.clock.at = now;
   }
   private look(): LineView {
+    const decided = !this.finishing && !this.asked.length;
     return {
+      ...(decided || !this.queue.length || this.known.solved
+        ? {}
+        : {
+            deciding: {
+              holder: this.holder,
+              from: this.known.seq,
+              steps: [...this.queue],
+              until: this.heard.at + this.clock.active - this.heard.active,
+            },
+          }),
       active: this.clock.active,
       at: this.clock.at,
       running: this.wanted && !this.finishing && !this.known.solved,

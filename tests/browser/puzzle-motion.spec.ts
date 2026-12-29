@@ -816,19 +816,17 @@ async function openVigil(page: Page, seat: string) {
 }
 
 /**
- * A solved vigil's Escape board: its frame lit, and its carriage gone where
+ * A solved vigil's Escape board: its light out, and its carriage gone where
  * the member's own board shows the way clear. A member who did not make the
  * last slide still sees the older board, whose carriage stays.
  */
-async function expectLit(device: Page, clear: boolean) {
+async function expectOver(device: Page, clear: boolean) {
   await expect(device.locator('.escape-frame')).toHaveAttribute(
     'data-ending',
-    'lit',
+    'over',
   );
-  await expect(device.locator('.escape-light [data-layer="all"]')).toHaveCSS(
-    'opacity',
-    '1',
-  );
+  await passTime(device, MOTION.endingLightOut);
+  await expect(device.locator('.escape-light')).toHaveCount(0);
   await expect(device.locator('.escape-board [data-key]')).toBeVisible({
     visible: !clear,
   });
@@ -843,7 +841,7 @@ async function expectLit(device: Page, clear: boolean) {
 test.describe('a solved vigil', () => {
   test.use({ viewport: PHONE, hasTouch: true, reducedMotion: 'no-preference' });
 
-  test('each member watching plays the ending once, and a reload shows the lit board and the Solved card without it', async ({
+  test('each member watching plays the ending once, and a reload shows the Solved card without it', async ({
     page,
     context,
   }) => {
@@ -882,7 +880,7 @@ test.describe('a solved vigil', () => {
         solved.getByRole('heading', { name: 'Solved' }),
       ).toBeFocused();
       expect(await endings(device)).toBe(1);
-      await expectLit(device, device === page);
+      await expectOver(device, device === page);
     }
     // Once per solve on each device.
     await passTime(page, 2_000);
@@ -896,11 +894,11 @@ test.describe('a solved vigil', () => {
         .getByRole('region', { name: 'Night Rite' })
         .getByRole('region', { name: 'Solved' }),
     ).toBeVisible();
-    await expectLit(other, false);
+    await expectOver(other, false);
     await passTime(other, 2_000);
     expect(await endings(other)).toBe(0);
 
-    // The Storyteller's board of that vigil is lit too, without the scene.
+    // The Storyteller's board of that vigil stays lit, without the scene.
     await viewAs(other, 'Storyteller');
     await expect(
       other.locator('.host-vigil .escape-frame[data-ending="lit"]'),

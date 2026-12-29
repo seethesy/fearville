@@ -6,7 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { AttemptLine, type Said } from '@/lib/puzzles/line';
+import { AttemptLine, type Said, type Unheard } from '@/lib/puzzles/line';
 import type { AttemptView, PuzzleSource } from '@/lib/puzzles/types';
 
 const NO_ANSWER =
@@ -30,6 +30,18 @@ async function ask(
     return { status: 0 };
   }
 }
+/**
+ * Says the steps of an earlier page that the server may not have heard: the
+ * page went before the answer to its solve came. Heard twice, they count once.
+ */
+const sayAgain = (id: string, { until, ...word }: Unheard) =>
+  ask({
+    action: 'play',
+    id,
+    ...word,
+    run: true,
+    idle: Math.max(0, Date.now() - until),
+  });
 /** Moves everything this browser played as a guest to the account. */
 export const claimPuzzles = () => ask({ action: 'claim' });
 
@@ -55,7 +67,7 @@ export function useAttempts() {
   const leaving = useRef<AttemptLine>(undefined);
   const open = useCallback(
     async (
-      wanted: PuzzleSource | { id: string },
+      asked: PuzzleSource | { id: string; unheard?: Unheard },
       kind: 'play' | 'next' | 'url',
       ready?: () => Promise<void>,
     ): Promise<OpenAttempt | null> => {
@@ -65,6 +77,9 @@ export function useAttempts() {
       setPending(kind);
       setError('');
       await leaving.current?.leave();
+      const { unheard, ...wanted } = { unheard: undefined, ...asked };
+      if ('id' in wanted && unheard) await sayAgain(wanted.id, unheard);
+      if (controller.signal.aborted) return null;
       // Names this opening to the server, which lets one at a time play on.
       const holder = crypto.randomUUID();
       const said = await ask(
