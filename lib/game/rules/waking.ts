@@ -19,7 +19,8 @@ export const nightUnderWay = (g: Game) =>
  * Wakes whoever a sent Medium's choice reaches. They choose until the shared
  * timer ends, and never for less than `WAKE_SECONDS`. A choice whose outcome
  * still hangs on another player's waits until that one is final: its own time
- * is over, or `closed` says that everybody has answered.
+ * is over, or `closed` says that everybody has answered. One waking is known
+ * at a time, so a second Medium's waits for its own step of the night.
  */
 export function wakeChosen(g: Game, now: number, closed = false): boolean {
   const medium = rulesFor(g).medium;
@@ -29,7 +30,8 @@ export function wakeChosen(g: Game, now: number, closed = false): boolean {
     const choice = g.nightChoices?.[t.key];
     const p = g.players.find((q) => q.id === t.player);
     if (t.role !== medium.role || !p || !choice || choice.pass) continue;
-    if (g.done.includes(t.key) || medium.woke(g, p)) continue;
+    if (g.done.includes(t.key) || g.players.some((q) => medium.woke(g, q)))
+      continue;
     const target = medium.reaches(
       g,
       p,

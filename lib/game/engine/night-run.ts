@@ -1,6 +1,11 @@
 import { logTableFault, UserError } from '../../http/response.ts';
 import { holdResults, releaseResults } from '../rules/night-results.ts';
-import { choiceSpec, nightChoicesReady } from '../rules/choices.ts';
+import {
+  choicesOpen,
+  choiceSpec,
+  closeChoices,
+  nightChoicesReady,
+} from '../rules/choices.ts';
 import { pendingDeath } from '../rules/night.ts';
 import { settledFields, type NightFields } from '../rules/settled.ts';
 import { INTRODUCTIONS, nightUnderWay } from '../rules/waking.ts';
@@ -16,7 +21,7 @@ import { tasks } from './lifecycle.ts';
 
 const HOST = { id: 'host', host: true };
 /** The Storyteller's own commands for the task at hand. */
-const BY_HAND = ['night', 'nightSkip', 'nightDefer'];
+const BY_HAND = ['night', 'nightSkip'];
 
 const nextTask = (g: Game) => tasks(g).find((t) => !t.done);
 const nightCommand = (
@@ -86,6 +91,15 @@ function choicesIn(g: Game, now: number) {
 }
 
 /**
+ * Whether the Storyteller put a task off that is still to do. What follows it
+ * in the night's order may hang on it, so they finish each task themselves
+ * until the one they put off is done.
+ */
+const putOff = (g: Game) =>
+  !!g.deferredNightTasks?.length &&
+  tasks(g).some((t) => !t.done && g.deferredNightTasks!.includes(t.key));
+
+/**
  * Everything the app does by itself in the night as it stands now, after a
  * command or once a timer has run out. Doing it again changes nothing. A
  * table the server runs is its director's.
@@ -93,7 +107,13 @@ function choicesIn(g: Game, now: number) {
 export function playNight(g: Game, now: number): boolean {
   if (g.phase !== 'night' || g.director) return false;
   let moved = introduce(g, now);
-  while (!g.nightByHand && choicesIn(g, now) && !pendingDeath(g)) {
+  const free = () => !g.nightByHand && !putOff(g) && choicesIn(g, now);
+  // The last player still choosing may have left the table.
+  if (free() && !g.sandbox && choicesOpen(g, now)) {
+    closeChoices(g, now);
+    moved = true;
+  }
+  while (free() && !pendingDeath(g)) {
     const task = nextTask(g);
     const fields = task && settledFields(g, task);
     if (!task || !fields) break;

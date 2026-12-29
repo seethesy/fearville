@@ -328,6 +328,8 @@ export class GameTable extends DurableObject {
         );
         // A seat that left the table holds no house and no place in one.
         settleOnline(g, now);
+        // The night may have waited for that seat's choice alone.
+        playNight(g, now);
       }
       await this.commit(g, actor, c.action, now, removed);
     });

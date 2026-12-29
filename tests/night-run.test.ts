@@ -21,6 +21,7 @@ import { healthy } from '../lib/game/engine/shared.ts';
 import { pendingDeath, registersEvil } from '../lib/game/hms.ts';
 import { view } from '../lib/game/view.ts';
 import { nightOrWinner } from './end-day.ts';
+import { removeMember } from '../lib/game/membership.ts';
 import { settled } from './night-answer.ts';
 import {
   fillRequiredPicks,
@@ -544,6 +545,62 @@ void test('a night half resolved by hand in a saved game goes on by itself', () 
   saved.done = ['minioninfo', 'demoninfo', 'basilisk:s7'];
   assert.equal(playNight(saved, at + 5), true);
   assert.equal(open(saved), 'judge:s2');
+});
+
+void test('a task put off leaves the rest of the night to the Storyteller until it is done', () => {
+  const g = table(drunkJudge);
+  chooseAll(g);
+  const heard = g.messages.length;
+  act(g, 0, { action: 'nightDefer', task: 'judge:s2', night: 1 }, at + 1);
+  // A later answer could hang on the visit nobody has settled yet.
+  assert.equal(open(g), 'apothecary:s6');
+  assert.equal(g.messages.length, heard);
+  const finish = (task: string, fields: object) =>
+    act(
+      g,
+      0,
+      {
+        action: 'night',
+        task,
+        night: 1,
+        choiceId: g.nightChoices![task].id,
+        ...fields,
+      },
+      at + 2,
+    );
+  finish('apothecary:s6', { target: 's4' });
+  assert.equal(g.nightResults!['apothecary:s6'].auto, undefined);
+  assert.equal(open(g), 'judge:s2');
+  finish('judge:s2', {
+    target: 's7',
+    target2: 's8',
+    info: 'No',
+  });
+  assert.ok(tasksFinished(g));
+});
+
+void test('the choices close when the last player still choosing leaves the table', () => {
+  const g = table(drunkJudge);
+  const choose = (seat: number, target: number, target2 = 0) => {
+    const c = view(g, { id: 's' + seat, host: false }, 1, at).nightChoice!;
+    return act(g, seat, {
+      action: 'nightChoice',
+      task: c.task,
+      round: c.round,
+      target: 's' + target,
+      target2: target2 ? 's' + target2 : '',
+    });
+  };
+  choose(3, 1, 2);
+  choose(7, 5);
+  choose(2, 7, 8);
+  act(g, 0, { action: 'pause' }, at);
+  assert.equal(open(g), 'basilisk:s7');
+  removeMember(g, host, 's6', at);
+  assert.equal(playNight(g, at), true);
+  assert.equal(open(g), 'judge:s2');
+  assert.throws(() => choose(2, 7, 1));
+  assert.equal(playNight(g, at + 2), false);
 });
 
 void test('a practice table has no clock, so the app waits for every choice', () => {

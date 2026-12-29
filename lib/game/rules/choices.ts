@@ -52,7 +52,15 @@ export function afterNightChoice(g: Game, t: Task, now: number) {
   // window closes that window alone.
   wakeChosen(g, now);
   if (g.director) return closeChoiceWindow(g, t.key);
-  if (!nightChoicesReady(g, now)) return;
+  if (nightChoicesReady(g, now)) closeChoices(g, now);
+}
+/** Whether somebody who has answered may still change their choice. */
+export const choicesOpen = (g: Game, now: number) =>
+  (g.nightChoiceTasks ?? []).some(
+    (t) => g.nightChoices?.[t.key] && now < nightChoiceDeadlineFor(g, t),
+  );
+/** Closes every choice, once nobody is left to answer: from here on none changes. */
+export function closeChoices(g: Game, now: number) {
   resumeNightChoices(g, now);
   // Every answer is final now. A player it wakes still gets their own time.
   wakeChosen(g, now, true);

@@ -212,6 +212,20 @@ for (const script of SCRIPTS) {
   });
 }
 
+void test('with two living Mediums one player wakes at once, and only one time', () => {
+  const g = night2('horrorsPlus', (x) => {
+    Object.assign(x.players[2], { role: 'hofmedium', shown: 'hofmedium' });
+  });
+  choose(g, 1, { target: 's2' }, START + 1000);
+  choose(g, 3, { target: 's4' }, START + 2000);
+  choose(g, 5, { target: 's1' }, START + 3000);
+  const calls = (seat: number) =>
+    g.messages.filter(
+      (m) => m.to === 's' + seat && /Medium has woken you/.test(m.text),
+    ).length;
+  assert.deepEqual([calls(2), calls(4)], [1, 0]);
+});
+
 void test('a Fractured player with tonight’s role Judge compares two players from the first second', () => {
   const fractured = (g: Game) => {
     g.players[1].alive = true;
