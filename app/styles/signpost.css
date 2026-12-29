@@ -156,9 +156,6 @@
 
 /* The rules reference. Each card is a quiet frame that opens in full; the
    parts inside stand between lines and close alone. */
-.rules-page .hub-title {
-  margin-bottom: 14px;
-}
 .rules-reference .shop-signs {
   max-width: 1140px;
   margin-bottom: 14px;
@@ -215,7 +212,7 @@
 .rules-card-body {
   padding: 0 17px 12px;
 }
-.rules-card-body > :is(p, .statistics-table-wrap) {
+.rules-card-body > p {
   margin: 0 0 12px;
 }
 .rules-part {
@@ -231,17 +228,6 @@
 }
 .rules-part-body > * + p {
   margin-top: 8px;
-}
-.rules-part-body > ol {
-  margin: 0;
-  padding-left: 26px;
-  list-style: decimal;
-}
-.rules-part-body > ol > li {
-  padding: 3px 0 3px 4px;
-}
-.reference-intro .plus-badge {
-  margin-left: 0;
 }
 
 /* The roles and curses (components/rules-roles.tsx): a filter by side over
@@ -271,6 +257,7 @@
 :is(.role-wall-side, .role-tile, .role-entry)[data-team='evil'] {
   --tc: var(--evil);
 }
+.role-wall-side[data-team='plus'],
 :is(.role-wall-side, .role-tile, .role-entry)[data-team='curse'] {
   --tc: var(--curse);
 }
@@ -319,10 +306,6 @@
   max-width: 100%;
   hyphens: auto;
   overflow-wrap: anywhere;
-}
-.role-tile .plus-badge {
-  margin: 0;
-  line-height: 1.25;
 }
 /* The longest name keeps to one line in a narrow tile. */
 @container (max-width: 330px) {

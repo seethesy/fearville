@@ -1,16 +1,19 @@
 'use client';
 import { lazy, Suspense } from 'react';
 import { useAccount } from '@/components/hub/account-context';
+import { PageLoading } from '@/components/page-loading';
+import { LoadError } from '@/components/loading';
 import { AdminViewBar } from './view-bar';
 const AdminShell = lazy(() => import('./shell'));
 export function AccountBoundary({ children }: { children: React.ReactNode }) {
   const { state, error, refresh } = useAccount();
   if (!state)
-    return (
+    return error ? (
       <main className="admin-shell">
-        <output>{error || 'Loading account…'}</output>
-        {error && <button onClick={() => void refresh()}>Retry</button>}
+        <LoadError message={error} retry={refresh} />
       </main>
+    ) : (
+      <PageLoading />
     );
   // The admin browsing the normal UI as another viewer.
   if (state.adminView)

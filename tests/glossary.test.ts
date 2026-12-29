@@ -21,7 +21,7 @@ void test('glossary defines the eight key terms', () => {
 void test('“Horror mask” and its forms link to its definition', () => {
   assert.equal(
     GLOSSARY.find((t) => t.id === 'mask')?.definition,
-    'An out-of-play Villager role the Storyteller gives the Horror to pretend to be.',
+    'An out-of-play Villager role the Storyteller gives the Horror to *mask*-erade as.',
   );
   assert.deepEqual(glossarySegments('Choose three Horror masks.'), [
     'Choose three ',

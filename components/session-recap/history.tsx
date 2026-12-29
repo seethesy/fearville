@@ -1,4 +1,5 @@
 'use client';
+import { LoadError, LoadingList } from '@/components/loading';
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, Crown, Moon, Sun } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
@@ -134,16 +135,16 @@ export function SessionRecaps({
         {shown &&
           (shown.recap.detailsDeferred ? (
             <div>
-              <p role={loadError ? 'alert' : 'status'}>
-                {loadError || 'Loading session details…'}
-              </p>
-              {loadError && (
-                <button
-                  className="secondary"
-                  onClick={() => setAttempt((old) => old + 1)}
-                >
-                  Try again
-                </button>
+              {loadError ? (
+                <LoadError
+                  message={loadError}
+                  retry={() => {
+                    setLoadError('');
+                    setAttempt((old) => old + 1);
+                  }}
+                />
+              ) : (
+                <LoadingList />
               )}
             </div>
           ) : (

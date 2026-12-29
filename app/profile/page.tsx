@@ -1,4 +1,5 @@
 'use client';
+import { LoadingProfile, LoadError } from '@/components/loading';
 import { useEffect, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import AppLink from '@/components/app-link';
@@ -190,10 +191,21 @@ export default function ProfilePage() {
         )}
       </div>
       {!a && <h1 className="sr-only">Player profile</h1>}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+      {!profile && !error && <LoadingProfile />}
+      {!profile && error && handle ? (
+        <LoadError
+          message={error}
+          retry={() => {
+            setError('');
+            void refresh(handle);
+          }}
+        />
+      ) : (
+        error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )
       )}
       {profile && a && (
         <>

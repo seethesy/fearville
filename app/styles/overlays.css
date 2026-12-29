@@ -110,6 +110,10 @@ h2:where(.popup-title) {
   padding: 20px 17px 17px;
   overflow: hidden;
 }
+/* Expanded recaps scroll within the same frame as their first read. */
+.sheet:has(.history-recap) {
+  height: min(86dvh, 780px);
+}
 .sheet-head {
   flex-flow: row nowrap;
   align-items: center;

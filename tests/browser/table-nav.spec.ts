@@ -4,6 +4,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { FALLBACK_POLL_MS } from '../../lib/game/socket-client.ts';
 import {
+  createLobby,
+  joinAsGuest,
+  expectNoSidewaysScroll,
   closeNightPopups,
   controlTime,
   openFixture,
@@ -397,6 +400,16 @@ test('Players have all their tabs in the sidebar on a PC, and three and More on 
     'Rules',
   ]);
   expect(new Set(await icons(tabs(page))).size).toBe(4);
+  const brand = header(page).getByRole('link', {
+    name: 'Fearville',
+    exact: true,
+  });
+  await expect(brand.locator('span')).toBeVisible();
+  for (const width of [375, PHONE.width]) {
+    await page.setViewportSize({ ...PHONE, width });
+    await expect(brand.locator('img')).toBeVisible();
+    await expect(brand.locator('span')).toBeHidden();
+  }
 });
 
 test('The table’s sidebar and bar look like the hub’s', async ({ page }) => {
@@ -451,7 +464,49 @@ test('A line says Reconnecting only while the table cannot be reached', async ({
   await passTime(page, FALLBACK_POLL_MS);
   await expect(header(page).getByRole('status')).toHaveText('Reconnecting…');
   await expect(header(page)).not.toContainText('Live updates');
+  await expect(page.locator('.loading-view')).toHaveCount(0);
   await page.unroute('**/api/game*');
   await passTime(page, FALLBACK_POLL_MS);
   await expect(header(page).getByRole('status')).toHaveCount(0);
+});
+
+async function delayedTable(page: Page, open: () => Promise<unknown>) {
+  await skipTutorials(page);
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route('**/api/game*', async (route) => {
+    await promise;
+    await route.continue();
+  });
+  const outline = page.locator('.loading-table');
+  let markup: string;
+  try {
+    await open();
+    await expect(outline.locator('output')).toHaveText('Loading');
+    await expect(outline).toHaveText('Loading');
+    await expectNoSidewaysScroll(page);
+    markup = await outline.innerHTML();
+  } finally {
+    resolve();
+  }
+  await expect(tabs(page).first()).toBeVisible();
+  await expect(outline).toHaveCount(0);
+  await page.unroute('**/api/game*');
+  return markup;
+}
+test('a slow table gives the same outline to the Storyteller, a player joining by link and a returning player', async ({
+  page,
+  browser,
+}) => {
+  await page.setViewportSize(WIDE);
+  const code = await createLobby(page, 'Storyteller');
+  const host = await delayedTable(page, () => page.goto('/table'));
+  const guest = await browser.newPage({ viewport: PHONE });
+  try {
+    expect(
+      await delayedTable(guest, () => joinAsGuest(guest, code, 'Guest')),
+    ).toEqual(host);
+    expect(await delayedTable(guest, () => guest.reload())).toEqual(host);
+  } finally {
+    await guest.close();
+  }
 });

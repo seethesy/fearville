@@ -6,7 +6,9 @@ export default function Shop() {
   const text = useText();
   return (
     <HubShell active="Profile" place="far-hills" title={text('shop.title')}>
-      <TrustBalance />
+      <div className="shop-balance">
+        <TrustBalance />
+      </div>
       <section className="panel section-gap">
         <p>{text('shop.soon')}</p>
       </section>
