@@ -1,9 +1,9 @@
 'use client';
 // The Roles tab: what this player thinks is in play. A filter with counts
 // over the script's roles, four across. A tap moves a role through its three
-// marks; the bar at the foot names the last one and opens its ability.
+// marks, which the tile itself shows with no symbol on it; the bar at the foot
+// names the last one and opens its ability.
 import { useState } from 'react';
-import { Check } from 'lucide-react';
 import { RoleIcon } from '@/components/role-icon';
 import { RoleAbility, useRoleName } from '@/components/role-text';
 import { Sheet } from '@/components/ui/sheet';
@@ -106,11 +106,6 @@ export function NotesRoles({
                     >
                       <RoleIcon role={r.id} tone="team" />
                       <span className="role-tile-name">{name}</span>
-                      {look === 'in' && (
-                        <span className="player-tile-check">
-                          <Check aria-hidden="true" />
-                        </span>
-                      )}
                     </button>
                   );
                 })}

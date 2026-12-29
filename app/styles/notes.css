@@ -106,13 +106,16 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .notes-roles .role-tile {
-  position: relative;
   cursor: pointer;
 }
-/* Lit with a check in play, dim and struck through when ruled out. */
+/* The tile is the mark, with no symbol on it: lit in play; gray with a faded
+   icon and a struck name when ruled out. */
 .notes-roles .role-tile[data-mark='in'] {
   --tile: var(--notch-lit);
   color: var(--gold-top);
+  /* Lighter than its neighbors without the color too. */
+  filter: brightness(1.35)
+    drop-shadow(0 0 5px color-mix(in srgb, var(--gold) 60%, transparent));
 }
 .notes-roles .role-tile[data-mark='out'] {
   --tile: var(--notch-off);
@@ -123,25 +126,6 @@
 }
 .notes-roles .role-tile[data-mark='out'] .role-tile-name {
   text-decoration: line-through;
-}
-.notes-roles .role-tile[data-mark='out']::before {
-  content: '';
-  position: absolute;
-  top: calc(50% - 14px);
-  left: 14%;
-  z-index: 1;
-  width: 72%;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--soft);
-  box-shadow: 0 0 0 1.5px var(--ink);
-  rotate: -45deg;
-}
-.notes-roles .player-tile-check {
-  top: 5px;
-  right: 5px;
-  width: 18px;
-  height: 18px;
 }
 @media (max-width: 350px) {
   .notes-roles .role-tiles.is-four {
