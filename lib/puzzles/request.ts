@@ -1,8 +1,9 @@
 import { UserError } from '../http/response.ts';
 import { MOST_MARKS, STORED_MARK } from '../rite/case-notes.ts';
-import { puzzleRequest } from '../rite/puzzle.ts';
-import { PATTERNS, type Pattern } from '../rite/types.ts';
+import { requestFor } from '../rite/puzzle.ts';
 import type { AttemptWord } from './attempts.ts';
+import { requireLevel } from './gate.ts';
+import { GAME_NAMES, isGame } from './games.ts';
 import type { AttemptNotes, PuzzleSource } from './types.ts';
 
 /** The most steps one request may carry; a page sends the rest after it. */
@@ -27,6 +28,13 @@ const choice = (value: unknown) => {
   return value;
 };
 
+/** A named puzzle of any game of the Puzzle Room, at a level the game has. */
+export function roomRequest(raw: unknown) {
+  const request = requestFor(raw, GAME_NAMES);
+  requireLevel(request.pattern, request.level);
+  return request;
+}
+
 /** Which puzzle a request asks to open. */
 export function sourceFrom(body: Body): PuzzleSource {
   if (body.source === 'challenge')
@@ -34,20 +42,16 @@ export function sourceFrom(body: Body): PuzzleSource {
   if (body.source === 'saved')
     return { source: 'saved', save: idFrom(body.save) };
   if (body.source === 'campaign') {
-    if (
-      typeof body.pattern !== 'string' ||
-      !Object.hasOwn(PATTERNS, body.pattern)
-    )
-      throw bad();
+    if (!isGame(body.pattern)) throw bad();
     return {
       source: 'campaign',
-      pattern: body.pattern as Pattern,
+      pattern: body.pattern,
       stage: count(body.stage),
     };
   }
   if (body.source !== 'free') throw bad();
   // A new puzzle gets its seed from the server.
-  const { seed, ...request } = puzzleRequest(
+  const { seed, ...request } = roomRequest(
     body.seed === undefined ? { ...body, seed: 'new' } : body,
   );
   return {

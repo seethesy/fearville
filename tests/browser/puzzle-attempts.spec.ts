@@ -17,6 +17,7 @@ import {
   playButton,
   pressSlide,
   readEscape,
+  resetPuzzle,
   solvePuzzle,
 } from './puzzles';
 import {
@@ -168,8 +169,18 @@ test.describe('phone', () => {
     await expect(pause(page)).toHaveText(/0:0[1-9]/);
     const reset = page.getByRole('button', { name: 'Reset', exact: true });
     await expect(reset).toHaveText('');
+    // The clock runs on behind the question, and Cancel changes nothing.
+    const { blocks } = await readEscape(page);
     await reset.click();
+    const clock = page.locator('.puzzle-clock .figure');
+    const shown = await clock.textContent();
+    await expect(clock).not.toHaveText(shown!);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(reset).toBeFocused();
+    expect((await readEscape(page)).blocks).toEqual(blocks);
+    await resetPuzzle(page);
     expect((await readEscape(page)).blocks).toEqual(start);
+    await expect(reset).toBeDisabled();
     await expect(metric(page, 'Moves')).toHaveText('3');
     await expect(pause(page)).not.toHaveText(/0:00/);
     await expect.poll(() => kept(seed).moves).toBe(3);

@@ -65,11 +65,6 @@ export function ScoreCard({
           {campaign && score.next && (
             <p>Next star at {score.next.toLocaleString('en-US')}</p>
           )}
-          {campaign || view.practice ? (
-            <p>Campaign levels don’t count for ranks.</p>
-          ) : result.replayed ? (
-            <p>Replays don’t count for ranks.</p>
-          ) : null}
         </div>
       ) : result ? (
         <p>No score recorded.</p>
