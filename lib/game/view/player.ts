@@ -233,6 +233,8 @@ export function view(
   return {
     code: g.code,
     rite: riteView(g, a, now),
+    // The same for every seat: whether this game has the Night Rite at all.
+    nightRite: !!(g.rite?.config.enabled || g.rite?.squads.length),
     online: onlineView(g, a, now),
     sandbox: !!g.sandbox,
     sandboxHost,

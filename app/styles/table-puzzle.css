@@ -1,0 +1,222 @@
+/* The puzzle at a table (app/table/page/table-puzzle.tsx): its icon in the
+   table's navigation, and the page it opens over the whole screen. The board
+   itself is the Puzzle Room's (puzzles.css). */
+
+/* A phone's bar with the puzzle: five equal columns. The tab list spans them
+   all and leaves the puzzle's column free, so it stays one list of tabs. */
+@media (max-width: 800px) {
+  .shell-nav[data-puzzle] {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .shell-nav[data-puzzle] > .shell-tabs {
+    display: grid;
+    grid-area: 1 / 1 / 2 / -1;
+    grid-template-columns: subgrid;
+  }
+  .shell-nav[data-puzzle] :is(.shell-tabs > .shell-item, .table-puzzle-open) {
+    grid-row: 1;
+    grid-column: var(--at);
+    width: 100%;
+  }
+  .shell-nav[data-puzzle] > .shell-more {
+    grid-area: 1 / 5;
+  }
+}
+
+.table-puzzle {
+  --side-left: max(14px, env(safe-area-inset-left));
+  --side-right: max(14px, env(safe-area-inset-right));
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) var(--side-right) 0
+    var(--side-left);
+  outline: none;
+  background: var(--night);
+  color: var(--text);
+  animation: table-puzzle-in var(--motion-popup) var(--ease-out);
+}
+.table-puzzle[data-closed] {
+  animation: veil-out var(--motion-quick) linear forwards;
+}
+@keyframes table-puzzle-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.table-puzzle > * {
+  width: 100%;
+  max-width: 1140px;
+  margin-inline: auto;
+}
+
+/* The phase, its clock and the way back, always in view. */
+.table-puzzle-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+}
+.table-puzzle-top > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--gold);
+}
+.table-puzzle-top > strong {
+  min-width: 0;
+  color: var(--bright);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.table-puzzle-top > .icon-button {
+  margin-left: auto;
+}
+
+/* What the game wants meanwhile. */
+.table-puzzle-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 7px 7px 7px 14px;
+  border-radius: var(--shape-panel);
+  background: var(--frame-chosen);
+  box-shadow: var(--frame-chosen-line);
+  color: var(--bright);
+}
+.table-puzzle-notice:empty {
+  display: none;
+}
+.table-puzzle-notice > strong {
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.table-puzzle-notice > .primary {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 14px;
+}
+
+/* The rest scrolls when it is taller than the screen. It takes in the page's
+   sides, so that a board can run over them without being cut off. */
+.table-puzzle > .table-puzzle-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: calc(100% + var(--side-left) + var(--side-right));
+  max-width: 1168px;
+  min-height: 0;
+  margin-inline: calc(-1 * var(--side-left)) calc(-1 * var(--side-right));
+  padding: 3px var(--side-right) max(12px, env(safe-area-inset-bottom))
+    var(--side-left);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.table-puzzle-games {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.table-puzzle-games > button {
+  min-height: 46px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--shape-button);
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--soft);
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.05;
+}
+.table-puzzle-games > button[aria-pressed='true'] {
+  background: var(--frame-chosen);
+  box-shadow: var(--frame-chosen-line);
+  color: var(--bright);
+}
+.table-puzzle-level {
+  display: grid;
+  flex: none;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: 10px;
+}
+.table-puzzle-level > .secondary {
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+}
+.table-puzzle-level .level-slider-head {
+  justify-content: center;
+  gap: 8px;
+}
+.table-puzzle-level .level-slider-head .figure {
+  font-size: 1.375rem;
+}
+.table-puzzle-level .level-slider-touch {
+  margin-top: 0;
+  padding-block: 10px 9px;
+}
+.table-puzzle .puzzle-play.night-rite {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.table-puzzle .puzzle-player > .puzzle-how {
+  display: none;
+}
+.table-puzzle .puzzle-solved-actions {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 800px) {
+  .table-puzzle .puzzle-play.night-rite {
+    flex: 1 0 auto;
+  }
+  /* The tools stand on the page itself, without a panel behind them. */
+  .table-puzzle .puzzle-play .puzzle-tools {
+    background: linear-gradient(transparent, var(--night) 14px);
+    box-shadow: 0 12px 0 var(--night);
+  }
+  .table-puzzle .puzzle-play .puzzle-dock {
+    bottom: 0;
+  }
+  .table-puzzle .escape-puzzle {
+    margin-block: auto;
+  }
+}
+@media (min-width: 1169px) {
+  .table-puzzle > .table-puzzle-page {
+    width: 100%;
+    margin-inline: auto;
+  }
+}
+/* The smallest phones: the board runs to the edges of the screen. */
+@media (max-width: 389px) {
+  .table-puzzle .puzzle-player .escape-puzzle {
+    margin-inline: -14px;
+  }
+}
+/* Four games: two rows of two on a phone. */
+@media (max-width: 500px) {
+  .table-puzzle-games:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

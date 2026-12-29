@@ -55,6 +55,3 @@
           - text: ""
       - status: Choose a player.
       - button "Choose a player" [disabled]
-    - link "Puzzle Room":
-      - /url: /puzzles
-      - strong: Puzzle Room

@@ -53,6 +53,15 @@ export type SoundRequest = {
 };
 
 const silent: SoundHandle = { stop() {} };
+
+type Quiet = (event: SoundEvent) => boolean;
+const hushes = new Set<Quiet>();
+/** Keeps the events `quiet` names silent on this device, until the returned
+ * function is called. */
+export function hushSounds(quiet: Quiet) {
+  hushes.add(quiet);
+  return () => void hushes.delete(quiet);
+}
 // A sound whose file is still loading or whose context is waking starts
 // only if that takes no longer than this; a late sound is dropped.
 const LATE_MS = 250;
@@ -191,6 +200,7 @@ export function playSound(
   options: SoundOptions = {},
 ): SoundHandle {
   try {
+    for (const quiet of hushes) if (quiet(event)) return silent;
     if (occurrence !== undefined && !claimOccurrence(`${event}:${occurrence}`))
       return silent;
     const now = Date.now();

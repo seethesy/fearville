@@ -45,6 +45,14 @@ export function sourceFrom(body: Body): PuzzleSource {
       stage: count(body.stage),
     };
   }
+  if (body.source === 'table') {
+    const { pattern, level } = puzzleRequest({
+      pattern: body.pattern,
+      level: body.level,
+      seed: 'new',
+    });
+    return { source: 'table', pattern, level };
+  }
   if (body.source !== 'free') throw bad();
   // A new puzzle gets its seed from the server.
   const { seed, ...request } = puzzleRequest(

@@ -4,7 +4,6 @@ import { TabsContent } from '@/components/ui/tabs';
 import { type TableContext } from './display.tsx';
 import { PlayerLobby } from './lobby.tsx';
 import { HostLobby } from './host-lobby.tsx';
-import { PuzzleRoomRow } from './puzzle-room-row.tsx';
 import { PlayerNight, type Tonight } from './night.tsx';
 import { StorytellerNight } from './night-tasks.tsx';
 import { PlayerGame } from './day.tsx';
@@ -68,10 +67,6 @@ export function TableFlow({
   ending: OpenEnding | null;
 }) {
   const rite = <NightRite key={`${game.code}:${game.me}:play`} game={game} />;
-  // With the Night Rite off the Storyteller's game shows only the Puzzle Room.
-  const riteOff =
-    game.host &&
-    !(game.rite?.host && (game.rite.enabled || game.rite.squads.length));
   if (ending) {
     const correct = game.controls.find((c) => c.action === 'end');
     return (
@@ -92,7 +87,6 @@ export function TableFlow({
             <>
               <DayBallots game={game} name={name} refresh={refresh} />
               {rite}
-              {riteOff && <PuzzleRoomRow />}
             </>
           )}
         </StorytellerEnding>
@@ -189,12 +183,7 @@ export function TableFlow({
         nightWindowActive={nightWindowActive}
         clock={clock}
         {...{ open, submit, controlPending, actionPending, socket, error }}
-        rite={
-          <>
-            {rite}
-            {riteOff && <PuzzleRoomRow />}
-          </>
-        }
+        rite={rite}
       />
     );
   return (
@@ -214,12 +203,7 @@ export function TableFlow({
         setActiveTab,
         setChatPlayer,
       }}
-      rite={
-        <>
-          {rite}
-          {riteOff && <PuzzleRoomRow />}
-        </>
-      }
+      rite={rite}
     />
   );
 }

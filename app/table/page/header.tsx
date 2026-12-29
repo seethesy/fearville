@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { UiText } from '@/components/ui-text';
 import AppLink from '@/components/app-link';
 import { MessageBadge } from '@/components/message-badge';
@@ -12,6 +12,7 @@ import {
   MessageSquare,
   NotebookPen,
   Play,
+  Puzzle,
   Radio,
   ScrollText,
   Settings,
@@ -23,7 +24,13 @@ import { HelpMenu } from '@/components/tutorials/help-menu';
 import type { ShellIcon } from '@/components/nav-shell';
 import { type TableContext } from './display.tsx';
 import { OwnCardButton } from './own-card.tsx';
-import { phoneBar, tableTabs, type TabIcon, type TableTab } from './tabs.ts';
+import {
+  barRow,
+  phoneBar,
+  tableTabs,
+  type TabIcon,
+  type TableTab,
+} from './tabs.ts';
 import { distributionText, setupKind } from './phase.ts';
 
 // One drawing per tab; none is the Settings gear.
@@ -57,6 +64,7 @@ function TabLabel({ tab, phone }: { tab: TableTab; phone: boolean }) {
  * The table's tabs in the navigation shell: a sidebar list on a PC, the bar
  * of icons on a phone, where a label is only the tab's spoken name. A phone
  * bar holds four items, so the Storyteller's six become three tabs and More.
+ * The puzzle's button (`openPuzzle`) is a fifth, before the last of them.
  */
 export function TableNavigation({
   game,
@@ -64,15 +72,26 @@ export function TableNavigation({
   tab,
   setActiveTab,
   setSettingsOpen,
+  openPuzzle,
 }: Pick<
   TableContext,
   'game' | 'compact' | 'tab' | 'setActiveTab' | 'setSettingsOpen'
->) {
+> & {
+  /** Opens the table's puzzle; none while the Night Rite is on. */
+  openPuzzle?: () => void;
+}) {
   const tabs = tableTabs(game);
   const { bar, more } = compact ? phoneBar(tabs) : { bar: tabs, more: [] };
   const unread = <MessageBadge key={game.code + game.me} game={game} />;
+  // The bar's columns, which put the puzzle between the tabs.
+  const row = barRow(tabs, !!openPuzzle);
+  const at = (value: string) =>
+    ({ '--at': row.indexOf(value) + 1 }) as CSSProperties;
   return (
-    <div className="shell-nav table-nav">
+    <div
+      className="shell-nav table-nav"
+      data-puzzle={openPuzzle ? '' : undefined}
+    >
       <TabsList className="shell-tabs" aria-label="Game navigation">
         {bar.map((item) => {
           const Icon = ICONS[item.icon];
@@ -81,6 +100,7 @@ export function TableNavigation({
               key={item.value}
               value={item.value}
               className="shell-item"
+              style={at(item.value)}
               aria-label={item.name}
               data-tutorial={item.tutorial}
             >
@@ -94,6 +114,18 @@ export function TableNavigation({
           );
         })}
       </TabsList>
+      {openPuzzle && (
+        <button
+          type="button"
+          className="shell-item table-puzzle-open"
+          style={at('puzzle')}
+          aria-haspopup="dialog"
+          onClick={openPuzzle}
+        >
+          <Puzzle aria-hidden="true" />
+          <span className="shell-label">Puzzle</span>
+        </button>
+      )}
       {more.length > 0 && (
         <MoreTabs
           items={more}

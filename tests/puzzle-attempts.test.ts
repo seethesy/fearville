@@ -16,6 +16,7 @@ import {
 import { campaignPuzzle } from '../lib/puzzles/campaign.ts';
 import { sourceFrom, wordFrom } from '../lib/puzzles/request.ts';
 import { MOST_SAVED, savePuzzle, unsavePuzzle } from '../lib/puzzles/saves.ts';
+import { ranks } from '../lib/puzzles/ranks.ts';
 import { puzzleShelf } from '../lib/puzzles/shelf.ts';
 import type { PuzzleSource } from '../lib/puzzles/types.ts';
 import { DEFAULT_GENERATION } from '../lib/rite/generation-settings.ts';
@@ -470,6 +471,10 @@ void test('a request says what it means or is refused', () => {
     level: 3,
   });
   assert.deepEqual(
+    sourceFrom({ source: 'table', pattern: 'lab', level: 3, seed: 'x' }),
+    { source: 'table', pattern: 'lab', level: 3 },
+  );
+  assert.deepEqual(
     sourceFrom({ source: 'campaign', pattern: 'lab', stage: 2, seed: 'x' }),
     { source: 'campaign', pattern: 'lab', stage: 2 },
   );
@@ -477,6 +482,8 @@ void test('a request says what it means or is refused', () => {
     {},
     { source: 'free', pattern: 'lab', level: 11 },
     { source: 'campaign', pattern: 'constructor', stage: 1 },
+    { source: 'table', pattern: 'constructor', level: 1 },
+    { source: 'table', pattern: 'lab', level: 11 },
     { source: 'saved', save: "'" },
   ])
     assert.throws(() => sourceFrom(body), { status: 400 });
@@ -671,4 +678,120 @@ void test('reported offline pauses never reduce competitive time or points lost'
   assert.equal(result.score?.duration, 65000);
   const [stats] = (await r.shelf(ann, 90000)).results!;
   assert.equal(stats.fastest, 65000);
+});
+
+const atTable = (
+  pattern: 'board' | 'lab' | 'grid',
+  level: 1 | 2 | 3 = 1,
+): PuzzleSource => ({ source: 'table', pattern, level });
+
+void test('a table keeps an unfinished board for each game and level', async () => {
+  const r = room();
+  for (const owner of [guest, ann]) {
+    const board = await r.start(owner, atTable('board', 3), 0);
+    const [a, b] = r.solution(board.id);
+    await r.play(owner, { id: board.id, steps: [a, b], leave: true }, 10);
+    const grid = await r.start(owner, atTable('grid'), 20);
+    await r.play(owner, { id: grid.id, notes: { marked: ['x'] } }, 30);
+    // Looking at another level loses neither.
+    assert.notEqual(
+      (await r.start(owner, atTable('board', 2), 40)).id,
+      board.id,
+    );
+    const back = await r.start(owner, atTable('board', 3), 50, 'reloaded');
+    assert.deepEqual([back.id, back.steps], [board.id, [a, b]]);
+    const notes = await r.start(owner, atTable('grid'), 60);
+    assert.deepEqual([notes.id, notes.notes], [grid.id, { marked: ['x'] }]);
+    // A solved one makes room for the next.
+    await r.play(
+      owner,
+      { id: grid.id, steps: r.solution(grid.id), run: true },
+      70,
+    );
+    assert.notEqual((await r.start(owner, atTable('grid'), 80)).id, grid.id);
+  }
+});
+
+void test('ten table puzzles change no rank, result, campaign, saved or unfinished puzzle', async () => {
+  const r = room();
+  r.sqlite.exec("INSERT INTO friendships VALUES ('ann','bob','accepted',0,0)");
+  const first = await r.start(ann, free, 0);
+  await savePuzzle(r.db, 'ann', first.id, 5);
+  await r.play(ann, { id: first.id, steps: r.solution(first.id) }, 1000);
+  const left = await r.start(ann, { ...free, seed: 'left' }, 1100);
+  await r.play(ann, { id: left.id, run: false, leave: true }, 1200);
+  const board = async (metric: string) =>
+    ranks(
+      r.db,
+      'ann',
+      new URLSearchParams({ pattern: 'board', level: '0', page: '0', metric }),
+    );
+  const seen = async () => ({
+    shelf: await r.shelf(ann, 90_000),
+    ranks: await Promise.all(['best', 'fastest'].map(board)),
+  });
+  const before = await seen();
+  let last = '';
+  for (let i = 0; i < 10; i++) {
+    const pattern = (['board', 'lab', 'grid'] as const)[i % 3];
+    const { id } = await r.start(ann, atTable(pattern), 2000 + i);
+    const state = await r.play(ann, { id, steps: r.solution(id) }, 3000 + i);
+    assert.deepEqual([state.solved, state.score], [true, undefined]);
+    assert.deepEqual(
+      [r.stored(id)!.score, r.stored(id)!.total, r.stored(id)!.guest_solve],
+      [null, null, null],
+    );
+    last = id;
+  }
+  const open = await r.start(ann, atTable('lab'), 4000);
+  await r.play(ann, { id: open.id, run: false, leave: true }, 4100);
+  assert.deepEqual(await seen(), before);
+  await assert.rejects(sendChallenges(r.db, 'ann', last, ['bob'], 5000));
+});
+
+void test('solving a saved puzzle’s board at a table does not mark it solved', async () => {
+  const r = room();
+  const played = await r.start(ann, free, 0);
+  await savePuzzle(r.db, 'ann', played.id, 1);
+  const { id } = await r.start(ann, atTable('board'), 2);
+  r.sqlite
+    .prepare(
+      'UPDATE puzzle_attempts SET puzzle=(SELECT puzzle FROM puzzle_attempts WHERE id=?1),board_key=(SELECT board_key FROM puzzle_attempts WHERE id=?1) WHERE id=?2',
+    )
+    .run(played.id, id);
+  await r.play(ann, { id, steps: r.solution(id) }, 3);
+  assert.equal((await r.shelf(ann, 4)).saved[0].solved, false);
+});
+
+void test('a board first solved at a table is a replay in the Puzzle Room, also after sign-in', async () => {
+  const r = room();
+  const again = async (owner: Owner, id: string, now: number) => {
+    const { seed, revision, level } = r.stored(id)! as unknown as {
+      seed: string;
+      revision: number;
+      level: 1;
+    };
+    const opened = await r.start(
+      owner,
+      { ...free, seed, revision, level },
+      now,
+    );
+    assert.equal(r.stored(opened.id)!.board_key, r.stored(id)!.board_key);
+    return r.play(
+      owner,
+      { id: opened.id, steps: r.solution(opened.id) },
+      now + 1000,
+    );
+  };
+  const mine = await r.start(ann, atTable('board'), 0);
+  await r.play(ann, { id: mine.id, steps: r.solution(mine.id) }, 1000);
+  assert.equal((await again(ann, mine.id, 2000)).replayed, true);
+  assert.deepEqual((await r.shelf(ann, 9000)).results, []);
+
+  const theirs = await r.start(guest, atTable('board', 2), 10_000);
+  await r.play(guest, { id: theirs.id, steps: r.solution(theirs.id) }, 11_000);
+  assert.equal((await again(guest, theirs.id, 12_000)).replayed, true);
+  await claimAttempts(r.db, 'bob', 'browser');
+  assert.equal((await again(bob, theirs.id, 20_000)).replayed, true);
+  assert.deepEqual((await r.shelf(bob, 30_000)).results, []);
 });

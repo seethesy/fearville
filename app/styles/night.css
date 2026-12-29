@@ -29,6 +29,11 @@
     grid-template-columns: minmax(0, 1fr) 340px;
     gap: 20px;
   }
+  /* A game without the Night Rite has nothing beside the card. */
+  .night-screen:not(:has(> .night-side)) {
+    grid-template-columns: minmax(0, 860px);
+    justify-content: center;
+  }
 }
 
 /* The question. */

@@ -205,6 +205,19 @@ async function opened(
       puzzle: async () => JSON.parse(row.puzzle) as StandalonePuzzle,
     };
   }
+  if (wanted.source === 'table') {
+    const { pattern, level } = wanted;
+    const seed = `night-${crypto.randomUUID().slice(0, 12)}`;
+    return {
+      pattern,
+      ref: null,
+      puzzle: async () =>
+        createPuzzle(
+          { pattern, level, seed, edition: CASES },
+          await generation(),
+        ),
+    };
+  }
   if (wanted.source === 'free') {
     const { pattern, level, revision } = wanted;
     if (wanted.replayOf) {
@@ -278,6 +291,18 @@ function unfinished(
 ) {
   const where = `SELECT * FROM puzzle_attempts WHERE ${OWNED} AND source=?3 AND pattern=?4 AND solved IS NULL AND expires>?5`;
   const order = 'ORDER BY updated DESC LIMIT 1';
+  if (wanted.source === 'table')
+    return db
+      .prepare(`${where} AND level=?6 ${order}`)
+      .bind(
+        owner.account,
+        owner.guest,
+        wanted.source,
+        pattern,
+        now,
+        wanted.level,
+      )
+      .first<AttemptRow>();
   if (wanted.source !== 'free')
     return db
       .prepare(`${where} AND ref=?6 ${order}`)
@@ -498,7 +523,11 @@ export async function playAttempt(
     if (row.solved !== null) return stateOf(row);
     const next = advance(row, word, now);
     let total = null;
-    if (next.solved !== null && row.pattern !== 'ritual') {
+    if (
+      next.solved !== null &&
+      row.pattern !== 'ritual' &&
+      row.source !== 'table'
+    ) {
       const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle;
       const points = scorePuzzle(
         row.level,
