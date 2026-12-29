@@ -1,5 +1,6 @@
 import '../../app/hub.css';
 import '../../app/styles/puzzles.css';
+import '../../app/styles/puzzle-stars.css';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { AttemptState, AttemptView } from '@/lib/puzzles/types';
 import { clockText } from '@/lib/puzzles/clock';
+import { StarArc } from './star';
+
 export function ScoreCard({
   view,
   result,
@@ -30,6 +32,15 @@ export function ScoreCard({
       </output>
       {score && result ? (
         <div className="score-card">
+          {campaign && (
+            // The line above says them.
+            <div aria-hidden="true">
+              <StarArc
+                won={score.stars}
+                className="star-arc-big star-arc-arriving"
+              />
+            </div>
+          )}
           <dl>
             <div>
               <dt>Time · {clockText(score.duration ?? result.active)}</dt>
@@ -51,12 +62,6 @@ export function ScoreCard({
             <span>Total score</span>
             {score.total.toLocaleString('en-US')}
           </div>
-          {campaign && (
-            <div aria-hidden="true" className="score-stars">
-              <span>{'★'.repeat(score.stars)}</span>
-              {'☆'.repeat(3 - score.stars)}
-            </div>
-          )}
           {campaign && score.next && (
             <p>Next star at {score.next.toLocaleString('en-US')}</p>
           )}

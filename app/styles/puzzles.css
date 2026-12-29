@@ -520,8 +520,15 @@
 .campaign-name {
   position: relative;
   z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   max-width: 440px;
   margin: 0 auto;
+}
+.campaign-name > [aria-live] {
+  flex-basis: 100%;
 }
 .campaign-name h2 {
   margin: 0;
@@ -661,9 +668,6 @@
   /* All ten levels show at once where the screen is tall enough. */
   .campaign-maps {
     width: clamp(340px, (100dvh - 60px) * 0.53, 440px);
-  }
-  .campaign-name {
-    text-align: center;
   }
   .campaign-land {
     mask-image:
@@ -1547,7 +1551,6 @@
   font: 400 3rem/1 var(--font-figures);
   color: var(--gold);
 }
-.score-stars,
 .gazette {
   font: 400 1.5rem/1.2 var(--font-heading);
   color: var(--gold);
@@ -1562,8 +1565,7 @@
 .gazette > div:first-child {
   border-bottom: 3px double var(--paper-ink);
 }
-.puzzle-solved:has(.gazette)
-  :is(p:not(.error), .score-stars, .score-stars span, .score-total) {
+.puzzle-solved:has(.gazette) :is(p:not(.error), .score-total) {
   color: var(--paper-red);
   filter: none;
 }
@@ -1584,23 +1586,6 @@
 .puzzle-solved:has(.gazette) dl div {
   border-color: var(--paper-mark);
 }
-.score-stars span,
-.campaign-stars {
-  color: var(--gold);
-  filter: drop-shadow(0 0 4px var(--amber-deep));
-}
-.campaign-stars {
-  position: absolute;
-  left: 50%;
-  translate: -50%;
-  bottom: 95%;
-  white-space: nowrap;
-  background: var(--night);
-  padding: 2px 4px;
-  border-radius: var(--shape-small);
-  font-size: calc(14 * var(--u));
-}
-
 .campaign-level[data-state='solved'] .campaign-slab {
   font: 400 calc(14 * var(--u))/1 var(--font-figures);
 }

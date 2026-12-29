@@ -1,0 +1,168 @@
+/* The stars of a campaign (components/puzzles/star.tsx): beveled gold, on the
+   map, in a level's popup and on its Solved card. */
+.star {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.star-shape {
+  stroke: var(--star-off-edge);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.star[data-won] .star-shape {
+  stroke: var(--star-edge);
+}
+.star stop {
+  stop-color: var(--star-off-top);
+}
+.star stop:last-child {
+  stop-color: var(--star-off-end);
+}
+.star[data-won] stop {
+  stop-color: var(--star-top);
+}
+.star[data-won] stop:nth-child(2) {
+  stop-color: var(--star-mid);
+}
+.star[data-won] stop:last-child {
+  stop-color: var(--star-end);
+}
+.star-shaded {
+  fill: var(--star-shade);
+  opacity: 0.42;
+}
+.star-lit {
+  fill: var(--star-light);
+  opacity: 0.75;
+}
+.star-glow {
+  opacity: 0.3;
+}
+.star-rim {
+  fill: none;
+  stroke: var(--star-off-rim);
+  stroke-width: 2;
+  opacity: 0.85;
+}
+
+/* Three places on a circle of radius `--arc`, `--lean` apart, each `--star`
+   wide. The arc's own spot is the middle of its middle star. */
+.star-arc {
+  display: block;
+  width: 0;
+  height: 0;
+}
+.star-arc > i {
+  position: absolute;
+  width: var(--star);
+  margin: calc(var(--star) / -2);
+  transform-origin: 50% calc(50% + var(--arc));
+  transform: rotate(calc(var(--place) * var(--lean)));
+}
+/* On the map: just over the head of the stone, the same on each. */
+.campaign-level .star-arc {
+  --star: calc(19 * var(--u));
+  --arc: calc(46 * var(--u));
+  --lean: 22deg;
+  position: absolute;
+  top: calc(-2 * var(--u));
+  left: 50%;
+}
+/* In the popup and on the Solved card. The box keeps the row's height. */
+.star-arc-big {
+  --star: 74px;
+  --arc: 300px;
+  --lean: 13.2deg;
+  position: relative;
+  width: calc(2.85 * var(--star));
+  height: calc(1.08 * var(--star));
+  margin: 0 auto 6px;
+}
+.star-arc-big > i {
+  top: 50%;
+  left: 50%;
+  margin-top: calc(var(--star) * -0.54);
+}
+/* The earned stars arrive one after the other. */
+.star-arc-arriving [data-won] {
+  animation: star-arrive 500ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+  animation-delay: calc(480ms + var(--place) * 160ms);
+}
+@keyframes star-arrive {
+  from {
+    opacity: 0;
+    transform: scale(2.1) rotate(-24deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .star-arc-arriving [data-won] {
+    animation: none;
+  }
+}
+:where(.reduce-motion, [data-reduced-motion='true'])
+  .star-arc-arriving
+  [data-won] {
+  animation: none;
+}
+
+/* The map's own row: the game's name, and the stars won on it. */
+.campaign-total {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--bright);
+  font-weight: 800;
+  text-shadow: 0 1px 4px var(--night);
+}
+.campaign-total .star {
+  width: 26px;
+}
+
+/* A solved level's popup: its stars, its best score, and how far that is
+   along the way to the stars. */
+.campaign-popup {
+  text-align: center;
+}
+.campaign-popup [data-slot='dialog-header'] {
+  text-align: center;
+}
+.campaign-best {
+  margin: 0;
+  color: var(--gold);
+  font-size: 3.25rem;
+  line-height: 1;
+}
+.star-meter {
+  position: relative;
+  height: 12px;
+  margin: 12px 10px 34px;
+  border-radius: 99px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.star-meter > b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  max-width: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--gold-end), var(--gold));
+}
+.star-meter > span {
+  position: absolute;
+  top: 50%;
+  width: 24px;
+  translate: -50% -50%;
+}
+.star-meter small {
+  position: absolute;
+  top: 25px;
+  left: 50%;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  translate: -50%;
+}
