@@ -9,7 +9,7 @@ import {
 } from '../types.ts';
 import { hmsAction } from '../rules/actions.ts';
 import { pendingDeath, requireNoPendingDeath } from '../rules/night.ts';
-import { polestarShielded } from '../rules/shared.ts';
+import { polestarShielded, requireNoWaitingClaim } from '../rules/shared.ts';
 import { requireThat, person, enforce, nameOf, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate, voteThreshold } from './voting.ts';
@@ -27,10 +27,7 @@ export function finishDay(g: Game, now: number): string {
   requireThat(g.phase === 'dayReview', 'Wait for the execution review.');
 
   requireNoPendingDeath(g);
-  requireThat(
-    !rulesFor(g).pardonPending?.(g),
-    'Resolve the Magistrate’s pardon before confirming the day outcome.',
-  );
+  requireNoWaitingClaim(g);
   if (!g.director) {
     settleDay(g, now);
     beginNight(g, now);

@@ -172,6 +172,18 @@ export type DeathItem = {
   bodyguard?: { player: string; decision?: boolean }; // offer after a confirmed fatal outcome
   spare?: string; // suggested reason the death does not happen
   certain?: boolean; // nothing prevents it (the Dreameater's third miss)
+  claim?: boolean; // a declaration's kill: its end is told in one public line
+};
+/** A public declaration that waits for the Storyteller's ruling. The role is
+ * the one the player says they are, never proof that they are. */
+export type Claim = {
+  id: string;
+  player: string;
+  role: string;
+  target: string;
+  // The claim was real when it was made, and spent the ability. Storyteller
+  // only: it says whether the claim is true.
+  spent?: boolean;
 };
 export type DawnChange = {
   id: string;
@@ -236,7 +248,14 @@ export type HmsState = {
   psychic?: Record<string, string>; // retired Psychic → role type visited last night (saved tables)
   hag?: Record<string, boolean>; // killed Hag → declaration still owed
   owedSince?: Record<string, number>; // Vengeful: when the owner could first declare (death by day, or the dawn after)
-  vigilante?: { player: string; target: string }; // declaration awaiting ruling
+  // Declarations awaiting their ruling, in the order they were made.
+  claims?: Claim[];
+  // How often each player has declared each role this game, true or not.
+  claimed?: Record<string, Record<string, number>>;
+  // The role each Fractured player was given last night, for the day after it.
+  dayRoles?: Record<string, string>;
+  // Saved tables only: a kill declared before `claims` held every kind.
+  vigilante?: { player: string; target: string };
   // Each player's latest public declaration, for their own day page.
   declared?: Record<
     string,
@@ -265,7 +284,7 @@ export type HmsState = {
   // The Succubus's working visit: on that day the target's vote on
   // each nomination is replaced by the Succubus's at the tally.
   succubus?: { player: string; target: string; day: number };
-  magistrate?: { player: string; target: string }; // pardon awaiting ruling
+  magistrate?: { player: string; target: string }; // saved tables only, like `vigilante`
   pardon?: { player: string; target: string; day: number }; // a working pardon: nobody is executed that day
   juror?: Record<string, string[]>; // Juror → executed players they voted yes on
 };
@@ -729,6 +748,8 @@ export type Control = {
   reason?: string;
   /** The table waits for this: a player declared, or owes a declaration. */
   waiting?: true;
+  /** A declaration anybody may make: the role, and what declaring it does. */
+  claim?: { role: string; does: string };
 };
 export const uuid = () => crypto.randomUUID();
 export function newOnline(): OnlineState {

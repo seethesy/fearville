@@ -1,5 +1,7 @@
 import type {
   CardPart,
+  Claim,
+  DeclarationKind,
   Game,
   Player,
   Command,
@@ -62,6 +64,31 @@ export type TravelerGoal = {
   why?: string;
 };
 
+/** What declaring one role's ability in public asks for and comes to. */
+export type ClaimRule = {
+  /** The player's command. */
+  action: string;
+  what: DeclarationKind;
+  /** The ability in a few words, for the list of declarations. */
+  does: string;
+  /** The end of "I am the Vigilante, and …". */
+  says(target: string): string;
+  /** Why nobody can declare it now, the same for everybody; '' when anyone
+   * can. */
+  closed(g: Game): string;
+  /** Whom `by` may name. */
+  targets(g: Game, by: string): Player[];
+  /** It is always about one player, whom the table already knows. */
+  one?: boolean;
+  /** Too late for this target: it does nothing any more. */
+  lost?(target: Player): boolean;
+  /** The public line once it works. */
+  result(g: Game, target: string): string;
+  /** Carries it out and tells the table. The Storyteller's summary, or ''
+   * for the public line. */
+  works(g: Game, claim: Claim, c: Command, now: number): string;
+};
+
 export interface ScriptRules {
   setupChecks(g: Game): SetupCheck[];
   start(g: Game, c: Command): void;
@@ -97,7 +124,8 @@ export interface ScriptRules {
    * stand. Asking changes nothing. */
   sway?(g: Game, b: Nomination): Sway | undefined;
   pardoned?(g: Game): boolean;
-  pardonPending?(g: Game): boolean;
+  /** The roles whose ability is declared in public, by role id. */
+  claims?: Readonly<Record<string, ClaimRule>>;
   finish?(g: Game, at: number): void;
   /** Every Traveler, with whether they win if the game ends now. */
   travelerGoals?(g: Game): TravelerGoal[];

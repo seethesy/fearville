@@ -33,6 +33,7 @@ import { fracturedRoles } from '../rules/setup.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { visibleReads } from '../engine/reads.ts';
+import { waitingClaimView } from './claims.ts';
 import { controls } from './controls.ts';
 import { declaredBy, seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
@@ -192,6 +193,7 @@ function storytellerFields(g: Game, a: Actor) {
     // but the Storyteller is ever sent it.
     ...(a.host && {
       rulesWinner: g.phase === 'lobby' ? null : rulesWinner(g),
+      waitingClaim: waitingClaimView(g),
     }),
   };
 }

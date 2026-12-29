@@ -27,6 +27,8 @@ type Control = {
   description: string;
   fields: object[];
   danger?: boolean;
+  reason?: string;
+  claim?: { role: string; does: string };
 };
 type View = {
   host?: boolean;
@@ -53,6 +55,16 @@ const confirm = {
   type: 'checkbox',
   required: true,
 };
+
+/** A declaration anybody may make. */
+const vigilante = (view: View): Control => ({
+  action: 'vigilanteDeclare',
+  title: 'Vigilante',
+  description: 'Kill a player.',
+  fields: [target(view), confirm],
+  danger: true,
+  claim: { role: 'vigilante', does: 'Kill a player' },
+});
 
 /** Discovery, seen by Player 3 with the day actions `state.deeds`. */
 async function open(page: Page) {
@@ -168,23 +180,17 @@ test.describe('declarations', () => {
     const state = await open(page);
     const without = await frame(page).innerHTML();
     await frame(page).getByRole('button').click();
-    await expect(page.getByRole('dialog')).toContainText('nothing to declare');
+    await expect(page.getByRole('dialog')).toContainText(
+      'There is nothing to declare at this table.',
+    );
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    state.deeds = (view) => [
-      {
-        action: 'vigilanteDeclare',
-        title: 'Declare a kill (Vigilante)',
-        description: 'Once per game.',
-        fields: [target(view), confirm],
-        danger: true,
-      },
-    ];
+    state.deeds = (view) => [vigilante(view)];
     await refetch(page);
     await frame(page).getByRole('button').click();
     await expect(
-      page.getByRole('dialog', { name: 'Declare a kill (Vigilante)' }),
+      page.getByRole('dialog').getByRole('button', { name: /^Vigilante/ }),
     ).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -195,37 +201,34 @@ test.describe('declarations', () => {
     page,
   }) => {
     const state = await open(page);
-    state.deeds = (view) => [
-      {
-        action: 'vigilanteDeclare',
-        title: 'Declare a kill (Vigilante)',
-        description: 'Once per game.',
-        fields: [target(view), confirm],
-        danger: true,
-      },
-    ];
+    state.deeds = (view) => [vigilante(view)];
     await refetch(page);
     await frame(page).getByRole('button').click();
     const sheet = page.getByRole('dialog');
+    await sheet.getByRole('button', { name: /^Vigilante/ }).click();
     await expect(
       sheet.getByRole('button', { name: 'Choose a player' }),
     ).toBeDisabled();
     await sheet.getByRole('button', { name: 'Player 5', exact: true }).click();
-    const go = sheet.getByRole('button', {
-      name: 'Declare a kill on Player 5',
-    });
-    await go.click();
+    await sheet
+      .getByRole('button', { name: 'Declare a kill on Player 5' })
+      .click();
     expect(state.sent).toHaveLength(0);
     await expect(
-      page.getByRole('dialog', { name: 'Declare a kill on Player 5?' }),
+      page.getByRole('dialog', {
+        name: 'Declare that you are the Vigilante and kill Player 5?',
+      }),
     ).toBeVisible();
-    state.refuse = 'A Vigilante declaration is already waiting.';
+    await expect(sheet).toContainText('Everyone will be told.');
+    const go = sheet.getByRole('button', { name: 'Declare it' });
+    state.refuse = 'You have already declared that.';
     await go.click();
     await expect(sheet.getByRole('alert')).toHaveText(state.refuse);
     state.refuse = '';
     state.patch = (view) => {
       view.ownDeclaration = { what: 'kill', target: 'Player 5' };
-      view.controls = view.controls.filter((c) => c.action === 'chat');
+      for (const c of view.controls)
+        if (c.claim) c.reason = 'You have already declared this.';
     };
     await go.click();
     await expect(sheet).toHaveCount(0);
@@ -237,7 +240,10 @@ test.describe('declarations', () => {
     await expect(frame(page)).toContainText(
       'You declared a kill on Player 5 today.',
     );
-    await expect(frame(page).getByRole('button')).toHaveCount(0);
+    await frame(page).getByRole('button').click();
+    await expect(
+      sheet.getByRole('button', { name: /^Vigilante/ }),
+    ).toBeDisabled();
   });
 
   test('every day action of both scripts is in the sheet, and an offer to a Bodyguard is on the page', async ({
@@ -245,9 +251,9 @@ test.describe('declarations', () => {
   }) => {
     const state = await open(page);
     const deeds: [string, string, string][] = [
-      ['magistrateDeclare', 'Pardon (Magistrate)', 'Declare the pardon'],
       ['hagDeclare', 'Declare a player (Vengeful)', 'Declare Player 5'],
-      ['polestar', 'Polestar: shield a player', 'Shield Player 5'],
+      ['magistrateDeclare', 'Magistrate', 'Declare the pardon'],
+      ['polestar', 'Polestar', 'Declare a shield for Player 5'],
       ['astrophage', 'End the day early', 'End the day'],
       ['reap', 'Reap your marks', 'Reap your marks'],
       [
@@ -269,6 +275,9 @@ test.describe('declarations', () => {
             : [confirm]),
         ],
         danger: action !== 'fateweaverPref',
+        ...(['magistrateDeclare', 'polestar'].includes(action) && {
+          claim: { role: title, does: 'What it does' },
+        }),
       })),
       {
         action: 'bodyguardDecline',
@@ -285,7 +294,11 @@ test.describe('declarations', () => {
     await frame(page).getByRole('button').click();
     const sheet = page.getByRole('dialog');
     for (const [action, title, label] of deeds) {
-      await sheet.getByRole('button', { name: title, exact: true }).click();
+      // What a Vengeful player owes is open at once.
+      if (action !== 'hagDeclare')
+        await sheet
+          .getByRole('button', { name: new RegExp('^' + title) })
+          .click();
       if (targeted.includes(action))
         await sheet
           .getByRole('button', { name: 'Player 5', exact: true })

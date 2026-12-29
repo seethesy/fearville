@@ -214,33 +214,41 @@ void test('a dead Doctor visited by the Medium is prompted in the Doctor’s slo
   assert.equal(P(g, 2).alive, false, 'the Doctor stays dead');
 });
 
-void test('a dead Vigilante who never used the ability can declare a kill the next day; one who already used it can’t', () => {
-  const declare = (g: Game) =>
-    view(g, as(g, 3), 1, clock).controls.some(
-      (c) => c.action === 'vigilanteDeclare',
+void test('a dead Vigilante’s kill works only the day after the Medium woke them, and only when it is unused', () => {
+  const declares = (g: Game, target: number) => {
+    execute(
+      g,
+      as(g, 3),
+      { action: 'vigilanteDeclare', target: P(g, target).id, confirm: true },
+      later(),
     );
+    const { text, result } = view(g, host, 1, clock).waitingClaim!;
+    execute(g, host, { action: 'ruleClaim' }, later());
+    settle(g);
+    return `${text} ${result}`;
+  };
   const g = game();
   dawn(g);
   kill(g, 3);
-  assert.ok(!declare(g), 'dead and not woken');
   toNight(g);
   wake(g, 3);
   assert.match(said(g, 3).at(-1)!, /The Medium has woken you/);
-  assert.ok(!declare(g), 'not at night');
   runNight(g);
   execute(g, host, { action: 'dawn' }, later());
-  assert.ok(declare(g));
-  execute(
-    g,
-    as(g, 3),
-    { action: 'vigilanteDeclare', target: P(g, 7).id, confirm: true },
-    later(),
-  );
+  assert.equal(declares(g, 7), 'P3 is the Vigilante. P7 dies.');
   assert.ok(P(g, 3).used, 'using it now spends it');
-  execute(g, host, { action: 'vigilante' }, later());
-  settle(g);
   assert.equal(P(g, 7).alive, false, 'the declared player dies');
   assert.equal(P(g, 3).alive, false);
+
+  // Dead and not woken.
+  const dead = game();
+  dawn(dead);
+  kill(dead, 3);
+  assert.equal(
+    declares(dead, 7),
+    'P3 is the Vigilante but is dead. Nothing happens.',
+  );
+  assert.ok(P(dead, 7).alive);
 
   // A spent Vigilante stays spent, and isn't told anything.
   const h = game();
@@ -256,17 +264,11 @@ void test('a dead Vigilante who never used the ability can declare a kill the ne
   );
   runNight(h);
   execute(h, host, { action: 'dawn' }, later());
-  assert.ok(!declare(h));
-  assert.throws(
-    () =>
-      execute(
-        h,
-        as(h, 3),
-        { action: 'vigilanteDeclare', target: P(h, 7).id, confirm: true },
-        later(),
-      ),
-    /cannot declare a kill/,
+  assert.equal(
+    declares(h, 7),
+    'P3 is the Vigilante but has already used this ability. Nothing happens.',
   );
+  assert.ok(P(h, 7).alive);
 });
 
 void test('a dead Basilisk visited by the Medium fears a player that night', () => {

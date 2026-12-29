@@ -385,6 +385,15 @@ function played(show: Show) {
   const review = lived(fixture('day-review'));
   Object.assign(review.ballots[0], { invalid: [review.players[0].id] });
   review.ballots[0].votes[review.players[0].id] = null;
+  const [claimant, claimed] = review.players;
+  review.hms!.claims = [
+    {
+      id: 'claim',
+      player: claimant.id,
+      role: 'vigilante',
+      target: claimed.id,
+    },
+  ];
   show(review);
   const ended = lived(fixture('ended-no-rite'));
   ended.online = newOnline();

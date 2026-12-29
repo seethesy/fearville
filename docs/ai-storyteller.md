@@ -546,8 +546,9 @@ server records redirected visits and the original questions behind them.
 
 At the close of nominations a single qualifying leader opens a public
 30-second review, including games with no Magistrate. The clock starts
-when review actually opens. Only submitted declarations are ruled.
-Expiry without a pardon lets execution proceed. A leader killed during
+when review actually opens. Only submitted declarations are ruled, at once,
+in the order they were made and with the same public words whether they
+are true or false. Expiry without a pardon lets execution proceed. A leader killed during
 review is never replaced by a runner-up.
 
 Run `npm run test:unit -- tests/storyteller-plus.test.ts tests/storyteller-plus-deals.test.ts`

@@ -4,6 +4,7 @@ import {
   isCelestialsScript,
   type Game,
   type Player,
+  type Claim,
   type Command,
   type DeclarationKind,
   type HmsState,
@@ -36,6 +37,34 @@ export function noteDeclaration(
 ) {
   (hms(g).declared ??= {})[p.id] = { day: g.day, what, target };
 }
+/**
+ * The public declarations that wait for a ruling, in the order they were
+ * made. A table saved before `claims` held them may still have one of each
+ * kind, from a player who had the role: those spent the ability already.
+ */
+export function waitingClaims(g: Game): Claim[] {
+  const s = g.hms;
+  const saved = (['magistrate', 'vigilante'] as const).flatMap((role) => {
+    const c = s?.[role];
+    return c
+      ? [{ ...c, id: `${role}:${c.player}`, role, spent: true as const }]
+      : [];
+  });
+  return [...saved, ...(s?.claims ?? [])];
+}
+/** Nobody is executed, and no day ends, while a declaration waits: it may be
+ * a pardon, or change who lives. */
+export function requireNoWaitingClaim(g: Game) {
+  requireThat(!waitingClaims(g).length, WAITING_CLAIM);
+}
+/** Declarations belong to the day they were made on. */
+export function forgetClaims(g: Game) {
+  const s = hms(g);
+  delete s.claims;
+  delete s.vigilante;
+  delete s.magistrate;
+}
+export const WAITING_CLAIM = 'Rule on the waiting declaration first.';
 // The Werewolf kills up to 2 at 8-10 players and up to 3 at 11 or
 // more, by the starting player count.
 export const werewolfCap = (g: Game) => (g.players.length >= 11 ? 3 : 2);

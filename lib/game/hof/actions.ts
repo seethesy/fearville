@@ -16,7 +16,7 @@
 //   2. The Guardian dies in place of their ward (once per death).
 //   3. Death, then triggers: Executioner, Banshee, Hag, Hunter, Monster.
 import { declare } from '../rules/vengeful.ts';
-import { uuid, type Game, type Player, type Command } from '../types.ts';
+import { type Game, type Player, type Command } from '../types.ts';
 import {
   requireThat,
   person,
@@ -25,26 +25,19 @@ import {
   message,
   healthy,
 } from '../engine/shared.ts';
-import { hms, seats, actsAs, noteDeclaration } from '../rules/shared.ts';
-import { enqueueDeath } from '../rules/night.ts';
+import { hms, seats, noteDeclaration, waitingClaims } from '../rules/shared.ts';
 import { heldInPause } from '../rules/choice-clock.ts';
 import {
   clean,
   isDay,
-  enforce,
   isHofRole,
   roleName,
   isHof,
   hash,
   isWoken,
 } from './shared.ts';
-import {
-  canPardon,
-  aboutToBeExecuted,
-  pardonWords,
-  pardonWorks,
-  rulePardon,
-} from './votes.ts';
+import { REVIEW_OVER } from './claims.ts';
+import { declareClaim, recordClaim, ruleClaim } from '../rules/claims.ts';
 // ---------------------------------------------------------------- day
 
 // Day declarations and Storyteller rulings. Returns null when the action is
@@ -61,10 +54,7 @@ export function hofAction(
     g.phase === 'dayReview' &&
     ['magistrateDeclare', 'vigilanteDeclare'].includes(c.action)
   )
-    requireThat(
-      g.deadline && now < g.deadline,
-      'The execution review has ended.',
-    );
+    requireThat(!g.deadline || now < g.deadline, REVIEW_OVER);
   if (c.action === 'hagDeclare') return declare(g, actor, c, now);
   switch (c.action) {
     case 'bodyguardAccept':
@@ -89,153 +79,28 @@ export function hofAction(
         ? 'You offered to die in their place.'
         : 'You declined the offer.';
     }
-    case 'vigilanteDeclare': {
-      requireThat(!actor.host, 'Use “Resolve Vigilante declaration”.');
-      const me = person(g, actor.id);
-      requireThat(
-        actsAs(me) === 'vigilante' && (me.alive || isWoken(g, me)) && !me.used,
-        'You cannot declare a kill.',
-      );
-      requireThat(isDay(g), 'Declarations are made during the day.');
-      requireThat(!s.vigilante, 'A Vigilante declaration is already waiting.');
-      const target = person(g, c.target);
-      requireThat(
-        target.alive && target.id !== me.id && !target.departed,
-        'Choose another living player.',
-      );
-      requireThat(c.confirm === true, 'Confirm your declaration.');
-      me.used = true;
-      s.vigilante = { player: me.id, target: target.id };
-      noteDeclaration(g, me, 'kill', target.id);
-      // An Amnesiac never sees their role's name, even in public text.
-      const amnesiac = me.curse === 'amnesiac';
-      message(
-        g,
-        'all',
-        `${me.name}: “${amnesiac ? 'I' : 'I am the Vigilante and I'} declare that I want to kill ${target.name}.”`,
-        now,
-      );
-      log(
-        g,
-        `${me.name} declares ${amnesiac ? '' : 'as the Vigilante '}against ${target.name}.`,
-        now,
-        true,
-      );
-      return 'Declaration made. The Storyteller decides what happens.';
-    }
-    case 'vigilante': {
-      requireThat(actor.host, 'Only the Storyteller can do that.');
-      requireThat(isDay(g), 'The Vigilante acts during the day.');
-      const p = person(g, clean(c.player) || s.vigilante?.player);
-      const target = person(g, clean(c.target) || s.vigilante?.target);
-      requireThat(target.alive, 'Choose a living player.');
-      const declared = s.vigilante?.player === p.id;
-      if (!declared)
-        enforce(
-          actsAs(p) === 'vigilante' && (p.alive || isWoken(g, p)) && !p.used,
-          'This player cannot use the Vigilante ability.',
-          c,
-        );
-      const works = actsAs(p) === 'vigilante' && healthy(p);
-      const outcome = clean(c.outcome) || (works ? 'kill' : 'spare');
-      enforce(
-        outcome === (works ? 'kill' : 'spare'),
-        'This differs from the suggested outcome.',
-        c,
-      );
-      p.used = true;
-      delete s.vigilante;
-      const amnesiac = p.curse === 'amnesiac';
-      const who = amnesiac ? 'The' : 'The Vigilante’s';
-      if (!declared) {
-        noteDeclaration(g, p, 'kill', target.id);
-        message(
-          g,
-          'all',
-          `${p.name}: “${amnesiac ? 'I' : 'I am the Vigilante and I'} declare that I want to kill ${target.name}.”`,
-          now,
-        );
-      }
-      if (outcome === 'kill') {
-        enqueueDeath(g, target.id, amnesiac ? 'a declaration' : 'Vigilante', {
-          ready: true,
-        });
-        // Announced to the table once the death is public: the acting
-        // player, and the role only when the declaration named it.
-        s.declaredKill = {
-          id: uuid(),
-          player: p.id,
-          target: target.id,
-          named: !amnesiac,
-          day: g.day,
-        };
-        log(
-          g,
-          `${who} declaration against ${target.name} succeeds.`,
-          now,
-          true,
-        );
-        return `${target.name} may die now. Resolve the death.`;
-      }
-      log(
-        g,
-        `${who} declaration against ${target.name} has no effect.`,
-        now,
-        true,
-      );
-      message(g, 'all', `Nothing happens to ${target.name}.`, now);
-      return 'No effect.';
-    }
-    // The Magistrate: a public pardon of the player about to be
-    // executed, after a vote passes and before the execution. The
-    // Storyteller rules on it like the Vigilante's declaration.
-    case 'magistrateDeclare': {
-      requireThat(!actor.host, 'Use “Resolve the Magistrate’s pardon”.');
-      const me = person(g, actor.id);
-      requireThat(canPardon(g, me), 'You cannot pardon.');
-      requireThat(isDay(g), 'Pardons are made during the day.');
-      const target = aboutToBeExecuted(g);
-      requireThat(target, 'Nobody is about to be executed.');
-      requireThat(c.confirm === true, 'Confirm your pardon.');
-      me.used = true;
-      s.magistrate = { player: me.id, target };
-      noteDeclaration(g, me, 'pardon', target);
-      message(g, 'all', pardonWords(me, nameOf(g, target)), now);
-      log(
-        g,
-        `${me.name} pardons ${nameOf(g, target)}${me.curse === 'amnesiac' ? '' : ' as the Magistrate'}.`,
-        now,
-        true,
-      );
-      return 'Pardon declared. The Storyteller decides what happens.';
-    }
+    case 'vigilanteDeclare':
+      return declareClaim(g, actor, 'vigilante', c, now);
+    case 'magistrateDeclare':
+      return declareClaim(g, actor, 'magistrate', c, now);
+    // The Storyteller records a declaration made aloud. While that very
+    // declaration waits, this rules on it, as pages opened before
+    // `ruleClaim` ask for.
+    case 'vigilante':
     case 'magistrate': {
       requireThat(actor.host, 'Only the Storyteller can do that.');
-      requireThat(isDay(g), 'The Magistrate pardons during the day.');
-      const pending = s.magistrate;
-      const p = person(g, clean(c.player) || pending?.player);
-      const declared = pending?.player === p.id;
-      const target = declared ? pending.target : aboutToBeExecuted(g);
-      if (!declared) {
-        enforce(canPardon(g, p), 'This player cannot pardon.', c);
-        requireThat(target, 'Nobody is about to be executed.');
-      }
-      const works = pardonWorks(p);
-      const outcome = clean(c.outcome) || (works ? 'pardon' : 'none');
-      requireThat(
-        ['pardon', 'none'].includes(outcome),
-        'Choose pardon or no effect.',
-      );
-      enforce(
-        outcome === (works ? 'pardon' : 'none'),
-        'This differs from the suggested outcome.',
-        c,
-      );
-      if (!declared) {
-        noteDeclaration(g, p, 'pardon', target);
-        message(g, 'all', pardonWords(p, nameOf(g, target)), now);
-      }
-      return rulePardon(g, p, target, outcome === 'pardon', now);
+      const outcome = clean(c.outcome);
+      const asked = {
+        ...c,
+        outcome: ['works', 'kill', 'pardon'].includes(outcome)
+          ? 'works'
+          : outcome && 'nothing',
+      };
+      const first = waitingClaims(g)[0];
+      const player = clean(c.player);
+      return first?.role === c.action && (!player || player === first.player)
+        ? ruleClaim(g, asked, now)
+        : recordClaim(g, c.action, asked, now);
     }
     case 'researcherDeclare': {
       const p = actor.host ? person(g, c.player) : person(g, actor.id);

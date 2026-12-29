@@ -11,6 +11,7 @@ import {
   tasks,
 } from '../engine.ts';
 import { hmsAction, hmsResolve, pendingDeath, resolveDeath } from '../hms.ts';
+import { waitingClaims } from '../rules/shared.ts';
 import { settleOnline } from '../online.ts';
 import { uuid, type Command, type Game } from '../types.ts';
 
@@ -22,7 +23,8 @@ export type Step =
   | { kind: 'dawn' }
   | {
       kind: 'declaration';
-      action: 'magistrate' | 'vigilante';
+      claim: string;
+      role: string;
       player: string;
       target: string;
     }
@@ -92,11 +94,12 @@ export function applyStep(g: Game, step: Step, now: number): string {
       break;
     }
     case 'declaration': {
-      // Never use the host's transcription path. Only the exact pending
-      // declaration is authorized, with the engine's own outcome.
-      const pending = g.hms?.[step.action];
+      // Never use the host's transcription path. Only the declaration that
+      // has waited longest is authorized, with the engine's own outcome.
+      const pending = waitingClaims(g)[0];
       requireThat(
         pending &&
+          pending.id === step.claim &&
           pending.player === step.player &&
           pending.target === step.target,
         'The declaration changed.',
@@ -104,7 +107,7 @@ export function applyStep(g: Game, step: Step, now: number): string {
       const result = hmsAction(
         g,
         { id: 'host', host: true },
-        command(step.action),
+        command('ruleClaim', { claim: pending.id }),
         now,
       );
       requireThat(result !== null, 'The declaration is unavailable.');

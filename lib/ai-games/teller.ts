@@ -367,12 +367,13 @@ export function tellerEvents(
         {
           type: 'ruling',
           seat: step.player,
-          what: step.action === 'magistrate' ? 'pardon' : 'kill',
+          what: step.role === 'magistrate' ? 'pardon' : 'kill',
           target: step.target,
           works:
-            step.action === 'magistrate'
+            step.role === 'magistrate'
               ? after.hms?.pardon?.day === after.day
-              : after.hms?.declaredKill?.target === step.target,
+              : after.hms?.declaredKill?.player === step.player &&
+                after.hms.declaredKill.target === step.target,
         },
       ];
     case 'day-end':

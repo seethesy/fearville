@@ -306,11 +306,7 @@ export function hofBeginNight(g: Game) {
   // The Medium's waking lasts until the end of the day after it.
   if (s.woken && s.woken.night < g.night) delete s.woken;
   delete s.bodyDouble;
-  // A Vigilante declaration or Magistrate pardon left unresolved belongs to
-  // the day that ended; it must not hold a later day's execution.
-  delete s.vigilante;
   delete s.declaredKill;
-  delete s.magistrate;
   delete s.pardon;
   for (const p of g.players) {
     delete p.fracturedTonight;

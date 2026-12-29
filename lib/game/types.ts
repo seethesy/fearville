@@ -62,6 +62,7 @@ export {
   type NightChoice,
   type NightResult,
   type DeathItem,
+  type Claim,
   type DawnChange,
   type Visit,
   type DeclarationKind,

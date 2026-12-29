@@ -118,7 +118,7 @@ export const SCRIPT_RULES: Record<ReferenceScript, RuleArticle[]> = {
     {
       id: 'hof-rule-declarations',
       title: 'Declarations',
-      body: 'The Vigilante, the Magistrate and a dead Vengeful player act by declaring publicly during the day, from their Controls. The Storyteller rules on the outcome.',
+      body: 'The Vigilante, the Magistrate and a dead Vengeful player act by declaring to everyone during the day, with the declaration button. Anyone can declare that they are the Vigilante or the Magistrate, once each, and it may be a lie. Only the Storyteller learns whether it is true. Everyone hears what happens, never why.',
       glossary: true,
     },
     {

@@ -323,6 +323,8 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     'rules/setup',
     'rules/choices',
     'rules/vengeful',
+    'rules/claims',
+    'hof/claims',
     'rules/curses',
     'hof/plugin',
     'hms/death',

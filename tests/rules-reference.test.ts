@@ -183,7 +183,7 @@ void test('every step of the night order belongs to a role, a curse or the whole
 void test('a role’s rulings are the script rules that name it', () => {
   const on = (name: string) => rulingsOn('horrors', name).map((r) => r.body);
   assert.ok(
-    on('Vigilante').some((body) => body.includes('declaring publicly')),
+    on('Vigilante').some((body) => body.includes('declaring to everyone')),
   );
   for (const { name } of HOF_ROLES)
     for (const { title, body } of rulingsOn('horrors', name))

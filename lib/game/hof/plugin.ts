@@ -24,12 +24,8 @@ import {
   validateHofTriggers,
   hofPrevented,
 } from './death.ts';
-import {
-  succubusSway,
-  succubusVote,
-  pardonedToday,
-  pardonPending,
-} from './votes.ts';
+import { hofClaims } from './claims.ts';
+import { succubusSway, succubusVote, pardonedToday } from './votes.ts';
 import { hofControls } from '../hof-view/controls.ts';
 import { hofDeathFields, hofDeathNotes } from '../hof-view/death.ts';
 import { hofNightFields } from '../hof-view/night.ts';
@@ -70,7 +66,7 @@ export const horrors: ScriptRules = {
   tally: succubusVote,
   sway: succubusSway,
   pardoned: pardonedToday,
-  pardonPending,
+  claims: hofClaims,
   finish: hofFinish,
   travelerGoals,
   winHints: hofWinHints,

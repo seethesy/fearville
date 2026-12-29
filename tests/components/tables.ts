@@ -206,7 +206,53 @@ function claimViews() {
   };
 }
 
+/**
+ * A Horrors Plus day: what a Judge can declare before and after their own
+ * declared kill of P4, and what the Storyteller is told of it and of the
+ * Vigilante's.
+ */
+function declarationViews() {
+  const g = newGame('CLAIMS', 'Host');
+  g.script = 'horrorsPlus';
+  g.players = [
+    'vigilante',
+    'judge',
+    'magistrate',
+    'doctor',
+    'watchman',
+    'monster',
+  ].map((role, i) => ({
+    ...newPlayer('P' + (i + 1), i + 1),
+    role,
+    shown: role,
+  }));
+  g.players[4].curse = 'vengeful';
+  const now = Date.now();
+  g.day = g.night = 1;
+  g.phase = 'discussion';
+  const judge = { id: g.players[1].id, host: false };
+  const declare = (id: string) =>
+    execute(
+      g,
+      { id, host: false },
+      { action: 'vigilanteDeclare', target: g.players[3].id, confirm: true },
+      now,
+    );
+  const before = view(g, judge, 1, now);
+  declare(judge.id);
+  declare(g.players[0].id);
+  const lie = view(g, host, 2, now);
+  execute(g, host, { action: 'ruleClaim' }, now);
+  return {
+    before,
+    after: view(g, judge, 3, now),
+    lie,
+    real: view(g, host, 3, now),
+  };
+}
+
 const tables = () => ({
+  declarations: declarationViews(),
   claims: claimViews(),
   messages: messageViews(),
   /** The Storyteller's lobby. */

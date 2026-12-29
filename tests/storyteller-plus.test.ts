@@ -62,11 +62,14 @@ void test('a pardon submitted just before the alarm is ruled once, even when imp
     const table = fixture(court);
     table.game.players[1].feared = impaired;
     setPhase(table.game, 'dayReview', 1000);
-    await assert.rejects(table.act(seat(1), pardon, 30000));
+    // The Vigilante's own pardon is a lie: it is ruled at once, to nothing.
+    await table.act(seat(1), pardon, 30000);
+    assert.equal(table.game.messages.at(-1)!.text, 'Nothing happens.');
+    assert.ok(!table.game.players[0].used);
     await Promise.all([table.act(seat(2), pardon, 30999), table.alarm(31000)]);
     assert.equal(
       table.record.receipts.filter((r) => r.effect === 'declaration').length,
-      1,
+      2,
     );
     assert.ok(table.game.players[1].used);
     assert.equal(table.game.players[7].alive, !impaired);

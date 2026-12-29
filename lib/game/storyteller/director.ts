@@ -30,6 +30,7 @@ import {
   hunterTriggers,
   monsterFearOptions,
 } from '../hof.ts';
+import { waitingClaims } from '../rules/shared.ts';
 import { abandonGame } from '../lobby.ts';
 import {
   fitsTable,
@@ -476,20 +477,22 @@ export function obligation(g: Game, now: number): Obligation {
         key: `${at}/death/${death.id}`,
         owed: { kind: 'death', death },
       };
-    if (g.script === 'horrorsPlus') {
-      for (const action of ['magistrate', 'vigilante'] as const) {
-        const pending = g.hms?.[action];
-        if (pending)
-          return {
-            kind: 'step',
-            key:
-              at + '/' + action + '/' + pending.player + '/' + pending.target,
-            owed: { kind: 'declaration', action, ...pending },
-          };
-      }
-      if (g.phase === 'dayReview' && g.deadline && now < g.deadline)
-        return wait(g.deadline);
-    }
+    // Declarations are ruled on in the order they were made.
+    const claim = waitingClaims(g)[0];
+    if (claim)
+      return {
+        kind: 'step',
+        key: `${at}/${claim.role}/${claim.player}/${claim.target}`,
+        owed: {
+          kind: 'declaration',
+          claim: claim.id,
+          role: claim.role,
+          player: claim.player,
+          target: claim.target,
+        },
+      };
+    if (g.phase === 'dayReview' && g.deadline && now < g.deadline)
+      return wait(g.deadline);
     // Nominations, votes and the day's timers belong to the players and
     // the clock. The server acts again once the review is reached: first
     // to carry out the vote, then, with any execution settled, to end the

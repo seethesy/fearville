@@ -33,7 +33,7 @@ export const allowedTargets = (
   action: string,
 ): string[] | null => {
   const control = view.controls.find((c) => c.action === action);
-  if (!control) return null;
+  if (!control || control.reason) return null;
   return (control.fields.find((f) => f.key === 'target')?.options ?? [])
     .map((o) => o.value)
     .filter(Boolean);
@@ -353,6 +353,20 @@ export function declareDecision(
   );
 }
 type Declared = Option<Declaration | null>[];
+/** The role a seat believes it has today: a Fractured player's is the one it
+ * was told last night. */
+export const roleToday = ({ mind }: Pick<Sight, 'mind'>) =>
+  mind.curse === 'fractured' ? mind.tonight : mind.role;
+/** Everybody is offered every declaration. A CPU makes only its own role's,
+ * and only while it can act: alive, or woken by a Medium. */
+function mine(c: Ctx, role: string) {
+  const { mind, view } = c;
+  return (
+    roleToday(c) === role &&
+    (view.players.some((p) => p.id === mind.seat && p.publicAlive) ||
+      (mind.woken > 0 && mind.woken === view.night))
+  );
+}
 function owed(c: Ctx): Declared | null {
   const targets = allowedTargets(c.view, 'hagDeclare');
   if (!targets?.length) return null;
@@ -369,7 +383,7 @@ function owed(c: Ctx): Declared | null {
 }
 function killing(c: Ctx): Declared | null {
   const targets = allowedTargets(c.view, 'vigilanteDeclare');
-  if (!targets?.length) return null;
+  if (!targets?.length || !mine(c, 'vigilante')) return null;
   const { thought, view, living } = c;
   const options: Declared = targets.map((id) => {
     const p = thought.horror[id] ?? 0;
@@ -391,8 +405,8 @@ function killing(c: Ctx): Declared | null {
   return options;
 }
 function pardoning(c: Ctx): Declared | null {
-  if (!c.view.controls.some((x) => x.action === 'magistrateDeclare'))
-    return null;
+  const targets = allowedTargets(c.view, 'magistrateDeclare');
+  if (!targets?.length || !mine(c, 'magistrate')) return null;
   const doomed = c.view.leader.target;
   const { thought, mind, living } = c;
   const top = Math.max(0.0001, ...Object.values(thought.horror));

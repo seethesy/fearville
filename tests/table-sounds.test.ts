@@ -114,7 +114,7 @@ void test('a public declaration asks for its cue; other table messages do not', 
     ...before,
     messages: [
       ...before.messages,
-      message('m1', 'The Polestar declares that Ana can’t be executed today.'),
+      message('m1', 'Bo declares: I am the Magistrate, and I pardon Ana.'),
     ],
   };
   assert.deepEqual(

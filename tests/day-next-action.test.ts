@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { type Game } from '../lib/game/types.ts';
 import { execute } from '../lib/game/engine.ts';
+import { enqueueDeath } from '../lib/game/hms.ts';
 import { view } from '../lib/game/view.ts';
 import { buildFixture, type FixtureId } from '../lib/staging/fixtures.ts';
 import { controlValues } from '../app/table/page/pending.ts';
@@ -70,7 +71,7 @@ void test('pressing the step forward moves the day on and names the following st
   assert.equal(next(g).day!.next.control?.action, 'finishDay');
 });
 
-void test('a death waiting to be resolved is the next action', () => {
+void test('a recorded kill is settled at once, and a death waiting to be resolved is the next action', () => {
   const g = buildFixture('discussion', NOW);
   const vigilante = g.players.find((p) => p.role === 'vigilante');
   assert.ok(vigilante, 'the fixture seats a Vigilante');
@@ -87,14 +88,17 @@ void test('a death waiting to be resolved is the next action', () => {
     },
     NOW,
   );
+  assert.equal(target.alive, false);
+  const other = g.players.find((p) => p.alive && p.id !== vigilante.id)!;
+  enqueueDeath(g, other.id, 'execution', { ready: true });
   const { day } = next(g);
   assert.equal(day!.next.control?.action, 'resolveDeath');
-  assert.match(day!.next.label, new RegExp(target.name));
+  assert.match(day!.next.label, new RegExp(other.name));
   // The day's own step is still on the page, below the card.
   assert.ok(day!.rest.some((c) => c.action === 'advance'));
 });
 
-void test('a pardon awaiting a ruling holds back the end of the day, with its reason', () => {
+void test('a declaration awaiting a ruling holds back the end of the day, with its reason', () => {
   const g = buildFixture('day-review', NOW);
   const [magistrate, target] = g.players;
   g.hms = {
@@ -108,12 +112,12 @@ void test('a pardon awaiting a ruling holds back the end of the day, with its re
   );
   assert.equal(steps.length, 2);
   assert.ok(steps.every((c) => c.reason === day!.next.reason));
-  assert.equal(day!.next.reason, 'Resolve the Magistrate’s pardon first.');
+  assert.equal(day!.next.reason, 'Rule on the waiting declaration first.');
   // The server refuses it for the same reason.
   for (const action of ['finishDay', 'noExecution'])
     assert.throws(
       () => execute(g, host, { action }, NOW),
-      /Magistrate’s pardon/,
+      /Rule on the waiting declaration/,
     );
 });
 

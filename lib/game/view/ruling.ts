@@ -14,7 +14,11 @@ import { dayLeader, noExecutionToday, ruledToday } from '../engine/ruling.ts';
 import { rulesFor } from '../engine/script.ts';
 import { preventedBy } from '../rules/death.ts';
 import { pendingDeath } from '../rules/night.ts';
-import { polestarShielded } from '../rules/shared.ts';
+import {
+  polestarShielded,
+  waitingClaims,
+  WAITING_CLAIM,
+} from '../rules/shared.ts';
 import { NOBODY, type AddControl } from './fields.ts';
 
 /** What executing one player asks the Storyteller before it happens. */
@@ -110,8 +114,8 @@ export function rulingControls(g: Game, result: Control[], add: AddControl) {
   );
   const reason = pendingDeath(g)
     ? 'Resolve the waiting death first.'
-    : rulesFor(g).pardonPending?.(g)
-      ? 'Resolve the Magistrate’s pardon first.'
+    : waitingClaims(g).length
+      ? WAITING_CLAIM
       : '';
   if (reason) for (const c of result.slice(before)) c.reason = reason;
 }
