@@ -44,8 +44,8 @@
       "Claiming the Hunter can steer the Horror away from you; staying quiet can bait it into a costly kill."
     ],
     "apothecary": [
-      "Check players whose information matters; a feared or Drunk result means their claims may be wrong.",
-      "Fear lasts one night but the Drunk curse lasts all game, so repeat a check to tell them apart."
+      "Check players whose information matters; a “Yes” means their ability failed tonight, so doubt what they learned.",
+      "A “No” counts for one night and says nothing about curses, so that player’s results can still be wrong."
     ],
     "tracker": [
       "Follow a suspect to see whom they visit tonight; a visit to the night’s victim can expose a killer.",

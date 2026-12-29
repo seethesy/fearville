@@ -691,12 +691,12 @@
         },
         {
           "by": "Hunter",
-          "text": "jose is the gargoyle",
+          "text": "jose is the nightstalker",
           "labels": [
             {
               "class": "accusation",
               "about": "José",
-              "role": "gargoyle"
+              "role": "nightstalker"
             }
           ]
         },
@@ -760,7 +760,7 @@
         },
         {
           "by": "Big Al",
-          "text": "It's the apothecary for me tonight",
+          "text": "It's the lamplighter for me tonight",
           "labels": []
         },
         {
@@ -991,11 +991,11 @@
         },
         {
           "by": "Tamsin",
-          "text": "as the apothecary i gave my potion to rafe",
+          "text": "as the lamplighter i gave my potion to rafe",
           "labels": [
             {
               "class": "self-claim",
-              "role": "apothecary"
+              "role": "lamplighter"
             }
           ]
         },

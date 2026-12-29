@@ -29,7 +29,7 @@ export function PlusBadge() {
 
 const CURSE_INTRO: Record<ReferenceScript, string> = {
   horrors:
-    'There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a known curse. In Plus, the Hexer can place a curse on an uncursed Villager during play and the Exorcist can lift one.',
+    'There is no Fools team. Instead, the Storyteller places a curse on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a known curse. In Plus, the Voodoo Doctor can place a curse on an uncursed Villager during play and the Exorcist can lift one.',
   holyMoonStars:
     'The Storyteller places curses on some Villagers at setup: the number is in the role counts. Each Villager carries at most one curse and keeps their role, team and win condition. Only the Storyteller ever sees a hidden curse; a player is told when they carry a known curse.',
 };

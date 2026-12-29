@@ -389,9 +389,9 @@ export const HOF_ROLES: RoleDef[] = [
   ],
   [
     'apothecary',
-    'Apothecary',
+    'Lamplighter',
     'townsfolk',
-    'Every night, visit a player. Learn if they are feared or Drunk tonight.',
+    'Every night, visit a player. Learn if they are feared tonight.',
   ],
   [
     'tracker',
@@ -465,10 +465,10 @@ export const HOF_ROLES: RoleDef[] = [
     'minion',
     'Every night, visit one player to fear them that night.',
   ],
-  // The Gargoyle keeps the id 'sphinx' so saved tables still load.
+  // The Nightstalker keeps the id 'sphinx' so saved tables still load.
   [
     'sphinx',
-    'Gargoyle',
+    'Nightstalker',
     'minion',
     'Every night, receive a glimpse of every player’s role for the game.',
   ],
@@ -480,7 +480,7 @@ export const HOF_ROLES: RoleDef[] = [
   ],
   [
     'hexer',
-    'Hexer',
+    'Voodoo Doctor',
     'minion',
     'Once per game, at night, visit a Villager and choose a curse. They carry it for the rest of the game.',
   ],
@@ -498,7 +498,7 @@ export const HOF_ROLES: RoleDef[] = [
   ],
   [
     'ghoul',
-    'Ghoul',
+    'Revenant',
     'demon',
     'Every night after the first, visit a player to kill them. If no one was executed today, visit a second player to kill them too.',
   ],
@@ -618,3 +618,13 @@ export const CURSES: CurseDef[] = [
 export const curseDef = (id: string | undefined) =>
   CURSES.find((c) => c.id === id);
 export const role = (id: string) => ALL_ROLES.find((r) => r.id === id);
+/** Other names that saved recaps and messages hold for a role, and its id. */
+const SAVED_NAMES: Record<string, string> = {
+  Apothecary: 'apothecary',
+  Gargoyle: 'sphinx',
+  Hexer: 'hexer',
+  Ghoul: 'ghoul',
+};
+/** The name a role goes by, from any name it was saved under. */
+export const roleNameNow = (saved: string) =>
+  role(SAVED_NAMES[saved] ?? '')?.name ?? saved;

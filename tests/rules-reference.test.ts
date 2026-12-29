@@ -149,3 +149,20 @@ void test('a tile’s anchor names its role or curse', () => {
   assert.equal(entryOf('role-nobody'), undefined);
   assert.equal(entryOf('glossary-fear'), undefined);
 });
+
+void test('searching the reference for a role’s name finds the role', () => {
+  for (const [id, name] of [
+    ['apothecary', 'Lamplighter'],
+    ['sphinx', 'Nightstalker'],
+    ['hexer', 'Voodoo Doctor'],
+    ['ghoul', 'Revenant'],
+  ]) {
+    const found = scriptSections('horrors').flatMap((s) =>
+      s.items.filter((i) => i.text.includes(name)).map((i) => i.id),
+    );
+    assert.ok(
+      found.some((item) => item.endsWith(id)),
+      `${name}: ${found.join(', ')}`,
+    );
+  }
+});

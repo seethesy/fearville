@@ -661,7 +661,7 @@
         },
         {
           "by": "Renée",
-          "text": "Dan told me privately that he thinks Danny is the Gargoyle. I am only passing it along.",
+          "text": "Dan told me privately that he thinks Danny is the Nightstalker. I am only passing it along.",
           "labels": [
             {
               "class": "hearsay",
@@ -676,12 +676,12 @@
         },
         {
           "by": "Dan",
-          "text": "yeah. danny is the gargoyle",
+          "text": "yeah. danny is the nightstalker",
           "labels": [
             {
               "class": "accusation",
               "about": "Danny",
-              "role": "gargoyle"
+              "role": "nightstalker"
             }
           ]
         },
@@ -797,11 +797,11 @@
         },
         {
           "by": "Grant",
-          "text": "grant = apothecary. thats me, claiming",
+          "text": "grant = lamplighter. thats me, claiming",
           "labels": [
             {
               "class": "self-claim",
-              "role": "apothecary"
+              "role": "lamplighter"
             }
           ]
         },
@@ -927,7 +927,7 @@
         },
         {
           "by": "Frank",
-          "text": "Grant is a Haunt. The Apothecary would have used a potion by now. I'm voting yes on Grant.",
+          "text": "Grant is a Haunt. The Lamplighter would have used a potion by now. I'm voting yes on Grant.",
           "labels": [
             {
               "class": "accusation",
@@ -964,7 +964,7 @@
         },
         {
           "by": "Joy",
-          "text": "what's an apothecary even FOR, is it like a pharmacy 😅",
+          "text": "what's an lamplighter even FOR, is it like a pharmacy 😅",
           "labels": []
         },
         {
@@ -1658,7 +1658,7 @@
         },
         {
           "by": "Grandma Lou",
-          "text": "I am the Librarian dear. It says either Steve or Carly is the Gargoyle. Love, Grandma",
+          "text": "I am the Librarian dear. It says either Steve or Carly is the Nightstalker. Love, Grandma",
           "labels": [
             {
               "class": "self-claim",
@@ -1667,18 +1667,18 @@
             {
               "class": "result",
               "targets": ["Steve", "Carly"],
-              "role": "gargoyle"
+              "role": "nightstalker"
             }
           ]
         },
         {
           "by": "Nate",
-          "text": "steve is teh gargoyle he always is!!! yes on steve!!!!",
+          "text": "steve is teh nightstalker he always is!!! yes on steve!!!!",
           "labels": [
             {
               "class": "accusation",
               "about": "Steve",
-              "role": "gargoyle"
+              "role": "nightstalker"
             },
             {
               "class": "vote-intent",
@@ -1694,7 +1694,7 @@
         },
         {
           "by": "Uncle Rex",
-          "text": "NATE SAYS STEVE IS THE GARGOYLE. NATE ALSO SAYS THE DOG CAN TALK",
+          "text": "NATE SAYS STEVE IS THE NIGHTSTALKER. NATE ALSO SAYS THE DOG CAN TALK",
           "labels": [
             {
               "class": "hearsay",
@@ -1749,18 +1749,18 @@
         },
         {
           "by": "Grandma Lou",
-          "text": "It was Nate and Carly, and one of them is the Gargoyle. That is what my book says.",
+          "text": "It was Nate and Carly, and one of them is the Nightstalker. That is what my book says.",
           "labels": [
             {
               "class": "result",
               "targets": ["Nate", "Carly"],
-              "role": "gargoyle"
+              "role": "nightstalker"
             }
           ]
         },
         {
           "by": "Nate",
-          "text": "i never said i was teh gargoyel!!!!",
+          "text": "i never said i was teh nightstalkre!!!!",
           "labels": []
         },
         {
@@ -1828,7 +1828,7 @@
         },
         {
           "by": "Nate",
-          "text": "i take it back about steve. im teh gargoyel ok. grandma got me",
+          "text": "i take it back about steve. im teh nightstalkre ok. grandma got me",
           "labels": [
             {
               "class": "retraction",
@@ -1836,7 +1836,7 @@
             },
             {
               "class": "self-claim",
-              "role": "gargoyle"
+              "role": "nightstalker"
             }
           ]
         }
@@ -2297,7 +2297,7 @@
         },
         {
           "by": "Abby",
-          "text": "at some point yesterday i thought keisha was the gargoyle lol im so bad at this",
+          "text": "at some point yesterday i thought keisha was the nightstalker lol im so bad at this",
           "labels": []
         },
         {
@@ -2392,11 +2392,11 @@
         },
         {
           "by": "Janet",
-          "text": "Janet speaking, not Jan. I'm the Apothecary and I still have both potions.",
+          "text": "Janet speaking, not Jan. I'm the Lamplighter and I still have both potions.",
           "labels": [
             {
               "class": "self-claim",
-              "role": "apothecary"
+              "role": "lamplighter"
             }
           ]
         },
@@ -2464,7 +2464,7 @@
         },
         {
           "by": "Robin",
-          "text": "Max claims Judge, Jan claims Teacher, Janet claims Apothecary, and I claim I need a coffee",
+          "text": "Max claims Judge, Jan claims Teacher, Janet claims Lamplighter, and I claim I need a coffee",
           "labels": [
             {
               "class": "hearsay",

@@ -221,7 +221,7 @@ const STEP_NAMES: Record<string, string> = {
   nightmarediscovery: 'An executed Nightmare looks for a player to haunt',
   deaths: 'Queued deaths resolve',
   fear: 'Banshee and Monster fear takes effect',
-  sphinx: 'Gargoyle (automatic glimpse during the choice timer)',
+  sphinx: 'Nightstalker (automatic glimpse during the choice timer)',
 };
 const stepName = (id: string) => STEP_NAMES[id] ?? role(id)?.name ?? id;
 // Retired roles stay in the night order only for tables saved mid-game.

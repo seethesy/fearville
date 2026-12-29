@@ -22,7 +22,9 @@ import {
   storytellerPicks,
   fillRequiredPicks,
 } from './setup-picks.ts';
+import { healthy } from '../lib/game/engine/shared.ts';
 import { hofCharacterText, isHof } from '../lib/game/hof.ts';
+import { hofNightAnswer } from '../lib/game/hof-view/answers.ts';
 import { splitGame } from '../lib/game/parts.ts';
 import { loadStored } from '../lib/game/part-store.ts';
 import { settled } from './night-answer.ts';
@@ -437,7 +439,7 @@ void test('night order follows the Horrors of Fearville sheet', () => {
     'tracker',
     'mortician',
   ]);
-  // The Carpenter joins the starting roles; the Apothecary resolves after
+  // The Carpenter joins the starting roles; the Lamplighter resolves after
   // fear is applied and the Tracker after every other visit.
   assert.deepEqual(order(g), [
     'minioninfo',
@@ -635,7 +637,7 @@ void test('the Guardian dies in place of their ward at night', () => {
   assert.ok(!P(g, 5).fearNight && !P(g, 7).fearNight, 'the ward did not die');
 });
 
-void test('a table saved with the role id sphinx loads and shows the Gargoyle', () => {
+void test('a table saved with the role id sphinx loads and shows the Nightstalker', () => {
   const g = game(['sphinx', 'doctor', 'watchman', 'judge', 'monster']);
   const { core, parts } = splitGame(g);
   const { game: loaded } = loadStored({
@@ -645,10 +647,10 @@ void test('a table saved with the role id sphinx loads and shows the Gargoyle', 
     parts: JSON.stringify([...parts].map(([k, v]) => [k, 1, v])),
   });
   assert.equal(loaded.players[0].role, 'sphinx');
-  assert.equal(role('sphinx')?.name, 'Gargoyle');
+  assert.equal(role('sphinx')?.name, 'Nightstalker');
   const mine = view(loaded, as(loaded, 1), 1, clock);
-  assert.equal(mine.character?.name, 'Gargoyle');
-  assert.equal(mine.glimpse?.entries[0].role, 'Gargoyle');
+  assert.equal(mine.character?.name, 'Nightstalker');
+  assert.equal(mine.glimpse?.entries[0].role, 'Nightstalker');
   assert.deepEqual(roleTips('horrors', 'sphinx'), ROLE_TIPS.horrors.sphinx);
   const host = JSON.stringify(
     view(loaded, { id: 'host', host: true }, 1, clock),
@@ -1014,7 +1016,7 @@ void test('a Hunter killed at night takes a Haunt the Storyteller must pick', ()
   assert.equal(tasks(g).filter((t) => !t.done).length, 0);
 });
 
-void test('the Gargoyle sees every role until the night-choice timer ends', () => {
+void test('the Nightstalker sees every role until the night-choice timer ends', () => {
   const g = game([
     'sphinx',
     'doctor',
@@ -1031,7 +1033,7 @@ void test('the Gargoyle sees every role until the night-choice timer ends', () =
   assert.deepEqual(
     v.glimpse.entries.map((e) => e.role),
     [
-      'Gargoyle',
+      'Nightstalker',
       'Doctor',
       'Watchman',
       'Judge',
@@ -1145,7 +1147,7 @@ void test('curses: the Storyteller places every curse and the Sinful Villager be
   assert.match(told(3), /You are Vengeful/);
   assert.match(told(1), /You are Fractured/);
   assert.match(told(1), /Doctor/);
-  assert.match(told(1), /Apothecary/);
+  assert.match(told(1), /Lamplighter/);
   assert.doesNotMatch(told(4), /Sinful/);
 });
 
@@ -1417,7 +1419,7 @@ void test('the Carpenter learns how many seats apart the two closest Evil player
   assert.equal(lastTo(g, 1), 'The two closest Evil players sit 2 seats apart.');
 });
 
-void test('the Apothecary learns if a player is feared or Drunk, but not Sinful', () => {
+void test('the Lamplighter learns if a player is feared, and nothing about curses', () => {
   const g = game([
     'apothecary',
     'basilisk',
@@ -1427,36 +1429,42 @@ void test('the Apothecary learns if a player is feared or Drunk, but not Sinful'
     'monster',
   ]);
   P(g, 3).curse = 'sinful';
+  Object.assign(P(g, 4), { curse: 'fractured', fractured: 'teacher' });
   P(g, 5).curse = 'drunk';
+  /** What the Storyteller is offered to say, and what the player then reads. */
   const check = (n: number) => {
     choose(g, 1, { target: P(g, n).id });
+    const task = tasks(g).find((t) => t.role === 'apothecary')!;
+    const offered = hofNightAnswer(g, task, P(g, 1))!;
+    for (
+      let t = tasks(g).find((t) => !t.done)!;
+      t.role !== 'apothecary';
+      t = tasks(g).find((t) => !t.done)!
+    )
+      if (g.nightChoices?.[t.key]) resolve(g);
+      else execute(g, host, { action: 'nightSkip' }, after(g));
+    const [answer] = offered.tell!([P(g, n)])!.values!;
     runNight(g);
-    return lastTo(g, 1);
+    assert.equal(lastTo(g, 1), `Is P${n} feared tonight? ${answer}.`);
+    return answer;
   };
-  // The Basilisk's fear is applied before the Apothecary resolves.
-  choose(g, 2, { target: P(g, 4).id });
-  assert.equal(check(4), 'Is P4 feared or Drunk tonight? Yes.');
-  execute(g, host, { action: 'dawn' }, later());
-  toNight(g);
-  assert.equal(
-    check(5),
-    'Is P5 feared or Drunk tonight? Yes.',
-    'the Drunk curse',
-  );
-  execute(g, host, { action: 'dawn' }, later());
-  toNight(g);
-  assert.equal(
-    check(3),
-    'Is P3 feared or Drunk tonight? No.',
-    'Sinful is not detected',
-  );
-  execute(g, host, { action: 'dawn' }, later());
-  toNight(g);
-  assert.equal(
-    check(4),
-    'Is P4 feared or Drunk tonight? No.',
-    'fear has ended',
-  );
+  const next = () => {
+    execute(g, host, { action: 'dawn' }, later());
+    toNight(g);
+  };
+  assert.equal(check(5), 'No', 'Drunk, not feared');
+  next();
+  // The Basilisk's fear is applied before the Lamplighter resolves.
+  choose(g, 2, { target: P(g, 5).id });
+  assert.equal(check(5), 'Yes', 'Drunk and feared');
+  next();
+  assert.equal(check(5), 'No', 'the fear has ended');
+  next();
+  assert.equal(check(3), 'No', 'Sinful');
+  next();
+  P(g, 4).fracturedTonight = 'teacher';
+  assert.ok(!healthy(P(g, 4)), 'they use the role they were not dealt');
+  assert.equal(check(4), 'No', 'Fractured');
 });
 
 void test('the Tracker learns whom their target visited, except a hidden Wraith', () => {

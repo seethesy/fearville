@@ -233,10 +233,10 @@ const DEAL: [string, Partial<Player>, CardPart[]][] = [
   ],
   [
     'a Fractured player’s, in name order',
-    { curse: 'fractured', fractured: 'apothecary' },
+    { curse: 'fractured', fractured: 'detective' },
     [
       { kind: 'curse', curse: 'fractured', side: 'good' },
-      { kind: 'role', role: 'apothecary' },
+      { kind: 'role', role: 'detective' },
       { kind: 'role', role: 'doctor' },
     ],
   ],

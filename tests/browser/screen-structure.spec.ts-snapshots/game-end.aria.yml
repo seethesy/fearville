@@ -67,7 +67,7 @@
     - button /Player \d+ Succubus/:
       - strong: /Player \d+/
       - text: ""
-    - button /Player \d+ Gargoyle/:
+    - button /Player \d+ Nightstalker/:
       - strong: /Player \d+/
       - text: ""
     - button /Player \d+ Monster/:

@@ -243,8 +243,8 @@ export function hofNightFields(
           notes.push(`${target.name} is saved tonight.`);
       notes.push(
         g.execution
-          ? 'Someone was executed today: the Ghoul kills one player.'
-          : 'Nobody was executed today (a tie or a pardon counts): the Ghoul kills two players. Each kill can be saved like any other.',
+          ? 'Someone was executed today: the Revenant kills one player.'
+          : 'Nobody was executed today (a tie or a pardon counts): the Revenant kills two players. Each kill can be saved like any other.',
       );
       break;
     }
@@ -308,7 +308,7 @@ export function hofNightFields(
       const target = chosen('target');
       answer(target ? apothecaryAnswer(target) : '');
       notes.push(
-        'Yes if the player is feared tonight or carries the Drunk curse. Sinful is not detected.',
+        'Yes only if the player is feared tonight. Curses are not detected.',
       );
       break;
     }
@@ -418,7 +418,7 @@ export function hofNightFields(
         g,
         chosen('target'),
         choice?.pick ?? '',
-        'Hexer',
+        'Voodoo Doctor',
         roles((x) => x === 'townsfolk'),
         fields,
         notes,

@@ -540,7 +540,7 @@ export function obligation(g: Game, now: number): Obligation {
       owed: { kind: 'night-task', task },
     };
   }
-  // The Medium can reopen the Gargoyle's private glimpse without
+  // The Medium can reopen the Nightstalker's private glimpse without
   // creating a choice to wait for.
   const glimpse = g.hms?.woken?.target;
   const shown = Math.max(

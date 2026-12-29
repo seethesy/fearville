@@ -420,7 +420,7 @@ void test('any dead player can be woken, Evil included; a woken Amnesiac never s
   assert.doesNotMatch(said(g, 7).at(-1)!, /Judge/);
 });
 
-void test('a woken Gargoyle gets its glimpse, with its own timer', () => {
+void test('a woken Nightstalker gets its glimpse, with its own timer', () => {
   const g = game([...ROSTER.slice(0, 3), 'sphinx', ...ROSTER.slice(4)]);
   night2(g, [4]);
   assert.equal(view(g, as(g, 4), 1, clock).glimpse, null);

@@ -2,6 +2,7 @@ import {
   newGame,
   newOnline,
   role,
+  roleNameNow,
   type Game,
   type SessionRecap,
 } from './types.ts';
@@ -55,6 +56,16 @@ export function recapOf(g: Game, ended: number): SessionRecap {
       : {}),
   };
 }
+
+/** A kept recap, with each role under the name it goes by now. */
+export const namedNow = (recap: SessionRecap): SessionRecap => ({
+  ...recap,
+  players: recap.players.map((p) => ({
+    ...p,
+    role: roleNameNow(p.role),
+    ...(p.shown && { shown: roleNameNow(p.shown) }),
+  })),
+});
 
 /**
  * The finished game whose MVP votes can still change: the last one, until

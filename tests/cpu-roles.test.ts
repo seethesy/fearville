@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { rolesFor } from '../lib/ai-games/role-sets.ts';
 import type { MatchEvent } from '../lib/ai-games/events.ts';
 import type { Match } from '../lib/ai-games/match.ts';
+import { resultIn } from '../lib/game/cpu/read.ts';
+import { resultText } from '../lib/game/cpu/talk-text.ts';
 import { role } from '../lib/game/types.ts';
 import { aiSettings, only, play } from './ai-table.ts';
 
@@ -132,7 +134,7 @@ const playsNeutral =
 const PLAYS: Record<string, () => void> = {
   detective: visitsTwo('detective', /hold the Horror with a chance/),
   judge: visitsTwo('judge', /easy to place/),
-  apothecary: visitsOne('apothecary', /know if it is true/),
+  apothecary: visitsOne('apothecary', /know if they are feared/),
   exorcist: visitsOne('exorcist', /curse there would cost|keep it/),
   doctor: visitsOne('doctor', /likeliest to be attacked/),
   watchman: visitsOne('watchman', /likeliest to be attacked/),
@@ -213,7 +215,7 @@ const PLAYS: Record<string, () => void> = {
     const seen = withRole('sphinx').filter(
       (g) => Object.keys(mind(g).glimpsed).length,
     );
-    assert.ok(seen.length, 'a Gargoyle sees every role once');
+    assert.ok(seen.length, 'a Nightstalker sees every role once');
     for (const g of seen)
       // It never claims a role it saw somebody else hold.
       for (const e of mine(only(g.events, 'say')))
@@ -312,4 +314,37 @@ void test('each curse changes how its player plays', () => {
   );
   assert.ok(named.length);
   for (const e of named) assert.ok(e.target);
+});
+
+void test('an answer kept with a role’s other name is still that role', () => {
+  const id = (name: string) => name.toLowerCase();
+  const roles = (text: string) =>
+    (resultIn(text, id) as { roles?: string[] } | null)?.roles;
+  assert.deepEqual(
+    roles(
+      'Your three Villager roles: Apothecary, Doctor and Judge. Two belong',
+    ),
+    ['apothecary', 'doctor', 'judge'],
+  );
+  assert.deepEqual(
+    roles(
+      'Your three Villager roles: Lamplighter, Doctor and Judge. Two belong',
+    ),
+    ['apothecary', 'doctor', 'judge'],
+  );
+});
+
+void test('the Lamplighter’s answer is about fear alone, also in a saved game', () => {
+  const id = (name: string) => name.toLowerCase();
+  const yes = { ability: 'apothecary', seat: 'mara', yes: true } as const;
+  assert.deepEqual(resultIn('Is Mara feared tonight? Yes.', id), yes);
+  assert.deepEqual(resultIn('Is Mara feared or Drunk tonight? Yes.', id), yes);
+  assert.equal(
+    resultText(2, yes, () => 'Mara'),
+    'On night 2 Mara was feared.',
+  );
+  assert.equal(
+    resultText(2, { ...yes, yes: false }, () => 'Mara'),
+    'On night 2 Mara was not feared.',
+  );
 });

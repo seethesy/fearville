@@ -121,7 +121,7 @@ export function TableNightChoice({
       ?.neighbors ?? [];
   const [question, setQuestion] = useState(prompt.choice?.text ?? '');
   const [flag, setFlag] = useState(!!prompt.choice?.flag);
-  // A list to pick one value from (Hexer: the curse).
+  // A list to pick one value from (Voodoo Doctor: the curse).
   const pickList = prompt.pick ?? null;
   const [pick, setPick] = useState(prompt.choice?.pick ?? '');
   const [guessRows, setGuessRows] = useState<Guess[]>(() =>

@@ -50,7 +50,7 @@ export function hofNightAnswer(
     case 'apothecary':
       return {
         kind: 'choice',
-        label: 'Feared or Drunk?',
+        label: 'Feared tonight?',
         options: yesNo('Yes', 'No'),
         picks: 1,
         tell: ([q]) => ({ values: [apothecaryAnswer(q)] }),

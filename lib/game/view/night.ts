@@ -21,7 +21,7 @@ export function nightFields(
   now: number,
 ) {
   return {
-    // Horrors of Fearville: the Gargoyle's glimpse of every role, shown until
+    // Horrors of Fearville: the Nightstalker's glimpse of every role, shown until
     // the night-choice timer ends.
     glimpse: a.host ? null : (rulesFor(g).glimpse?.(g, me, now) ?? null),
     nightIntroduction:
@@ -94,7 +94,7 @@ function ownNightChoice(
         : [],
     optional: 'optional' in choiceTask ? !!choiceTask.optional : false,
     flag: 'flag' in choiceTask ? (choiceTask.flag ?? null) : null,
-    // A list to pick one value from (Hexer: the curse).
+    // A list to pick one value from (Voodoo Doctor: the curse).
     pick: 'pick' in choiceTask ? (choiceTask.pick ?? null) : null,
     label: 'label' in choiceTask ? (choiceTask.label ?? '') : '',
     options: choiceTask.options.map((p) => ({

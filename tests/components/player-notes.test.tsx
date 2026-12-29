@@ -67,7 +67,7 @@ test('a new guess starts as Maybe, can be confirmed, and No guess clears both', 
   await row('Player 2').click();
   await guess('Player 2').click();
   const list = page.getByRole('dialog', { name: 'Player 2’s role' });
-  await list.getByRole('button', { name: 'Doctor' }).click();
+  await list.getByRole('button', { name: 'Doctor', exact: true }).click();
   await expect.element(list).not.toBeInTheDocument();
   await expect
     .element(guess('Player 2'))
@@ -126,7 +126,7 @@ test('a role this player ruled out is left out of the list', async () => {
     .element(list.getByRole('button', { name: 'Judge' }))
     .toBeVisible();
   await expect
-    .element(list.getByRole('button', { name: 'Doctor' }))
+    .element(list.getByRole('button', { name: 'Doctor', exact: true }))
     .not.toBeInTheDocument();
   await expect.element(list).toHaveTextContent('1 ruled out role is hidden.');
 });

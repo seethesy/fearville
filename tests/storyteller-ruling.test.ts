@@ -371,7 +371,7 @@ void test('“No execution” with a clear leader kills nobody, and the day coun
   assert.equal(g.execution, '');
   run(g, { action: 'finishDay' });
   assert.equal(g.phase, 'night');
-  assert.equal(targetCount('ghoul', g), 2, 'the Ghoul kills twice');
+  assert.equal(targetCount('ghoul', g), 2, 'the Revenant kills twice');
   // After an execution they kill once.
   const executed = review({
     script: 'horrorsPlus',

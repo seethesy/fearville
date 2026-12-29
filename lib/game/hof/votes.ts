@@ -1,6 +1,6 @@
 // Horrors of Fearville roles that turn on votes and executions:
 // the Succubus takes a player's votes, the Magistrate pardons the player
-// about to be executed, and the Juror wins by voting players out. The Ghoul's
+// about to be executed, and the Juror wins by voting players out. The Revenant's
 // second kill reads g.execution (see targetCount in rules/shared.ts).
 import {
   type Game,

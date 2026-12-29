@@ -166,7 +166,7 @@ export type Mind = {
   tonight: string;
   /** The night a Medium last woke it. */
   woken: number;
-  /** Roles seen in a Gargoyle's glimpse, by seat. */
+  /** Roles seen in a Nightstalker's glimpse, by seat. */
   glimpsed: Record<string, string>;
   results: Learned[];
   /** Its own night choices. */

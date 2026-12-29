@@ -17,7 +17,7 @@ const FEAR_AND_FIRE = [
   'Detective',
   'Doctor',
   'Judge',
-  'Apothecary',
+  'Lamplighter',
   'Mortician',
   'Teacher',
   'Executioner',

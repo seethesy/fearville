@@ -1,4 +1,4 @@
-// The Succubus, Magistrate, Juror and Ghoul (Plus only), four roles
+// The Succubus, Magistrate, Juror and Revenant (Plus only), four roles
 // that turn on votes and executions.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -538,9 +538,9 @@ void test('a tied, pardoned or no-vote nomination doesn’t count for the Juror;
   assert.deepEqual(g.hms!.juror?.[P(g, 1).id], [P(g, 9).id]);
 });
 
-// ---------------------------------------------------------------- Ghoul
+// ---------------------------------------------------------------- Revenant
 
-// Ghoul 1, Doctor 2, Watchman 3, Judge 4, Hunter 5, Teacher 6, Basilisk 7,
+// Revenant 1, Doctor 2, Watchman 3, Judge 4, Hunter 5, Teacher 6, Basilisk 7,
 // Magistrate 8, Mortician 9.
 const GHOUL = [
   'ghoul',
@@ -555,7 +555,7 @@ const GHOUL = [
 ];
 const prompt = (g: Game) => view(g, as(g, 1), 1, clock).nightChoice!;
 
-void test('the Ghoul kills once after an execution, twice after no execution, a tie or a pardon', () => {
+void test('the Revenant kills once after an execution, twice after no execution, a tie or a pardon', () => {
   const g = game(GHOUL);
   assert.ok(!nightChoiceTask(g, P(g, 1).id), 'not on night 1');
   dawn(g);
@@ -589,7 +589,7 @@ void test('the Ghoul kills once after an execution, twice after no execution, a 
   assert.equal(prompt(g).count, 2);
 });
 
-void test('each Ghoul kill can be saved like any other', () => {
+void test('each Revenant kill can be saved like any other', () => {
   const g = game(GHOUL);
   dawn(g);
   endDay(g);
@@ -654,8 +654,8 @@ void test('the Succubus is in both versions and the other three are Plus only, w
 });
 
 // Plus 12-player presets each have one Horror, between them the
-// Monster, Wraith and Ghoul.
-void test('Plus 12-player presets give one Horror each: the Monster, Wraith and Ghoul', () => {
+// Monster, Wraith and Revenant.
+void test('Plus 12-player presets give one Horror each: the Monster, Wraith and Revenant', () => {
   const seen = new Set<string>();
   for (const preset of presetsFor('horrorsPlus', 12)) {
     const g = newGame('RND', 'Host');

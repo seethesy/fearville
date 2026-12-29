@@ -1,5 +1,11 @@
 // What anybody who has read the script knows of its roles.
-import { fitsTable, HOF_RETIRED_ROLES, role, scriptRoles } from '../types.ts';
+import {
+  fitsTable,
+  HOF_RETIRED_ROLES,
+  role,
+  roleNameNow,
+  scriptRoles,
+} from '../types.ts';
 import type { PublicRecord, Skill } from './types.ts';
 
 export const nameOfRole = (id: string) => role(id)?.name ?? id;
@@ -12,7 +18,7 @@ const IDS = new Map<string, string>();
 export function roleNamed(name: string): string {
   if (!IDS.size)
     for (const r of scriptRoles('horrorsPlus')) IDS.set(r.name, r.id);
-  return IDS.get(name) ?? '';
+  return IDS.get(roleNameNow(name)) ?? '';
 }
 /** The roles a table of this size can hold. */
 export const rolesInScript = (open: Pick<PublicRecord, 'script' | 'seats'>) =>
@@ -109,7 +115,7 @@ export const OPENS: Record<string, [wait: number, why: string]> = {
   bodydouble: [2, 'It only works while Evil does not know.'],
   pastor: [1, 'My neighbors are safe at night while I live.'],
   mortician: [0, 'I can tell who visited the dead.'],
-  apothecary: [0, 'I can tell who to believe.'],
+  apothecary: [0, 'I can tell who was feared.'],
   magistrate: [1, 'I can pardon somebody once, so be careful whom you doom.'],
   hoflibrarian: [0, 'What I know is told, so I have nothing left to protect.'],
   teacher: [0, 'What I know is told, so I have nothing left to protect.'],

@@ -16,11 +16,11 @@ import { choiceSpec } from './choices.ts';
 import { hmsTasks } from './tasks.ts';
 export const curseLabel = (id: string) =>
   id === 'none' ? 'No curse' : (curseDef(id)?.name ?? id);
-// Whether the Hexer's curse takes hold: only on an uncursed
+// Whether the Voodoo Doctor's curse takes hold: only on an uncursed
 // Villager (the Detective's Sinful Villager counts as cursed).
 export const hexable = (g: Game, q: Player) =>
   team(q.role) === 'townsfolk' && !curseOf(g, q);
-// The curse list a Hexer or Ill Omen picks from.
+// The curse list a Voodoo Doctor or Ill Omen picks from.
 export const cursePick = () => ({
   label: 'Choose a curse',
   options: CURSES.map((k) => ({
@@ -28,7 +28,7 @@ export const cursePick = () => ({
     label: `${k.name} (${k.hidden ? 'hidden' : 'shown'})`,
   })),
 });
-// Checks a Hexer or Ill Omen curse visit: the curse,
+// Checks a Voodoo Doctor or Ill Omen curse visit: the curse,
 // whether it takes hold (only on an uncursed Villager, and only when the
 // visitor is healthy) and a Fractured player's second role. The caller
 // spends the ability and places the curse.
@@ -68,7 +68,7 @@ export function curseVisit(
     : `${who} visits ${target.name} with ${name}: no effect (${!fine ? `the ${who} is impaired` : team(target.role) !== 'townsfolk' ? 'not a Villager' : 'already cursed'}).`;
   return { takes, curse, second, summary };
 }
-// Places a Hexer's or Ill Omen's curse. A shown curse
+// Places a Voodoo Doctor's or Ill Omen's curse. A shown curse
 // tells its holder, with the same text as a curse placed at setup.
 export function placeCurse(
   g: Game,

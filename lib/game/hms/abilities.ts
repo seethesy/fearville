@@ -219,7 +219,7 @@ function resolveIllOmen(
     sendWords(context, 'You save your curse for another night.');
     return 'Ill Omen passed.';
   }
-  // Same rules as the Horrors Hexer; the curse takes hold at dawn.
+  // Same rules as the Horrors Voodoo Doctor; the curse takes hold at dawn.
   // Any player may be picked; a pending curse also blocks it,
   // and the Amnesiac is setup-only. The Ill Omen is never told.
   requireThat(

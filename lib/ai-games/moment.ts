@@ -188,7 +188,7 @@ export class Moment {
     const { game } = m;
     const begins = this.observe();
     // As a part of the game begins every player looks at their page, which is
-    // when a Gargoyle sees its glimpse. After any other change one is checked.
+    // when a Nightstalker sees its glimpse. After any other change one is checked.
     const seats = begins
       ? game.players
       : [game.players[m.revision % game.players.length]];

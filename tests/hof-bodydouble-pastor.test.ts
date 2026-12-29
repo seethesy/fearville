@@ -439,18 +439,18 @@ void test('both roles are Villagers, the Body Double Plus-only, with the issue�
 });
 
 // Body Double 1, Watchman 2, Basilisk 3, Monster 4, Doctor 5, Judge 6,
-// Gargoyle 7, Mortician 8.
+// Nightstalker 7, Mortician 8.
 const GARGOYLE = [...BD.slice(0, 6), 'sphinx', 'mortician'];
 const glimpseRoles = (g: Game, now: number) =>
   view(g, as(g, 7), 1, now).glimpse?.entries.map((e) => e.role);
 
-void test('the Gargoyle’s glimpse ignores a submitted Basilisk choice until it resolves', () => {
+void test('the Nightstalker’s glimpse ignores a submitted Basilisk choice until it resolves', () => {
   const g = game(GARGOYLE);
   night2(g);
   const open = clock;
   const before = view(g, as(g, 7), 1, open).glimpse;
   assert.ok(before, 'the glimpse is open');
-  choose(g, 3, { target: P(g, 7).id }); // Basilisk fears the Gargoyle
+  choose(g, 3, { target: P(g, 7).id }); // Basilisk fears the Nightstalker
   assert.deepEqual(view(g, as(g, 7), 1, open).glimpse, before);
   // Once the Storyteller resolves it, the fear lands and scrambles the glimpse.
   runNight(g, {}, (r) => r === 'doctor');
@@ -464,20 +464,20 @@ void test('the Gargoyle’s glimpse ignores a submitted Basilisk choice until it
   assert.deepEqual([...after].sort(), before.entries.map((e) => e.role).sort());
 });
 
-void test('a Basilisk fear the Body Double takes leaves the Gargoyle’s glimpse clear', () => {
+void test('a Basilisk fear the Body Double takes leaves the Nightstalker’s glimpse clear', () => {
   const g = game(GARGOYLE);
   night2(g);
   const open = clock;
   const clear = glimpseRoles(g, open);
-  choose(g, 1, { target: P(g, 7).id }); // Body Double stands in for the Gargoyle
-  choose(g, 3, { target: P(g, 7).id }); // Basilisk fears the Gargoyle
+  choose(g, 1, { target: P(g, 7).id }); // Body Double stands in for the Nightstalker
+  choose(g, 3, { target: P(g, 7).id }); // Basilisk fears the Nightstalker
   runNight(g, {}, (r) => r === 'doctor');
   assert.ok(P(g, 1).feared, 'the Body Double takes the fear');
   assert.ok(!P(g, 7).feared);
   assert.deepEqual(glimpseRoles(g, open), clear);
 });
 
-// Body Double 1, Watchman 2, Succubus 3, Ghoul 4, Doctor 5, Judge 6,
+// Body Double 1, Watchman 2, Succubus 3, Revenant 4, Doctor 5, Judge 6,
 // Tracker 7, Mortician 8.
 const VISITORS = [
   'bodydouble',
@@ -487,13 +487,13 @@ const VISITORS = [
   ...BD.slice(4),
 ];
 
-void test('a Succubus or Ghoul whose visit the Body Double takes is told the player they chose', () => {
+void test('a Succubus or Revenant whose visit the Body Double takes is told the player they chose', () => {
   const g = game(VISITORS);
   night2(g);
   choose(g, 1, { target: P(g, 6).id }); // Body Double stands in for the Judge
   choose(g, 3, { target: P(g, 6).id }); // Succubus visits the Judge
   const ghoul = nightChoiceTask(g, P(g, 4).id);
-  assert.ok(ghoul, 'the Ghoul acts after a day with no execution');
+  assert.ok(ghoul, 'the Revenant acts after a day with no execution');
   choose(g, 4, { target: P(g, 6).id, target2: P(g, 7).id });
   runNight(g);
   assert.ok(
