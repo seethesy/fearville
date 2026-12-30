@@ -84,7 +84,7 @@ function automaticView(
 /**
  * What every seat is told about a table the server runs, or null at a table
  * people run: who its organizer is, the fewest and most players a game is
- * played with, that it changes nobody's rating and, in the lobby, what is still missing
+ * played with, whether it is rated and, in the lobby, what is still missing
  * before a game can start. All of it is the same for every seat except
  * `organizer`, which marks the organizer's own view.
  */
