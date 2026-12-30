@@ -67,7 +67,7 @@ export const HMS_ROLES: RoleDef[] = [
     'insomniac',
     'Insomniac',
     'townsfolk',
-    'Each night, learn which players visited you and how many of your neighbors visited another player.',
+    'Every night, learn which players visited you and how many of your living neighbors visited someone else.',
   ],
   [
     'medium',
@@ -109,7 +109,7 @@ export const HMS_ROLES: RoleDef[] = [
     'halo',
     'Halo',
     'townsfolk',
-    'Every night, visit a player. Learn how many of their living neighbors register as Evil.',
+    'Every night, visit a player. Learn how many of their living neighbors are Evil.',
   ],
   [
     'comet',

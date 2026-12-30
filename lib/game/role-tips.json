@@ -157,7 +157,8 @@
       "Invoking tells you every Evil role, but you and a neighbor face death on Night 2. Pass if the town needs you alive longer."
     ],
     "insomniac": [
-      "Your visitors and your neighbors’ activity show who acts at night. Hidden visits never appear."
+      "A neighbor who claims to sleep but visited someone has explaining to do.",
+      "Ask your visitors what they did before you say you saw them."
     ],
     "medium": [
       "You get one reach. Pick a dead Villager whose information the town still needs."
@@ -214,7 +215,8 @@
       "The dead can’t lie to you. Check the players whose deaths the town argued about."
     ],
     "halo": [
-      "Visit players with talkative neighbors. A zero clears both sides at once."
+      "A 0 clears two players at once, so start beside the loudest voices.",
+      "Sinful Villagers count as Evil. Check the same seat from its other side."
     ],
     "comet": [
       "Your result goes to everyone. Use it on the player the town is split over."

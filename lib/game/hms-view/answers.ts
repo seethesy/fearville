@@ -119,12 +119,12 @@ export function celestialAnswer(
         nothing: 'nobody',
         nothingLabel: 'Nobody',
         counts: {
-          label: 'Neighbors who visited someone',
+          label: 'Living neighbors who visited someone',
           options: numberOptions(2, 0),
         },
         tell: () => ({
           values: report.visitors,
-          count: String(report.neighbors),
+          count: String(report.out.length),
         }),
       };
     }

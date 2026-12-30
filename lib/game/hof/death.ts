@@ -32,7 +32,7 @@ import {
   healthy,
 } from '../engine/shared.ts';
 import { messageCard, words } from '../message-card.ts';
-import { hms, seats, team, livingNeighbors } from '../rules/shared.ts';
+import { hms, team, livingNeighbors, duskNeighbors } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
 import { loseTarget } from '../rules/target.ts';
 import { clean, roleName } from './shared.ts';
@@ -52,26 +52,6 @@ export function hofPrevented(g: Game, d: DeathItem) {
   if (pastor) return `the Pastor (${pastor.name})`;
   return '';
 }
-// The Pastor's living neighbors: the nearest player on each side
-// who was alive when the night began, so a death earlier tonight never
-// moves the protection to someone else.
-export function pastorNeighbors(g: Game, pastor: Player) {
-  const dead = hms(g).nightStartDead;
-  const s = seats(g);
-  const at = s.findIndex((q) => q.id === pastor.id);
-  if (at < 0) return [];
-  const found: Player[] = [];
-  for (const dir of [1, -1])
-    for (let i = 1; i < s.length; i++) {
-      const q = s[(at + dir * i + s.length * i) % s.length];
-      if (q.id === pastor.id) break;
-      if (!dead.includes(q.id)) {
-        if (!found.includes(q)) found.push(q);
-        break;
-      }
-    }
-  return found;
-}
 // The Pastor who stops this night kill: only kills made by an Evil
 // role (a Haunt or Horror). The Hunter's kill, a Guardian dying in their
 // ward's place and a Vengeful declaration carry no Evil killer and are never
@@ -87,7 +67,7 @@ export function pastorFor(g: Game, d: DeathItem) {
       !q.departed &&
       !dead.includes(q.id) &&
       healthy(q) &&
-      pastorNeighbors(g, q).some((n) => n.id === d.player),
+      duskNeighbors(g, q).some((n) => n.id === d.player),
   );
 }
 export function guardianFor(g: Game, victim: Player) {

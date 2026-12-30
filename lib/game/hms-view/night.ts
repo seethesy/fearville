@@ -16,12 +16,16 @@ import {
   isMoon,
   werewolfCap,
   actsAs,
-  seatNeighbors,
   registersEvil,
   ok,
   type Task,
 } from '../rules/shared.ts';
-import { suggestions, astrologistSuggestion } from '../hms/suggestions.ts';
+import {
+  suggestions,
+  astrologistSuggestion,
+  haloReport,
+  insomniacReport,
+} from '../hms/suggestions.ts';
 
 import { fracturedFields, curseVisitFields } from '../rules/fields.ts';
 import { select, none, roleList, text } from './fields.ts';
@@ -71,6 +75,27 @@ function guardianAngelFields(
     );
   notes.push(`The ward is ${ward.name}, the ${role(ward.role)?.name}.`);
 }
+const namesOr = (ps: Player[]) => ps.map((q) => q.name).join(', ') || 'nobody';
+// The living neighbors behind the number the Insomniac or the Halo is told.
+function countedNeighbors(
+  g: Game,
+  r: string,
+  p: Player | null,
+  target: string | undefined,
+): string[] {
+  if (r === 'insomniac' && p) {
+    const { near, out } = insomniacReport(g, p);
+    return [
+      `Living neighbors: ${namesOr(near)}. Visited someone: ${namesOr(out)}.`,
+    ];
+  }
+  const q = r === 'halo' && g.players.find((x) => x.id === target);
+  if (!q) return [];
+  const { near, evil } = haloReport(g, q);
+  return [
+    `Living neighbors of ${q.name}: ${namesOr(near)}. Evil: ${namesOr(evil)}.`,
+  ];
+}
 export function celestialFields(
   g: Game,
   t: Task,
@@ -107,6 +132,7 @@ export function celestialFields(
         ),
       );
       if (sug) notes.push('Calculated: ' + sug);
+      notes.push(...countedNeighbors(g, r, p, chosen[0]));
       break;
     }
     case 'guardianangel':
@@ -142,12 +168,9 @@ export function celestialFields(
           invoked ? 'yes' : 'no',
         ),
       );
-      const near =
-        p && p.id !== ST
-          ? seatNeighbors(g, p).filter((q) => q.alive && q.id !== p.id)
-          : [];
+      const near = p && p.id !== ST ? livingNeighbors(g, p) : [];
       notes.push(
-        `Saves ${near.map((q) => q.name).join(' and ') || 'nobody'} from tonight’s deaths (adjacent living seats only). The use is spent even if impaired.`,
+        `Saves ${near.map((q) => q.name).join(' and ') || 'nobody'} from tonight’s deaths. The use is spent even if impaired.`,
       );
       break;
     }

@@ -41,7 +41,6 @@ import {
   astrologistOptions,
   heldMarks,
   livingNeighbors,
-  seatNeighbors,
   registersEvil,
 } from '../rules/shared.ts';
 import { enqueueDeath, visit } from '../rules/night.ts';
@@ -462,7 +461,7 @@ function resolveAsterism(
   return `Constellation learns ${names.join(', ')} (${evil} registering Evil).`;
 }
 // Like the Prophet, the player's answer decides. The use is spent even when
-// impaired; the save covers the adjacent seats only.
+// impaired.
 function resolveNova(
   g: Game,
   c: Command,
@@ -483,7 +482,7 @@ function resolveNova(
     return 'Nova passed.';
   }
   once();
-  const near = seatNeighbors(g, p).filter((q) => q.alive && q.id !== p.id);
+  const near = livingNeighbors(g, p);
   if (fine) s.nova = { players: near.map((q) => q.id), night: g.night };
   sendWords(context, 'You shine on your neighbors tonight.', 'Used');
   return `Nova saves ${near.map((q) => q.name).join(' and ') || 'nobody'} tonight.${fine ? '' : ' Impaired: no save.'}`;
@@ -492,13 +491,16 @@ function resolveNova(
  * the usual report is shown as it stands. */
 function visitReport(g: Game, given: string, labels: boolean) {
   const found =
-    /^Visited by: (.*)\. Neighbors who visited someone: ([^.]*)\.?$/.exec(
+    /^Visited by: (.*)\. Living neighbors who visited someone: ([^.]*)\.?$/.exec(
       given,
     );
   if (!found) return [words(given)];
   return [
     namesAnswer(g, found[1], labels ? 'Visited by' : undefined),
-    answerPart(found[2], labels ? 'Neighbors who visited someone' : undefined),
+    answerPart(
+      found[2],
+      labels ? 'Living neighbors who visited someone' : undefined,
+    ),
   ];
 }
 // The Astronaut and Insomniac learn something without visiting anyone.
@@ -528,7 +530,7 @@ function resolveNightReport(
     r === 'insomniac'
       ? given
           .replace(/^Visited by: /, '')
-          .replace(/\. Neighbors who visited someone: /, '\n')
+          .replace(/\. Living neighbors who visited someone: /, '\n')
           .replace(/\.$/, '')
       : given;
   context.came?.({

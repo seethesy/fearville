@@ -18,6 +18,7 @@ export {
   seats,
   livingNeighbors,
   seatNeighbors,
+  duskNeighbors,
   evilDistance,
   nightmareRedirect,
   heldMarks,

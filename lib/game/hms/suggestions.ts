@@ -18,16 +18,23 @@ import {
   evilDistance,
   roleName,
   ST,
-  livingNeighbors,
-  seatNeighbors,
+  duskNeighbors,
   astrologistOptions,
   stargazerVisitors,
   readsVillager,
   registersEvil,
 } from '../rules/shared.ts';
-/** Who visited the Insomniac tonight, and how many neighbors went out. */
+/** The Halo's count: the living neighbors of the player visited, and which of
+ * them are Evil. */
+export function haloReport(g: Game, target: Player) {
+  const near = duskNeighbors(g, target);
+  return { near, evil: near.filter((q) => registersEvil(g, q)) };
+}
+/** Who visited the Insomniac tonight, their living neighbors, and which of
+ * those went out. Hidden visits don't count. */
 export function insomniacReport(g: Game, p: Player) {
   const { visits } = hms(g);
+  const near = duskNeighbors(g, p);
   return {
     visitors: [
       ...new Set(
@@ -36,10 +43,10 @@ export function insomniacReport(g: Game, p: Player) {
           .map((v) => v.from),
       ),
     ],
-    // The adjacent seats, each counted once; hidden visits don't count.
-    neighbors: seatNeighbors(g, p).filter((n) =>
+    near,
+    out: near.filter((n) =>
       visits.some((v) => v.from === n.id && v.to !== n.id && !v.hidden),
-    ).length,
+    ),
   };
 }
 export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
@@ -56,12 +63,7 @@ export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
     case 'oracle':
       return target ? (registersEvil(g, target) ? 'Evil' : 'Good') : '';
     case 'halo':
-      return target
-        ? String(
-            livingNeighbors(g, target).filter((q) => registersEvil(g, q))
-              .length,
-          )
-        : '';
+      return target ? String(haloReport(g, target).evil.length) : '';
     case 'comet':
       return target ? (registersEvil(g, target) ? 'Evil' : 'not Evil') : '';
     case 'astronaut': {
@@ -80,11 +82,11 @@ export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
       return names === null ? 'none' : names.join(', ') || 'nobody';
     }
     case 'insomniac': {
-      const { visitors, neighbors } = insomniacReport(g, p);
+      const { visitors, out } = insomniacReport(g, p);
       const names = visitors.map((id) =>
         id === ST ? 'an unseen visitor' : nameOf(g, id),
       );
-      return `Visited by: ${names.join(', ') || 'nobody'}. Neighbors who visited someone: ${neighbors}.`;
+      return `Visited by: ${names.join(', ') || 'nobody'}. Living neighbors who visited someone: ${out.length}.`;
     }
   }
   return '';

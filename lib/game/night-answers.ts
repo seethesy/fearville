@@ -58,7 +58,7 @@ export function answerText(a: NightAnswer, pick: AnswerPick | null): string {
   if (a.kind === 'report')
     return pick.count === undefined
       ? ''
-      : `Visited by: ${namesOf(a, pick)}. Neighbors who visited someone: ${pick.count}.`;
+      : `Visited by: ${namesOf(a, pick)}. Living neighbors who visited someone: ${pick.count}.`;
   return pick.values[0] ?? '';
 }
 

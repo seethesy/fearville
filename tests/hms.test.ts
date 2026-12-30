@@ -341,7 +341,7 @@ void test('Night 1 information and visits feed the Insomniac', () => {
   resolve(g);
   assert.match(
     lastMessage(g, 6),
-    /Visited by: P1, P8\. Neighbors who visited someone: 0/,
+    /Visited by: P1, P8\. Living neighbors who visited someone: 0/,
   );
   execute(g, host, { action: 'dawn' }, after(g));
   assert.equal(g.phase, 'discovery');
@@ -1194,10 +1194,10 @@ const VILLAGER_TEXT: Record<string, string> = {
   quasar:
     'Twice per game, at night, visit a player. Learn whether they are a Villager.',
   insomniac:
-    'Each night, learn which players visited you and how many of your neighbors visited another player.',
+    'Every night, learn which players visited you and how many of your living neighbors visited someone else.',
   oracle:
     'Every night after the first, visit a dead player. Learn their registered alignment.',
-  halo: 'Every night, visit a player. Learn how many of their living neighbors register as Evil.',
+  halo: 'Every night, visit a player. Learn how many of their living neighbors are Evil.',
   comet:
     'Once per game, at night, visit a player. At dawn, everyone learns whether that player registers as Evil.',
   eclipse:
@@ -1990,7 +1990,7 @@ void test('the Constellation learns three other players, exactly one registering
   resolve(g, pick(3, 4, 5));
   assert.match(lastMessage(g, 1), /Exactly one of P3, P4 and P5 is Evil\./);
 });
-void test('the Nova saves both adjacent living seats; the Supernova kills from Night 2, twice once', () => {
+void test('the Nova saves the nearest living player on each side; the Supernova kills from Night 2, twice once', () => {
   const g = game([
     'insomniac',
     'astronaut',
@@ -2004,7 +2004,7 @@ void test('the Nova saves both adjacent living seats; the Supernova kills from N
   assert.ok(!tasks(g).some((t) => t.role === 'supernova'), 'no Night 1 kill');
   assert.ok(!tasks(g).some((t) => t.role === 'nova'), 'not on Night 1');
   finishNight(g);
-  // P4, the Nova's right-hand seat, is executed: the dead seat isn't skipped.
+  // P4, the Nova's right-hand seat, is executed: P5 is their neighbor now.
   toNight(g, 4);
   const supernova = { id: P(g, 8).id, host: false };
   assert.equal(view(g, supernova, 1, clock).nightChoice!.count, 2);
@@ -2012,7 +2012,7 @@ void test('the Nova saves both adjacent living seats; the Supernova kills from N
   choose(g, 8, { target: P(g, 2).id, target2: P(g, 5).id });
   finishNight(g);
   assert.equal(P(g, 2).alive, true, 'saved by the Nova');
-  assert.equal(P(g, 5).alive, false, 'beyond the dead seat: not saved');
+  assert.equal(P(g, 5).alive, true, 'saved past the dead seat');
   assert.equal(P(g, 8).used, true, 'the second kill is spent');
   toNight(g);
   assert.ok(!tasks(g).some((t) => t.role === 'nova'), 'once per game');
@@ -2204,20 +2204,134 @@ void test('the Polestar declares another player; a Drunk Polestar’s declaratio
   assert.equal(g.messages.at(-1)!.text, 'Nothing happens.');
   assert.equal(g.hms!.polestar, undefined, 'no shield');
 });
-void test('a living neighbor is an adjacent seat; dead seats are not skipped', () => {
+void test('a living neighbor is the nearest living player on each side, past dead seats', () => {
   const g = warded(2);
-  P(g, 3).alive = false;
-  assert.deepEqual(
-    livingNeighbors(g, P(g, 4)).map((p) => p.seat),
-    [5],
-  );
-  P(g, 3).alive = true;
-  assert.deepEqual(
-    livingNeighbors(g, P(g, 4))
+  const near = (n: number) =>
+    livingNeighbors(g, P(g, n))
       .map((p) => p.seat)
-      .sort((a, b) => a - b),
-    [3, 5],
+      .sort((a, b) => a - b);
+  assert.deepEqual(near(4), [3, 5]);
+  P(g, 3).alive = false;
+  assert.deepEqual(near(4), [2, 5], 'one dead seat');
+  P(g, 5).alive = P(g, 6).alive = false;
+  assert.deepEqual(near(4), [2, 7], 'dead seats on both sides');
+  // Two living players: the same one is nearest on both sides, once.
+  for (const n of [1, 2, 7]) P(g, n).alive = false;
+  assert.deepEqual(near(4), [8]);
+});
+
+// The Insomniac in seat 1 of a table where the seats in `dead` died before
+// tonight, and who went out tonight.
+function restless(dead: number[], went: [number, number, boolean?][]) {
+  const g = game([
+    'insomniac',
+    'halo',
+    'astronaut',
+    'eclipse',
+    'medium',
+    'gravedigger',
+    'astrophage',
+    'miasma',
+  ]);
+  finishNight(g);
+  for (const n of dead) P(g, n).alive = P(g, n).publicAlive = false;
+  toNight(g);
+  upTo(g, 'insomniac');
+  g.hms!.visits = went.map(([from, to, hidden]) => ({
+    from: P(g, from).id,
+    to: P(g, to).id,
+    role: 'x',
+    night: g.night,
+    ...(hidden && { hidden }),
+  }));
+  return g;
+}
+const insomniacHears = (g: Game) => {
+  resolve(g);
+  return lastMessage(g, 1);
+};
+void test('the Insomniac counts the nearest living player on each side who visited someone else', () => {
+  // Seat 8 is dead: seat 7 is the neighbor on that side, and seat 8 is not.
+  const g = restless(
+    [8],
+    [
+      [7, 3],
+      [8, 3],
+      [2, 1],
+    ],
   );
+  const form = view(g, host, 1, clock).controls.find(
+    (c) => c.action === 'night',
+  )!;
+  assert.match(
+    form.description!,
+    /Living neighbors: P2, P7\. Visited someone: P2, P7\./,
+    'the form names who was counted',
+  );
+  assert.equal(
+    insomniacHears(g),
+    'Visited by: P2. Living neighbors who visited someone: 2.',
+  );
+  // Dead seats on both sides.
+  assert.match(insomniacHears(restless([2, 3, 8], [[4, 5]])), /someone: 1\./);
+  // A visit to themselves and a hidden visit don't count.
+  assert.match(
+    insomniacHears(
+      restless(
+        [],
+        [
+          [2, 2],
+          [8, 3, true],
+        ],
+      ),
+    ),
+    /Visited by: nobody\. Living neighbors who visited someone: 0\./,
+  );
+  // Three living players, then two: the same player on both sides is one.
+  assert.match(
+    insomniacHears(
+      restless(
+        [2, 3, 5, 6, 7],
+        [
+          [4, 8],
+          [8, 4],
+        ],
+      ),
+    ),
+    /someone: 2\./,
+  );
+  assert.match(
+    insomniacHears(restless([2, 3, 4, 5, 6, 7], [[8, 3]])),
+    /someone: 1\./,
+  );
+});
+void test('the Halo looks past dead seats and counts who was alive when the night began', () => {
+  const g = game(
+    SEEKERS.map((r) => (r === 'oracle' ? 'eclipse' : r)),
+    { 0: 'sinful' },
+  );
+  finishNight(g);
+  // Seat 8 died before tonight, so seat 1's other neighbor is seat 7.
+  P(g, 8).alive = P(g, 8).publicAlive = false;
+  toNight(g);
+  choose(g, 3, { target: P(g, 1).id });
+  upTo(g, 'halo');
+  const form = () =>
+    view(g, host, 1, clock).controls.find((c) => c.action === 'night')!
+      .description!;
+  assert.match(form(), /Living neighbors of P1: P2, P7\. Evil: P7\./);
+  // Someone who dies earlier tonight still counts as living.
+  P(g, 7).alive = false;
+  resolve(g);
+  assert.match(lastMessage(g, 3), /^1 of P1’s living neighbors is Evil\./);
+  P(g, 7).alive = true;
+  finishNight(g);
+  // A Sinful Villager counts as Evil.
+  toNight(g);
+  choose(g, 3, { target: P(g, 2).id });
+  upTo(g, 'halo');
+  resolve(g);
+  assert.match(lastMessage(g, 3), /^1 of P2’s living neighbors is Evil\./);
 });
 
 // -------------------------------------------------------------- afterlife

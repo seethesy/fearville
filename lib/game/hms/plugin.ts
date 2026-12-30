@@ -48,7 +48,6 @@ export const celestials: ScriptRules = {
   deathMarks: true,
   hiddenRoles: true,
   poisonedFear: true,
-  adjacentOnly: true,
   nightFields: celestialFields,
   nightAnswer: celestialAnswer,
   deathFields: celestialDeathFields,

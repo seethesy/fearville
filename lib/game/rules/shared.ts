@@ -1,4 +1,3 @@
-import { rulesFor } from '../engine/script.ts';
 import {
   role,
   isCelestialsScript,
@@ -256,7 +255,7 @@ export const targetCount = (r: string, g: Game, p?: Player | null) =>
         ? 2
         : r === 'werewolf'
           ? g.night % 3 === 0
-            ? rulesFor(g).adjacentOnly
+            ? isMoon(g)
               ? werewolfCap(g)
               : 3
             : 0
@@ -310,12 +309,9 @@ export function carpenterGap(g: Game): number | null {
       if (a < b) best = Math.min(best, b - a, s.length - (b - a));
   return Number.isFinite(best) ? best : null;
 }
-// Nearest living neighbors in seat order (one each way).
-export function livingNeighbors(g: Game, p: Player) {
-  // Divine Celestials: a living neighbor is an immediately
-  // adjacent seat held by a living player; dead seats are not skipped.
-  if (rulesFor(g).adjacentOnly)
-    return seatNeighbors(g, p).filter((q) => q.alive);
+// The nearest player each way that `counts`, past the seats of the others. A
+// player nearest on both sides is there once.
+function nearest(g: Game, p: Player, counts: (q: Player) => boolean) {
   const s = seats(g);
   const at = s.findIndex((q) => q.id === p.id);
   if (at < 0) return [];
@@ -324,13 +320,24 @@ export function livingNeighbors(g: Game, p: Player) {
     for (let i = 1; i < s.length; i++) {
       const q = s[(at + dir * i + s.length * i) % s.length];
       if (q.id === p.id) break;
-      if (q.alive) {
+      if (counts(q)) {
         if (!found.includes(q)) found.push(q);
         break;
       }
     }
   }
   return found;
+}
+/** The nearest living player on each side, past any dead seats. */
+export const livingNeighbors = (g: Game, p: Player) =>
+  nearest(g, p, (q) => q.alive);
+/**
+ * The nearest player on each side who was alive when the night began, so a
+ * death earlier tonight never moves a count or a protection to someone else.
+ */
+export function duskNeighbors(g: Game, p: Player) {
+  const dead = hms(g).nightStartDead;
+  return nearest(g, p, (q) => !dead.includes(q.id));
 }
 export function seatNeighbors(g: Game, p: Player) {
   const s = seats(g);

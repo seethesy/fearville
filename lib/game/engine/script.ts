@@ -167,7 +167,6 @@ export interface ScriptRules {
   presets?: boolean;
   detective?: boolean;
   automaticClues?: boolean;
-  adjacentOnly?: boolean;
   deathMarks?: boolean;
   hiddenRoles?: boolean;
   poisonedFear?: boolean;
