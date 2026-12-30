@@ -17,9 +17,9 @@ import {
 } from '@/components/ui/dialog';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { useAccount } from '@/components/hub/account-context';
-import { MOST_POINTS, STAR_POINTS } from '@/lib/puzzles/score';
+import { scaleOf } from '@/lib/puzzles/score';
 import type { CampaignProgress, PuzzleScore } from '@/lib/puzzles/types';
-import { PATTERNS, type Pattern } from '@/lib/rite/types';
+import { GAME_NAMES, type RoomGame } from '@/lib/puzzles/games';
 import { Star, StarArc, StarTotal } from './star';
 
 /** The levels one map holds: nine graves and the crypt they lead to. */
@@ -149,12 +149,14 @@ function LevelStone({
 
 /** A solved level's popup: its stars, its best score and Replay. */
 function LevelPopup({
+  game,
   level,
   best,
   busy,
   onClose,
   onReplay,
 }: {
+  game: RoomGame;
   level: number;
   best: PuzzleScore;
   busy: boolean;
@@ -171,7 +173,7 @@ function LevelPopup({
         <p className="campaign-best figure">
           {best.total.toLocaleString('en-US')}
         </p>
-        <StarMeter best={best} />
+        <StarMeter game={game} best={best} />
         {best.next && (
           <p className="sr-only">
             Next star at {best.next.toLocaleString('en-US')}
@@ -191,16 +193,17 @@ function LevelPopup({
 }
 
 /** How far a score has come, and the scores that win the next stars. */
-function StarMeter({ best }: { best: PuzzleScore }) {
-  const most = MOST_POINTS * best.modifier;
+function StarMeter({ game, best }: { game: RoomGame; best: PuzzleScore }) {
+  const { stars, most } = scaleOf(game);
+  const reached = best.total / (most * best.modifier);
   return (
     <div className="star-meter" aria-hidden="true">
-      <b style={{ width: `${(best.total / most) * 100}%` }} />
+      <b style={{ width: `${reached * 100}%` }} />
       <span style={{ left: '4%' }}>
         <Star />
       </span>
-      {STAR_POINTS.map((points, i) => (
-        <span key={points} style={{ left: `${(points / MOST_POINTS) * 100}%` }}>
+      {stars.map((points, i) => (
+        <span key={points} style={{ left: `${(points / most) * 100}%` }}>
           <Star won={best.stars > i + 1} />
           <small>{(points * best.modifier).toLocaleString('en-US')}</small>
         </span>
@@ -259,9 +262,9 @@ export function CampaignTab({
   onGame,
   onPlay,
 }: {
-  game: Pattern;
+  game: RoomGame;
   /** The other games with a campaign, in the order the name goes through. */
-  others: readonly Pattern[];
+  others: readonly RoomGame[];
   /** Undefined until the server has answered. */
   progress: CampaignProgress | undefined;
   busy: boolean;
@@ -269,7 +272,7 @@ export function CampaignTab({
   /** The level just left; `back` is its button. */
   left?: number;
   back: RefObject<HTMLButtonElement | null>;
-  onGame: (game: Pattern) => void;
+  onGame: (game: RoomGame) => void;
   onPlay: (level: number) => void;
 }) {
   const [selected, select] = useState<number>();
@@ -312,13 +315,15 @@ export function CampaignTab({
               disabled={busy}
               onClick={() => onGame(others[0])}
             >
-              {PATTERNS[game]}
+              {GAME_NAMES[game]}
               <ChevronDown size={22} aria-hidden="true" />
-              <span className="sr-only">, change to {PATTERNS[others[0]]}</span>
+              <span className="sr-only">
+                , change to {GAME_NAMES[others[0]]}
+              </span>
             </button>
           </h2>
         ) : (
-          <h2>{PATTERNS[game]}</h2>
+          <h2>{GAME_NAMES[game]}</h2>
         )}
         {progress && <StarTotal won={won} of={progress.levels * 3} />}
         <div aria-live="polite">
@@ -327,6 +332,7 @@ export function CampaignTab({
       </div>
       {selected && record && (
         <LevelPopup
+          game={game}
           level={selected}
           best={record}
           busy={busy}

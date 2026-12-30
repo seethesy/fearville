@@ -1,14 +1,15 @@
-import type { RoomPuzzle } from './room-deals.ts';
+import {
+  dealPuzzle,
+  type AnyPuzzle,
+  type ReadGeneration,
+} from './room-deals.ts';
 import { challengeBoard } from './challenges.ts';
-import { scorePuzzle, scoreVersion } from './score.ts';
+import { effortOf, scorePuzzle, scoreVersion } from './score.ts';
 import type { AnyFlags } from '../flags/catalog.ts';
 import { PUZZLE_GAME_OFF, puzzleGameOn } from '../flags/catalog.ts';
 import { UserError } from '../http/response.ts';
-import type { GenerationSnapshot } from '../rite/generation-settings.ts';
 import type { Level } from '../rite/levels.ts';
 import { CASES } from '../rite/edition.ts';
-import { createPuzzle, type StandalonePuzzle } from '../rite/puzzle.ts';
-import type { Pattern } from '../rite/types.ts';
 import { campaignLength, campaignOpen, campaignPuzzle } from './campaign.ts';
 import {
   heard,
@@ -18,17 +19,13 @@ import {
   stopped,
   type Clock,
 } from './clock.ts';
-import { playable, playableSource } from './gate.ts';
+import { isScored, type RoomGame } from './games.ts';
+import { requirePlayable, requireSource } from './gate.ts';
 import { boardKey } from './key.ts';
+import { openPuzzle } from './open.ts';
 import { solutionFrom } from './solution.ts';
-import {
-  answers,
-  replay,
-  sinceReset,
-  startPosition,
-  takeStep,
-  type OpenPuzzle,
-} from './run.ts';
+import { claimLetters, nextSeed, remember } from './spell/order.ts';
+import { answers, replay, sinceReset, startPosition, takeStep } from './run.ts';
 import {
   ATTEMPT_ELSEWHERE,
   ATTEMPT_GONE,
@@ -60,7 +57,7 @@ type AttemptRow = Clock & {
   account: string | null;
   source: PuzzleSource['source'];
   ref: string | null;
-  pattern: Pattern;
+  pattern: RoomGame;
   level: Level;
   seed: string;
   revision: number;
@@ -89,30 +86,9 @@ const gone = () =>
     ATTEMPT_GONE,
   );
 
-/** The puzzle without its answer and without the fewest moves it takes. */
-export function openPuzzle(puzzle: StandalonePuzzle | RoomPuzzle): OpenPuzzle {
-  if ('answer' in puzzle) {
-    const { board } = puzzle;
-    return board.game === 'seal' ? { seal: board } : { souls: board };
-  }
-  const { board, lab, grid, ritual } = puzzle;
-  if (board) return { board: { size: board.size, blocks: board.blocks } };
-  if (lab) return { lab: { vials: lab.vials } };
-  if (grid)
-    return {
-      grid: {
-        ...(grid.scope ? { scope: grid.scope } : {}),
-        clues: grid.clues.map(({ id, text, holder, revealNight }) => ({
-          id,
-          text,
-          holder,
-          revealNight,
-        })),
-      },
-    };
-  const { book, omens, altar, rules } = ritual!;
-  return { ritual: { book, omens, altar, rules } };
-}
+/** The fewest moves, for a game that is judged by them. */
+const parOf = (puzzle: AnyPuzzle) =>
+  'answer' in puzzle ? undefined : (puzzle.board?.par ?? puzzle.lab?.par);
 /** The attempt is over: solved, or given up. */
 const ended = (row: AttemptRow) => row.solved !== null || row.conceded !== null;
 const steps = (text: string) => (text ? text.split(' ') : []);
@@ -127,7 +103,7 @@ async function attemptView(
       .prepare('SELECT 1 FROM puzzle_saves WHERE account=? AND board_key=?')
       .bind(row.account, row.board_key)
       .first());
-  const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle;
+  const puzzle = JSON.parse(row.puzzle) as AnyPuzzle;
   return {
     id: row.id,
     source: row.source,
@@ -143,8 +119,8 @@ async function attemptView(
     level: row.level,
     seed: row.seed,
     revision: row.revision,
-    ...(puzzle.edition ? { edition: puzzle.edition } : {}),
-    puzzle: openPuzzle(puzzle),
+    ...('edition' in puzzle ? { edition: puzzle.edition } : {}),
+    puzzle: openPuzzle(puzzle, row.id),
     steps: steps(row.steps),
     notes: JSON.parse(row.notes) as AttemptNotes,
     saved: !!saved,
@@ -168,7 +144,7 @@ const stateOf = (row: AttemptRow): AttemptState => ({
 export async function solvedStages(
   db: D1Database,
   owner: Owner,
-  pattern: Pattern,
+  pattern: RoomGame,
 ) {
   const { results } = await db
     .prepare(
@@ -191,7 +167,7 @@ export const SHOWN = 'updated>created';
 const settleFree = (
   db: D1Database,
   owner: Owner,
-  pattern: Pattern,
+  pattern: RoomGame,
   now: number,
 ) =>
   db
@@ -204,34 +180,37 @@ const settleFree = (
 /** The edition of an attempt's case (`PuzzleRequest`), or null. */
 export const EDITION = "json_extract(puzzle,'$.edition')";
 
-type Opened = { ref: string | null; puzzle: () => Promise<StandalonePuzzle> };
+type Opened = {
+  ref: string | null;
+  /** `fresh` finds a seed for a new puzzle, which no link names. */
+  puzzle: (fresh: () => Promise<{ seed: string }>) => Promise<AnyPuzzle>;
+};
+
 /** What a request asks for, refused when the player may not open it. */
 async function opened(
   db: D1Database,
   owner: Owner,
-  wanted: PuzzleSource<Pattern>,
+  wanted: PuzzleSource,
   now: number,
-  generation: (revision?: number) => Promise<GenerationSnapshot>,
-): Promise<Opened & { pattern: Pattern }> {
+  generation: ReadGeneration,
+): Promise<Opened & { pattern: RoomGame }> {
   if (wanted.source === 'challenge') {
     const row = await challengeBoard(db, owner.account, wanted.challenge, now);
     return {
       pattern: row.pattern,
       ref: wanted.challenge,
-      puzzle: async () => JSON.parse(row.puzzle) as StandalonePuzzle,
+      puzzle: async () => JSON.parse(row.puzzle) as AnyPuzzle,
     };
   }
   if (wanted.source === 'table') {
     const { pattern, level } = wanted;
-    const seed = `night-${crypto.randomUUID().slice(0, 12)}`;
     return {
       pattern,
       ref: null,
-      puzzle: async () =>
-        createPuzzle(
-          { pattern, level, seed, edition: CASES },
-          await generation(),
-        ),
+      puzzle: async (fresh) => {
+        const { seed } = await fresh();
+        return dealPuzzle({ pattern, level, seed, edition: CASES }, generation);
+      },
     };
   }
   if (wanted.source === 'free') {
@@ -239,7 +218,7 @@ async function opened(
     if (wanted.replayOf) {
       const row = await find(db, owner, wanted.replayOf, now);
       if (!row || !ended(row) || row.source === 'campaign') throw gone();
-      const original = JSON.parse(row.puzzle) as StandalonePuzzle;
+      const original = JSON.parse(row.puzzle) as AnyPuzzle;
       return {
         pattern: row.pattern,
         ref: original.campaignStage ? 'practice' : null,
@@ -263,15 +242,14 @@ async function opened(
     }
     // A new case is one of today's; a replayed one is what its link names.
     const edition = wanted.seed === undefined ? CASES : wanted.edition;
-    const seed = wanted.seed ?? `night-${crypto.randomUUID().slice(0, 12)}`;
     return {
       pattern,
       ref: null,
-      puzzle: async () =>
-        createPuzzle(
-          { pattern, level, seed, edition },
-          await generation(revision),
-        ),
+      puzzle: async (fresh) => {
+        const seed = wanted.seed ?? (await fresh()).seed;
+        const request = { pattern, level, seed, revision, edition };
+        return dealPuzzle(request, generation);
+      },
     };
   }
   if (wanted.source === 'campaign') {
@@ -286,13 +264,13 @@ async function opened(
       'SELECT id,pattern,puzzle FROM puzzle_saves WHERE id=? AND account=?',
     )
     .bind(wanted.save, owner.account)
-    .first<{ id: string; pattern: Pattern; puzzle: string }>();
+    .first<{ id: string; pattern: RoomGame; puzzle: string }>();
   if (!row)
     throw new UserError('This puzzle is not among your saved puzzles.', 404);
   return {
     pattern: row.pattern,
     ref: row.id,
-    puzzle: async () => JSON.parse(row.puzzle) as StandalonePuzzle,
+    puzzle: async () => JSON.parse(row.puzzle) as AnyPuzzle,
   };
 }
 
@@ -301,7 +279,7 @@ function unfinished(
   db: D1Database,
   owner: Owner,
   wanted: PuzzleSource,
-  { pattern, ref }: { pattern: Pattern; ref: string | null },
+  { pattern, ref }: { pattern: RoomGame; ref: string | null },
   now: number,
 ) {
   const where = `SELECT * FROM puzzle_attempts WHERE ${OWNED} AND source=?3 AND pattern=?4 AND ${UNFINISHED} AND expires>?5`;
@@ -360,19 +338,26 @@ export async function startAttempt(
     /** Names the open page, which alone may move the attempt on. */
     holder: string;
     flags: AnyFlags;
-    generation: (revision?: number) => Promise<GenerationSnapshot>;
+    generation: ReadGeneration;
     now: number;
   },
 ): Promise<AttemptView> {
-  const asked = playableSource(flags, wanted);
-  const target = await opened(db, owner, asked, now, generation);
+  requireSource(flags, wanted);
+  const target = await opened(db, owner, wanted, now, generation);
   if (!puzzleGameOn(flags, target.pattern))
     throw new UserError(PUZZLE_GAME_OFF);
   const left = await unfinished(db, owner, wanted, target, now);
   if (left) return reopenAttempt(db, owner, left.id, holder, now);
-  const puzzle = await target.puzzle();
+  let round: number | undefined;
+  const puzzle = await target.puzzle(async () => {
+    if (target.pattern !== 'spell' || !('level' in wanted))
+      return { seed: `night-${crypto.randomUUID().slice(0, 12)}` };
+    const next = await nextSeed(db, owner, wanted.level);
+    round = next.times;
+    return next;
+  });
   // A challenge or a saved puzzle brings its own game and level.
-  playable(flags, puzzle.pattern, puzzle.level);
+  requirePlayable(flags, puzzle.pattern, puzzle.level);
   const key = await boardKey(puzzle);
   if (wanted.source === 'free')
     await settleFree(db, owner, target.pattern, now);
@@ -444,6 +429,9 @@ export async function startAttempt(
         row.id,
         owner.account ? null : now + GUEST_MS,
       ),
+    ...(puzzle.pattern === 'spell' && !puzzle.campaignStage
+      ? [remember(db, owner, puzzle, round ?? 1, now, now + GUEST_MS)]
+      : []),
   ]);
   return attemptView(db, row);
 }
@@ -545,16 +533,14 @@ export async function playAttempt(
     let total = null;
     if (
       next.solved !== null &&
-      row.pattern !== 'ritual' &&
+      isScored(row.pattern) &&
       row.source !== 'table'
     ) {
-      const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle;
+      const puzzle = JSON.parse(row.puzzle) as AnyPuzzle;
       const points = scorePuzzle(
         row.level,
         next.score_ms ?? next.active,
-        puzzle.board?.par ?? puzzle.lab?.par,
-        next.moves,
-        next.checks,
+        effortOf(row.pattern, parOf(puzzle), next),
       );
       next.score = JSON.stringify({
         version: scoreVersion,
@@ -639,9 +625,10 @@ export async function concedeAttempt(
       if (!meta.changes) continue;
       row = { ...row, ...clock, score_ms: scoreMs, conceded: now };
     }
-    const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle;
+    const puzzle = JSON.parse(row.puzzle) as AnyPuzzle;
+    const visible = openPuzzle(puzzle, row.id);
     const played = steps(row.steps);
-    const at = replay(puzzle, played, row)?.position ?? startPosition(puzzle);
+    const at = replay(visible, played, row)?.position ?? startPosition(visible);
     return {
       state: stateOf(row),
       answer: { steps: played, solution: solutionFrom(puzzle, at) },
@@ -660,8 +647,8 @@ function advance(row: AttemptRow, word: AttemptWord, now: number): AttemptRow {
   // Nothing can be played while the clock stands still. A word that starts it
   // may bring what was played before a pause and could not be sent then.
   if (fresh.length && row.since === null && !word.run) throw refused();
-  const puzzle = JSON.parse(row.puzzle) as StandalonePuzzle | RoomPuzzle;
-  const visible = openPuzzle(puzzle);
+  const puzzle = JSON.parse(row.puzzle) as AnyPuzzle;
+  const visible = openPuzzle(puzzle, row.id);
   const before = steps(row.steps);
   let run = replay(visible, before, row);
   for (const step of fresh) {
@@ -722,4 +709,5 @@ export const claimAttempts = (db: D1Database, account: string, guest: string) =>
         `UPDATE puzzle_attempts SET account=?1,guest=NULL,expires=CASE WHEN ${UNFINISHED} THEN expires ELSE NULL END WHERE account IS NULL AND guest=?2`,
       )
       .bind(account, guest),
+    ...claimLetters(db, account, guest),
   ]);

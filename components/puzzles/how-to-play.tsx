@@ -21,6 +21,8 @@ const PUZZLE_RULES: Record<RoomGame, string> = {
   souls:
     'Guide each soul to the grave bearing its mark. Start at either end. Drag or choose neighboring squares one at a time, turning at right angles. Release to park a path. Continue from its tip, trace back to shorten it or start again at an end. Leave room for every other pair. Paths cannot cross, and empty squares are fine.',
   seal: 'Restore the barrier by dividing the stones into wards. Every stone must belong to exactly one ward.',
+  spell:
+    'Connect letters to spell a word: drag from one to the next, or tap or type them and press Enter. Each word fills squares, and some fill a blank in the spell. Other real words earn a few extra points. Faster is better. Shuffle moves the letters.',
   board:
     'Clear a path for the red carriage to the gate, and it leaves by itself. Swipe a block along its line to move it. One swipe is one move, however far the block goes.',
   lab: 'Gather every liquid into a vial of its own. Select a source, then a destination. Pour onto the same substance or into an empty vial, as far as there is room. How much a vial holds varies by puzzle, and each liquid fills exactly one. A vial full of one liquid locks: nothing more pours out of it.',

@@ -16,6 +16,13 @@ import { boardSize, boardSolved, slide } from '../rite/board.ts';
 import { LOCATIONS, openStreet, validPlacements } from '../rite/grid.ts';
 import { labSolved, pour } from '../rite/lab.ts';
 import type { StandalonePuzzle } from '../rite/puzzle.ts';
+import {
+  castSpell,
+  spellSolved,
+  startSpell,
+  type SpellPlay,
+  type SpellView,
+} from './spell/play.ts';
 import { CONTROL_COUNTS } from '../rite/ritual.ts';
 import type { Altar, Block, CaseScope, Triple, Vial } from '../rite/types.ts';
 
@@ -23,6 +30,7 @@ import type { Altar, Block, CaseScope, Triple, Vial } from '../rite/types.ts';
 export type OpenPuzzle = {
   souls?: SoulsBoard;
   seal?: SealBoard;
+  spell?: SpellView;
   board?: Omit<NonNullable<StandalonePuzzle['board']>, 'par'>;
   lab?: Omit<NonNullable<StandalonePuzzle['lab']>, 'par'>;
   grid?: Omit<NonNullable<StandalonePuzzle['grid']>, 'solution'>;
@@ -31,6 +39,7 @@ export type OpenPuzzle = {
 export type Position = {
   souls?: SoulsPlay;
   seal?: SealPlay;
+  spell?: SpellPlay;
   blocks: Block[];
   vials: Vial[];
   placements: Triple[];
@@ -39,6 +48,7 @@ export type Position = {
 export const startPosition = (puzzle: OpenPuzzle): Position => ({
   ...(puzzle.souls && { souls: startSouls(puzzle.souls) }),
   ...(puzzle.seal && { seal: startSeal(puzzle.seal) }),
+  ...(puzzle.spell && { spell: startSpell(puzzle.spell) }),
   blocks: puzzle.board?.blocks ?? [],
   vials: puzzle.lab?.vials ?? [],
   placements: openStreet(puzzle.grid?.scope),
@@ -53,6 +63,7 @@ export const startPosition = (puzzle: OpenPuzzle): Position => ({
  *   =0-3f...   Cases: a pair for each of the five places, west to east, the
  *              suspect and then the activity as one digit in base 36
  *   =4021      Ritual: each control's setting
+ *   candle     Spellcaster: a word that is cast, wrong ones left out
  *   u          undo the last move
  *   r          put the puzzle back as it was dealt
  *   c          ask whether the answer is right
@@ -96,7 +107,8 @@ export type Run = {
   /** The positions Undo goes back through, oldest first. */
   trail: Position[];
   moves: number;
-  /** Explicit checks, or the cumulative mistakes on an automatically judged board. */
+  /** Explicit checks; the mistakes on a board that judges itself; the extra
+      words of Spellcaster. */
   checks: number;
   /** Only the transition just taken, never an accumulated list to play again. */
   lifted?: string[];
@@ -219,6 +231,20 @@ function boardStep(puzzle: OpenPuzzle, run: Run, step: string): Run | null {
   };
 }
 
+/** Only a cast that found something, or a placed word cast again, is a step. */
+function cast(view: SpellView, run: Run, word: string): Run | null {
+  const before = run.position.spell!;
+  const result = castSpell(view, before, word);
+  if (result.outcome === 'wrong' || result.play === before) return null;
+  return {
+    ...run,
+    position: { ...run.position, spell: result.play },
+    moves: run.moves + Number(result.outcome === 'right'),
+    checks: run.checks + Number(result.outcome === 'extra'),
+    solved: spellSolved(result.play),
+  };
+}
+
 /**
  * The attempt after one step, or null when it is not allowed. Every move and
  * every Undo counts as a move; a reset keeps the counts. `right` answers a
@@ -232,6 +258,8 @@ export function takeStep(
 ): Run | null {
   if (run.solved) return null;
   if (puzzle.souls || puzzle.seal) return boardStep(puzzle, run, step);
+  // No Undo, Reset or check: a found word stays where it is.
+  if (puzzle.spell) return cast(puzzle.spell, run, step);
   if (step === RESET)
     return { ...run, position: startPosition(puzzle), trail: [] };
   if (step === CHECK)

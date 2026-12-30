@@ -5,7 +5,7 @@ import type { Control } from '@/lib/game/types';
 import { type TableState } from './state.tsx';
 import {
   puzzleGameOn,
-  puzzleGamesOn,
+  tableGamesOn,
   type PublicFlags,
 } from '@/lib/flags/catalog';
 import type { Pattern } from '@/lib/rite/types';
@@ -127,7 +127,7 @@ export function tableDisplay(
 
   // The puzzles to play beside the game, in a game without the Night Rite.
   const tablePuzzles =
-    game.nightRite === false && !game.observer ? puzzleGamesOn(switches) : [];
+    game.nightRite === false && !game.observer ? tableGamesOn(switches) : [];
 
   const ownGuide =
     rite && !rite.host && rite.squad && played(rite.squad.kind)

@@ -22,7 +22,7 @@ import {
   type Cell,
   type Mask,
 } from '../lib/puzzles/boards/mask.ts';
-import { openPuzzle } from '../lib/puzzles/attempts.ts';
+import { openPuzzle } from '../lib/puzzles/open.ts';
 import { campaignPuzzle } from '../lib/puzzles/campaign.ts';
 import { boardKey } from '../lib/puzzles/key.ts';
 import { DEFAULT_GENERATION } from '../lib/rite/generation-settings.ts';

@@ -133,6 +133,7 @@ void test('Feature switches', async (t) => {
               'rite.ritual',
               'puzzle.souls',
               'puzzle.seal',
+              'puzzle.spell',
               'ai',
               'ai.text',
               'ai.text.influence',

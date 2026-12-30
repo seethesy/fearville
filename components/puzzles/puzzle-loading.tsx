@@ -1,6 +1,7 @@
 import { Line, Loading, LoadingCard } from '@/components/loading';
-import { isPattern, type RoomGame } from '@/lib/puzzles/games';
+import type { RoomGame } from '@/lib/puzzles/games';
 import { HowToPlayText } from './how-to-play';
+import { SceneWaiting } from './spell-scene';
 
 function Pieces({ count }: { count: number }) {
   return Array.from({ length: count }, (_, index) => (
@@ -50,6 +51,21 @@ function Board({ pattern }: { pattern?: RoomGame }) {
           <LoadingCard />
         </div>
       );
+    case 'souls':
+    case 'seal':
+      return (
+        <div className="loading-squares">
+          <Pieces count={25} />
+        </div>
+      );
+    case 'spell':
+      return (
+        <div className="spell-board">
+          <div className="spell-scene">
+            <SceneWaiting />
+          </div>
+        </div>
+      );
     default:
       return <LoadingCard />;
   }
@@ -60,19 +76,21 @@ export function PuzzleLoading({ pattern }: { pattern?: RoomGame }) {
     <Loading className="puzzle-loading">
       <div className="puzzle-player" data-pattern={pattern}>
         <div className="puzzle-metrics">
-          {pattern !== 'grid' && <Line width="65%" />}
+          {pattern !== 'grid' && pattern !== 'spell' && <Line width="65%" />}
           <span className="puzzle-clock loading-fill" />
         </div>
-        {pattern && isPattern(pattern) && <HowToPlayText pattern={pattern} />}
+        {pattern && <HowToPlayText pattern={pattern} />}
         <div className="puzzle-board">
           <Board pattern={pattern} />
         </div>
-        <div className="puzzle-dock">
-          <div className="puzzle-tools">
-            <span className="puzzle-tool loading-fill" />
-            <span className="puzzle-tool loading-fill" />
+        {pattern !== 'spell' && (
+          <div className="puzzle-dock">
+            <div className="puzzle-tools">
+              <span className="puzzle-tool loading-fill" />
+              <span className="puzzle-tool loading-fill" />
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </Loading>
   );

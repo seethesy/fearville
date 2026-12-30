@@ -1,13 +1,20 @@
 import { hash } from '../http/credentials.ts';
-import type { StandalonePuzzle } from '../rite/puzzle.ts';
 import { sameEscape, sameLaboratory } from '../rite/same-puzzle.ts';
 import { boardText, type RoomBoard } from './boards/boards.ts';
+import type { AnyPuzzle } from './room-deals.ts';
+import { setOf } from './spell/board.ts';
 
 /**
  * A name for the board itself: the same for any two puzzles that are the same
  * under other names or colours, whatever seed or settings dealt them.
  */
-export function boardKey(puzzle: StandalonePuzzle | RoomBoard) {
+export function boardKey(puzzle: AnyPuzzle | RoomBoard): Promise<string> {
+  if ('answer' in puzzle) {
+    if (puzzle.pattern !== 'spell') return boardKey(puzzle.board);
+    // Laid out another way, or in another verse, it is the same words to find.
+    const words = [...puzzle.answer.words].sort((a, b) => (a < b ? -1 : 1));
+    return hash(`spell:${setOf(puzzle.board)}:${words.join(' ')}`);
+  }
   if ('game' in puzzle) return hash(`${puzzle.game}:${boardText(puzzle)}`);
   const text = puzzle.board
     ? sameEscape(puzzle.board)

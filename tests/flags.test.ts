@@ -116,6 +116,7 @@ void test('switch values validate; unknown or broken rows never take features do
     'rite.ritual',
     'puzzle.souls',
     'puzzle.seal',
+    'puzzle.spell',
     'ai',
     'ai.text',
     'ai.text.influence',
@@ -138,6 +139,7 @@ void test('a switch that starts off is off until a row turns it on', () => {
     'rite.ritual': 'on',
     'puzzle.souls': 'on',
     'puzzle.seal': 'on',
+    'puzzle.spell': 'on',
     'ai.text': 'on',
     'ai.text.influence': 'on',
   });
@@ -150,6 +152,7 @@ void test('a switch that starts off is off until a row turns it on', () => {
     'rite.ritual',
     'puzzle.souls',
     'puzzle.seal',
+    'puzzle.spell',
     'ai.text',
     'ai.text.influence',
   ]);
@@ -345,6 +348,7 @@ void test('scored choices have a switch of their own and never outlive the pilot
     'rite.ritual',
     'puzzle.souls',
     'puzzle.seal',
+    'puzzle.spell',
     'ai.text',
     'ai.text.influence',
   ]);

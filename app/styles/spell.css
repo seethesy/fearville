@@ -1,0 +1,169 @@
+/* Spellcaster: one drawing (components/rite/art/spell/), which fits itself to
+   its frame, and see-through buttons over its stones. */
+.spell-board {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+}
+.spell-scene {
+  position: relative;
+  /* A stone is 44px across from this height on. */
+  min-height: 490px;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.spell-scene > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.spell-stone {
+  position: absolute;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  translate: -50% -50%;
+  -webkit-tap-highlight-color: transparent;
+}
+.spell-stone:focus-visible {
+  outline: 3px solid var(--bright);
+  outline-offset: -3px;
+}
+.spell-stone[aria-disabled] {
+  cursor: default;
+}
+/* The crossword and the cauldron, while the drawings load. */
+.spell-waiting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 6%;
+  justify-items: center;
+  align-items: center;
+  padding: 6% 9%;
+}
+.spell-waiting > :first-child {
+  width: min(100%, 300px);
+  height: 78%;
+  border-radius: var(--shape-panel);
+}
+.spell-waiting > :last-child {
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.puzzle-player[data-pattern='spell'] .puzzle-selection {
+  display: none;
+}
+
+@media (max-width: 800px) {
+  .puzzle-player[data-pattern='spell'] :is(.puzzle-board, .spell-board) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .puzzle-player[data-pattern='spell'] .spell-scene {
+    flex: 1;
+  }
+  .puzzle-player[data-pattern='spell'] :is(.puzzle-notes, .puzzle-tools) {
+    margin-inline: 12px;
+  }
+  /* The result lies over the dimmed cauldron. */
+  .puzzle-play .puzzle-player-complete[data-pattern='spell'] {
+    display: grid;
+    align-items: center;
+  }
+  .puzzle-player-complete[data-pattern='spell']
+    > :is(.puzzle-board, .puzzle-solved) {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .puzzle-player-complete[data-pattern='spell'] > .puzzle-board {
+    align-self: stretch;
+  }
+  .puzzle-play .puzzle-player-complete[data-pattern='spell'] > .puzzle-solved {
+    position: relative;
+    margin: 12px;
+  }
+}
+/* The clock is at the end of the top row on the smallest phones too, so the
+   whole scene is on the screen. */
+@media (max-width: 360px) {
+  .puzzle-play-screen:has(.spell-board) {
+    position: relative;
+  }
+  .puzzle-play:has(.spell-board),
+  .puzzle-player[data-pattern='spell'] {
+    position: static;
+  }
+  .puzzle-play-screen:has(.spell-board):not(:has(.puzzle-conceded))
+    .puzzle-play-top {
+    grid-template-columns: 46px minmax(0, 1fr) 46px 86px;
+    gap: 6px;
+  }
+  .puzzle-play-screen:has(.spell-board) .puzzle-play-title h1 {
+    font-size: 1.05rem;
+  }
+  .puzzle-play .puzzle-player[data-pattern='spell'] .puzzle-metrics {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0;
+  }
+  .puzzle-play .puzzle-player[data-pattern='spell'] .puzzle-clock {
+    min-width: 86px;
+    padding: 0 6px;
+  }
+}
+/* Beside it stand the clock, How to play and then the result. */
+@media (min-width: 801px) {
+  .puzzle-play .puzzle-player[data-pattern='spell'] {
+    grid-template-columns: auto minmax(220px, 420px);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      'board metrics'
+      'board how'
+      'board notes'
+      'board tools'
+      'board .';
+    gap: 18px 36px;
+    align-items: start;
+    justify-content: center;
+  }
+  .puzzle-play .puzzle-player[data-pattern='spell'] .puzzle-clock {
+    justify-self: start;
+  }
+  .puzzle-play .puzzle-player[data-pattern='spell'] .puzzle-solved {
+    width: 100%;
+  }
+  .spell-scene {
+    height: clamp(560px, calc(100dvh - 184px), 1080px);
+    width: auto;
+    aspect-ratio: 390 / 800;
+  }
+}
+/* At a table a game's button or notice may stand over it. */
+@media (max-width: 800px) {
+  .table-puzzle .puzzle-play:has(.spell-board) {
+    margin-inline: calc(-1 * var(--side-left)) calc(-1 * var(--side-right));
+  }
+}
+@media (min-width: 801px) {
+  .table-puzzle .spell-scene {
+    height: clamp(560px, calc(100dvh - 200px), 1080px);
+  }
+}

@@ -4,7 +4,7 @@ import type { AttemptState, AttemptView } from './types.ts';
 
 type Shared = Pick<AttemptView, 'pattern' | 'level' | 'stage'>;
 
-/** A campaign's levels are its stages, which all share one difficulty. */
+/** A campaign's levels are its stages, whatever the difficulty of each. */
 export const levelText = ({ level, stage }: Shared) =>
   stage ? `Campaign Level ${stage}` : `Level ${level}`;
 

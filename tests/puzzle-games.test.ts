@@ -5,13 +5,14 @@ import {
   puzzleGamesOn,
   publicFlags,
   roomGamesOn,
+  tableGamesOn,
   type AnyFlags,
   type SwitchState,
 } from '../lib/flags/catalog.ts';
 import { startAttempt, type Owner } from '../lib/puzzles/attempts.ts';
 import { campaignPuzzle } from '../lib/puzzles/campaign.ts';
 import { sendChallenges } from '../lib/puzzles/challenges.ts';
-import { playable } from '../lib/puzzles/gate.ts';
+import { requirePlayable } from '../lib/puzzles/gate.ts';
 import {
   GAME_NAMES,
   ROOM_ONLY,
@@ -37,7 +38,13 @@ const flags = (switches: Record<string, SwitchState> = {}) => ({
   maintenance: null,
   builds: {},
 });
-const BOTH = flags({ 'puzzle.souls': 'on', 'puzzle.seal': 'on' });
+/** Those of them that lack some levels. */
+const FOUR = NEW.filter((game) => game !== 'spell');
+const BOTH = flags({
+  'puzzle.souls': 'on',
+  'puzzle.seal': 'on',
+  'puzzle.spell': 'on',
+});
 const ann: Owner = { account: 'ann', guest: null };
 const bob: Owner = { account: 'bob', guest: null };
 
@@ -62,7 +69,7 @@ function room() {
   };
 }
 
-void test('the games keep their names, and the Puzzle Room’s own have four levels', () => {
+void test('the games keep their names, and two of them have four levels', () => {
   assert.deepEqual(GAME_NAMES, {
     board: 'Escape Fearville',
     grid: 'Crack the Case',
@@ -70,18 +77,22 @@ void test('the games keep their names, and the Puzzle Room’s own have four lev
     lab: 'Alchemist’s Laboratory',
     souls: 'Lost Souls',
     seal: 'Seal of Warding',
+    spell: 'Spellcaster',
   });
-  for (const game of OLD) assert.deepEqual(gameLevels(game), LEVELS);
-  for (const game of NEW) assert.deepEqual(gameLevels(game), [1, 2, 3, 4]);
+  for (const game of [...OLD, 'spell'] as const)
+    assert.deepEqual(gameLevels(game), LEVELS);
+  for (const game of FOUR) assert.deepEqual(gameLevels(game), [1, 2, 3, 4]);
 });
 
-void test('the Puzzle Room’s own games start off, and no Night Rite or campaign ever has them', () => {
+void test('the Puzzle Room’s own games start off, and no Night Rite ever has them', () => {
   for (const f of [flags(), publicFlags(flags()), null, undefined]) {
     assert.deepEqual(roomGamesOn(f), ['board', 'grid', 'lab']);
+    assert.deepEqual(tableGamesOn(f), ['board', 'lab', 'grid']);
     for (const game of NEW) assert.equal(puzzleGameOn(f, game), false);
   }
   for (const f of [BOTH, publicFlags(BOTH)]) {
-    assert.deepEqual(roomGamesOn(f), ['board', 'grid', 'lab', 'souls', 'seal']);
+    assert.deepEqual(roomGamesOn(f), ['board', 'grid', 'lab', ...NEW]);
+    assert.deepEqual(tableGamesOn(f), ['board', 'lab', 'grid', 'spell']);
     // What a Night Rite is set up from, and what it deals.
     assert.deepEqual(puzzleGamesOn(f), ['board', 'grid', 'lab']);
   }
@@ -89,11 +100,11 @@ void test('the Puzzle Room’s own games start off, and no Night Rite or campaig
   assert.deepEqual([...DEFAULT_CONFIG.patterns].sort(), [...OLD].sort());
   const teams = vigilSlots([], 20, DEFAULT_CONFIG.patterns);
   assert.ok(teams.every(({ kind }) => OLD.includes(kind)));
-  assert.deepEqual([...CAMPAIGN_GAMES], ['board', 'lab', 'grid']);
+  assert.deepEqual([...CAMPAIGN_GAMES], ['board', 'lab', 'grid', ...NEW]);
 });
 
 void test('a request for a locked level is refused as it is read', () => {
-  for (const pattern of NEW) {
+  for (const pattern of FOUR) {
     for (const level of [1, 2, 3, 4])
       assert.deepEqual(sourceFrom({ source: 'free', pattern, level }), {
         source: 'free',
@@ -120,7 +131,7 @@ void test('a request for a locked level is refused as it is read', () => {
       );
   }
   // The other games keep the levels they have.
-  for (const pattern of OLD)
+  for (const pattern of [...OLD, 'spell'] as const)
     for (const level of LEVELS)
       assert.equal(
         (sourceFrom({ source: 'free', pattern, level }) as { level: number })
@@ -129,21 +140,26 @@ void test('a request for a locked level is refused as it is read', () => {
       );
 });
 
-void test('stage 10 of a campaign is asked for as it is, at difficulty 1', async () => {
+void test('stage 10 of a campaign is asked for as it is, at its own difficulty', async () => {
   for (const pattern of ['board', ...NEW] as const)
     assert.deepEqual(sourceFrom({ source: 'campaign', pattern, stage: 10 }), {
       source: 'campaign',
       pattern,
       stage: 10,
     });
-  const last = campaignPuzzle('board', 10);
-  assert.deepEqual([last.campaignStage, last.level], [10, 1]);
-  assert.equal(playable(null, 'board', last.level), 'board');
-  // The stage is no level: a game with four levels does not call it locked.
-  await assert.rejects(
-    room().start({ source: 'campaign', pattern: 'souls', stage: 10 }),
-    /Lost Souls has no puzzles yet/,
-  );
+  for (const pattern of ['board', ...NEW] as const) {
+    const last = campaignPuzzle(pattern, 10);
+    assert.deepEqual(
+      [last.campaignStage, last.level],
+      [10, pattern === 'spell' ? 3 : 1],
+    );
+    requirePlayable(BOTH, pattern, last.level);
+    // The stage is no level: a game with four levels does not call it locked.
+    await assert.rejects(
+      room().start({ source: 'campaign', pattern, stage: 10 }),
+      /Solve the level before this one/,
+    );
+  }
 });
 
 void test('no way in opens a game that is off, a locked level or another board in its place', async () => {
@@ -152,19 +168,23 @@ void test('no way in opens a game that is off, a locked level or another board i
     const free = { source: 'free', pattern, level: 2, seed: 'moor' } as const;
     await assert.rejects(r.start(free, flags()), /not available right now/);
     await assert.rejects(r.start(free, null), /not available right now/);
-    // On, and with nothing to deal: it says so.
-    await assert.rejects(r.start(free), /has no puzzles yet/);
     // A level that got past the reading of a request.
-    await assert.rejects(r.start({ ...free, level: 5 }), /no level 5 yet/);
+    if (pattern !== 'spell')
+      await assert.rejects(r.start({ ...free, level: 5 }), /no level 5 yet/);
+    // A revision no dealer has, and a stage there is not.
+    await assert.rejects(
+      r.start({ ...free, revision: 99 }),
+      /newer version of Fearville/,
+    );
     await assert.rejects(
       r.start({
         ...free,
         level: 1,
         revision: 0,
         practice: true,
-        seed: `campaign-${pattern}-1`,
+        seed: `campaign-${pattern}-11`,
       }),
-      /has no puzzles yet/,
+      /no such level/,
     );
   }
   assert.deepEqual(r.attempts(), []);

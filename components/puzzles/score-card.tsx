@@ -1,7 +1,50 @@
 import { useState } from 'react';
-import type { AttemptState, AttemptView } from '@/lib/puzzles/types';
+import type {
+  AttemptState,
+  AttemptView,
+  PuzzleScore,
+} from '@/lib/puzzles/types';
 import { clockText } from '@/lib/puzzles/clock';
+import type { RoomGame } from '@/lib/puzzles/games';
+import { ERROR_NAMES, FULL_ACCURACY } from '@/lib/puzzles/score';
 import { StarArc } from './star';
+
+const figure = (value: number) => value.toLocaleString('en-US');
+
+/** What the solve was judged by besides its time, and the points for it. */
+function EffortRow({
+  pattern,
+  result: { moves, checks },
+  score: { effort, extras },
+}: {
+  pattern: RoomGame;
+  result: AttemptState;
+  score: PuzzleScore;
+}) {
+  const points = extras ?? effort;
+  const errors = ERROR_NAMES[pattern];
+  const [name, count] =
+    extras !== undefined
+      ? ['Extra words', checks]
+      : errors !== undefined
+        ? [errors, checks]
+        : pattern === 'grid'
+          ? ['Checks', checks]
+          : ['Moves', moves];
+  return (
+    <div>
+      <dt>
+        {name} · {count}
+        {errors !== undefined && (
+          <small>
+            {figure(FULL_ACCURACY)} − {figure(FULL_ACCURACY - points)}
+          </small>
+        )}
+      </dt>
+      <dd>{figure(points)}</dd>
+    </div>
+  );
+}
 
 export function ScoreCard({
   view,
@@ -14,7 +57,6 @@ export function ScoreCard({
 }) {
   const score = result?.score;
   const [initial] = useState(!!score);
-  const grid = view.pattern === 'grid';
   // Stars mark progress in a campaign. A campaign level from a shared link is
   // a free puzzle, for practice.
   const campaign = view.source === 'campaign';
@@ -44,15 +86,9 @@ export function ScoreCard({
           <dl>
             <div>
               <dt>Time · {clockText(score.duration ?? result.active)}</dt>
-              <dd>{score.time.toLocaleString('en-US')}</dd>
+              <dd>{figure(score.time)}</dd>
             </div>
-            <div>
-              <dt>
-                {grid ? 'Checks' : 'Moves'} ·{' '}
-                {grid ? result.checks : result.moves}
-              </dt>
-              <dd>{score.effort.toLocaleString('en-US')}</dd>
-            </div>
+            <EffortRow pattern={view.pattern} result={result} score={score} />
             <div>
               <dt>Difficulty · Level {view.level}</dt>
               <dd>× {score.modifier}</dd>
@@ -60,11 +96,9 @@ export function ScoreCard({
           </dl>
           <div aria-hidden="true" className="score-total">
             <span>Total score</span>
-            {score.total.toLocaleString('en-US')}
+            {figure(score.total)}
           </div>
-          {campaign && score.next && (
-            <p>Next star at {score.next.toLocaleString('en-US')}</p>
-          )}
+          {campaign && score.next && <p>Next star at {figure(score.next)}</p>}
         </div>
       ) : result ? (
         <p>No score recorded.</p>

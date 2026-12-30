@@ -10,6 +10,7 @@ import { hushSounds } from '@/components/hub/sound';
 import { useAttempts } from '@/components/puzzles/attempt';
 import { TutorialHold } from '@/components/tutorials/provider';
 import { trapTabKey } from '@/components/ui/focus-trap';
+import { isPuzzleSound } from '@/lib/sound/events';
 import { TableClock } from './banner.tsx';
 import type { TableContext } from './display.tsx';
 import type { Tonight } from './night.tsx';
@@ -29,9 +30,6 @@ export function useTablePuzzle(games: TableContext['tablePuzzles']) {
   const show = offered ? () => setOpen(true) : undefined;
   return { games, open: open && offered, setOpen, show };
 }
-
-/** In one room a puzzle's sounds would tell the table who plays one. */
-const isPuzzleSound = (event: string) => /^(rite|case|puzzle)\./.test(event);
 
 type TablePuzzleProps = Pick<
   TableContext,

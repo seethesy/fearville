@@ -5,6 +5,7 @@ import { UserError } from '../http/response.ts';
 import { PATTERNS, type Pattern } from '../rite/types.ts';
 import {
   ROOM_ONLY,
+  TABLE_GAMES,
   gameSwitch,
   type RoomGame,
   type RoomOnlyGame,
@@ -71,7 +72,8 @@ export const SWITCHES: SwitchDef[] = [
       ...(pattern === 'ritual' ? { initial: 'off' as const } : {}),
     }),
   ),
-  // The games of the Puzzle Room alone, off until they can be dealt and scored.
+  // The games of the Puzzle Room alone. Each starts off, for a person to try on
+  // staging before players see it.
   ...(Object.entries(ROOM_ONLY) as [RoomOnlyGame, string][]).map(
     ([game, label]) => ({
       key: gameSwitch(game),
@@ -345,6 +347,9 @@ export const roomGamesOn = (f: AnyFlags): RoomGame[] => [
     puzzleGameOn(f, game),
   ),
 ];
+/** Those that can be played beside a game at a table. */
+export const tableGamesOn = (f: AnyFlags) =>
+  TABLE_GAMES.filter((game) => puzzleGameOn(f, game));
 /**
  * The puzzles a Night Rite set up with `wanted` can use: those of them that
  * are on, or every game that is on when none of them is.

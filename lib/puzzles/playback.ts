@@ -1,4 +1,4 @@
-import type { Pattern } from '../rite/types.ts';
+import type { RoomGame } from './games.ts';
 import {
   replay,
   RESET,
@@ -23,9 +23,12 @@ const RESTART = 900;
  * and sound. `end` is what follows the last step, up to the card.
  */
 type Pace = { step: number; end: number };
-const PACE: Partial<Record<Pattern, Pace>> = {
+const PACE: Partial<Record<RoomGame, Pace>> = {
   board: { step: 480, end: 1000 },
   lab: { step: 1150, end: 700 },
+  // A step is one square of a path or one stone of a ward.
+  souls: { step: 220, end: 900 },
+  seal: { step: 260, end: 900 },
 };
 const PLACING: Pace = { step: 700, end: 900 };
 
@@ -47,7 +50,7 @@ export type Playback = {
  * solution plays faster, so that all of it stays within `LONGEST`.
  */
 export function playbackOf(
-  pattern: Pattern,
+  pattern: RoomGame,
   puzzle: OpenPuzzle,
   { steps, solution }: ConcededAnswer,
 ): Playback {

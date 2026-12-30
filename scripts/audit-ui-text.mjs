@@ -16,7 +16,7 @@ import path from 'node:path';
 
 const ROOTS = ['app', 'components', 'lib', 'hooks'];
 const SKIP =
-  /(^|\/)(node_modules|ui|admin|staging|__tests__)\/|\.test\.|bank-data\.ts$|\.d\.ts$/;
+  /(^|\/)(node_modules|ui|admin|staging|__tests__)\/|\.test\.|bank-data\.ts$|^lib\/puzzles\/spell\/|\.d\.ts$/;
 // Catalogs already editable through the registry (text editing adapters).
 const COVERED = [
   'lib/tutorials/content/',

@@ -1,9 +1,9 @@
 import { UserError } from '../http/response.ts';
 import { MOST_MARKS, STORED_MARK } from '../rite/case-notes.ts';
-import { puzzleRequest, requestFor } from '../rite/puzzle.ts';
+import { requestFor } from '../rite/puzzle.ts';
 import type { AttemptWord } from './attempts.ts';
 import { requireLevel } from './gate.ts';
-import { GAME_NAMES, isGame } from './games.ts';
+import { GAME_NAMES, isGame, isTableGame } from './games.ts';
 import type { AttemptNotes, PuzzleSource } from './types.ts';
 
 /** The most steps one request may carry; a page sends the rest after it. */
@@ -50,11 +50,12 @@ export function sourceFrom(body: Body): PuzzleSource {
     };
   }
   if (body.source === 'table') {
-    const { pattern, level } = puzzleRequest({
+    const { pattern, level } = roomRequest({
       pattern: body.pattern,
       level: body.level,
       seed: 'new',
     });
+    if (!isTableGame(pattern)) throw bad();
     return { source: 'table', pattern, level };
   }
   if (body.source !== 'free') throw bad();

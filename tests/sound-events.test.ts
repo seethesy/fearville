@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { isGame } from '../lib/puzzles/games.ts';
 import { LEVELS } from '../lib/rite/levels.ts';
-import { SOUND_EVENTS, soundFileMap } from '../lib/sound/events.ts';
+import {
+  isPuzzleSound,
+  SOUND_EVENTS,
+  soundFileMap,
+} from '../lib/sound/events.ts';
 
 // The inventory's first column lists every event ID; the player knows the
 // same set, so a row without a player event (or the other way round) fails.
@@ -51,4 +56,17 @@ void test('every file in the sound folder has a name the player knows, and every
   assert.ok(map.has('rite.fill.lab'));
   for (const level of LEVELS)
     assert.ok(map.has(`puzzle.level.${level}`), `level ${level}`);
+});
+
+void test('a table in one room hears no puzzle, and all of the game', () => {
+  const heard = Object.keys(SOUND_EVENTS).filter((id) => !isPuzzleSound(id));
+  // A game of the Puzzle Room names its sounds after itself.
+  assert.deepEqual(
+    heard.filter((id) => isGame(id.split('.')[0])),
+    [],
+  );
+  for (const id of ['souls.win', 'seal.win', 'spell.win', 'rite.move.lab'])
+    assert.ok(isPuzzleSound(id), id);
+  for (const id of ['night.start', 'vote.cast.self', 'ui.tap'])
+    assert.ok(!isPuzzleSound(id), id);
 });

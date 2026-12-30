@@ -1,13 +1,9 @@
-import {
-  puzzleGameOn,
-  puzzleGamesOn,
-  type AnyFlags,
-} from '../flags/catalog.ts';
+import { puzzleGameOn, roomGamesOn, type AnyFlags } from '../flags/catalog.ts';
 import { challenges } from './challenges.ts';
 import type { Level } from '../rite/levels.ts';
-import type { Pattern } from '../rite/types.ts';
 import { EDITION, OWNED, SHOWN, UNFINISHED, type Owner } from './attempts.ts';
 import { campaignLength } from './campaign.ts';
+import type { RoomGame } from './games.ts';
 import type { PuzzleShelf, Results, PuzzleScore } from './types.ts';
 
 type Unfinished = PuzzleShelf['unfinished'][number];
@@ -45,14 +41,14 @@ export async function puzzleShelf(
         "SELECT id,pattern,level,EXISTS(SELECT 1 FROM puzzle_attempts a WHERE a.account=s.account AND a.board_key=s.board_key AND a.source!='table' AND a.solved IS NOT NULL) AS solved FROM puzzle_saves s WHERE account=? ORDER BY created DESC, rowid DESC",
       )
       .bind(owner.account)
-      .all<{ id: string; pattern: Pattern; level: Level; solved: number }>(),
+      .all<{ id: string; pattern: RoomGame; level: Level; solved: number }>(),
     db
       .prepare(
         `SELECT pattern,ref,score,solved,conceded,active FROM puzzle_attempts WHERE ${OWNED} AND source='campaign' AND (expires IS NULL OR expires>?3) ORDER BY updated DESC`,
       )
       .bind(...mine, now)
       .all<{
-        pattern: Pattern;
+        pattern: RoomGame;
         ref: string;
         score: string | null;
         solved: number | null;
@@ -74,7 +70,7 @@ export async function puzzleShelf(
       .bind(...mine, now)
       .all<Results>(),
   ]);
-  const games = puzzleGamesOn(flags);
+  const games = roomGamesOn(flags);
   return {
     results: stats.results,
     ...(owner.account

@@ -70,6 +70,32 @@ export const SOUND_EVENTS = {
   'seal.win': 0,
   'seal.reset': 0,
   'seal.switch': 0,
+  // Spellcaster: one for each animation, by the same name.
+  'spell.first': 0,
+  'spell.join': 0,
+  'spell.drag': 0,
+  'spell.back': 0,
+  'spell.embers': 0,
+  'spell.irons': 0,
+  'spell.fireflies': 0,
+  'spell.ring': 0,
+  'spell.last': 0,
+  'spell.quill': 0,
+  'spell.burn': 0,
+  'spell.seep': 0,
+  'spell.carry': 0,
+  'spell.wrong': 0,
+  'spell.glint': 0,
+  'spell.hop': 0,
+  'spell.coals': 0,
+  'spell.extra': 0,
+  'spell.stir': 0,
+  'spell.dunk': 0,
+  'spell.trade': 0,
+  'spell.line': 0,
+  'spell.open': 0,
+  'spell.win': 0,
+  'spell.concede': 0,
   'case.wrong': 300,
   'rite.illegal': 300,
   'rite.timeout': 300,
@@ -127,6 +153,7 @@ export const OVER_MUSIC: ReadonlySet<SoundEvent> = new Set<SoundEvent>([
   'rite.vote.result',
   'puzzle.solved',
   'puzzle.failed',
+  'spell.win',
   'case.wrong',
   'rite.complete',
   'game.end.good',
@@ -168,3 +195,8 @@ export function soundFileMap(files: readonly string[]) {
     }
   return map;
 }
+
+/** The sounds of the puzzles, which a table in one room does not hear: they
+ * would tell who plays one. */
+export const isPuzzleSound = (event: string) =>
+  /^(rite|case|puzzle|souls|seal|spell)\./.test(event);

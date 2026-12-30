@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openPuzzle, playAttempt } from '../lib/puzzles/attempts.ts';
+import { playAttempt } from '../lib/puzzles/attempts.ts';
+import { openPuzzle } from '../lib/puzzles/open.ts';
 import {
   replay,
   takeStep,
