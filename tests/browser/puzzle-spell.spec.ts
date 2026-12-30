@@ -30,6 +30,16 @@ withSwitches({ 'puzzle.spell': 'on' });
 const dealt = (seed: string, level: Level = 1) =>
   dealRoomPuzzle({ pattern: 'spell', level, seed });
 const newSeed = () => `spell-${Math.random().toString(36).slice(2)}`;
+/** A new seed whose puzzle has none of these words. */
+function seedWithout(taken: ReadonlySet<string>) {
+  let seed = newSeed();
+  while (dealt(seed).answer.words.some((word) => taken.has(word)))
+    seed = newSeed();
+  return seed;
+}
+/** Every word that the solved card says itself. */
+const CARD_WORDS =
+  'puzzle solved words score time extra difficulty level total new replay challenge share save feedback room';
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true });
 const enter = (page: Page) => button(page, 'Enter: cast the word');
@@ -154,7 +164,17 @@ for (const [name, viewport] of [
         .getByRole('button', { name: 'Spellcaster' });
       await picture.click();
       await expect(playButton(page)).toBeEnabled();
-      const seed = newSeed();
+      // The page of another puzzle, and the card, use some words themselves.
+      await open(page, newSeed());
+      const seed = seedWithout(
+        new Set([
+          ...Array.from(
+            (await page.content()).matchAll(/"([a-z]+)"/g),
+            ([, word]) => word,
+          ),
+          ...CARD_WORDS.split(' '),
+        ]),
+      );
       const { words, extras } = dealt(seed).answer;
       await open(page, seed);
       await expect(page.locator('.puzzle-level')).toHaveText('Level 1');
@@ -221,13 +241,16 @@ for (const [name, viewport] of [
       for (const word of words.slice(3)) await typeWord(page, word);
       await expect(card(page)).toHaveCount(0);
       await expect(card(page)).toBeVisible({ timeout: 12_000 });
+      // The card's sound comes last, just after the card.
+      await expect
+        .poll(async () => (await heard()).at(-1))
+        .toBe('puzzle.solved');
       const ids = await heard();
       for (const once of ['spell.last', 'spell.win'])
         expect(ids.filter((id) => id.startsWith(once))).toHaveLength(1);
       expect(ids.indexOf('spell.win')).toBeGreaterThan(
         ids.findIndex((id) => id.startsWith('spell.last')),
       );
-      expect(ids.at(-1)).toBe('puzzle.solved');
       expect(ids).not.toContain('spell.wrong');
     });
   });
