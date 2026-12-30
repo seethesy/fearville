@@ -1,3 +1,10 @@
+// What keeps a Divine Celestials player alive, and what a death sets off.
+//
+// A visit that was sent on is applied when the ability is settled, so a queued
+// death already names whom it reached. Then the first of these that applies
+// prevents it: the living lover of a Star-crossed player, the Celestial by
+// day, an extra life. An ability that a role of older tables has to save
+// somebody comes before all three.
 import {
   uuid,
   HMS_ROLES,
@@ -22,6 +29,7 @@ import { lokiFollows } from './loki.ts';
 import { missingList, tulipDeath, tulipDied } from './red-tulip.ts';
 import { dropMarks } from './wukong.ts';
 import { keptByLover, loverLost, LOVER_LIVES } from './star-crossed.ts';
+/** What prevents this death, or nothing. */
 export function prevent(g: Game, d: DeathItem) {
   const v = person(g, d.player);
   // The Eclipse stops every night death of their player tonight.

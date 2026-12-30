@@ -85,7 +85,7 @@ const SINGLE = [
 /** What Wukong may do at night with an ability they hold, as their card asks
  * for it. The learners' are there for one a Gravedigger's ability brought. */
 const USES: Record<string, string> = {
-  comet: 'Choose a player. At dawn everyone learns whether they are Evil.',
+  comet: 'Choose a player. At dawn everyone learns their alignment.',
   priest: 'Choose a dead Villager to bring back at dawn.',
   gravedigger: 'Choose a dead Villager whose ability you have from tomorrow.',
   necromancer: 'Choose a dead Haunt to bring back at dawn.',

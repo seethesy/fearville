@@ -12,7 +12,6 @@ import {
   expectNoSidewaysScroll,
   joinAsGuest,
   onPhone,
-  openFixture,
   openSizedFixture,
   openTab,
   skipTutorials,
@@ -81,6 +80,7 @@ test('Advanced Rules: a link opens one card, and an earlier link still leads the
     // These paragraphs had their own card on Rules.
     ['/rules#read-holyMoonStars', CELESTIALS, 'Read to new players'],
     ['/rules#read-horrors', HORRORS, 'Read to new players'],
+    ['/rules/advanced#role-wukong', CELESTIALS, 'Wukong Plus'],
   ]) {
     await page.goto('about:blank');
     await page.goto(path);
@@ -96,16 +96,19 @@ test('Advanced Rules: a link opens one card, and an earlier link still leads the
       page.locator('.rules-entry button[aria-expanded="true"]'),
     ).toHaveCount(name === 'Read to new players' ? 0 : 1);
   }
-  // Every Horrors role says how it works and has rulings.
+  // Every role of either script says how it works and has rulings.
   const roles = page.locator('.rules-entry[id^="role-"]');
-  await expect(roles).toHaveCount(30);
-  await openCards(page);
-  await expect(
-    roles.getByRole('heading', { name: 'How it works' }),
-  ).toHaveCount(30);
-  await expectAccessible(page, 'advanced rules');
-  for (const rulings of await roles.locator('.rulings').all())
-    expect(await rulings.getByRole('listitem').count()).toBeGreaterThan(0);
+  for (const script of [HORRORS, CELESTIALS]) {
+    await sign(page, script).click();
+    await expect(roles).toHaveCount(30);
+    await openCards(page);
+    await expect(
+      roles.getByRole('heading', { name: 'How it works' }),
+    ).toHaveCount(30);
+    await expectAccessible(page, 'advanced rules');
+    for (const rulings of await roles.locator('.rulings').all())
+      expect(await rulings.getByRole('listitem').count()).toBeGreaterThan(0);
+  }
 });
 
 test('Advanced Rules: with every card open, twice the text size never scrolls sideways', async ({
@@ -186,25 +189,40 @@ test('Advanced Rules at a Standard table neither shows nor finds a Plus role', a
   await skipTutorials(page);
   await closeNightPopups(page);
   await page.setViewportSize(PHONE);
-  await openSizedFixture(page, 'discussion', { script: 'horrors', seats: 9 });
-  await openTab(page, 'Rules');
-  await card(page, 'Advanced Rules').click();
-  await expect(title(page, 'Advanced Rules')).toBeVisible();
-  await expect(page.locator('.rules-entry[id^="role-"]')).toHaveCount(18);
-  await openCards(page);
-  await expect(page.locator('.rules-reference')).not.toContainText(
-    /Tracker|Mayor|Body Double|Guardian|Voodoo|Exorcist|Plus/,
-  );
-  const search = page
-    .getByRole('searchbox', { name: 'Search the rules' })
-    .filter({ visible: true });
-  await search.fill('Body Double');
-  await expect(
-    page.getByText('No matches for “Body Double”.').filter({ visible: true }),
-  ).toBeVisible();
-  // A Plus table has them all.
-  await openFixture(page, 'discussion');
-  await openTab(page, 'Rules');
-  await card(page, 'Advanced Rules').click();
-  await expect(page.locator('.rules-entry[id^="role-"]')).toHaveCount(30);
+  for (const { script, plus, names, sought } of [
+    {
+      script: 'horrors',
+      plus: 'horrorsPlus',
+      names: /Tracker|Mayor|Body Double|Guardian|Voodoo|Exorcist|Plus/,
+      sought: 'Body Double',
+    },
+    {
+      script: 'holyMoonStars',
+      plus: 'celestialsPlus',
+      names:
+        /Prophet|Quasar|Gravedigger|Star-crossed|Amaterasu|Red Tulip|Aurora|Isis|Wukong|Necromancer|Dying Star|Dreameater/,
+      sought: 'Wukong',
+    },
+  ] as const) {
+    await openSizedFixture(page, 'discussion', { script, seats: 9 });
+    await openTab(page, 'Rules');
+    await card(page, 'Advanced Rules').click();
+    await expect(title(page, 'Advanced Rules')).toBeVisible();
+    const roles = page.locator('.rules-entry[id^="role-"]');
+    await expect(roles).toHaveCount(18);
+    await openCards(page);
+    await expect(page.locator('.rules-reference')).not.toContainText(names);
+    const search = page
+      .getByRole('searchbox', { name: 'Search the rules' })
+      .filter({ visible: true });
+    await search.fill(sought);
+    await expect(
+      page.getByText(`No matches for “${sought}”.`).filter({ visible: true }),
+    ).toBeVisible();
+    // A Plus table has them all.
+    await openSizedFixture(page, 'discussion', { script: plus, seats: 12 });
+    await openTab(page, 'Rules');
+    await card(page, 'Advanced Rules').click();
+    await expect(roles).toHaveCount(30);
+  }
 });

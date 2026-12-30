@@ -13,8 +13,11 @@ export function fearedVisits(g: Game, p: Player, r: string): FearedVisit[] {
   // A Dreameater visits everyone they guess.
   if (p.id === ST || !(TARGETING.includes(r) || r === 'dreameater')) return [];
   const s = hms(g);
+  // The player Phobos sits on is not feared, even if they visit themselves.
   const out = (s.phobos ?? [])
-    .filter((x) => x.night === g.night && x.player !== p.id)
+    .filter(
+      (x) => x.night === g.night && x.player !== p.id && x.target !== p.id,
+    )
     .map((x) => ({ target: x.target, by: 'Phobos' }));
   // Saved tables: a Black Hole that sat on a player that night feared their
   // Good visitors only.

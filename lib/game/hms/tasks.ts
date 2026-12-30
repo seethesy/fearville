@@ -1,14 +1,5 @@
+// Who acts on a Divine Celestials night, and in what order.
 import { refreshedInfoRoles } from '../../rite/engine.ts';
-// Divine Celestials rules. Uses the shared queued night engine.
-//
-// Order of operations for any death (see resolveDeath):
-//   1. Targeting: the Nightmare's redirect is applied when the ability
-//      resolves, so a queued death already names the final target.
-//   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Death, then triggers: Priest self-revival, Celestial execution,
-//      Nightmare execution, the Vengeful curse.
-// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
-// death handling only for tables saved mid-game.
 import { HMS_FIRST, HMS_OTHER, type Game, type Player } from '../types.ts';
 import { nameOf } from '../engine/shared.ts';
 import {

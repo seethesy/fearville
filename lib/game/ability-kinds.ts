@@ -88,7 +88,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   quasar:        { card: 'learn' },                          // once per game, learn who every player visited
   oracle:        { card: 'learn' },                          // one of three yes or no questions a night
   halo:          { card: 'learn' },                          // learn how many neighbors are Evil
-  comet:         { card: 'learn' },                          // everyone learns if a player is Evil
+  comet:         { card: 'learn' },                          // everyone learns a player's alignment
   guardianangel: { other: 'triggered' },                     // your Villager returns once after dying
   eclipse:       { card: 'protect' },                        // save a player
   polestar:      { other: 'declaration' },                   // declare a player who can't be executed

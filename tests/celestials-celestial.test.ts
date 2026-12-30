@@ -364,6 +364,27 @@ void test('at 5 players the two curses are never Drunk, and the game starts', ()
     ['vengeful', 'sinful'],
   );
 });
+void test('one of the two extra curses can be the Celestial’s own', () => {
+  const g = dealt('holyMoonStars', 5, true);
+  roleSet(g, g.roleSet!.roles, ['vengeful', 'sinful']);
+  const celestial = g.players.find((p) => p.role === 'celestial')!;
+  const other = g.players.find(
+    (p) => role(p.role)?.team === 'townsfolk' && p !== celestial,
+  )!;
+  execute(
+    g,
+    host,
+    {
+      ...storytellerPicks(g),
+      action: 'start',
+      curse_vengeful: celestial.id,
+      curse_sinful: other.id,
+    },
+    later(),
+  );
+  assert.equal(g.phase, 'night');
+  assert.deepEqual([celestial.curse, other.curse], ['vengeful', 'sinful']);
+});
 void test('Drunk by hand on such a seat keeps the game from starting', () => {
   const g = dealt('holyMoonStars', 5, true);
   delete g.roleSet;

@@ -1,13 +1,5 @@
-// Divine Celestials rules. Uses the shared queued night engine.
-//
-// Order of operations for any death (see resolveDeath):
-//   1. Targeting: the Nightmare's redirect is applied when the ability
-//      resolves, so a queued death already names the final target.
-//   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Death, then triggers: Priest self-revival, Celestial execution,
-//      Nightmare execution, the Vengeful curse.
-// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
-// death handling only for tables saved mid-game.
+// The true answer to each Divine Celestials ability that learns something, as
+// the Storyteller's form suggests it.
 import { type Game, type NightChoice, type Player } from '../types.ts';
 import { ALLEGIANCES } from '../comet.ts';
 import { nameOf } from '../engine/shared.ts';

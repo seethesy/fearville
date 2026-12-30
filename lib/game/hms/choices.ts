@@ -132,7 +132,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         optional: true,
         label: lost
           ? pick(1) + ', or pass.'
-          : 'Once per game: choose a player. At dawn everyone learns whether they are Evil. Or pass to save it.',
+          : 'Once per game: choose a player. At dawn everyone learns their alignment. Or pass to save it.',
         once: { ask: 'Visit {who}?' },
         eligible: (q) => living(q) && notMe(q),
       };

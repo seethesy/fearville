@@ -110,7 +110,7 @@ test('the Seats tab keeps the warning on the player’s row', async () => {
     />,
   );
   await expect
-    .element(page.getByRole('button', { name: /P1.*Warning: They will see/s }))
+    .element(page.getByRole('button', { name: /P1[^]*Warning: They will see/ }))
     .toBeVisible();
   // This table has a Black Hole, so its Sinful player has one too.
   expect(document.querySelectorAll('.curse-warning')).toHaveLength(2);
