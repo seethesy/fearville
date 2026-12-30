@@ -1,3 +1,4 @@
+import '../../app/styles/setup.css';
 import { expect, inject, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -266,6 +267,10 @@ test('two roles that are kept apart say why, with an override to play with both'
   });
   const apart = page.getByRole('region', { name: 'Roles kept apart' });
   await expect.element(apart).not.toBeInTheDocument();
+  // With nothing to say it leaves no gap of its own above the Villagers.
+  const box = (selector: string) =>
+    document.querySelector(selector)!.getBoundingClientRect();
+  expect(box('.kept-apart + .panel').top - box('.role-counts').bottom).toBe(16);
   await tile('Black Hole').click();
   await expect
     .element(apart)

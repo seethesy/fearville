@@ -254,7 +254,7 @@
 }
 /* It waits for something to say, and takes no room of its own until then. */
 .role-picker > .kept-apart:empty {
-  margin-top: -16px;
+  position: absolute;
 }
 .kept-apart .check-setting {
   justify-content: space-between;
