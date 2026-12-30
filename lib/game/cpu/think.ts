@@ -516,6 +516,12 @@ function settled(s: Scales, sight: Sight, why: Thought['why']): Thought {
     why[id]?.sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight));
   }
   const jester = jesterRead(sight);
+  // Nobody is both, so the surer they are the Horror the less they can be the
+  // Jester.
+  for (const [id, j] of Object.entries(jester.chance)) {
+    const p = horror[id] ?? 0;
+    jester.chance[id] = j && (j * (1 - p)) / Math.max(0.001, 1 - j * p);
+  }
   return {
     horror,
     evil,

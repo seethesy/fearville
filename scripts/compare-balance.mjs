@@ -37,6 +37,11 @@ async function games(root, script, players, from, to) {
   const { styleOf } = await import(
     pathToFileURL(path.join(root, 'lib/game/storyteller/styles.ts')).href
   );
+  const { ARCHETYPES, SKILLS } = await import(
+    pathToFileURL(path.join(root, 'lib/game/cpu/types.ts')).href
+  );
+  // A Breaker is there to break rules, not to win.
+  const kinds = ARCHETYPES.map((a) => (a === 'Breaker' ? 'Sleuth' : a));
   const list = [];
   for (let i = from; i < to; i++) {
     const m = startMatch({
@@ -51,12 +56,8 @@ async function games(root, script, players, from, to) {
           ...seat,
           cpu: {
             ...seat.cpu,
-            archetype: defaultSeat((n + i) % 7).cpu.archetype,
-            skill: defaultSeat((n + Math.floor(i / 7)) % 4).cpu.skill,
-            // A Breaker is there to break rules, not to win.
-            ...(defaultSeat((n + i) % 7).cpu.archetype === 'Breaker' && {
-              archetype: 'Sleuth',
-            }),
+            archetype: kinds[(n + i) % kinds.length],
+            skill: SKILLS[(n + Math.floor(i / kinds.length)) % SKILLS.length],
           },
         };
       }),

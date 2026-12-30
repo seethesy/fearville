@@ -15,7 +15,12 @@ import type {
   Skill,
 } from './types.ts';
 
-type Scored = { score: number; why: string };
+type Scored = {
+  score: number;
+  why: string;
+  /** Why it is less than it was, when that is because of a likely Jester. */
+  spares?: string;
+};
 type Ctx = Sight & {
   thought: Thought;
   draw: Draw;
@@ -72,6 +77,12 @@ export function jesterFear(
   };
 }
 
+/** A wish with that fear taken off. */
+function spared(c: Ctx, id: string, { score, why }: Scored): Scored {
+  const { off, why: spares } = jesterFear(c, id);
+  return { score: score - off, why, ...(spares && { spares }) };
+}
+
 // Evil wins with two players left, so every day that ends in the wrong
 // execution costs Good one of the few it has. With an even number living, a
 // day without one costs nothing.
@@ -111,10 +122,7 @@ function goodWants(c: Ctx, id: string): Scored {
       why = `${c.name(leader.target)} is likelier to be the Horror and already leads the vote.`;
     }
   }
-  const jester = jesterFear(c, id);
-  score -= jester.off;
-  // It is the reason only when it is what holds them back.
-  return { score, why: (score < 0.5 && jester.why) || why };
+  return spared(c, id, { score, why });
 }
 
 function evilWants(c: Ctx, id: string): Scored {
@@ -161,19 +169,16 @@ function evilWants(c: Ctx, id: string): Scored {
       why: `A tie or a higher count saves ${c.name(mind.boss)}.`,
     };
   const doubt = thought.seems[id] ?? 0;
-  const jester = jesterFear(c, id);
   // A Revenant kills twice after a day without an execution, and picks better.
   if (mind.role === 'ghoul' && able)
-    return {
-      score: 0.3 + 0.2 * worthOf(c, id) + Math.min(0.2, doubt) - jester.off,
+    return spared(c, id, {
+      score: 0.3 + 0.2 * worthOf(c, id) + Math.min(0.2, doubt),
       why: 'If nobody is executed today I can kill twice tonight.',
-    };
-  return {
-    score: 0.42 + 0.2 * worthOf(c, id) + Math.min(0.3, doubt) - jester.off,
-    why:
-      jester.why ||
-      `${c.name(id)} is not one of us${doubt > 0.25 ? ', and the town doubts them' : ''}.`,
-  };
+    });
+  return spared(c, id, {
+    score: 0.42 + 0.2 * worthOf(c, id) + Math.min(0.3, doubt),
+    why: `${c.name(id)} is not one of us${doubt > 0.25 ? ', and the town doubts them' : ''}.`,
+  });
 }
 
 const jurorDone = (c: Ctx) =>
@@ -237,15 +242,12 @@ function wants(c: Ctx, id: string): Scored {
   // A Haunt nobody introduced spares whoever may be its Horror.
   if (c.mind.side === 'evil') {
     const p = c.thought.horror[id] ?? 0;
-    const jester = jesterFear(c, id);
     return id === c.mind.seat
       ? { score: 0.1, why: 'My Horror may need my vote.' }
-      : {
-          score: 0.68 - 1.2 * p - jester.off,
-          why:
-            jester.why ||
-            `${c.name(id)} is not likely to be my Horror (${pct(p)}).`,
-        };
+      : spared(c, id, {
+          score: 0.68 - 1.2 * p,
+          why: `${c.name(id)} is not likely to be my Horror (${pct(p)}).`,
+        });
   }
   return goodWants(c, id);
 }
@@ -276,7 +278,7 @@ function nominees(c: Ctx, targets: string[]): Option<string>[] {
   const { leader } = c.view;
   const settled = leader.target ? wants(c, leader.target).score : 0;
   const options = targets.map((id): Option<string> => {
-    const { score, why } = wants(c, id);
+    const { score, why, spares } = wants(c, id);
     return {
       value: id,
       label: c.name(id),
@@ -284,7 +286,8 @@ function nominees(c: Ctx, targets: string[]): Option<string>[] {
         score +
         STYLES[c.mind.cpu.archetype].nominate -
         (leader.target && settled >= score ? 0.35 : 0),
-      why,
+      // It is the reason only for whom it holds back.
+      why: (score < 0.5 && spares) || why,
       on: [id],
       tone: 'against',
     };
@@ -318,12 +321,14 @@ export function voteDecision(
     onlyTies(c, target) ||
     isDead(sight.open, mind.seat) ||
     mind.mates.includes(target);
+  // Some votes a Breaker lets pass without an answer.
+  const mute = draw('mute') < 0.2;
   return decide(
     sight,
     thought,
     draw,
     (s, t) => ballot(context(s, t, draw), target),
-    { odd: (o) => (o.value === null ? 0.6 : o.value && risky ? 0.7 : 0) },
+    { odd: (o) => (o.value === null ? +mute : o.value && risky ? 0.7 : 0) },
   );
 }
 const counted = (c: Ctx) =>

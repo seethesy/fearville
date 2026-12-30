@@ -20,7 +20,7 @@ import type { GameRow } from '../lib/ai-games/library.ts';
 import { seatsOf } from '../lib/ai-games/log.ts';
 import { presetsOf } from '../lib/ai-games/role-sets.ts';
 import type { CpuChoice } from '../lib/ai-games/mix.ts';
-import { readRun } from '../lib/ai-games/settings.ts';
+import { readRun, type SeatChoice } from '../lib/ai-games/settings.ts';
 import {
   filtered,
   FILTERS,
@@ -56,7 +56,7 @@ void test('every choice reaches the server as it is shown', () => {
   d.seats = d.seats.with(2, {
     ...d.seats[2],
     role: 'monster',
-    cpu: { archetype: 'Chaotic', skill: 'Expert', randomness: 65 },
+    cpu: { archetype: 'Chaotic', skill: 'Expert', hunches: 65, randomness: 0 },
   });
   const run = started(d);
   assert.deepEqual(run, runOf(d));
@@ -288,4 +288,32 @@ void test('looking again keeps the older games that were opened', () => {
   assert.deepEqual(relisted(null, now), now);
   const few = { query: '', games: games(10), more: false };
   assert.deepEqual(relisted(old, few), few);
+});
+
+void test('hunches start at 20, and a set from before them is still played by its Randomness', () => {
+  assert.ok(newDraft().seats.every((s) => s.cpu.hunches === 20));
+  const { seats, ...run } = JSON.parse(JSON.stringify(runOf(newDraft())));
+  const old = readRun({
+    ...run,
+    seats: seats.map((s: SeatChoice) => ({
+      ...s,
+      cpu: { archetype: s.cpu.archetype, skill: s.cpu.skill, randomness: 35 },
+    })),
+  });
+  for (const { cpu } of old.seats) {
+    assert.equal(cpu.randomness, 35);
+    assert.equal(cpu.hunches, undefined);
+  }
+  for (const hunches of [-1, 101, 2.5, 'many'])
+    assert.throws(
+      () =>
+        readRun({
+          ...run,
+          seats: seats.map((s: SeatChoice) => ({
+            ...s,
+            cpu: { ...s.cpu, hunches },
+          })),
+        }),
+      /Hunches is a whole number from 0 to 100/,
+    );
 });

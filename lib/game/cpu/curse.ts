@@ -97,8 +97,11 @@ function fit(c: Ctx, id: string, curse: string): [number, string] {
 
 /** The chance that a curse on a player is soon lost with them. */
 function soonLost(c: Ctx, id: string): { chance: number; why: string } {
-  // The town executes whoever it doubts most.
-  const doubt = 0.9 * (c.thought.seems[id] ?? 0);
+  // The town executes whoever it doubts most, so a lead over the rest counts
+  // for more than the doubt itself.
+  const doubts = Object.values(c.thought.seems).map((n) => n * n);
+  const all = doubts.reduce((a, b) => a + b, 0) || 1;
+  const doubt = (0.9 * (c.thought.seems[id] ?? 0) ** 2) / all;
   const ranked = Object.entries(c.thought.claims).sort(
     (a, b) => (WORTH[b[1]] ?? 0) - (WORTH[a[1]] ?? 0),
   );

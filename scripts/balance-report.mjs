@@ -5,7 +5,7 @@
 export function summaryOf(dealt, events, ending, checks) {
   const seatOf = (role) => dealt.find((p) => p.role === role)?.seat ?? '';
   const jester = seatOf('jester');
-  const won = (seat) => !!seat && ending.neutral.includes(seat);
+  const won = (seat) => !!seat && !!ending.neutral?.includes(seat);
   const curses = events.filter(
     (e) => e.type === 'visit' && e.role === 'hexer' && e.targets.length,
   );
@@ -25,6 +25,7 @@ export function summaryOf(dealt, events, ending, checks) {
     executioner: +won(seatOf('executioner')),
     hasExecutioner: +!!seatOf('executioner'),
     days: Math.max(...events.map((e) => e.cycle)),
+    executions: events.filter((e) => e.type === 'execution' && e.seat).length,
     shots: shots.length,
     dayOneShots: shots.filter((e) => e.cycle === 1).length,
     hexer: +!!seatOf('hexer'),
@@ -97,6 +98,12 @@ export const FIGURES = {
     count: (g) => g.executioner,
   },
   days: { name: 'Days', of: all, count: (g) => g.days, plain: true },
+  executions: {
+    name: 'Executions',
+    of: all,
+    count: (g) => g.executions,
+    plain: true,
+  },
   dayOneShots: {
     name: 'Vigilante shots on day 1',
     of: (g) => g.shots,

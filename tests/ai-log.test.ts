@@ -3,20 +3,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PART_IDS, type Enjoyment } from '../lib/ai-games/enjoyment.ts';
-import { entriesOf } from '../lib/ai-games/entries.ts';
+import { entriesOf, leaning } from '../lib/ai-games/entries.ts';
 import type {
   MatchEvent,
   TellerChoice,
   Weighed,
 } from '../lib/ai-games/events.ts';
-import { filesOf } from '../lib/ai-games/library.ts';
+import { filesOf, seatRows } from '../lib/ai-games/library.ts';
 import { logOf, type GameLog } from '../lib/ai-games/log.ts';
 import { markdownOf } from '../lib/ai-games/markdown.ts';
 import { startMatch, step } from '../lib/ai-games/match.ts';
 import { openGame, openRun, saveGame } from '../lib/ai-games/record.ts';
 import type { GameSettings } from '../lib/ai-games/settings.ts';
 import { ENGINE, type Engine, type Match } from '../lib/ai-games/state.ts';
+import { seatsCsv } from '../lib/ai-games/download.ts';
 import { unpack } from '../lib/ai-games/zip.ts';
+import { TELL_TEXT } from '../lib/game/cpu/tells.ts';
 import { STYLE_PARTS } from '../lib/game/storyteller/styles.ts';
 import { aiSettings, only, play } from './ai-table.ts';
 import { migratedD1 } from './sqlite-d1.ts';
@@ -62,6 +64,7 @@ function pieces(e: MatchEvent): string[] {
     c.why,
     ...(c.score === null ? [] : [two(c.score)]),
     ...(c.random ? ['random'] : []),
+    ...(c.hunch ? ['hunch', 'Hunch: '] : []),
     ...c.considered.flatMap((x) => [x.label.replace(/[.]$/, ''), two(x.score)]),
   ];
 }
@@ -259,4 +262,106 @@ void test('a game the Jester wins says so, and nobody else in it has won', () =>
   const end = entriesOf(seats, events).at(-1)!;
   assert.match(JSON.stringify(end), /The Jester wins\./);
   assert.ok(only(events, 'end').length === 1);
+});
+
+/** A game saved in an empty database, and its players as they come back. */
+async function saved(log: GameLog) {
+  const { db } = migratedD1();
+  const { seed, ...settings } = log.game.settings;
+  await openRun(db, 'run', { ...settings, games: 1, speed: 8 }, 1).run();
+  const { script } = settings;
+  const { players } = log.game;
+  const head = { run: 'run', place: 1, seed, script, players, speed: 8 };
+  const made = { style: 'balanced', app: 'a', policy: 'p', bots: 1 };
+  const id = await openGame(db, { ...head, ...made }, 1);
+  await saveGame(db, { ...log, game: { ...log.game, id } }, 2);
+  return seatRows(db, id, id);
+}
+
+void test('a hunch says what kind it is, a tell is told as public and Evil’s plan as theirs alone', () => {
+  const kinds = new Set<string>();
+  let tells = 0;
+  let changed = 0;
+  for (let i = 0; i < 6; i++) {
+    const [log] = logged(
+      aiSettings('horrors', 9, `words-${i}`, { cpu: { hunches: 60 } }),
+    );
+    const entries = new Map(
+      entriesOf(log.seats, log.events).map((e) => [e.n, e]),
+    );
+    const [plan] = only(log.events, 'pact');
+    const words = entries.get(plan.n)!;
+    assert.equal(
+      `${words.who} ${words.did}`,
+      'Evil agrees who will claim what.',
+    );
+    assert.match(words.said, /^\w+: the .+\. Known to Evil only\.$/);
+    for (const { seat } of plan.plans)
+      assert.equal(log.seats.find((s) => s.id === seat)!.side, 'evil');
+    for (const e of only(log.events, 'say')) {
+      const { said } = entries.get(e.n)!;
+      assert.equal(said.includes('Everybody can see that'), !!e.tell);
+      if (e.tell) assert.ok(said.endsWith(`${TELL_TEXT[e.tell]}.`), said);
+      if (e.tell) tells++;
+    }
+    const markdown = markdownOf(log);
+    for (const e of log.events) {
+      if (!('choice' in e) || !e.choice || !('hunch' in e.choice)) continue;
+      const { hunch, why } = e.choice as Weighed;
+      kinds.add(hunch!.kind);
+      // A sentence of its own, with the kind in words beside the score.
+      assert.match(why, /^Hunch: .+\.$/);
+      assert.ok(markdown.includes(`- Why: ${why}`) || e.type === 'vote');
+    }
+    for (const text of Object.values(TELL_TEXT))
+      if (new RegExp(`Why: .*${text}`).test(markdown)) changed++;
+    assert.match(
+      markdown,
+      /A hunch \((near miss|gut feeling|first suspicion|following the table|slip of memory)\): scored/,
+    );
+    assert.match(markdown, /\| Skill \| Hunches \| End \|/);
+    assert.doesNotMatch(markdown, /Randomness/);
+  }
+  assert.deepEqual([...kinds].toSorted(), [
+    'first',
+    'follow',
+    'gut',
+    'near',
+    'slip',
+  ]);
+  assert.ok(tells > 10 && changed > 0, `${tells} tells, ${changed} named`);
+});
+
+void test('a game from before hunches opens, reads and downloads with its Randomness', async () => {
+  const [log] = logged(
+    aiSettings('horrors', 7, 'older', {
+      cpu: { hunches: undefined, randomness: 35 },
+    }),
+  );
+  // As such a log was written: no field for hunches anywhere.
+  const old = JSON.parse(JSON.stringify(log)) as GameLog;
+  for (const s of old.seats) assert.ok(!('hunches' in s));
+  for (const s of old.result.seats) delete s.hunches;
+  const markdown = markdownOf(old);
+  assert.match(markdown, /\| Skill \| Randomness \| End \|/);
+  assert.match(markdown, /\| 35% \|/);
+  assert.doesNotMatch(markdown, /[Hh]unch/);
+  const rows = await saved(old);
+  assert.ok(rows.every((r) => r.hunches === null && r.hunched === null));
+  assert.equal(leaning(rows[0]), '35% random');
+  const cells = (csv: string) => csv.split('\r\n').map((l) => l.split(','));
+  const [head, first] = cells(seatsCsv(rows));
+  assert.equal(first[head.indexOf('Randomness')], '35');
+  assert.equal(first[head.indexOf('Hunches')], '');
+
+  const [now] = logged(
+    aiSettings('horrors', 7, 'newer', { cpu: { hunches: 40 } }),
+  );
+  const after = await saved(now);
+  assert.equal(leaning(after[0]), '40% hunches');
+  assert.ok(after.some((r) => r.hunched! > 0));
+  const [names, player] = cells(seatsCsv(after));
+  // The two figures are never in one column.
+  assert.equal(player[names.indexOf('Randomness')], '');
+  assert.equal(player[names.indexOf('Hunches')], '40');
 });
