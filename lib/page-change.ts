@@ -21,6 +21,7 @@ const IN_PLACE = new Set([
   '/puzzles',
   '/friends',
   '/rules',
+  '/rules/advanced',
   '/account',
   '/table',
   '/stats',

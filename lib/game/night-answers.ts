@@ -6,6 +6,11 @@ import type { Option } from './types/state.ts';
 
 /** One answer: what is picked, and the Insomniac's second number. */
 export type AnswerPick = { values: string[]; count?: string };
+/**
+ * The true answer for a set of picks. `open` marks one the Storyteller decides:
+ * another answer is just as true, and this is only the suggested one.
+ */
+export type TrueAnswer = AnswerPick & { open?: true };
 
 /** What the Storyteller's page needs to settle an answer. Host only. */
 export type NightAnswer = {
@@ -30,7 +35,7 @@ export type NightAnswer = {
   /** The report's count, as choices with their own label. */
   counts: { label: string; options: Option[] } | null;
   /** The true answer for the seats picked, by `seatsKey`. */
-  truths: Record<string, AnswerPick>;
+  truths: Record<string, TrueAnswer>;
   /** The fields that make up the answer, for `fields`. */
   fields: string[];
   /** What is true, in a sentence, for `fields`. */

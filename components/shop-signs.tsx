@@ -6,6 +6,7 @@
 // keys move, Enter or Space chooses, and the chosen sign is lit.
 import { useRef, type KeyboardEvent } from 'react';
 import { useReducedMotion } from '@/hooks/use-motion';
+import { COMING_SOON } from '@/lib/game/coming-soon';
 import { SCRIPTS, plusScript } from '@/lib/game/types';
 import { nextIndex } from './bubble-picker-model';
 
@@ -13,7 +14,9 @@ export type ShopSign = {
   /** A script's id, `horrors` or `holyMoonStars`. */
   id: string;
   name: string;
-  art: 'mask' | 'moon';
+  art: 'mask' | 'moon' | 'anchor';
+  /** A script nobody can play yet: only the Rules page has its sign. */
+  soon?: true;
 };
 const SIGNS: ShopSign[] = [
   { id: 'horrors', name: SCRIPTS.horrors, art: 'mask' },
@@ -59,9 +62,10 @@ export function ShopSigns({
       tabIndex={-1}
       className="shop-signs"
       data-still={still || undefined}
+      data-many={signs.length > 2 || undefined}
       onKeyDown={onKeyDown}
     >
-      {signs.map(({ id, name, art }, i) => (
+      {signs.map(({ id, name, art, soon }, i) => (
         <button
           key={id}
           ref={(el) => {
@@ -69,7 +73,7 @@ export function ShopSigns({
           }}
           type="button"
           role="radio"
-          aria-label={name}
+          aria-label={soon ? `${name}, ${COMING_SOON.toLowerCase()}` : name}
           aria-checked={id === value}
           tabIndex={i === Math.max(chosen, 0) ? 0 : -1}
           className="shop-sign"

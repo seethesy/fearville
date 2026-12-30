@@ -228,8 +228,14 @@ test('a curse says on its tile and its card whether its player is told', async (
   for (const [, name, word] of CURSES) {
     const curse = tile(`${name}, ${word.toLowerCase()} curse`);
     await expect.element(curse).toHaveTextContent(`${name} ${word}`);
-    // An open or a closed eye, beside the role's own drawing.
-    expect(curse.element().querySelector('.curse-mark svg')).not.toBeNull();
+    // An open or a crossed-out eye in the corner of the curse's drawing.
+    expect(
+      curse
+        .element()
+        .querySelectorAll(
+          `.role-art > .lucide-${word === 'Hidden' ? 'eye-off' : 'eye'}`,
+        ).length,
+    ).toBe(1);
     await curse.hover();
     const card = page.getByRole('note', { name: `${name} card` });
     await expect.element(card).toHaveTextContent(word);

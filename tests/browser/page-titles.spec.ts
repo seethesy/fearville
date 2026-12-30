@@ -115,6 +115,7 @@ test('Hub pages and the Puzzle Room show their title alone', async ({
       '/',
       '/friends',
       '/rules',
+      '/rules/advanced',
       '/account',
       '/profile',
       '/puzzles',

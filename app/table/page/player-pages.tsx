@@ -1,6 +1,8 @@
 'use client';
 // The table's pages beside the game that a player opens from the bar, from
 // More or from their own card: their appearance, the rules and the settings.
+import { useEffect, useState } from 'react';
+import { AdvancedRulesInTab } from '@/components/advanced-rules';
 import AppLink from '@/components/app-link';
 import { AvatarPicker } from '@/components/avatar-picker';
 import { LobbyExit } from '@/components/hub/lobby-exit';
@@ -17,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { curseAnchor } from '@/lib/game/rules-reference';
+import { SECTION_IDS, curseAnchor } from '@/lib/game/rules-reference';
 import { catalogScript } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import type { TableContext } from './display.tsx';
@@ -72,24 +74,53 @@ export function AppearancePage({
   );
 }
 
-/** The rules, on the table's script or the entry they were opened on. */
+/** The rules, on the table's script or the entry they were opened on. Advanced
+ * Rules opens in their place, so nobody leaves the table to read it. */
 export function RulesPage({
   game,
   riteGuides,
   rulesPage,
 }: Pick<TableContext, 'game' | 'riteGuides' | 'rulesPage'>) {
+  const { asked } = rulesPage;
+  const [visit, setVisit] = useState<{
+    asked: typeof asked;
+    open: boolean;
+    /** The entry Advanced Rules opens on. */
+    anchor?: string;
+  }>();
+  // Rules opened anew, from the player's own card, start on Rules.
+  const advanced = visit?.asked === asked ? visit : undefined;
+  const cameBack = advanced?.open === false;
+  useEffect(() => {
+    // Back at the row that led there.
+    if (cameBack)
+      document
+        .querySelector<HTMLElement>(`#${SECTION_IDS.advanced} button`)
+        ?.focus();
+  }, [cameBack]);
   return (
     <div data-tutorial="rules-panel">
-      <AppLink className="quiet-link" href="/rules">
-        Open the full reference page →
-      </AppLink>
-      <RulesReference
-        key={rulesPage.asked}
-        table={game.script}
-        riteGuides={riteGuides}
-        strength={game.host}
-        openOn={rulesPage.anchor}
-      />
+      {advanced?.open ? (
+        <AdvancedRulesInTab
+          table={game.script}
+          openOn={advanced.anchor}
+          onClose={() => setVisit({ asked, open: false })}
+        />
+      ) : (
+        <>
+          <AppLink className="quiet-link" href="/rules">
+            Open the full reference page →
+          </AppLink>
+          <RulesReference
+            key={asked}
+            table={game.script}
+            riteGuides={riteGuides}
+            strength={game.host}
+            openOn={cameBack ? undefined : rulesPage.anchor}
+            onAdvanced={(anchor) => setVisit({ asked, open: true, anchor })}
+          />
+        </>
+      )}
     </div>
   );
 }

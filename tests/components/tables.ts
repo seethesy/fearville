@@ -292,8 +292,8 @@ function jesterViews() {
 
 /**
  * A Horrors Plus day: what a Judge can declare before and after their own
- * declared kill of P4, and what the Storyteller is told of it and of the
- * Vigilante's.
+ * declared kill of P4, what the Storyteller is told of it and of the
+ * Vigilante's, and the Storyteller's form to declare for a player.
  */
 function declarationViews() {
   const g = newGame('CLAIMS', 'Host');
@@ -323,6 +323,7 @@ function declarationViews() {
       now,
     );
   const before = view(g, judge, 1, now);
+  const desk = declaredFor(structuredClone(g), now);
   declare(judge.id);
   declare(g.players[0].id);
   const lie = view(g, host, 2, now);
@@ -332,7 +333,25 @@ function declarationViews() {
     after: view(g, judge, 3, now),
     lie,
     real: view(g, host, 3, now),
+    desk,
   };
+}
+/** The Storyteller's day once they have declared for P2, who is no Vigilante:
+ * nothing waits and P2 cannot make that declaration again. */
+function declaredFor(g: Game, now: number) {
+  const [, judge, , doctor] = g.players;
+  execute(
+    g,
+    host,
+    {
+      action: 'recordClaim',
+      player: judge.id,
+      role: 'vigilante',
+      target: doctor.id,
+    },
+    now,
+  );
+  return view(g, host, 2, now);
 }
 
 /** The second night of a Horrors Plus table as the first seat, whose role or

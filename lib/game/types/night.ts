@@ -13,7 +13,7 @@
 // after the Lost Wanderer slot; the Revenant kills with the Monster and Wraith.
 // The Lamplighter resolves after fear is applied and the Tracker after every
 // other visit is known. The Voodoo Doctor and then the Exorcist act
-// before any information role, so a curse placed or lifted affects that
+// before any information role, so a curse placed or broken affects that
 // night's information. Retired roles (Lost Wanderer, Sheriff, Psychic) keep
 // their slots only for tables saved mid-game.
 export const HOF_FIRST = [

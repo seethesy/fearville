@@ -5,6 +5,7 @@
 // where the message is written (lib/game/message-card.ts).
 import { GlossaryText, DefinitionTerm } from '@/components/glossary-text';
 import { PlayerAvatar } from '@/components/player-avatar';
+import { curseWord } from '@/components/curse-mark';
 import { CurseIcon, RoleIcon } from '@/components/role-icon';
 import { RoleAbility, RoleName } from '@/components/role-text';
 import { teamName } from '@/components/bubble-picker-model';
@@ -231,7 +232,10 @@ function CurseTold({ part }: { part: Part<'curse'> }) {
       </span>
       <div>
         <b>{curse.name}</b>
-        <small>Curse{part.side && ` · You are ${SIDES[part.side]}`}</small>
+        <small>
+          <span className="sr-only">{curseWord(curse)} </span>
+          Curse{part.side && ` · You are ${SIDES[part.side]}`}
+        </small>
       </div>
       <p>
         <GlossaryText text={curse.description} />

@@ -1,5 +1,6 @@
 'use client';
 import { useSyncExternalStore } from 'react';
+import { AdvancedRules } from '@/components/advanced-rules';
 import { RulesReference } from '@/components/rules-reference';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { puzzleGamesOn } from '@/lib/flags/catalog';
@@ -26,6 +27,8 @@ function rememberScript(script: ReferenceScript) {
   }
 }
 const never = () => () => {};
+const useLastScript = () =>
+  useSyncExternalStore(never, lastScript, () => undefined);
 
 /**
  * The public rules, starting on the script chosen last. Only the puzzle games
@@ -33,12 +36,16 @@ const never = () => () => {};
  */
 export function RulesBrowser() {
   const guides = puzzleGamesOn(useRemoteSwitches());
-  const start = useSyncExternalStore(never, lastScript, () => undefined);
   return (
     <RulesReference
-      start={start}
+      start={useLastScript()}
       onScript={rememberScript}
       riteGuides={guides}
     />
   );
+}
+
+/** The public Advanced Rules, on the script the reader was looking at. */
+export function AdvancedRulesBrowser() {
+  return <AdvancedRules start={useLastScript()} onScript={rememberScript} />;
 }

@@ -12,6 +12,7 @@ import {
 } from '@/lib/game/rules-reference';
 import { roleTypeLine, teamName, toneOf } from './bubble-picker-model';
 import { BubblePicker } from './bubble-picker';
+import { SoonCurse } from './coming-soon';
 import { curseWord } from './curse-mark';
 import { FitName, tileRoom } from './fit-name';
 import { GlossaryText } from './glossary-text';
@@ -30,8 +31,8 @@ export function PlusBadge() {
 const CURSE_INTRO =
   'A curse is a lasting affliction that changes how a Villager plays. They keep their role, team and win condition, and never have more than one curse. A known curse is told to the player who has it; only the Storyteller knows about a hidden one.';
 
-/** What a tile and its popup show of one role or curse. */
-function look(anchor: string) {
+/** What the reference shows of one role or curse. */
+export function look(anchor: string) {
   const entry = entryOf(anchor);
   if (!entry) return;
   if (entry.curse) {
@@ -42,7 +43,7 @@ function look(anchor: string) {
       name,
       word: name,
       icon: <CurseIcon curse={id} tone="team" />,
-      side: 'Curse',
+      side: `${curseWord({ hidden })} curse`,
       sideText: `Curse · ${curseWord({ hidden })}`,
       plus: false,
       text: description as ReactNode,
@@ -90,6 +91,7 @@ function RoleTile({ anchor }: { anchor: string }) {
       <FitName name={wordOf(shown)} className="role-tile-name">
         {shown.name}
       </FitName>
+      {shown.plus && <PlusBadge />}
       <span className="sr-only">({shown.side})</span>
     </button>
   );
@@ -212,9 +214,12 @@ function RoleEntry({
 export function RulesRoles({
   script,
   strength,
+  filter = true,
 }: {
   script: ReferenceScript;
   strength: boolean;
+  /** Without it, only the curses are here: there is nothing to filter. */
+  filter?: boolean;
 }) {
   const nav = useReferenceNav();
   const wordOf = useWordOf();
@@ -235,18 +240,20 @@ export function RulesRoles({
         ),
       )}
     >
-      <BubblePicker
-        label="Side"
-        hideLabel
-        kind="plain"
-        options={sides.map(({ id, name, count }) => ({
-          value: id,
-          label: name,
-          sub: String(count),
-        }))}
-        value={nav.side}
-        onChange={nav.setSide}
-      />
+      {filter && (
+        <BubblePicker
+          label="Side"
+          hideLabel
+          kind="plain"
+          options={sides.map(({ id, name, count }) => ({
+            value: id,
+            label: name,
+            sub: String(count),
+          }))}
+          value={nav.side}
+          onChange={nav.setSide}
+        />
+      )}
       <p className="role-wall-left" aria-live="polite">
         {nav.search &&
           (left
@@ -260,28 +267,26 @@ export function RulesRoles({
               key={id}
               id={id}
               className="role-wall-side"
-              data-team={
-                side === 'curse' || side === 'plus' ? side : toneOf(side)
-              }
+              data-team={side === 'curse' ? side : toneOf(side)}
               aria-labelledby={`${id}-title`}
               hidden={!nav.sectionShown(id)}
             >
               <h2 id={`${id}-title`} tabIndex={-1}>
                 {title}
               </h2>
-              {side !== 'plus' && (
-                <p className="muted">
-                  {side === 'curse' ? (
-                    <GlossaryText text={CURSE_INTRO} />
-                  ) : (
-                    teams.find((t) => t.id === side)?.description
-                  )}
-                </p>
-              )}
+              <p className="muted">
+                {side === 'curse' ? (
+                  <GlossaryText text={CURSE_INTRO} />
+                ) : (
+                  teams.find((t) => t.id === side)?.description
+                )}
+              </p>
               <div className="role-tiles fit-tiles">
                 {items.map((item) => (
                   <RoleTile key={item.id} anchor={item.id} />
                 ))}
+                {/* A search never finds what is still to come. */}
+                {side === 'curse' && !nav.search && <SoonCurse />}
               </div>
             </section>
           ),

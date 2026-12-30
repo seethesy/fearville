@@ -608,6 +608,25 @@ ballots[].votes: object
 ballots[].votes{}: boolean | null
 channel: null
 character: null
+claimDesk: array | null
+claimDesk[]: object
+claimDesk[].action: string
+claimDesk[].does: string
+claimDesk[].own: boolean
+claimDesk[].players: array
+claimDesk[].players[]: object
+claimDesk[].players[].id: string
+claimDesk[].players[].reason: string
+claimDesk[].players[].text: string
+claimDesk[].players[].verdict: string
+claimDesk[].role: string
+claimDesk[].targets: array
+claimDesk[].targets[]: object
+claimDesk[].targets[].guardian: string
+claimDesk[].targets[].id: string
+claimDesk[].targets[].result: string
+claimDesk[].targets[].words: string
+claimDesk[].title: string
 code: string
 controls: array
 controls[]: object

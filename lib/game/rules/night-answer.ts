@@ -5,8 +5,8 @@ import { nameOf } from '../engine/shared.ts';
 import type { Game, Option, Player } from '../types.ts';
 import {
   seatsKey,
-  type AnswerPick,
   type NightAnswer,
+  type TrueAnswer,
 } from '../night-answers.ts';
 import {
   actorOf,
@@ -25,7 +25,7 @@ export type AnswerParts = Pick<NightAnswer, 'kind' | 'label'> &
     /** How many picked players the true answer depends on. */
     picks?: 0 | 1 | 2;
     /** The true answer, given where the visits land; null where none is. */
-    tell?: (landed: Player[]) => AnswerPick | null;
+    tell?: (landed: Player[]) => TrueAnswer | null;
   };
 
 /** The seated players, as choices for an answer that names some of them. */
@@ -54,7 +54,7 @@ export function nightAnswer(g: Game, t: Task): NightAnswer | null {
   const parts = rulesFor(g).nightAnswer?.(g, t, p);
   if (!parts) return null;
   const { picks = 0, tell, ...rest } = parts;
-  const truths: Record<string, AnswerPick> = {};
+  const truths: Record<string, TrueAnswer> = {};
   if (tell)
     for (const set of picksOf(g, picks)) {
       // An Evil visit to the Body Double's player lands on the Body Double.

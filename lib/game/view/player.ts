@@ -41,7 +41,7 @@ import { shownFace, shownTold } from '../rules/night-results.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { visibleReads } from '../engine/reads.ts';
-import { waitingClaimView } from './claims.ts';
+import { claimDesk, waitingClaimView } from './claims.ts';
 import { controls } from './controls.ts';
 import { declaredBy, seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
@@ -210,6 +210,7 @@ function storytellerFields(g: Game, a: Actor) {
       // Questions to approve before the coming night: with the setup picks, and
       // once the day is ruled on. Storyteller only.
       oracleSheets: rulesFor(g).questionSheets?.(g) ?? [],
+      claimDesk: claimDesk(g),
     }),
   };
 }
@@ -314,7 +315,7 @@ export function view(
 // in name order.
 function characterView(g: Game, a: Actor, me: Player | undefined) {
   if (a.host || g.phase === 'lobby' || !me) return null;
-  // A curse placed or lifted tonight shows with the night's other results.
+  // A curse placed or broken tonight shows with the night's other results.
   me = shownFace(g, me);
   const perceived = me.shown || me.role;
   const side = alignment({ ...me, role: perceived });

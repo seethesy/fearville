@@ -13,37 +13,37 @@ whatever stopped it.
 
 ## Setups
 
-| Id | Seats | Roles | Curses |
-| -- | ----- | ----- | ------ |
-| `horrors-5-lanterns` | 5 | Detective, Librarian, Judge, Succubus, Monster | - |
-| `horrors-5-locked-doors` | 5 | Doctor, Carpenter, Vigilante, Banshee, Wraith | - |
-| `horrors-5-fear-and-fire` | 5 | Carpenter, Detective, Lamplighter, Basilisk, Monster | - |
-| `horrors-6-lanterns` | 6 | Detective, Mortician, Lamplighter, Teacher, Succubus, Monster | - |
-| `horrors-6-locked-doors` | 6 | Doctor, Librarian, Vigilante, Pastor, Banshee, Wraith | - |
-| `horrors-6-fear-and-fire` | 6 | Doctor, Detective, Mortician, Lamplighter, Basilisk, Monster | - |
-| `horrors-7-lanterns` | 7 | Detective, Watchman, Librarian, Teacher, Carpenter, Succubus, Monster | amnesiac |
-| `horrors-7-locked-doors` | 7 | Doctor, Judge, Vigilante, Pastor, Librarian, Banshee, Wraith | drunk |
-| `horrors-7-fear-and-fire` | 7 | Carpenter, Detective, Lamplighter, Mortician, Teacher, Basilisk, Monster | vengeful |
-| `horrors-8-lanterns` | 8 | Detective, Watchman, Librarian, Teacher, Carpenter, Jester, Succubus, Monster | amnesiac |
-| `horrors-8-locked-doors` | 8 | Doctor, Judge, Librarian, Vigilante, Pastor, Executioner, Banshee, Wraith | drunk |
-| `horrors-8-fear-and-fire` | 8 | Detective, Doctor, Teacher, Lamplighter, Mortician, Executioner, Basilisk, Monster | fractured |
-| `horrors-9-lanterns` | 9 | Detective, Watchman, Librarian, Teacher, Mortician, Pastor, Jester, Succubus, Monster | amnesiac |
-| `horrors-9-locked-doors` | 9 | Doctor, Judge, Lamplighter, Vigilante, Pastor, Librarian, Executioner, Basilisk, Wraith | vengeful |
-| `horrors-9-fear-and-fire` | 9 | Detective, Doctor, Judge, Lamplighter, Mortician, Teacher, Executioner, Basilisk, Monster | fractured |
-| `horrors-10-lanterns` | 10 | Detective, Watchman, Librarian, Teacher, Mortician, Pastor, Lamplighter, Jester, Succubus, Monster | amnesiac, fractured |
-| `horrors-10-locked-doors` | 10 | Doctor, Judge, Mortician, Vigilante, Teacher, Librarian, Lamplighter, Executioner, Banshee, Wraith | drunk, fractured |
-| `horrors-10-fear-and-fire` | 10 | Detective, Librarian, Judge, Lamplighter, Mortician, Teacher, Watchman, Executioner, Basilisk, Monster | vengeful, sinful |
+| Id                         | Seats | Roles                                                                                                  | Curses              |
+| -------------------------- | ----- | ------------------------------------------------------------------------------------------------------ | ------------------- |
+| `horrors-5-lanterns`       | 5     | Detective, Librarian, Judge, Succubus, Monster                                                         | -                   |
+| `horrors-5-locked-doors`   | 5     | Doctor, Carpenter, Vigilante, Banshee, Wraith                                                          | -                   |
+| `horrors-5-fear-and-fire`  | 5     | Carpenter, Detective, Lamplighter, Basilisk, Monster                                                   | -                   |
+| `horrors-6-lanterns`       | 6     | Detective, Mortician, Lamplighter, Teacher, Succubus, Monster                                          | -                   |
+| `horrors-6-locked-doors`   | 6     | Doctor, Librarian, Vigilante, Pastor, Banshee, Wraith                                                  | -                   |
+| `horrors-6-fear-and-fire`  | 6     | Doctor, Detective, Mortician, Lamplighter, Basilisk, Monster                                           | -                   |
+| `horrors-7-lanterns`       | 7     | Detective, Watchman, Librarian, Teacher, Carpenter, Succubus, Monster                                  | amnesiac            |
+| `horrors-7-locked-doors`   | 7     | Doctor, Judge, Vigilante, Pastor, Librarian, Banshee, Wraith                                           | drunk               |
+| `horrors-7-fear-and-fire`  | 7     | Carpenter, Detective, Lamplighter, Mortician, Teacher, Basilisk, Monster                               | vengeful            |
+| `horrors-8-lanterns`       | 8     | Detective, Watchman, Librarian, Teacher, Carpenter, Jester, Succubus, Monster                          | amnesiac            |
+| `horrors-8-locked-doors`   | 8     | Doctor, Judge, Librarian, Vigilante, Pastor, Executioner, Banshee, Wraith                              | drunk               |
+| `horrors-8-fear-and-fire`  | 8     | Detective, Doctor, Teacher, Lamplighter, Mortician, Executioner, Basilisk, Monster                     | fractured           |
+| `horrors-9-lanterns`       | 9     | Detective, Watchman, Librarian, Teacher, Mortician, Pastor, Jester, Succubus, Monster                  | amnesiac            |
+| `horrors-9-locked-doors`   | 9     | Doctor, Judge, Lamplighter, Vigilante, Pastor, Librarian, Executioner, Basilisk, Wraith                | vengeful            |
+| `horrors-9-fear-and-fire`  | 9     | Detective, Doctor, Judge, Lamplighter, Mortician, Teacher, Executioner, Basilisk, Monster              | fractured           |
+| `horrors-10-lanterns`      | 10    | Detective, Watchman, Librarian, Teacher, Mortician, Pastor, Lamplighter, Jester, Succubus, Monster     | amnesiac, fractured |
+| `horrors-10-locked-doors`  | 10    | Doctor, Judge, Mortician, Vigilante, Teacher, Librarian, Lamplighter, Executioner, Banshee, Wraith     | drunk, fractured    |
+| `horrors-10-fear-and-fire` | 10    | Detective, Librarian, Judge, Lamplighter, Mortician, Teacher, Watchman, Executioner, Basilisk, Monster | vengeful, sinful    |
 
 ## By table size
 
-| Seats | Setups | Games | Finished | Failed | Nights (mean, least, most) | Days (mean, least, most) | Winners |
-| ----- | ------ | ----- | -------- | ------ | -------------------------- | ------------------------ | ------- |
-| 5 | 3 | 24 | 24 | 0 (0%) | 1.5, 1, 3 | 1.5, 1, 3 | Evil 12, Good 12 |
-| 6 | 3 | 24 | 24 | 0 (0%) | 2, 1, 4 | 2, 1, 4 | Evil 12, Good 12 |
-| 7 | 3 | 24 | 24 | 0 (0%) | 2.1, 1, 5 | 2.1, 1, 5 | Evil 12, Good 12 |
-| 8 | 3 | 24 | 24 | 0 (0%) | 2.6, 1, 6 | 2.6, 1, 6 | Evil 12, Good 12 |
-| 9 | 3 | 24 | 24 | 0 (0%) | 2.7, 1, 6 | 2.7, 1, 6 | Evil 12, Good 12 |
-| 10 | 3 | 24 | 24 | 0 (0%) | 3, 1, 7 | 3, 1, 7 | Evil 12, Good 12 |
+| Seats | Setups | Games | Finished | Failed | Nights (mean, least, most) | Days (mean, least, most) | Winners          |
+| ----- | ------ | ----- | -------- | ------ | -------------------------- | ------------------------ | ---------------- |
+| 5     | 3      | 24    | 24       | 0 (0%) | 1.5, 1, 3                  | 1.5, 1, 3                | Evil 12, Good 12 |
+| 6     | 3      | 24    | 24       | 0 (0%) | 2, 1, 4                    | 2, 1, 4                  | Evil 12, Good 12 |
+| 7     | 3      | 24    | 24       | 0 (0%) | 2.1, 1, 5                  | 2.1, 1, 5                | Evil 12, Good 12 |
+| 8     | 3      | 24    | 24       | 0 (0%) | 2.6, 1, 6                  | 2.6, 1, 6                | Evil 12, Good 12 |
+| 9     | 3      | 24    | 24       | 0 (0%) | 2.7, 1, 6                  | 2.7, 1, 6                | Evil 12, Good 12 |
+| 10    | 3      | 24    | 24       | 0 (0%) | 3, 1, 7                    | 3, 1, 7                  | Evil 12, Good 12 |
 
 ## Role coverage
 
@@ -51,41 +51,41 @@ Games the role was dealt in, and the night steps the server took for it
 (of them, taken while the role was impaired), by table size. A role that
 acts only at the start of the game or never at night shows its deals.
 
-| Role | 5 seats | 6 seats | 7 seats | 8 seats | 9 seats | 10 seats |
-| ---- | ----- | ----- | ----- | ----- | ----- | ----- |
-| Doctor (townsfolk) | 8 dealt, 1 steps | 16 dealt, 11 steps (2) | 8 dealt, 7 steps (2) | 16 dealt, 17 steps (5) | 16 dealt, 10 steps (2) | 8 dealt, 11 steps (4) |
-| Detective (townsfolk) | 16 dealt, 24 steps (2) | 16 dealt, 25 steps (3) | 16 dealt, 29 steps (3) | 16 dealt, 34 steps | 16 dealt, 24 steps (2) | 16 dealt, 42 steps (4) |
-| Watchman (townsfolk) | - | - | 8 dealt, 4 steps | 8 dealt, 7 steps (2) | 8 dealt, 8 steps (2) | 16 dealt, 18 steps |
-| Judge (townsfolk) | 8 dealt, 10 steps | - | 8 dealt, 10 steps (3) | 8 dealt, 18 steps (8) | 16 dealt, 28 steps (5) | 16 dealt, 35 steps (10) |
-| Mortician (townsfolk) | - | 16 dealt, 11 steps (2) | 8 dealt, 6 steps (1) | 8 dealt, 10 steps | 16 dealt, 18 steps (3) | 24 dealt, 35 steps (5) |
-| Vigilante (townsfolk) | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps |
-| Librarian (townsfolk) | 8 dealt, 8 steps | 8 dealt, 8 steps | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (1) | 24 dealt, 24 steps (3) |
-| Teacher (townsfolk) | - | 8 dealt, 8 steps | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (3) | 16 dealt, 16 steps | 24 dealt, 23 steps (3) |
-| Carpenter (townsfolk) | 16 dealt, 16 steps (2) | - | 16 dealt, 16 steps (1) | 8 dealt, 9 steps (1) | - | - |
-| Lamplighter (townsfolk) | 8 dealt, 10 steps (4) | 16 dealt, 28 steps (2) | 8 dealt, 15 steps (2) | 8 dealt, 15 steps (3) | 16 dealt, 33 steps (1) | 24 dealt, 49 steps (11) |
-| Pastor (townsfolk) | - | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 16 dealt, 0 steps | 8 dealt, 0 steps |
-| Executioner (traveler) | - | - | - | 16 dealt, 0 steps | 16 dealt, 0 steps | 16 dealt, 0 steps |
-| Jester (traveler) | - | - | - | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps |
-| Banshee (minion) | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | - | 8 dealt, 0 steps |
-| Basilisk (minion) | 8 dealt, 12 steps | 8 dealt, 14 steps | 8 dealt, 14 steps (1) | 8 dealt, 18 steps | 16 dealt, 33 steps | 8 dealt, 15 steps |
-| Succubus (minion) | 8 dealt, 11 steps | 8 dealt, 14 steps | 8 dealt, 16 steps | 8 dealt, 13 steps | 8 dealt, 17 steps (1) | 8 dealt, 15 steps |
-| Monster (demon) | 16 dealt, 9 steps (2) | 16 dealt, 17 steps (4) | 16 dealt, 18 steps (3) | 16 dealt, 27 steps (9) | 16 dealt, 26 steps (1) | 16 dealt, 32 steps (1) |
-| Wraith (demon) | 8 dealt, 4 steps | 8 dealt, 6 steps | 8 dealt, 9 steps | 8 dealt, 11 steps | 8 dealt, 14 steps (6) | 8 dealt, 16 steps |
+| Role                    | 5 seats                | 6 seats                | 7 seats                | 8 seats                | 9 seats                | 10 seats                |
+| ----------------------- | ---------------------- | ---------------------- | ---------------------- | ---------------------- | ---------------------- | ----------------------- |
+| Doctor (townsfolk)      | 8 dealt, 1 steps       | 16 dealt, 11 steps (2) | 8 dealt, 7 steps (2)   | 16 dealt, 17 steps (5) | 16 dealt, 10 steps (2) | 8 dealt, 11 steps (4)   |
+| Detective (townsfolk)   | 16 dealt, 24 steps (2) | 16 dealt, 25 steps (3) | 16 dealt, 29 steps (3) | 16 dealt, 34 steps     | 16 dealt, 24 steps (2) | 16 dealt, 42 steps (4)  |
+| Watchman (townsfolk)    | -                      | -                      | 8 dealt, 4 steps       | 8 dealt, 7 steps (2)   | 8 dealt, 8 steps (2)   | 16 dealt, 18 steps      |
+| Judge (townsfolk)       | 8 dealt, 10 steps      | -                      | 8 dealt, 10 steps (3)  | 8 dealt, 18 steps (8)  | 16 dealt, 28 steps (5) | 16 dealt, 35 steps (10) |
+| Mortician (townsfolk)   | -                      | 16 dealt, 11 steps (2) | 8 dealt, 6 steps (1)   | 8 dealt, 10 steps      | 16 dealt, 18 steps (3) | 24 dealt, 35 steps (5)  |
+| Vigilante (townsfolk)   | 8 dealt, 0 steps       | 8 dealt, 0 steps       | 8 dealt, 0 steps       | 8 dealt, 0 steps       | 8 dealt, 0 steps       | 8 dealt, 0 steps        |
+| Librarian (townsfolk)   | 8 dealt, 8 steps       | 8 dealt, 8 steps       | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (1) | 24 dealt, 24 steps (3)  |
+| Teacher (townsfolk)     | -                      | 8 dealt, 8 steps       | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (3) | 16 dealt, 16 steps     | 24 dealt, 23 steps (3)  |
+| Carpenter (townsfolk)   | 16 dealt, 16 steps (2) | -                      | 16 dealt, 16 steps (1) | 8 dealt, 9 steps (1)   | -                      | -                       |
+| Lamplighter (townsfolk) | 8 dealt, 10 steps (4)  | 16 dealt, 28 steps (2) | 8 dealt, 15 steps (2)  | 8 dealt, 15 steps (3)  | 16 dealt, 33 steps (1) | 24 dealt, 49 steps (11) |
+| Pastor (townsfolk)      | -                      | 8 dealt, 0 steps       | 8 dealt, 0 steps       | 8 dealt, 0 steps       | 16 dealt, 0 steps      | 8 dealt, 0 steps        |
+| Executioner (traveler)  | -                      | -                      | -                      | 16 dealt, 0 steps      | 16 dealt, 0 steps      | 16 dealt, 0 steps       |
+| Jester (traveler)       | -                      | -                      | -                      | 8 dealt, 0 steps       | 8 dealt, 0 steps       | 8 dealt, 0 steps        |
+| Banshee (minion)        | 8 dealt, 0 steps       | 8 dealt, 0 steps       | 8 dealt, 0 steps       | 8 dealt, 0 steps       | -                      | 8 dealt, 0 steps        |
+| Basilisk (minion)       | 8 dealt, 12 steps      | 8 dealt, 14 steps      | 8 dealt, 14 steps (1)  | 8 dealt, 18 steps      | 16 dealt, 33 steps     | 8 dealt, 15 steps       |
+| Succubus (minion)       | 8 dealt, 11 steps      | 8 dealt, 14 steps      | 8 dealt, 16 steps      | 8 dealt, 13 steps      | 8 dealt, 17 steps (1)  | 8 dealt, 15 steps       |
+| Monster (demon)         | 16 dealt, 9 steps (2)  | 16 dealt, 17 steps (4) | 16 dealt, 18 steps (3) | 16 dealt, 27 steps (9) | 16 dealt, 26 steps (1) | 16 dealt, 32 steps (1)  |
+| Wraith (demon)          | 8 dealt, 4 steps       | 8 dealt, 6 steps       | 8 dealt, 9 steps       | 8 dealt, 11 steps      | 8 dealt, 14 steps (6)  | 8 dealt, 16 steps       |
 
 ## Legal opportunities
 
 Rule events the server settled, by table size.
 
-| Event | 5 seats | 6 seats | 7 seats | 8 seats | 9 seats | 10 seats |
-| ----- | ----- | ----- | ----- | ----- | ----- | ----- |
-| Night deaths settled | 54 | 67 | 79 | 96 | 109 | 115 |
-| Deaths prevented | 0 | 2 | 3 | 4 | 5 | 4 |
-| Monster's fear picked | 7 | 11 | 15 | 18 | 23 | 29 |
-| Fractured role told | 0 | 0 | 0 | 45 | 44 | 75 |
-| Evil introductions | 0 | 0 | 48 | 48 | 48 | 48 |
-| Executions | 37 | 42 | 48 | 56 | 62 | 65 |
-| Vengeful declarations made | 0 | 0 | 4 | 0 | 4 | 3 |
-| Vigilante's kills declared | 4 | 4 | 4 | 4 | 4 | 4 |
+| Event                      | 5 seats | 6 seats | 7 seats | 8 seats | 9 seats | 10 seats |
+| -------------------------- | ------- | ------- | ------- | ------- | ------- | -------- |
+| Night deaths settled       | 54      | 67      | 82      | 96      | 110     | 118      |
+| Deaths prevented           | 0       | 2       | 3       | 4       | 5       | 4        |
+| Monster's fear picked      | 7       | 11      | 15      | 18      | 23      | 29       |
+| Fractured role told        | 0       | 0       | 0       | 45      | 44      | 75       |
+| Evil introductions         | 0       | 0       | 48      | 48      | 48      | 48       |
+| Executions                 | 37      | 42      | 48      | 56      | 62      | 65       |
+| Vengeful declarations made | 0       | 0       | 4       | 0       | 4       | 3        |
+| Vigilante's kills declared | 4       | 4       | 4       | 4       | 4       | 4        |
 
 ## Seat concentration
 
@@ -96,23 +96,23 @@ is 1 in the seats less one). `tests/storyteller-deal.test.ts` bounds
 both over more deals; the Sinful Villager is counted only where every
 deal of the setup has one.
 
-| Setup | Deals | Worst seat | Worst distance |
-| ----- | ----- | ---------- | -------------- |
-| `horrors-5-lanterns` | 300 | Sinful Villager @4: 0.7 | judge to monster @3: 0.72 |
-| `horrors-5-locked-doors` | 300 | wraith @1: 0.82 | banshee to vigilante @2: 1.23 |
-| `horrors-5-fear-and-fire` | 300 | basilisk @0: 1.25 | Sinful Villager to detective @3: 1.29 |
-| `horrors-6-lanterns` | 300 | monster @4: 1.26 | Sinful Villager to monster @5: 1.33 |
-| `horrors-6-locked-doors` | 300 | pastor @4: 1.24 | banshee to pastor @3: 1.27 |
-| `horrors-6-fear-and-fire` | 300 | detective @2: 1.22 | apothecary to doctor @3: 1.38 |
-| `horrors-7-lanterns` | 300 | watchman @1: 0.61 | detective to succubus @2: 1.44 |
-| `horrors-7-locked-doors` | 300 | drunk curse @6: 1.28 | drunk curse to hoflibrarian @6: 1.42 |
-| `horrors-7-fear-and-fire` | 300 | teacher @5: 1.31 | detective to teacher @3: 1.34 |
-| `horrors-8-lanterns` | 300 | monster @2: 0.59 | monster to teacher @7: 0.51 |
-| `horrors-8-locked-doors` | 300 | vigilante @4: 1.47 | judge to wraith @2: 1.4 |
-| `horrors-8-fear-and-fire` | 300 | apothecary @1: 1.41 | basilisk to executioner @7: 0.54 |
-| `horrors-9-lanterns` | 300 | succubus @0: 1.44 | detective to watchman @2: 0.45 |
-| `horrors-9-locked-doors` | 300 | hoflibrarian @7: 1.35 | basilisk to executioner @1: 0.48 |
-| `horrors-9-fear-and-fire` | 300 | monster @7: 0.66 | Sinful Villager to teacher @8: 1.7 |
-| `horrors-10-lanterns` | 300 | fractured curse @1: 1.5 | apothecary to succubus @2: 1.56 |
-| `horrors-10-locked-doors` | 300 | apothecary @2: 1.47 | banshee to wraith @5: 1.56 |
-| `horrors-10-fear-and-fire` | 300 | detective @4: 1.53 | Sinful Villager to teacher @3: 1.59 |
+| Setup                      | Deals | Worst seat              | Worst distance                        |
+| -------------------------- | ----- | ----------------------- | ------------------------------------- |
+| `horrors-5-lanterns`       | 300   | Sinful Villager @4: 0.7 | judge to monster @3: 0.72             |
+| `horrors-5-locked-doors`   | 300   | wraith @1: 0.82         | banshee to vigilante @2: 1.23         |
+| `horrors-5-fear-and-fire`  | 300   | basilisk @0: 1.25       | Sinful Villager to detective @3: 1.29 |
+| `horrors-6-lanterns`       | 300   | monster @4: 1.26        | Sinful Villager to monster @5: 1.33   |
+| `horrors-6-locked-doors`   | 300   | pastor @4: 1.24         | banshee to pastor @3: 1.27            |
+| `horrors-6-fear-and-fire`  | 300   | detective @2: 1.22      | apothecary to doctor @3: 1.38         |
+| `horrors-7-lanterns`       | 300   | watchman @1: 0.61       | detective to succubus @2: 1.44        |
+| `horrors-7-locked-doors`   | 300   | drunk curse @6: 1.28    | drunk curse to hoflibrarian @6: 1.42  |
+| `horrors-7-fear-and-fire`  | 300   | teacher @5: 1.31        | detective to teacher @3: 1.34         |
+| `horrors-8-lanterns`       | 300   | monster @2: 0.59        | monster to teacher @7: 0.51           |
+| `horrors-8-locked-doors`   | 300   | vigilante @4: 1.47      | judge to wraith @2: 1.4               |
+| `horrors-8-fear-and-fire`  | 300   | apothecary @1: 1.41     | basilisk to executioner @7: 0.54      |
+| `horrors-9-lanterns`       | 300   | succubus @0: 1.44       | detective to watchman @2: 0.45        |
+| `horrors-9-locked-doors`   | 300   | hoflibrarian @7: 1.35   | basilisk to executioner @1: 0.48      |
+| `horrors-9-fear-and-fire`  | 300   | monster @7: 0.66        | Sinful Villager to teacher @8: 1.7    |
+| `horrors-10-lanterns`      | 300   | fractured curse @1: 1.5 | apothecary to succubus @2: 1.56       |
+| `horrors-10-locked-doors`  | 300   | apothecary @2: 1.47     | banshee to wraith @5: 1.56            |
+| `horrors-10-fear-and-fire` | 300   | detective @4: 1.53      | Sinful Villager to teacher @3: 1.59   |

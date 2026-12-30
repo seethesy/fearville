@@ -81,3 +81,56 @@ test('every role and curse has an icon of its own, hidden and at least 24px', as
   }
   expect(seen.size).toBe(icons.length + 1);
 });
+
+/** A painted color as red, green and blue, however the browser writes it. */
+function rgb(paint: string) {
+  const brush = document.createElement('canvas').getContext('2d')!;
+  brush.fillStyle = paint;
+  brush.fillRect(0, 0, 1, 1);
+  return [...brush.getImageData(0, 0, 1, 1).data].slice(0, 3);
+}
+function contrast(one: string, two: string) {
+  const [light, dark] = [one, two]
+    .map((paint) => {
+      const [r, g, b] = rgb(paint).map((byte) => {
+        const part = byte / 255;
+        return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    })
+    .sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+test('a curse carries a readable eye in its corner, crossed out when it is hidden', async () => {
+  for (const { id, hidden } of CURSES)
+    for (const tone of ['team', 'neutral'] as const)
+      for (const tile of ['', 'art-on-fill']) {
+        // Text on the app's pages is light.
+        const drawn = await icon(
+          <span style={{ color: 'var(--bright)' }}>
+            <CurseIcon curse={id} tone={tone} />
+          </span>,
+          tile,
+        );
+        const eye = drawn.querySelector('svg')!;
+        const what = `${id} ${tone} ${tile}`;
+        expect(eye, what).toHaveClass(hidden ? 'lucide-eye-off' : 'lucide-eye');
+        const disc = drawn.querySelector('circle')!;
+        expect(
+          contrast(getComputedStyle(eye).stroke, getComputedStyle(disc).fill),
+          what,
+        ).toBeGreaterThan(4.5);
+        // It covers a corner: at most a quarter of the drawing.
+        const [mark, whole] = [disc, drawn].map((part) =>
+          part.getBoundingClientRect(),
+        );
+        expect(mark.width, what).toBeLessThanOrEqual(whole.width / 2);
+        expect(mark.left, what).toBeGreaterThan(whole.left + whole.width / 2);
+        expect(mark.top, what).toBeGreaterThan(whole.top + whole.height / 2);
+        // The whole icon is hidden from screen readers, the eye with it.
+        expect(drawn.getAttribute('aria-hidden')).toBe('true');
+      }
+  // A role has no eye.
+  expect((await icon(team('doctor'))).querySelector('svg')).toBeNull();
+});

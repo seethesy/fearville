@@ -90,7 +90,7 @@
     ],
     "vengeful": [
       "If you die, you must name a player. A Good target dies, so choose someone you strongly suspect.",
-      "If your target survives, the whole town learns they are not Good, so even a miss gives information."
+      "If no one dies, your target may be Evil or Neutral, or a Good player who was saved. It is a clue, not proof."
     ],
     "fractured": [
       "Only one of your two roles is truly yours. On nights you use the other one, it works like fear.",

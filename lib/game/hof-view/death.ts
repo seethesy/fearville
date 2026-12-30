@@ -9,6 +9,7 @@ import {
 import { healthy } from '../engine/shared.ts';
 import { team } from '../rules/shared.ts';
 import { preventedBy } from '../rules/death.ts';
+import { willDeclare } from '../rules/vengeful.ts';
 import {
   guardianFor,
   hunterTriggers,
@@ -82,7 +83,7 @@ export function hofDeathNotes(
   }
   if (v.role === 'hag')
     notes.push('The Hag may then declare another player to die.');
-  if (v.curse === 'vengeful')
+  if (willDeclare(g, v))
     notes.push(
       `${v.name} is Vengeful and must then declare a player${d.night ? ' the next morning' : ' at once'}.`,
     );

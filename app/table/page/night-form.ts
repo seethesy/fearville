@@ -51,6 +51,9 @@ export type AnswerForm = {
   differs: boolean;
   /** The truth, for a player whose ability fails. */
   honest: boolean;
+  /** The suggested answer in words, where another is just as true and the
+   * Storyteller decides; else ''. */
+  open: string;
   /** Which picks this answer belongs to. */
   for: string;
 };
@@ -284,6 +287,10 @@ export function settledPick(a: AnswerForm): AnswerPick | null {
   return count === undefined ? { values } : { values, count };
 }
 
+// A true answer without its mark, as an answer to start from.
+const plain = ({ values, count }: AnswerPick): AnswerDraft =>
+  count === undefined ? { values } : { values, count };
+
 function answerForm(
   game: GameView,
   spec: NightAnswer,
@@ -300,16 +307,17 @@ function answerForm(
   const truth = spec.truths[at] ?? spec.truths[''];
   const key = `${at}:${unwell}`;
   const theirs = draft.answer?.for === key ? draft.answer : null;
+  const open = truth?.open ? answerLabel(spec, truth) : '';
   // Who visited whom starts from the truth, which the Storyteller changes
   // line by line.
   const start: AnswerDraft =
-    unwell && spec.kind !== 'visits'
+    unwell && !open && spec.kind !== 'visits'
       ? (suggestedAnswer(spec, truth) ?? {
           values: null,
           count: suggestedCount(spec, truth),
         })
       : truth
-        ? { ...truth }
+        ? plain(truth)
         : { values: null };
   const form: AnswerForm = {
     spec,
@@ -318,21 +326,23 @@ function answerForm(
     truth:
       spec.kind === 'fields'
         ? spec.truth
-        : truth
+        : truth && !open
           ? answerLabel(spec, truth)
           : '',
     told: theirs ? { values: theirs.values, count: theirs.count } : start,
     suggested:
       unwell &&
+      !open &&
       !theirs &&
       spec.kind !== 'visits' &&
       !!(start.values ?? start.count),
     differs: false,
     honest: false,
+    open,
     for: key,
   };
   const now = settledPick(form);
-  if (spec.kind !== 'fields' && now && truth) {
+  if (spec.kind !== 'fields' && now && truth && !open) {
     const same = sameAnswer(now, truth);
     form.differs = !unwell && !same;
     form.honest = unwell && same;

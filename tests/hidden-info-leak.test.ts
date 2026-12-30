@@ -1106,6 +1106,52 @@ void test('a Vigilante’s announced kill carries only what its public declarati
   }
 });
 
+void test('why a Vengeful declaration killed nobody reaches the Storyteller alone, during the game and after it', () => {
+  for (const script of ['horrorsPlus', 'celestialsPlus'] as const) {
+    const g = buildFixture('discussion', NOW, { script });
+    const [vengeful] = g.players.filter(
+      (p) => p.alive && role(p.role)?.team === 'townsfolk',
+    );
+    const target = g.players.find(
+      (p) => p.alive && role(p.role)?.team === 'demon',
+    )!;
+    vengeful.curse = 'vengeful';
+    Object.assign(vengeful, { alive: false, publicAlive: false });
+    (g.hms!.hag ??= {})[vengeful.id] = true;
+    execute(
+      g,
+      { id: vengeful.id, host: false },
+      { action: 'hagDeclare', target: target.id },
+      NOW + 1,
+    );
+    const death = g.hms!.deathQueue[0];
+    execute(g, HOST, { action: 'resolveDeath', death: death.id }, NOW + 2);
+    assert.ok(target.alive);
+    const why = `${target.name} survives (Vengeful; they are Evil).`;
+    assert.match(
+      JSON.stringify(view(g, HOST, 1, NOW + 3).log),
+      /they are Evil/,
+    );
+    assert.ok(g.log.some((l) => !l.public && l.text === why));
+    const seats = [...g.players.map((p) => p.id), ''];
+    const leaks = () =>
+      seats.filter((id) =>
+        /they are Evil|survives \(/.test(
+          JSON.stringify(view(g, { id, host: false }, 1, NOW + 3)),
+        ),
+      );
+    assert.deepEqual(leaks(), []);
+    execute(
+      g,
+      HOST,
+      { action: 'end', winner: 'evil', override: true },
+      NOW + 4,
+    );
+    assert.equal(g.phase, 'ended');
+    assert.deepEqual(leaks(), [], 'in the recap');
+  }
+});
+
 // A Jester ends the game for everybody, so that one is in play, and that a
 // nominee is one, must not show anywhere before the end: not in the page, the
 // controls or the Elo a game puts at stake.

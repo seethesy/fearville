@@ -657,9 +657,29 @@ void test('an executed Vengeful player declares from the next morning; an unused
     Math.max(now, settle - 1),
   );
   g = table.game;
-  assert.equal(player(g, 7).alive, true);
   assert.equal(g.hms?.hag?.[seatId(5)], undefined);
+  // The target is Evil: the server settles that by itself, and the day ends.
+  // The table hears only that no one died.
+  await play(table, script, {
+    from: Math.max(now, settle - 1),
+    until: (t) => t.game.phase === 'night',
+  });
+  g = table.game;
+  assert.equal(player(g, 7).alive, true);
   assert.equal(g.director?.pause, undefined);
+  assert.equal(g.night, 4);
+  const said = g.messages.filter((m) => m.to === 'all').map((m) => m.text);
+  const at = said.findIndex((text) => /I am Vengeful and I declare/.test(text));
+  assert.equal(said[at + 1], 'No one died.');
+  assert.ok(g.log.some((l) => l.public && l.text === 'No one died.'));
+  assert.doesNotMatch(
+    JSON.stringify([
+      g.messages,
+      g.log.filter((l) => l.public),
+      g.decisions?.map((d) => d.text),
+    ]),
+    /they are Evil|survives/,
+  );
 });
 
 // ---- Sinful Curse and the Detective's Sinful Villager -----------------------
@@ -693,6 +713,43 @@ void test('the Sinful Curse never lands on the Detective’s Sinful Villager, an
   const sinful = g.players.find((p) => p.curse === 'sinful')!;
   assert.notEqual(herring.id, sinful.id);
   assert.equal(herring.curse, undefined);
+});
+
+void test('the server always tells the Detective Yes about a Sinful player, and the clue counts as a misleading one', async () => {
+  const roles = [
+    'detective',
+    'hoflibrarian',
+    'judge',
+    'apothecary',
+    'mortician',
+    'teacher',
+    'watchman',
+    'executioner',
+    'basilisk',
+    'monster',
+  ];
+  const table = dealt('horrors-10-fear-and-fire', roles, {
+    curses: [curse('vengeful', 5, 'mortician'), curse('sinful', 7, 'watchman')],
+    sinfulRole: 'teacher',
+    sinfulSeat: 6,
+    chargeRole: 'judge',
+    masks: ['doctor', 'vigilante', 'pastor'],
+  });
+  await play(
+    table,
+    {
+      nights: { 1: { 1: [2, 7], 3: [2, 4], 4: [2], 9: [5] } },
+      days: {},
+    },
+    { until: (t) => t.game.phase !== 'night' },
+  );
+  const g = table.game;
+  assert.equal(g.director?.pause, undefined);
+  assert.equal(told(g, 1).at(-1), 'Seat 2 and Seat 7: Yes.');
+  const fact = table.record.facts.find((f) => f.ability === 'detective')!;
+  assert.deepEqual(fact.mistaken, [
+    { seat: seatId(7), role: 'watchman', via: 'curse' },
+  ]);
 });
 
 // ---- Tables outside the list stay manual ------------------------------------

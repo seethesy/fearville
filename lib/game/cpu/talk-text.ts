@@ -42,7 +42,7 @@ export function resultText(night: number, r: Result, name: Names): string {
       return `${on} ${name(r.seat)} was ${r.yes ? '' : 'not '}feared.`;
     case 'exorcist':
       return r.curse
-        ? `${on} I lifted ${name(r.seat)}’s curse: ${curseDef(r.curse)?.name ?? r.curse}.`
+        ? `${on} I broke ${name(r.seat)}’s curse: ${curseDef(r.curse)?.name ?? r.curse}.`
         : `${on} I visited ${name(r.seat)}: they had no curse.`;
     case 'doctor':
       return `${on} I visited ${name(r.seat)} to save them.`;

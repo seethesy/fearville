@@ -221,18 +221,10 @@
 }
 /* Whether its player is told about a curse (components/curse-mark.tsx). */
 .curse-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
-}
-.curse-mark > svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
 }
 .role-card-ratings {
   display: grid;

@@ -15,12 +15,25 @@ export const isHofRole = (id: string | undefined) =>
 export const isScriptRole = (g: Game, id: string | undefined) =>
   !!id && rulesFor(g).roles.some((r) => r.id === id);
 // Sinful: a Villager with the Sinful curse, or the Detective's
-// Sinful Villager (g.redHerring), registers as Evil to every alignment check
-// and as a Horror to the Detective. Team and win condition do not change.
+// Sinful Villager (g.redHerring), registers as Evil to every alignment check.
+// Team and win condition do not change.
 export const isSinful = (g: Game, p: Player) =>
   p.curse === 'sinful' || (!!g.redHerring && p.id === g.redHerring);
 export const checkedAlignment = (g: Game, p: Player) =>
   isSinful(g, p) ? 'evil' : alignment(p);
+/**
+ * Whether the Storyteller decides, each time it is asked, if a Horror is one of
+ * these players. The Sinful curse shows an ability a Haunt or a Horror,
+ * whichever the Storyteller says. A real Horror settles it, and so does the
+ * Detective's Sinful Villager, a setup pick that always counts as a Horror.
+ */
+export const sinfulDecides = (g: Game, asked: readonly Player[]) =>
+  asked.some((p) => p.curse === 'sinful') &&
+  !asked.some(
+    (p) =>
+      role(p.role)?.team === 'demon' ||
+      (!!g.redHerring && p.id === g.redHerring),
+  );
 // A Detective is in play when dealt or as a Fractured player's second role.
 export const detectiveInPlay = (g: Game) =>
   g.players.some(
@@ -30,7 +43,7 @@ export const detectiveInPlay = (g: Game) =>
   );
 export const isAmnesiac = (p: Player | undefined) => p?.curse === 'amnesiac';
 // The curse a player carries, counting the Detective's Sinful Villager as
-// Sinful (the Exorcist can lift it and the Voodoo Doctor can't curse them).
+// Sinful (the Exorcist can break it and the Voodoo Doctor can't curse them).
 export const curseOf = (g: Game, p: Player) =>
   p.curse ??
   (g.redHerring && p.id === g.redHerring ? ('sinful' as const) : undefined);

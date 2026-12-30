@@ -11,6 +11,7 @@ import {
   tasks,
 } from '../engine.ts';
 import { hmsAction, hmsResolve, pendingDeath, resolveDeath } from '../hms.ts';
+import { recapOfDeath } from '../rules/death.ts';
 import { waitingClaims } from '../rules/shared.ts';
 import { giveTarget } from '../rules/target.ts';
 import { settleOnline } from '../online.ts';
@@ -58,6 +59,7 @@ export function applyStep(g: Game, step: Step, now: number): string {
     night = g.night;
   const involved: string[] = [];
   let summary: string;
+  let kept: string | undefined;
   switch (step.kind) {
     case 'night-task': {
       requireThat(g.phase === 'night', 'It is not night.');
@@ -79,11 +81,13 @@ export function applyStep(g: Game, step: Step, now: number): string {
       const d = pendingDeath(g);
       requireThat(d && d.id === step.death, 'The pending death changed.');
       involved.push(d.player);
+      const before = g.log.length;
       summary = resolveDeath(
         g,
         command('resolveDeath', { ...step.fields, death: d.id }),
         now,
       );
+      kept = recapOfDeath(d, g.log.slice(before))?.join('\n');
       break;
     }
     case 'dawn': {
@@ -137,7 +141,7 @@ export function applyStep(g: Game, step: Step, now: number): string {
     id: uuid(),
     at: now,
     actor: AUTOMATIC_ACTOR,
-    text: summary,
+    text: kept ?? summary,
     playerIds: involved,
     day,
     night,

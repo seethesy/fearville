@@ -12,7 +12,7 @@ import {
   seats,
   team,
 } from '../rules/shared.ts';
-import { checkedAlignment, isSinful } from '../rules/identity.ts';
+import { checkedAlignment, sinfulDecides } from '../rules/identity.ts';
 import type { OracleQuestion } from '../oracle.ts';
 
 export type YesNo = 'Yes' | 'No';
@@ -26,11 +26,7 @@ type Rule = {
 const isHorror = (p: Player) => team(p.role) === 'demon';
 /** True for the Horror; undecided where only a Sinful Villager would be. */
 const horrorAmong = (g: Game, players: Player[]) =>
-  players.some(isHorror)
-    ? true
-    : players.some((q) => isSinful(g, q))
-      ? null
-      : false;
+  players.some(isHorror) ? true : sinfulDecides(g, players) ? null : false;
 const inPlay = (g: Game, id: string | undefined) =>
   g.players.some((q) => q.role === id);
 const named = (g: Game, ...ids: (string | undefined)[]) =>

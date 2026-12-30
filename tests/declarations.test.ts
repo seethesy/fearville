@@ -560,3 +560,378 @@ void test('nobody can be pardoned once the leader has died of a declaration', ()
     /Nobody is about to be executed/,
   );
 });
+
+// ---------------------------------------------- the Storyteller declares
+
+/** The Storyteller declares for seat `by`. */
+const enter = (
+  g: Game,
+  by: number,
+  role: string,
+  target?: number,
+  extra: object = {},
+) =>
+  execute(
+    g,
+    host,
+    {
+      action: 'recordClaim',
+      player: P(g, by).id,
+      role,
+      ...(target && { target: P(g, target).id }),
+      ...extra,
+    },
+    NOW,
+  );
+/** What everybody was told since `from`, on the feed and in the public log. */
+const since = (g: Game, [messages, lines]: number[]) => ({
+  messages: g.messages.slice(messages).map((m) => [m.to, m.from, m.text]),
+  log: g.log
+    .slice(lines)
+    .filter((l) => l.public)
+    .map((l) => l.text),
+});
+const mark = (g: Game) => [g.messages.length, g.log.length];
+const POLESTAR = [
+  'polestar',
+  'halo',
+  'comet',
+  'eclipse',
+  'prophet',
+  'werewolf',
+  'insomniac',
+  'astrophage',
+];
+const VERSIONS: [Game['script'], string[]][] = [
+  ['horrors', TOWN],
+  ['horrorsPlus', TOWN],
+  ['holyMoonStars', POLESTAR],
+  ['celestialsPlus', POLESTAR],
+];
+/** A day on which every declaration of the version is open. */
+function openDay(script: Game['script'], roles: string[]) {
+  const g = table(roles, 'discussion', script);
+  if (roles === TOWN) doom(g, 8);
+  return g;
+}
+
+void test('for a player without the role the Storyteller’s declaration is heard by all, and nothing happens', () => {
+  const g = table();
+  assert.equal(
+    enter(g, 2, 'vigilante', 4),
+    'P2 is the Judge. Nothing happens.',
+    'no override is asked',
+  );
+  assert.deepEqual(told(g), [
+    'P2 declares: I am the Vigilante, and I kill P4.',
+    'Nothing happens.',
+  ]);
+  assert.ok(g.players.every((p) => p.alive && !p.used));
+  assert.equal(waitingClaims(g).length, 0, 'it is ruled on at once');
+  // It was that player's own: their page shows it as made.
+  const page = seen(g, 2);
+  const own = page.controls.find((c) => c.claim?.role === 'vigilante')!;
+  assert.equal(own.reason, 'You have already declared this.');
+  assert.deepEqual(page.ownDeclaration, { what: 'kill', target: 'P4' });
+  assert.throws(() => declare(g, 2, 'vigilante', 5), /already declared/);
+  // Somebody else's is untouched.
+  assert.equal(
+    seen(g, 1).controls.find((c) => c.claim?.role === 'vigilante')!.reason,
+    undefined,
+  );
+});
+
+void test('for the player who has the role it works once, and the ability is used up', () => {
+  const g = table();
+  assert.equal(
+    enter(g, 1, 'vigilante', 4).startsWith('P1 is the Vigilante.'),
+    true,
+  );
+  assert.ok(!P(g, 4).alive && !P(g, 4).publicAlive);
+  assert.equal(told(g).at(-1), 'P4 dies.');
+  assert.ok(P(g, 1).used);
+  assert.throws(
+    () => enter(g, 1, 'vigilante', 5),
+    /You have already declared this\./,
+  );
+  // Overridden, the used ability still does nothing unless that is overruled.
+  assert.match(
+    enter(g, 1, 'vigilante', 5, { override: true }),
+    /has already used this ability\. Nothing happens\./,
+  );
+  assert.ok(P(g, 5).alive);
+  enter(g, 1, 'vigilante', 5, { override: true, outcome: 'works' });
+  assert.ok(!P(g, 5).alive);
+});
+
+void test('the Storyteller may overrule what follows, and only with the override', () => {
+  const g = table();
+  assert.throws(
+    () => enter(structuredClone(g), 2, 'vigilante', 4, { outcome: 'works' }),
+    /suggested outcome/,
+  );
+  enter(g, 2, 'vigilante', 4, { outcome: 'works', override: true });
+  assert.ok(!P(g, 4).alive);
+  assert.equal(told(g).at(-1), 'P4 dies.');
+  const h = table();
+  enter(h, 1, 'vigilante', 4, { outcome: 'nothing', override: true });
+  assert.ok(P(h, 4).alive);
+  assert.equal(told(h).at(-1), 'Nothing happens.');
+  assert.ok(P(h, 1).used, 'spent all the same');
+});
+
+void test('every role that is declared in a version can be entered, with the list every player has', () => {
+  const offered: Record<string, string[]> = {};
+  for (const [script, roles] of VERSIONS) {
+    const desk = view(openDay(script, roles), host, 1, NOW).claimDesk!;
+    const g = openDay(script, roles);
+    const own = seen(g, 2)
+      .controls.filter((c) => c.claim)
+      .map((c) => c.claim!.role);
+    offered[script!] = desk.map((c) => c.role);
+    assert.deepEqual(offered[script!], own, script);
+    // The same list with nobody holding the roles.
+    const without = openDay(script, roles);
+    for (const p of without.players)
+      if (own.includes(p.role)) p.role = p.shown = 'judge';
+    assert.deepEqual(
+      view(without, host, 1, NOW).claimDesk!.map((c) => c.role),
+      own,
+    );
+    for (const role of own)
+      for (const holder of [true, false]) {
+        const t = openDay(script, roles);
+        const by = holder ? roles.indexOf(role) + 1 : 2;
+        const target = role === 'magistrate' ? 8 : 4;
+        const entry = view(t, host, 1, NOW).claimDesk!.find(
+          (c) => c.role === role,
+        )!;
+        const speaker = entry.players.find((p) => p.id === P(t, by).id)!;
+        assert.equal(speaker.verdict, holder ? 'true' : 'false');
+        const { words, result } = entry.targets.find(
+          (q) => q.id === P(t, target).id,
+        )!;
+        enter(t, by, role, target);
+        assert.deepEqual(
+          told(t),
+          [`P${by} declares: ${words}`, holder ? result : 'Nothing happens.'],
+          `${script} ${role}`,
+        );
+        assert.equal(!!P(t, by).used, holder);
+      }
+  }
+  assert.deepEqual(offered, {
+    horrors: ['vigilante'],
+    horrorsPlus: ['vigilante', 'magistrate'],
+    holyMoonStars: ['polestar'],
+    celestialsPlus: ['polestar'],
+  });
+});
+
+void test('a declaration the Storyteller enters gives what the player’s own gives, living or dead, holder or not', () => {
+  const setups: [string, Phase, Partial<Player>][] = [
+    ['living', 'discussion', {}],
+    ['dead', 'discussion', { alive: false, publicAlive: false }],
+    ['Drunk', 'discussion', { curse: 'drunk' }],
+  ];
+  for (const [script, roles] of VERSIONS)
+    for (const role of roles === TOWN ? ['vigilante'] : ['polestar'])
+      for (const [name, phase, state] of setups)
+        for (const by of [1, 2]) {
+          const run = (entered: boolean) =>
+            fixedIds(3, () => {
+              const g = table(roles, phase, script);
+              Object.assign(P(g, by), state);
+              const from = mark(g);
+              if (entered) enter(g, by, role, 4);
+              else {
+                declare(g, by, role as keyof typeof ACTION, 4);
+                rule(g);
+              }
+              return {
+                told: since(g, from),
+                players: g.players,
+                // Everything a declaration leaves behind, but for its ids.
+                hms: JSON.stringify(g.hms).replace(
+                  /[0-9a-f]{8}-0000-4000-8000-[0-9a-f]{12}/g,
+                  'id',
+                ),
+                pages: g.players.map((_, i) => seen(g, i + 1).controls),
+              };
+            });
+          const [own, entered] = [run(false), run(true)];
+          const label = `${script} ${role} ${name} P${by}`;
+          assert.deepEqual(entered.told, own.told, label);
+          assert.equal(entered.told.messages.length, 2);
+          assert.equal(entered.hms, own.hms, label);
+          assert.deepEqual(entered.pages, own.pages, label);
+          assert.deepEqual(
+            entered.players.map((p) => [p.alive, p.publicAlive, p.used]),
+            own.players.map((p) => [p.alive, p.publicAlive, p.used]),
+            label,
+          );
+        }
+});
+
+void test('no page and no recap tells a declaration the Storyteller entered from the player’s own', () => {
+  for (const [by, holder] of [
+    [1, true],
+    [2, false],
+  ] as const) {
+    const run = (entered: boolean) =>
+      fixedIds(5, () => {
+        const g = table();
+        if (entered) enter(g, by, 'vigilante', 4);
+        else {
+          declare(g, by, 'vigilante', 4);
+          rule(g);
+        }
+        const during = g.players.map((_, i) => seen(g, i + 1));
+        execute(
+          g,
+          host,
+          { action: 'end', winner: 'good', override: true },
+          NOW,
+        );
+        const after = g.players.map((_, i) => seen(g, i + 1));
+        return [...during, ...after].map((page) =>
+          JSON.stringify(page).replace(
+            /[0-9a-f]{8}-0000-4000-8000-[0-9a-f]{12}/g,
+            'id',
+          ),
+        );
+      });
+    const [own, entered] = [run(false), run(true)];
+    own.forEach((page, i) => assert.equal(entered[i], page, `${by} ${i}`));
+    assert.equal(/P4 dies/.test(own[0]), holder);
+    // The recap is on the page, with the declaration under the player's name.
+    assert.match(
+      entered.at(-1)!,
+      new RegExp(`"actor":"P${by}","text":"Your declaration is made`),
+    );
+  }
+});
+
+void test('a declaration that is closed or made already says so as the player’s page does, and takes the override', () => {
+  const g = table();
+  enter(g, 2, 'vigilante', 4);
+  const desk = () => view(g, host, 1, NOW).claimDesk!;
+  const reasonOf = (role: string, n: number) =>
+    desk()
+      .find((c) => c.role === role)!
+      .players.find((p) => p.id === P(g, n).id)!.reason;
+  const page = (role: string, n: number) =>
+    seen(g, n).controls.find((c) => c.claim?.role === role)!.reason;
+  for (const [role, n, text] of [
+    ['vigilante', 2, 'You have already declared this.'],
+    ['vigilante', 3, undefined],
+    ['magistrate', 3, 'Nobody is about to be executed.'],
+  ] as const) {
+    assert.equal(reasonOf(role, n), text);
+    assert.equal(page(role, n), text);
+  }
+  assert.throws(() => enter(g, 2, 'vigilante', 5), /already declared this/);
+  assert.throws(() => enter(g, 3, 'magistrate', 5), /about to be executed/);
+  // With the override the pardon may name anyone living.
+  assert.equal(desk().find((c) => c.role === 'magistrate')!.targets.length, 8);
+  enter(g, 3, 'magistrate', 5, { override: true });
+  assert.deepEqual(told(g).slice(-2), [
+    'P3 declares: I am the Magistrate, and I pardon P5.',
+    'P5 is not executed today.',
+  ]);
+  // Divine Celestials: the shield is closed once the votes are.
+  const late = table(POLESTAR, 'dayReview', 'celestialsPlus');
+  assert.equal(
+    view(late, host, 1, NOW).claimDesk![0].players[0].reason,
+    'Declare before the day’s votes close.',
+  );
+  assert.throws(() => enter(late, 1, 'polestar', 4), /before the day’s votes/);
+  enter(late, 1, 'polestar', 4, { override: true });
+  assert.equal(hms(late).polestar?.target, P(late, 4).id);
+});
+
+void test('a waiting declaration is ruled on before the Storyteller enters another', () => {
+  const g = table();
+  declare(g, 2, 'vigilante', 4);
+  assert.throws(
+    () => enter(g, 1, 'vigilante', 5, { override: true }),
+    /Rule on the waiting declaration first/,
+  );
+  const control = () =>
+    view(g, host, 1, NOW).controls.find((c) => c.action === 'recordClaim')!;
+  assert.equal(control().reason, 'Rule on the waiting declaration first.');
+  rule(g);
+  assert.equal(control().reason, undefined);
+  enter(g, 1, 'vigilante', 5);
+  assert.ok(!P(g, 5).alive);
+});
+
+void test('nobody can declare for somebody else, and a player cannot use the Storyteller’s form', () => {
+  const g = table();
+  const before = JSON.stringify(g);
+  for (const [c, refusal] of [
+    [
+      { action: 'vigilanteDeclare', player: P(g, 1).id },
+      /only declare for yourself/,
+    ],
+    [
+      { action: 'recordClaim', role: 'vigilante', player: P(g, 1).id },
+      /Only the Storyteller/,
+    ],
+    [
+      { action: 'recordClaim', role: 'vigilante', player: P(g, 2).id },
+      /Only the Storyteller/,
+    ],
+    [{ action: 'vigilante', player: P(g, 1).id }, /Only the Storyteller/],
+  ] as const)
+    assert.throws(
+      () =>
+        execute(
+          g,
+          as(g, 2),
+          { ...c, target: P(g, 4).id, confirm: true, override: true },
+          NOW,
+        ),
+      refusal,
+    );
+  const now = JSON.parse(before) as Game;
+  assert.deepEqual(g.messages, now.messages);
+  assert.deepEqual(waitingClaims(g), []);
+  assert.ok(g.players.every((p) => p.alive && !p.used));
+  // Their page has no trace of the Storyteller's form either.
+  const page = seen(g, 2);
+  assert.ok(!('claimDesk' in page));
+  assert.ok(!page.controls.some((c) => c.action === 'recordClaim'));
+});
+
+void test('one undo takes back a declaration the Storyteller entered, what it did and its use', () => {
+  for (const [script, roles, role] of [
+    ['horrorsPlus', TOWN, 'vigilante'],
+    ['celestialsPlus', POLESTAR, 'polestar'],
+  ] as const) {
+    const g = table([...roles], 'discussion', script);
+    const saved = JSON.stringify([g.players, g.hms]);
+    enter(g, 1, role, 4);
+    assert.notEqual(JSON.stringify([g.players, g.hms]), saved);
+    const { text } = g.history.at(-1)!;
+    execute(g, host, { action: 'undo' }, NOW);
+    assert.equal(JSON.stringify([g.players, g.hms]), saved);
+    // The table reads the name of what was undone: it is the player's own.
+    assert.match(text, /^A player declares a (kill|shield)$/);
+    assert.ok(!seen(g, 1).ownDeclaration);
+    assert.equal(
+      seen(g, 1).controls.find((c) => c.claim?.role === role)!.reason,
+      undefined,
+    );
+    enter(g, 1, role, 5);
+    assert.ok(P(g, 1).used);
+  }
+});
+
+void test('a table the server runs has no form to declare for a player', () => {
+  const t = FakeTable.automatic();
+  t.game.script = 'horrorsPlus';
+  t.game.phase = 'discussion';
+  t.game.day = 1;
+  assert.ok(!view(t.game, host, 1, NOW).claimDesk);
+});

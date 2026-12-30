@@ -1,8 +1,9 @@
 import { rulesFor } from '../engine/script.ts';
 import { healthy } from '../engine/shared.ts';
-import type { Game } from '../types.ts';
+import type { Game, Player } from '../types.ts';
 import { choiceSpec } from './choices.ts';
 import { hexable } from './curses.ts';
+import { sinfulDecides } from './identity.ts';
 import { chosenTargets } from './night-fields.ts';
 import { NO_QUESTION } from '../oracle.ts';
 import {
@@ -110,6 +111,15 @@ export function choiceFields(g: Game, t: Task): NightFields {
   };
 }
 
+/** The players a choice's visits reach, after a redirect. */
+const landed = (g: Game, t: Task, p: Player) =>
+  chosenTargets(g, t).flatMap((id) => {
+    const q =
+      rulesFor(g).redirect?.(g, p, t.role, id) ??
+      g.players.find((x) => x.id === id);
+    return q ? [q] : [];
+  });
+
 /**
  * The fields that finish a night task without a decision of the
  * Storyteller's, or null when something about it is theirs: what a player
@@ -159,6 +169,12 @@ export function settledFields(g: Game, t: Task): NightFields | null {
     // With fewer than two Evil players no number is the true one.
     case 'carpenter':
       return healthy(p) && carpenterGap(g) !== null ? fields : null;
+    // With a Sinful curse in the pair and no Horror, Yes or No is theirs to
+    // decide. A table the server runs always says Yes.
+    case 'detective':
+      return healthy(p) && (g.director || !sinfulDecides(g, landed(g, t, p)))
+        ? fields
+        : null;
     // A new Fractured player's second role is the Storyteller's.
     case 'hexer':
     case 'illomen': {

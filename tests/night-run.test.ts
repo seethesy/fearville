@@ -282,11 +282,19 @@ function night(g: Game, pick: () => number, tally: Tally, label: string) {
     const me = g.players.find((p) => p.id === task.player);
     const open = !THEIRS.includes(task.role) && me && healthy(me);
     // A working player who chose leaves something open only where a new
-    // Fractured player gets a second role, for a Prophet's neighbor, or when
-    // the visit itself brings the fear of a Black Hole.
+    // Fractured player gets a second role, for a Prophet's neighbor, when a
+    // Detective asks about a Sinful player, or when the visit itself brings the
+    // fear of a Black Hole.
     if (open && g.nightChoices?.[task.key])
       assert.ok(
         ['hexer', 'illomen', 'prophet', 'astrologist'].includes(task.role) ||
+          (task.role === 'detective' &&
+            [
+              g.nightChoices[task.key].target,
+              g.nightChoices[task.key].target2,
+            ].some(
+              (id) => g.players.find((p) => p.id === id)?.curse === 'sinful',
+            )) ||
           g.players.some((p) => p.role === 'blackhole'),
         `${label}: ${task.key}`,
       );
@@ -509,6 +517,43 @@ void test('a Drunk Judge stops the night, and nobody is told anything until they
   assert.ok(news.every((m) => m.at === at + 9_000));
   assert.equal(g.nightResults!['judge:s2'].auto, undefined);
   assert.equal(g.nightResults!['detective:s3'].auto, true);
+});
+
+void test('a Sinful player in the Detective’s pair stops the night for the Storyteller, not for the players', () => {
+  // The Detective of this table asks about the Doctor and the Judge.
+  const g = table((x) => {
+    x.players[0].curse = 'sinful';
+  });
+  const before = [1, 2, 3].map((n) =>
+    JSON.stringify(view(g, { id: 's' + n, host: false }, 1, at).messages),
+  );
+  chooseAll(g);
+  assert.equal(open(g), 'detective:s3');
+  assert.deepEqual(
+    [1, 2, 3].map((n) =>
+      JSON.stringify(view(g, { id: 's' + n, host: false }, 1, at).messages),
+    ),
+    before,
+  );
+  act(g, 0, {
+    action: 'night',
+    task: 'detective:s3',
+    night: 1,
+    choiceId: g.nightChoices!['detective:s3'].id,
+    target: 's1',
+    target2: 's2',
+    info: 'No',
+  });
+  assert.ok(tasksFinished(g));
+  assert.match(told(g, 3).at(-1)!, /P1 and P2: No\./);
+  // With the marked Villager beside them the answer is Yes by itself.
+  const marked = table((x) => {
+    x.players[0].curse = 'sinful';
+    x.redHerring = 's2';
+  });
+  chooseAll(marked);
+  assert.ok(tasksFinished(marked));
+  assert.match(told(marked, 3).at(-1)!, /P1 and P2: Yes\./);
 });
 
 void test('a second device or a repeated command finishes no task twice', () => {
