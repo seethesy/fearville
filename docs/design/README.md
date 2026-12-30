@@ -13,4 +13,4 @@ The shipped Night Rite takes precedence over the older draft. The agreed default
 
 The references call Crack the Case The Sphinx's Riddles, and show it without a killing.
 
-The scalable art is implemented in `components/rite/art.tsx`, shared by browsers and mobile shells. The web screens use the references' dark green / purple surfaces, gold borders and serif headings. Controls and informational copy remain live UI rather than rasterized mockups.
+The scalable art is implemented in `components/rite/art.tsx`, shared by browsers and mobile shells. The web screens take their colors, frames and typefaces from the [design standards](../design-standards.md), not from the references. Controls and informational copy remain live UI rather than rasterized mockups.
