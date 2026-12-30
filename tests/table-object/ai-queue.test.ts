@@ -5,6 +5,8 @@ import { afterEach, expect, test } from 'vitest';
 import { database } from '@/db';
 import { keepQueue } from '@/lib/ai-games/objects';
 import type { AiRecordPage } from '@/lib/ai-games/service';
+import { defaultSeat, FAST } from '@/lib/ai-games/settings';
+import { styleOf } from '@/lib/game/storyteller/styles';
 import {
   admin,
   aiAdmin,
@@ -168,6 +170,82 @@ test('a paused queue starts nothing, and goes on where it was', async () => {
   ]);
 });
 
+const add = (body: object) => ask('admin', '/api/admin/ai-games', '', body);
+
+test('several sets are added with one request and play in its order, and the same request adds them once', async () => {
+  await order({ action: 'pause' });
+  const sets = [
+    settings({ games: 2 }),
+    settings({
+      script: 'horrorsPlus',
+      seats: Array.from({ length: 9 }, (_, i) => defaultSeat(i)),
+      storyteller: styleOf('neutral'),
+      games: 3,
+    }),
+    settings({ speed: 4 }),
+  ];
+  const job = crypto.randomUUID();
+  // Pressed twice at once, and once more when no answer came.
+  const both = await Promise.all([add({ sets, job }), add({ sets, job })]);
+  both.push(await add({ sets, job }));
+  const said = await Promise.all(both.map((r) => r.json<{ id: string }>()));
+  expect(both.map((r) => r.status)).toEqual([200, 200, 200]);
+  const { waiting, left } = (await page()).queue;
+  expect(left).toBe(6);
+  expect(
+    waiting.map((s) => [s.script, s.players, s.style, s.games, s.speed]),
+  ).toEqual([
+    ['horrors', 5, 'balanced', 2, FAST],
+    ['horrorsPlus', 9, 'neutral', 3, FAST],
+    ['horrors', 5, 'balanced', 1, 4],
+  ]);
+  expect(said).toEqual(said.map(() => ({ id: waiting[0].id, waiting: true })));
+  expect(waiting.every((s) => s.by === 'admin')).toBe(true);
+  // No two of them have the same deals.
+  expect(new Set(ids(waiting).map((id) => id.slice(0, 8))).size).toBe(3);
+  expect(
+    (
+      await database()
+        .prepare('SELECT action,target,parameters FROM admin_audit WHERE id=?')
+        .bind(job)
+        .all()
+    ).results,
+  ).toEqual([
+    {
+      action: 'ai games start',
+      target: 'AI games queue',
+      parameters: '{"sets":3,"games":6}',
+    },
+  ]);
+  await order({ action: 'continue' });
+  await sleep(waiting[0].id);
+  const { live, queue } = await page();
+  expect(ids(live)).toEqual([waiting[1].id]);
+  expect(ids(queue.waiting)).toEqual([waiting[2].id]);
+});
+
+test('one set that is wrong keeps all of them out, and is named', async () => {
+  const wrong = settings({ seats: settings().seats.slice(1) });
+  const answer = await add({ sets: [settings(), wrong, settings()] });
+  expect(answer.status).toBe(400);
+  expect(await answer.json()).toMatchObject({ code: 'AI_SET_2' });
+  const deals = { run: crypto.randomUUID() };
+  expect(
+    await (
+      await add({ sets: [settings(), settings(), { ...settings(), deals }] })
+    ).json(),
+  ).toMatchObject({ code: 'AI_SET_3', error: 'There is no such AI game.' });
+  for (const body of [
+    { sets: [] },
+    { sets: 'all' },
+    { sets: Array.from({ length: 21 }, () => settings()) },
+    { sets: [settings()], job: 'again' },
+  ])
+    expect((await add(body)).status).toBe(400);
+  const { live, queue } = await page();
+  expect([...live, ...queue.waiting]).toEqual([]);
+});
+
 test('the queue takes 2,000 games and says how many there is room for', async () => {
   await order({ action: 'pause' });
   await database().batch(
@@ -182,6 +260,17 @@ test('the queue takes 2,000 games and says how many there is room for', async ()
   await start({ games: 60 });
   const add = (n: number) =>
     ask('admin', '/api/admin/ai-games', '', settings({ games: n }));
+  // Sets that go over it are all refused, and the first with no place is named.
+  const several = await ask('admin', '/api/admin/ai-games', '', {
+    sets: [20, 15, 10].map((n) => settings({ games: n })),
+  });
+  expect(several.status).toBe(400);
+  expect(await several.json()).toMatchObject({
+    error:
+      'The queue has room for 40 more games, and these are 45. Choose fewer games, or remove a set.',
+    code: 'AI_SET_3',
+  });
+  expect((await page()).queue.left).toBe(1960);
   const over = await add(41);
   expect(over.status).toBe(400);
   expect(await over.json()).toMatchObject({

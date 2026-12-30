@@ -5,9 +5,12 @@ import { assertSQL } from '@/lib/admin/lobbies';
 import {
   commit,
   db,
+  isLogged,
   rethrowPublic,
+  unlessLogged,
   type Admin,
 } from '@/lib/admin/service/audit';
+import { hash } from '../http/credentials.ts';
 import { logTableFault, UserError } from '../http/response.ts';
 import { plural } from './figures.ts';
 import { runName } from './keeper.ts';
@@ -24,7 +27,13 @@ import {
   setPaused,
 } from './queue.ts';
 import { openRun, type RunState } from './record.ts';
-import { MOST_LANES, MOST_QUEUED, readRun } from './settings.ts';
+import {
+  MOST_LANES,
+  MOST_QUEUED,
+  MOST_SETS,
+  readRun,
+  type RunSettings,
+} from './settings.ts';
 
 /** Moves the queue on after a change that is kept, whatever comes of it. */
 async function onward() {
@@ -36,60 +45,123 @@ async function onward() {
   }
 }
 
+/** What is wrong with set `at` of those in a request, so the page can open it. */
+const wrongSet = (at: number, message: string) =>
+  new UserError(message, 400, `AI_SET_${at + 1}`);
+
 /** Refuses more games than there is room for. */
-async function needRoom(games: number) {
+async function needRoom(sets: readonly RunSettings[]) {
   const room = Math.max(0, MOST_QUEUED - (await gamesLeft(db())));
-  if (games > room)
-    throw new UserError(
-      room
-        ? `The queue has room for ${plural(room, 'more game')}, and this is ${games}.`
-        : `The queue is full with ${MOST_QUEUED} games. Wait until some are played, or remove a set.`,
-      400,
-      'AI_QUEUE_FULL',
-    );
+  let games = 0;
+  // The first one there is no place for any more.
+  const at = sets.findIndex((s) => (games += s.games) > room);
+  if (at < 0) return;
+  const all = sets.reduce((n, s) => n + s.games, 0);
+  const message = !room
+    ? `The queue is full with ${MOST_QUEUED} games. Wait until some are played, or remove a set.`
+    : sets.length > 1
+      ? `The queue has room for ${plural(room, 'more game')}, and these are ${all}. Choose fewer games, or remove a set.`
+      : `The queue has room for ${plural(room, 'more game')}, and this is ${all}.`;
+  throw sets.length > 1
+    ? wrongSet(at, message)
+    : new UserError(message, 400, 'AI_QUEUE_FULL');
 }
 
+/** The runs a request is kept as: the same ones however often it is sent. */
+const idsOf = (job: string, sets: number) =>
+  Promise.all(
+    Array.from({ length: sets }, async (_, i) =>
+      (await hash(`${job}:${i}`)).replace(
+        /^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/,
+        '$1-$2-$3-$4-$5',
+      ),
+    ),
+  );
+/** Reads the sets of a request. One that is wrong is named by its place. */
+async function readSets(sets: readonly unknown[]): Promise<RunSettings[]> {
+  const read: RunSettings[] = [];
+  for (const [at, input] of sets.entries())
+    try {
+      const settings = readRun(input);
+      const seeds = await seedsOf((input as { deals?: unknown }).deals);
+      if (seeds) settings.seeds = seeds.slice(0, settings.games);
+      read.push(settings);
+    } catch (e) {
+      if (sets.length > 1 && e instanceof UserError)
+        throw wrongSet(at, e.message);
+      throw e;
+    }
+  return read;
+}
+
+/** Adds sets to the queue in their order: all of them, or none. */
+async function addSets(
+  admin: Admin,
+  sets: readonly RunSettings[],
+  ids: readonly string[],
+  job: string,
+) {
+  const [first] = sets;
+  const games = sets.reduce((n, s) => n + s.games, 0);
+  const now = Date.now();
+  await commit(
+    admin,
+    'ai games start',
+    sets.length > 1
+      ? { sets: sets.length, games }
+      : {
+          script: first.script,
+          players: first.seats.length,
+          games,
+          speed: first.speed,
+        },
+    {
+      target: sets.length > 1 ? 'AI games queue' : runName(ids[0]),
+      statements: [
+        unlessLogged(job),
+        // Somebody else may have taken the room since.
+        assertSQL(`${LEFT}+?<=?`, games, MOST_QUEUED),
+        ...sets.map((s, i) => openRun(db(), ids[i], s, now, admin.id)),
+      ],
+      entry: job,
+      output: '',
+    },
+  );
+}
 /**
- * Adds the games in `input` to the queue and returns the run they are, and
- * whether it has to wait. `deals` in it names the games whose deals are to be
- * played again.
+ * Adds the games in `input` to the queue: one set, or several as `sets`. It
+ * returns the first run they are, and whether that has to wait. `job` names
+ * the request, which adds its sets once however often it is sent. `deals` in
+ * a set names the games whose deals are to be played again.
  */
-export async function addRun(admin: Admin, input: unknown) {
-  const settings = readRun(input);
-  const seeds = await seedsOf((input as { deals?: unknown }).deals);
-  if (seeds) settings.seeds = seeds.slice(0, settings.games);
-  const id = crypto.randomUUID();
-  await needRoom(settings.games);
-  try {
-    await commit(
-      admin,
-      'ai games start',
-      {
-        script: settings.script,
-        players: settings.seats.length,
-        games: settings.games,
-        speed: settings.speed,
-      },
-      {
-        target: runName(id),
-        statements: [
-          // Somebody else may have taken the room since.
-          assertSQL(`${LEFT}+?<=?`, settings.games, MOST_QUEUED),
-          openRun(db(), id, settings, Date.now(), admin.id),
-        ],
-        output: '',
-      },
-    );
-  } catch (e) {
-    await needRoom(settings.games);
-    rethrowPublic(e);
+export async function addRuns(admin: Admin, input: unknown) {
+  const body = (input ?? {}) as { sets?: unknown; job?: unknown };
+  const asked: unknown = body.sets ?? [input];
+  if (!Array.isArray(asked) || !asked.length || asked.length > MOST_SETS)
+    throw new UserError(`Add 1 to ${MOST_SETS} sets at once.`);
+  const job = body.job ?? crypto.randomUUID();
+  if (typeof job !== 'string' || !/^[0-9a-f-]{36}$/.test(job))
+    throw new UserError('Add the sets again.');
+  const ids = await idsOf(job, asked.length);
+  if (!(await isLogged(job))) {
+    const sets = await readSets(asked);
+    await needRoom(sets);
+    try {
+      await addSets(admin, sets, ids, job);
+    } catch (e) {
+      // The same request may have come twice, and the other one was first.
+      if (!(await isLogged(job))) {
+        await needRoom(sets);
+        rethrowPublic(e);
+      }
+    }
   }
   await onward();
   const state = await db()
     .prepare('SELECT state FROM ai_runs WHERE id=?')
-    .bind(id)
+    .bind(ids[0])
     .first<RunState>('state');
-  return { id, waiting: state === 'waiting' };
+  return { id: ids[0], waiting: state === 'waiting' };
 }
 
 const away = () =>

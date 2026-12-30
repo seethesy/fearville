@@ -94,6 +94,15 @@ export async function commit(
   if (action.startsWith('text ')) dropPublishedText();
   return { output: plan.output };
 }
+/** Whether a change with this entry of its own was made. */
+export const isLogged = async (entry: string) =>
+  !!(await db()
+    .prepare('SELECT 1 AS yes FROM admin_audit WHERE id=?')
+    .bind(entry)
+    .first());
+/** Refuses the batch it is in once a change with this entry was made. */
+export const unlessLogged = (entry: string) =>
+  assertSQL('NOT EXISTS (SELECT 1 FROM admin_audit WHERE id=?)', entry);
 /**
  * Rethrows a failed admin write. A database refusal (an `assertSQL` guard
  * whose target changed) becomes the public "data changed" message; anything

@@ -1,10 +1,7 @@
 'use client';
-import { useState } from 'react';
 import {
   counted,
-  draftIssue,
   redraft,
-  orderOf,
   roleNote,
   seatRoles,
   withStyle,
@@ -26,7 +23,6 @@ import { AgainPanel } from './again';
 import {
   Count,
   CurseTag,
-  PageTitle,
   Pick,
   Range,
   RoleTag,
@@ -36,7 +32,6 @@ import {
 } from './controls';
 import { CpuRows } from './cpu-rows';
 import { What } from './key';
-import { ask, reason } from './request';
 import { TableMix } from './table-mix';
 import { Templates } from './templates';
 
@@ -116,48 +111,20 @@ function RolePicks({ draft, change }: Part) {
   );
 }
 
-/** Everything AI games are started with. What it shows is what is started. */
+/** Everything a set of AI games is started with. What it shows is what is. */
 export function Setup({
   draft,
   setDraft,
-  onStarted,
-  onCancel,
 }: {
   draft: Draft;
   setDraft: (draft: Draft) => void;
-  /** `waiting` when other sets are played first. */
-  onStarted: (run: string, waiting: boolean) => void;
-  onCancel: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const change = (part: Partial<Draft>) => setDraft(redraft(draft, part));
   const { script, players } = draft;
   const [least, most] = PLAYERS[script];
-  const issue = draftIssue(draft);
   const weights = counted(draft);
-  async function start() {
-    setBusy(true);
-    setError('');
-    try {
-      const { id, waiting } = await ask<{ id: string; waiting: boolean }>(
-        '',
-        orderOf(draft),
-      );
-      onStarted(id, waiting);
-    } catch (e) {
-      setError(reason(e));
-      setBusy(false);
-    }
-  }
   return (
     <>
-      <div className="ai-top">
-        <PageTitle>New AI game</PageTitle>
-        <button type="button" className="secondary" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
       <AgainPanel draft={draft} setDraft={setDraft} />
       <Templates draft={draft} setDraft={setDraft} />
       {!!draft.notes?.length && (
@@ -268,24 +235,6 @@ export function Setup({
         <h3>CPU players</h3>
         <CpuRows draft={draft} change={change} />
       </section>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      <div className="ai-start">
-        <output>{issue}</output>
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || !!issue}
-          onClick={() => void start()}
-        >
-          {draft.games === 1
-            ? 'Start the game'
-            : `Start ${plural(draft.games, 'game')}`}
-        </button>
-      </div>
     </>
   );
 }

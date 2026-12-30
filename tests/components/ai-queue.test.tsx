@@ -76,6 +76,7 @@ test('the queue shows what plays, waits and failed, and changes from the keyboar
   expect(server.waiting).toHaveLength(3);
   await button('Remove: failed set of 40 games').click();
   await button('Remove the set').click();
+  await expect.element(heading('Queue')).toHaveFocus();
   await expect.element(dialog).not.toBeInTheDocument();
   await expect.poll(() => rows().length).toBe(4);
   await button('Clear').click();
@@ -97,7 +98,7 @@ test('an empty queue says so, and a set that has to wait is shown in it', async 
   await button(/^Start/).click();
   await expect.element(heading('AI games')).toHaveFocus();
   await says(/^The new set waits for its turn\./);
-  expect(rows()).toEqual([expect.stringMatching(/^Waiting1 game/)]);
+  expect(rows()).toEqual([expect.stringMatching(/^Waiting10 games/)]);
 });
 
 test('a change that is refused says why, and the queue is looked at again', async () => {

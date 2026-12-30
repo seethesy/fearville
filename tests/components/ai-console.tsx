@@ -22,7 +22,7 @@ import type { GameMarks } from '@/lib/ai-games/marks-store';
 import type { Kept } from '@/lib/ai-games/again';
 import type { Result } from '@/lib/ai-games/record';
 import type { AiRecordPage, QueuedRun } from '@/lib/ai-games/service';
-import { FAST } from '@/lib/ai-games/settings';
+import { FAST, type RunSettings } from '@/lib/ai-games/settings';
 import type { Template } from '@/lib/ai-games/templates';
 
 export const RUN = '00000000-0000-4000-8000-000000000001';
@@ -309,9 +309,13 @@ function answer({ path, body }: Sent): Response {
   if (at === '/again') return Response.json(server.kept);
   if (at === '/marks') return Response.json(server.loaded.shift());
   if (body) {
-    if (server.waits) {
-      server.waiting = [...server.waiting, setOf('new', { games: 1 })];
-      return Response.json({ id: 'new', waiting: true });
+    const sets = body.sets as { games: number }[];
+    if (server.waits || sets.length > 1) {
+      server.waiting = [
+        ...server.waiting,
+        ...sets.map((s, i) => setOf(`new-${i}`, { games: s.games })),
+      ];
+      return Response.json({ id: 'new-0', waiting: true });
     }
     server.shown = 5;
     return Response.json({ id: RUN, waiting: false });
@@ -401,5 +405,8 @@ export const fits = () =>
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
     window.innerWidth,
   );
+/** The sets of each request to add some. */
+export const added = () =>
+  posted().flatMap((b) => (b?.sets ? [b.sets as RunSettings[]] : []));
 export const posted = () =>
   server.sent.filter((s) => s.body).map((s) => s.body);

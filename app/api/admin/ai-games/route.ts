@@ -1,7 +1,8 @@
 import { requireAdmin } from '@/lib/admin/auth';
 import { readFilters } from '@/lib/ai-games/filters';
-import { addRun } from '@/lib/ai-games/queue-service';
+import { addRuns } from '@/lib/ai-games/queue-service';
 import { aiRecord } from '@/lib/ai-games/service';
+import { MOST_SETS } from '@/lib/ai-games/settings';
 import {
   checkOrigin,
   errorResponse,
@@ -20,15 +21,16 @@ export async function GET(request: Request) {
     return errorResponse(error, request);
   }
 }
-/** Adds AI games with the settings in the body to the queue. */
+/** Adds AI games to the queue: one set of settings, or several at once. */
 export async function POST(request: Request) {
   try {
     checkOrigin(request);
     const admin = await requireAdmin(request);
     await limited(request, 'ai-games:' + admin.id, 20);
     const raw = await request.text();
-    if (raw.length > 12_000) throw new UserError('Request is too large.');
-    return json(await addRun(admin, JSON.parse(raw)));
+    if (raw.length > 12_000 * MOST_SETS)
+      throw new UserError('Request is too large.');
+    return json(await addRuns(admin, JSON.parse(raw)));
   } catch (error) {
     return errorResponse(error, request);
   }
