@@ -239,6 +239,13 @@
       "when": 1798503754048,
       "tag": "0033_puzzle_conceded",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1798589642659,
+      "tag": "0034_spell_letters",
+      "breakpoints": true
     }
   ]
 }

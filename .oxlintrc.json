@@ -64,6 +64,7 @@
       "files": ["app/**", "components/**", "hooks/**", "lib/**"],
       // Generated data.
       "excludeFiles": [
+        "lib/puzzles/spell/words/letters-data.ts",
         "lib/puzzles/spell/words/words-data.ts",
         "lib/rite/art-assets.ts",
         "lib/rite/bank-data.ts"

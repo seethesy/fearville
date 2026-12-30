@@ -106,6 +106,10 @@ export const READS = {
     'hooks/',
     'lib/',
   ],
+  'tests/spell-boards-audit.ts': [
+    'lib/puzzles/spell/verse/read-pairings.txt',
+    'lib/puzzles/spell/words/words-data.ts',
+  ],
   'tests/spell-verse.test.ts': ['lib/puzzles/spell/verse/read-pairings.txt'],
   'tests/spell-words.test.ts': ['app/', 'components/', 'hooks/', 'lib/'],
   'tests/staging-fixtures.test.ts': ['drizzle/'],

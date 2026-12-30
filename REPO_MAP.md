@@ -132,7 +132,10 @@ linked files. Behaviour and rationale live in the linked docs, not here.
   suites and the browser smoke suite (`npm run test:browser`) run in CI
   ([docs/testing.md](docs/testing.md)).
 - Generated files (do not hand-edit): `lib/rite/bank-data.ts`
-  (`scripts/generate-rite-bank.mjs`), `lib/rite/art-assets.ts`
+  (`scripts/generate-rite-bank.mjs`), `lib/puzzles/spell/words/words-data.ts`
+  (`scripts/generate-spell-words.mjs`), `lib/puzzles/spell/words/letters-data.ts`
+  (`scripts/generate-spell-letters.mjs`), [docs/spell-boards.md](docs/spell-boards.md)
+  (`scripts/generate-spell-report.mjs`), `lib/rite/art-assets.ts`
   (`scripts/import-rite-art.mjs`; [night-rite-art](docs/night-rite-art.md#regenerating-exports)),
   `public/avatars/backdrops/` (`scripts/generate-avatar-backdrops.mjs`, from
   the drawings in `scripts/avatar-backdrops.mjs`),

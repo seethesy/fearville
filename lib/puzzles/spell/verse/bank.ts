@@ -772,6 +772,7 @@ export const OWN: Readonly<Record<string, string>> = {
   tear: 'One {} is enough to wake it.',
   tenor: 'The {} sings on, though we buried him.',
   term: 'Your {} with the living is over.',
+  // oxlint-disable-next-line unicorn/no-thenable -- a word, never awaited
   then: 'The bell rang, and {} it stopped.',
   tie: 'I will {} the knot, and you the noose.',
   tied: 'The knot was {} by no living hand.',

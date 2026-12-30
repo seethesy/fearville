@@ -13,7 +13,7 @@ const WIDTHS = new Map([
 ]);
 
 export const lineWidth = (text: string) =>
-  [...text].reduce((sum, letter) => {
+  text.split('').reduce((sum, letter) => {
     const width = WIDTHS.get(letter);
     if (width === undefined) throw new Error(`No width for "${letter}".`);
     return sum + width;

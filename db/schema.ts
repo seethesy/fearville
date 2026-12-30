@@ -818,6 +818,31 @@ export const puzzleVisits = sqliteTable(
     index('visit_expiry').on(t.expires),
   ],
 );
+// The sets of letters a player has met in Spellcaster at each level, so that
+// none comes back before every other has been dealt.
+export const spellLetters = sqliteTable(
+  'spell_letters',
+  {
+    id: text('id').primaryKey(),
+    account: text('account').references(() => accounts.id, {
+      onDelete: 'cascade',
+    }),
+    guest: text('guest'),
+    level: integer('level').notNull(),
+    letters: text('letters').notNull(),
+    // How often it was dealt; the ones dealt least come next.
+    times: integer('times').notNull(),
+    // The words of the last puzzle it made, which the next puzzles avoid.
+    words: text('words').notNull(),
+    dealt: integer('dealt').notNull(),
+    expires: integer('expires'),
+  },
+  (t) => [
+    uniqueIndex('spell_letters_account').on(t.account, t.level, t.letters),
+    uniqueIndex('spell_letters_guest').on(t.guest, t.level, t.letters),
+    index('spell_letters_expiry').on(t.expires),
+  ],
+);
 export const puzzleSaves = sqliteTable(
   'puzzle_saves',
   {

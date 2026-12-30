@@ -102,6 +102,7 @@ These are generated, binary, vendored or build output. Don't open or search them
 `package-lock.json`, `*.tsbuildinfo`, `lib/rite/bank-data.ts` (generated, ~340 KB;
 `node --experimental-strip-types scripts/generate-rite-bank.mjs`),
 `lib/puzzles/spell/words/words-data.ts` (generated, ~300 KB; `scripts/generate-spell-words.mjs`),
+`lib/puzzles/spell/words/letters-data.ts` (generated, ~80 KB; `scripts/generate-spell-letters.mjs`),
 `drizzle/meta/`, `docs/design/*.png`,
 `docs/design/*.svg`, `artifacts/`, `Claude outputs/`, `public/*.png`, `public/fonts/`.
 

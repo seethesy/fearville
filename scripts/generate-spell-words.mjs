@@ -68,14 +68,15 @@ const compared = (word) =>
 const dealt = (word) =>
   !never.has(word) && !extraOnly.has(word) && !plainS(word);
 
-const easy = [...easySource].filter(dealt).sort();
+const byName = (a, b) => (a < b ? -1 : 1);
+const easy = [...easySource].filter(dealt).sort(byName);
 const rarer = [...rarerSource]
   .filter((word) => !easySource.has(word) && dealt(word) && !compared(word))
-  .sort();
+  .sort(byName);
 const used = new Set([...easy, ...rarer]);
 const accepted = [...all]
   .filter((word) => !used.has(word) && !never.has(word))
-  .sort();
+  .sort(byName);
 
 const lines = (words) => {
   const letters = Map.groupBy(words, (word) => word[0]);
