@@ -257,7 +257,6 @@
 :is(.role-wall-side, .role-tile, .role-entry)[data-team='evil'] {
   --tc: var(--evil);
 }
-.role-wall-side[data-team='plus'],
 :is(.role-wall-side, .role-tile, .role-entry)[data-team='curse'] {
   --tc: var(--curse);
 }
@@ -300,6 +299,11 @@
 .role-tile > svg {
   width: 46px;
   height: 46px;
+}
+.role-tile .plus-badge {
+  margin: -2px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
 }
 .role-tile:focus-visible {
   outline-offset: -1px;

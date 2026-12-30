@@ -14,8 +14,9 @@ import {
 /** A role's id and its main category's word, '' for a Traveler. */
 export type RankedRole = readonly [id: string, category: string];
 
-/** Teams in table order; in each, by main category, then from the lowest to
- * the highest strength, then by name. */
+/** Teams in table order; in each, the Standard roles before the Plus roles,
+ * then by main category, then from the lowest to the highest strength, then by
+ * name. */
 export function rankedRoles(): RankedRole[] {
   const key = (r: RoleDef) => {
     const rating = roleRating(r.id);
@@ -24,6 +25,7 @@ export function rankedRoles(): RankedRole[] {
       id: r.id,
       name: r.name,
       team: TEAM_ORDER.indexOf(r.team),
+      plus: Number(!!r.plus),
       category: rating && main ? subcategoriesOf(rating.team).indexOf(main) : 0,
       label: main ? SUBCATEGORY_LABELS[main] : '',
       strength: rating?.strength ?? 0,
@@ -34,6 +36,7 @@ export function rankedRoles(): RankedRole[] {
     .sort(
       (a, b) =>
         a.team - b.team ||
+        a.plus - b.plus ||
         a.category - b.category ||
         a.strength - b.strength ||
         a.name.localeCompare(b.name, 'en'),

@@ -152,14 +152,14 @@ test('Rules: previous and next stay in the side, and closing goes back to the ti
     await expect(entry(0)).toBeVisible();
     await expectFocusTrapped(entry(0), 8);
     await entry(0).getByRole('button', { name: 'Previous' }).click();
-    await expect(entry(-1)).toContainText('2 of 2');
+    await expect(entry(-1)).toContainText('4 of 4');
     await entry(-1).getByRole('button', { name: 'Next' }).click();
     await entry(0).getByRole('button', { name: 'Next' }).click();
-    await expect(entry(1)).toContainText('2 of 2');
+    await expect(entry(1)).toContainText('2 of 4');
     await page.keyboard.press('Escape');
     await expect(popup(page)).toHaveCount(0);
     await expect(page.locator(`#role-${ids[1]}`)).toBeFocused();
-    await expect(tiles(page)).toHaveCount(2);
+    await expect(tiles(page)).toHaveCount(4);
   }
 });
 
@@ -187,7 +187,7 @@ test('Rules: a search narrows the tiles and says how many are left', async ({
   await expect(page.getByText('No role or curse matches here.')).toBeVisible();
   await search.fill('');
   await expect(side(page, 'Haunts')).toBeChecked();
-  await expect(tiles(page)).toHaveCount(3);
+  await expect(tiles(page)).toHaveCount(5);
 });
 
 test('Rules: three tiles fit across a narrow phone, with every name whole', async ({

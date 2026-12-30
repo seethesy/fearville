@@ -138,6 +138,8 @@ export const cursesId = (script: ReferenceScript) =>
 /** Bookmarks into the rules land on the closest surviving card. */
 export function referenceTarget(id: string) {
   if (id.startsWith('using-')) return SECTION_IDS.howToPlay;
+  if (id.startsWith('roles-') && id.endsWith('-plus'))
+    return teamAnchor(id.slice('roles-'.length, -'-plus'.length), 'townsfolk');
   const match = /^(hof|dc)-(?:rules?|night-order|counts)(?:-|$)/.exec(id);
   return match
     ? cursesId(match[1] === 'hof' ? 'horrors' : 'holyMoonStars')
@@ -154,7 +156,7 @@ export type ReferenceSection = {
    * this side. The other sections are cards. */
   side?: ReferenceSide;
 };
-export type ReferenceSide = RoleDef['team'] | 'curse' | 'plus';
+export type ReferenceSide = RoleDef['team'] | 'curse';
 /** Live text for a registry key, with the bundled text as fallback. */
 export type TextLookup = (key: string, fallback: string) => string;
 const bundled: TextLookup = (_key, fallback) => fallback;
@@ -231,17 +233,14 @@ export function scriptSections(
   const roles = inRoleOrder(referenceRoles(script, includePlus), (r) => r.id);
   const roleItem = (r: RoleDef) => ({
     id: `role-${r.id}`,
-    text: `${text(`role.${r.id}.name`, r.name)} ${text(`role.${r.id}.ability`, r.description)}`,
+    text: `${text(`role.${r.id}.name`, r.name)}${r.plus ? ' Plus' : ''} ${text(`role.${r.id}.ability`, r.description)}`,
   });
-  const plus = TEAMS.flatMap((team) =>
-    roles.filter((r) => r.plus && r.team === team.id),
-  );
   return [
     ...referenceTeams(script).map((team) => ({
       id: teamAnchor(script, team.id),
       title: `${team.name} · ${team.alignment}`,
       side: team.id,
-      items: roles.filter((r) => !r.plus && r.team === team.id).map(roleItem),
+      items: roles.filter((r) => r.team === team.id).map(roleItem),
     })),
     {
       id: cursesId(script),
@@ -252,16 +251,6 @@ export function scriptSections(
         text: `${c.name} ${c.description}`,
       })),
     },
-    ...(plus.length
-      ? [
-          {
-            id: teamAnchor(script, 'plus'),
-            title: 'Plus roles',
-            side: 'plus' as const,
-            items: plus.map(roleItem),
-          },
-        ]
-      : []),
     {
       id: readAloudId(script),
       title: READ_ALOUD_TITLE,
@@ -277,7 +266,7 @@ export function scriptSections(
 
 /**
  * Every section of a view, in page order, with the items search filters.
- * Roles are searched by name and ability, curses by name and text, glossary
+ * Roles are searched by name, their Plus badge and ability, curses by name and text, glossary
  * entries by term and definition, and everything else by its heading and
  * text.
  */
@@ -299,11 +288,7 @@ export function referenceSides(sections: ReferenceSection[]) {
   return [{ id: 'all' as const, name: 'All', count }, ...sides];
 }
 const sideName = (side: ReferenceSide) =>
-  side === 'plus'
-    ? 'Plus'
-    : side === 'curse'
-      ? 'Curses'
-      : TEAMS.find(({ id }) => id === side)!.name;
+  side === 'curse' ? 'Curses' : TEAMS.find(({ id }) => id === side)!.name;
 
 /** The role or curse of a tile's anchor id. */
 export function entryOf(anchor: string) {

@@ -90,6 +90,7 @@ function RoleTile({ anchor }: { anchor: string }) {
       <FitName name={wordOf(shown)} className="role-tile-name">
         {shown.name}
       </FitName>
+      {shown.plus && <PlusBadge />}
       <span className="sr-only">({shown.side})</span>
     </button>
   );
@@ -260,24 +261,20 @@ export function RulesRoles({
               key={id}
               id={id}
               className="role-wall-side"
-              data-team={
-                side === 'curse' || side === 'plus' ? side : toneOf(side)
-              }
+              data-team={side === 'curse' ? side : toneOf(side)}
               aria-labelledby={`${id}-title`}
               hidden={!nav.sectionShown(id)}
             >
               <h2 id={`${id}-title`} tabIndex={-1}>
                 {title}
               </h2>
-              {side !== 'plus' && (
-                <p className="muted">
-                  {side === 'curse' ? (
-                    <GlossaryText text={CURSE_INTRO} />
-                  ) : (
-                    teams.find((t) => t.id === side)?.description
-                  )}
-                </p>
-              )}
+              <p className="muted">
+                {side === 'curse' ? (
+                  <GlossaryText text={CURSE_INTRO} />
+                ) : (
+                  teams.find((t) => t.id === side)?.description
+                )}
+              </p>
               <div className="role-tiles fit-tiles">
                 {items.map((item) => (
                   <RoleTile key={item.id} anchor={item.id} />
