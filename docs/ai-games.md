@@ -30,6 +30,8 @@ key and costs nothing outside the Worker.
 | `lib/ai-games/events.ts`                                  | The events a game is made of. The log, the figures and the downloads all start from them                   |
 | `lib/game/storyteller/styles.ts`                          | The AI Storyteller's styles: weights for the parts of a clue's score                                       |
 | `lib/ai-games/keeper.ts`                                  | A run on the server: its clock, its alarm, and what is kept between two wakes                              |
+| `lib/ai-games/pace.ts` | How long games take at each speed, for the estimates the pages show |
+| `lib/ai-games/setups.ts` | The list of sets on the setup page, before they are added together |
 | `lib/ai-games/queue.ts`, `queue-service.ts`, `objects.ts` | The queue of runs: which is played next, what an admin changes, and the objects that play them             |
 | `lib/ai-games/entries.ts`                                 | Every event in words: the one account the page, the Markdown and the JSON all give                         |
 | `lib/ai-games/log.ts`, `markdown.ts`                      | A finished game's log, for programs and for reading                                                        |
@@ -208,10 +210,20 @@ in its SQLite storage and sleeps between two wakes of its alarm.
 
 - **Table time.** A game is played by the clock of a real table: people talk,
   think and are waited for. `match.ts` gives the table time of the next moment
-  and the keeper turns it into real time at 1x, 2x, 4x or 8x. A change of
-  speed applies to the timer that is running.
+  and the keeper turns it into real time at 1x, 2x, 4x, 8x or Fast. A change of
+  speed applies to the timer that is running. The speed never changes a
+  choice: the same settings and seed give the same log at every one.
+- **Fast** is 100 times table time, so ten players take about half a minute.
+  Nobody can follow such a game. Its page shows which game of the set is on and
+  how the others came out, and `view()` sends none of its players or events. A
+  change to or from Fast waits for the next game, so a game can be followed
+  from its start to its end or not at all.
 - **A wake plays what is due**, at most `MOST_STEPS` moments, keeps the result
-  in one transaction and sets the next alarm.
+  in one transaction and sets the next alarm. One that is behind rests for
+  `CATCH_UP` first, so no step is long and real tables have their turn.
+- **How long a set takes** is estimated in `pace.ts` from the table time of
+  average games by number of players. The setup page and the page of the set
+  show it and call it an estimate.
 - **A restart costs no moment.** The game goes on from what was kept. When a
   wake comes late, the server was away: the clock stands for that time instead
   of hurrying after it.
@@ -250,6 +262,14 @@ with how many are played at once (1 until an admin changes it, at most
   is made again in the batch that adds a run.
 - `admin` keeps who added a run. A run from before there was a queue has none,
   and counts as played like any other.
+
+**Several sets at once.** The setup page holds a list of sets (`setups.ts`), at
+most `MOST_SETS`. **Duplicate** copies a whole `Draft`, so whatever a setup comes
+to hold is in its copy. One request adds them all in one batch, or none. A
+refusal about one of them has the code `AI_SET_<place>`, and the page opens that
+set. The page names each request (`job`), which is the id of its entry in the
+admin history: the same request sent twice finds that entry and adds nothing.
+With more than one set, leaving the page asks first.
 
 ### Run again and templates
 
@@ -455,7 +475,7 @@ pairs, which are kept with who gave them.
 | Address                              | Does                                                                                         |
 | ------------------------------------ | -------------------------------------------------------------------------------------------- |
 | `GET /api/admin/ai-games`            | The record: the queue, figures and a page of games                                           |
-| `POST /api/admin/ai-games`           | Adds a run to the queue                                                                      |
+| `POST /api/admin/ai-games` | Adds one set to the queue, or several with one request |
 | `POST /api/admin/ai-games/queue`     | How many are played at once, pause, continue, clear, and moving or removing a run            |
 | `GET /api/admin/ai-games/run`        | A running game, with its events after the ones the page has                                  |
 | `POST /api/admin/ai-games/run`       | Pause, resume, change speed, stop                                                            |
@@ -483,6 +503,7 @@ pairs, which are kept with who gave them.
 | `tests/ai-checks.test.ts`                         | Refused moves, a rule broken on purpose, a stuck game and its replay                                  |
 | `tests/ai-styles.test.ts`, `ai-role-sets.test.ts` | Styles, an admin's weights, and any legal set of roles                                                |
 | `tests/ai-keeper.test.ts`                         | The clock, pauses, speeds, restarts and a database that refuses                                       |
+| `tests/ai-pace.test.ts` | Fast: the same log as at 1x, a restart, stopping, a change of speed between games. The estimates |
 | `tests/ai-queue.test.ts`                          | Order, lanes, pausing, a restart, sets that fail or get lost, and the hourly look                     |
 | `tests/ai-log.test.ts`                            | The two logs tell the same, nothing is missing or told twice, and nothing leaks                       |
 | `tests/ai-library.test.ts`                        | Figures against a count by hand, deleting, the CSV files and a full download                          |
@@ -490,12 +511,12 @@ pairs, which are kept with who gave them.
 | `tests/ai-rescore.test.ts`                        | Saved games scored again from logs and from saved parts, and one that cannot be                       |
 | `tests/ai-marks.test.ts`                          | The questions, what a file of marks must have, loading twice, and scores that do not move             |
 | `tests/ai-pairs.test.ts`                          | Weights found again from answers, random answers, the choice of pairs, and answers that outlive a log |
-| `tests/ai-draft.test.ts`                          | The setup page: what a change of version or size keeps and drops                                      |
+| `tests/ai-draft.test.ts` | The setup page: what a change of version or size keeps and drops, and the list of several sets |
 | `tests/ai-again.test.ts`                          | Roles at another table size, settings of an older build, and deals played again                       |
 | `tests/ai-key.test.ts`                            | Everything that can be chosen is explained, with the numbers in use                                   |
 | `tests/ai-mix.test.ts`                            | Players drawn from a seed, how often each kind comes, and a table mix that is met in every game       |
 | `tests/table-object/ai-run.test.ts`               | A queue on real alarms, a restart, real tables' data untouched, and who is refused                    |
-| `tests/table-object/ai-queue.test.ts`             | Two starts at once, a restart, a lost signal and a full queue on real objects                         |
+| `tests/table-object/ai-queue.test.ts` | Two starts at once, several sets in one request, a restart, a lost signal and a full queue on real objects |
 | `tests/table-object/ai-again.test.ts`             | The same deals give the same winners, new ones do not, and templates two people change at once        |
 | `tests/components/ai-marks.test.tsx`              | Loading a file with some of everything, and marks shown as plain text beside the score                |
 | `tests/components/ai-record.test.tsx`             | The filters, the address that keeps them, sorting from the keyboard and rows with no value            |
@@ -503,5 +524,7 @@ pairs, which are kept with who gave them.
 | `tests/components/ai-compare.test.tsx`            | Answering, going back, carrying on elsewhere, and the results                                         |
 | `tests/components/ai-setup.test.tsx`              | The table mix: the open seats and a smaller table. What each setting means, opened and closed         |
 | `tests/components/ai-queue.test.tsx`              | The queue: moving a set by keyboard, removing, pausing and clearing                                   |
+| `tests/components/ai-sets.test.tsx` | Several sets on one page: copying, moving, a mistake in one, adding once, and leaving |
+| `tests/components/ai-fast.test.tsx` | A set at Fast: the estimate, the results so far and slowing down |
 | `tests/components/ai-again.test.tsx`              | Run again from a game and a set, and a template used, updated, renamed and deleted                    |
 | `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                        |

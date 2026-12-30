@@ -2,8 +2,8 @@
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { PARTS } from '@/lib/ai-games/enjoyment';
-import type { RunSettings } from '@/lib/ai-games/settings';
 import {
+  added,
   button,
   events,
   felt,
@@ -106,7 +106,7 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   focus(start);
   await press('{Enter}');
   await expect.element(heading('Game 147')).toBeVisible();
-  const run = posted()[0] as RunSettings;
+  const [[run]] = added();
   expect(run).toMatchObject({
     script: 'horrors',
     speed: 4,

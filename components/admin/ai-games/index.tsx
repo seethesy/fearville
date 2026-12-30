@@ -1,14 +1,16 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { newDraft, type Draft } from '@/lib/ai-games/draft';
+import type { Draft } from '@/lib/ai-games/draft';
+import { plural } from '@/lib/ai-games/figures';
 import { setOnly } from '@/lib/ai-games/filters';
+import { oneSetup } from '@/lib/ai-games/setups';
 import { keepView, viewNow } from './address';
 import { Compare } from './compare';
 import { Game } from './game';
 import { KeyPage } from './key';
 import { AiRecord } from './record';
 import { Run } from './run';
-import { Setup } from './setup';
+import { NewGames } from './setups';
 
 type Page =
   | { at: 'record'; added?: string }
@@ -19,10 +21,15 @@ type Page =
   | { at: 'game'; id: number };
 
 /** The AI games of the Admin console: start them, watch them, read them. */
-export function AiGames() {
+export function AiGames({
+  onHold,
+}: {
+  /** Told how many sets would be lost if the page were left now. */
+  onHold?: (sets: number) => void;
+}) {
   const [page, setPage] = useState<Page>({ at: 'record' });
   // Kept once games are started, to start more like them.
-  const [draft, setDraft] = useState<Draft>(newDraft);
+  const [setups, setSetups] = useState(oneSetup);
   const root = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const go = (to: Page) => {
@@ -32,11 +39,16 @@ export function AiGames() {
   useEffect(() => {
     if (moved.current) root.current?.querySelector('h2')?.focus();
   }, [page]);
+  const held = page.at === 'setup' ? setups.list.length : 0;
+  useEffect(() => {
+    onHold?.(held > 1 ? held : 0);
+    return () => onHold?.(0);
+  }, [held, onHold]);
   const onRecord = () => go({ at: 'record' });
   const onGame = (id: number) => go({ at: 'game', id });
   const onRun = (id: string) => go({ at: 'run', id });
   const onAgain = (again: Draft) => {
-    setDraft(again);
+    setSetups(oneSetup(again));
     go({ at: 'setup' });
   };
   return (
@@ -53,18 +65,30 @@ export function AiGames() {
         />
       )}
       {page.at === 'setup' && (
-        <Setup
-          draft={draft}
-          setDraft={setDraft}
-          onStarted={(id, waiting) => {
+        <NewGames
+          setups={setups}
+          setSetups={setSetups}
+          onAdded={(id, waiting) => {
+            const { list } = setups;
             // More like them are games of their own, on their own deals.
-            setDraft({ ...draft, again: undefined, notes: undefined });
-            if (waiting)
+            setSetups(
+              oneSetup({
+                ...list.at(-1)!.draft,
+                again: undefined,
+                notes: undefined,
+              }),
+            );
+            if (list.length > 1)
+              go({
+                at: 'record',
+                added: `${plural(list.length, 'set')} were added.`,
+              });
+            else if (waiting)
               go({ at: 'record', added: 'The new set waits for its turn.' });
             else onRun(id);
           }}
           onCancel={() => {
-            setDraft(newDraft());
+            setSetups(oneSetup());
             onRecord();
           }}
         />

@@ -1,7 +1,8 @@
 // Where AI games are kept in D1: what a run writes as it goes and the record
 // of a game that is over. No statement here names a table of the real game.
 import { PART_IDS, type Enjoyment } from './enjoyment.ts';
-import type { GameLog } from './log.ts';
+import type { WinningSide } from '../game/winner.ts';
+import type { GameLog, GameState } from './log.ts';
 import { markdownOf } from './markdown.ts';
 import type { RunSettings } from './settings.ts';
 import { pack, type Packed } from './zip.ts';
@@ -58,6 +59,25 @@ export const saveRun = (
   db
     .prepare('UPDATE ai_runs SET state=?,speed=?,place=? WHERE id=?')
     .bind(run.state, run.speed, run.place, id);
+
+/** A finished game of a run, as the page of the run lists it. */
+export type Result = {
+  id: number;
+  state: GameState;
+  winner: WinningSide | null;
+  day: number;
+  reason: string;
+};
+/** What came of a run so far, the last game first. */
+export const resultsOf = async (db: D1Database, run: string) =>
+  (
+    await db
+      .prepare(
+        "SELECT id,state,winner,day,reason FROM ai_games WHERE run=? AND state!='running' ORDER BY place DESC",
+      )
+      .bind(run)
+      .all<Result>()
+  ).results;
 
 /**
  * Marks a run failed whose object is gone or could not go on, and stops the

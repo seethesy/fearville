@@ -20,7 +20,7 @@ import { capital, plural } from './figures.ts';
 import { KINDS, NO_MIX, withShare, type CpuChoice, type Mix } from './mix.ts';
 import { chosenSet, isWhole, refit, type Chosen } from './refit.ts';
 import { PLAYERS, type AiScript } from './role-sets.ts';
-import { MOST_GAMES, SPEEDS } from './settings.ts';
+import { MOST_GAMES, speedName, SPEEDS } from './settings.ts';
 
 type Fields = Record<string, unknown>;
 const fields = (v: unknown): Fields =>
@@ -146,7 +146,7 @@ export function reopened(kept: unknown): { draft: Draft; notes: string[] } {
     says(`It had ${games} games. ${MOST_GAMES} is the most.`);
   const speed = one(SPEEDS, v.speed);
   if (speed) draft.speed = speed;
-  else says(`Its speed is gone: ${draft.speed}x.`);
+  else says(`Its speed is gone: ${speedName(draft.speed)}.`);
   draft = styled(draft, v.storyteller, says);
   draft = withRoles(draft, v.roles, seats.length, says);
   const open = seatRoles(draft);

@@ -19,20 +19,30 @@ import {
   saveRun,
   type RunState,
 } from './record.ts';
-import { gameOf, seedOf, type RunSettings, type Speed } from './settings.ts';
+import {
+  FAST,
+  gameOf,
+  seedOf,
+  type RunSettings,
+  type Speed,
+} from './settings.ts';
 import { STARTS_AT, type Match } from './state.ts';
 
 /** The name of the object that plays a run. No table code has a colon. */
 export const runName = (id: string) => 'ai:' + id;
 
-/** The shortest time between two wakes. What falls due in it comes at once. */
+/**
+ * The shortest time between two wakes. What falls due in it comes at once, as
+ * nearly everything does at Fast.
+ */
 const REST = 1000;
 /**
  * The most moments played in one wake, so that a big table never holds up
- * the thread for long. One that is behind wakes again at once.
+ * the thread for long: they take a tenth of a second at 20 players. One that
+ * is behind rests all the same, so that real tables have their turn.
  */
 const MOST_STEPS = 16;
-const CATCH_UP = 100;
+const CATCH_UP = 200;
 /** A wake later than this was no wake: the server was away, and time stood. */
 const LATE = 5000;
 /**
@@ -52,6 +62,8 @@ type Run = {
   /** Which game is on, from 1. */
   place: number;
   speed: Speed;
+  /** The speed from the next game on, when it is another one. */
+  next?: Speed;
   /** Table time read `table` at real time `real`. It stands while paused. */
   clock: { real: number; table: number };
   /** The game that is on, from when it has its number. */
@@ -84,8 +96,14 @@ export type RunView = {
   place: number;
   games: number;
   speed: Speed;
+  /** The speed from the next game on, when it is another one. */
+  next: Speed | null;
   script: RunSettings['script'];
-  /** Null between two games. */
+  players: number;
+  /**
+   * Null between two games. Nobody can follow one at Fast: it comes without
+   * its players and events, which are read once it is over.
+   */
   game: {
     id: number;
     phase: Match['game']['phase'];
@@ -337,7 +355,11 @@ export class RunKeeper {
     }
     const last = run.state === 'stopped' || run.place >= run.settings.games;
     if (last && run.state !== 'stopped') run.state = 'done';
-    if (!last) run.place++;
+    if (!last) {
+      run.place++;
+      run.speed = run.next ?? run.speed;
+      delete run.next;
+    }
     await saveRun(this.db(), run.id, run).run();
     delete this.match;
     delete run.game;
@@ -448,10 +470,16 @@ export class RunKeeper {
           this.keep();
           break;
         case 'speed':
-          this.rewind(now);
-          run.speed = o.speed;
-          if (game && game.speeds.at(-1) !== o.speed) game.speeds.push(o.speed);
-          await this.schedule(now);
+          delete run.next;
+          // A game can be followed from its start to its end, or not at all.
+          if (game && (o.speed === FAST) !== (run.speed === FAST))
+            run.next = o.speed;
+          else if (o.speed !== run.speed) {
+            this.rewind(now);
+            run.speed = o.speed;
+            game?.speeds.push(o.speed);
+            await this.schedule(now);
+          }
           this.keep();
           break;
         case 'stop':
@@ -493,13 +521,16 @@ export class RunKeeper {
       if (!run) return null;
       const { match } = this;
       const { settings } = run;
+      const fast = run.speed === FAST;
       return {
         id: run.id,
         state: run.state,
         place: run.place,
         games: settings.games,
         speed: run.speed,
+        next: run.next ?? null,
         script: settings.script,
+        players: settings.seats.length,
         game:
           match && run.game
             ? {
@@ -510,12 +541,16 @@ export class RunKeeper {
                     ? match.game.night
                     : match.game.day,
                 at: Math.max(0, this.tableTime(this.now()) - STARTS_AT),
-                seats: seatsOf(match).map((s, i) => ({
-                  ...s,
-                  alive: match.game.players[i].alive,
-                })),
+                seats: fast
+                  ? []
+                  : seatsOf(match).map((s, i) => ({
+                      ...s,
+                      alive: match.game.players[i].alive,
+                    })),
                 // The page asks for what it has not got, of the game it shows.
-                events: this.events(game === run.game.id ? after : 0),
+                events: fast
+                  ? []
+                  : this.events(game === run.game.id ? after : 0),
               }
             : null,
       };

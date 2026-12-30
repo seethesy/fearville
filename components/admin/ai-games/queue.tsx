@@ -1,19 +1,14 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Pause, Play, Trash2 } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { useRef, useState } from 'react';
+import { Pause, Play, Trash2 } from 'lucide-react';
 import { capital, plural } from '@/lib/ai-games/figures';
 import { versionOf } from '@/lib/ai-games/log';
-import { MOST_LANES } from '@/lib/ai-games/settings';
+import { FAST, MOST_LANES, speedName } from '@/lib/ai-games/settings';
 import type { AiRecordPage, QueuedRun } from '@/lib/ai-games/service';
 import { phaseText } from '@/lib/ai-games/watch';
 import { Seg } from './controls';
 import { styleName } from './game';
+import { AskFirst, RowActs, useFollow, type Way } from './order';
 import { ask, reason } from './request';
 
 type QueueNow = AiRecordPage['queue'];
@@ -22,13 +17,12 @@ const LANES = Array.from({ length: MOST_LANES }, (_, i) => ({
   id: i + 1,
   name: String(i + 1),
 }));
-const WAYS = { up: ArrowUp, down: ArrowDown } as const;
-type Way = keyof typeof WAYS;
 
 const What = ({ set }: { set: QueuedRun }) => (
   <span>
     {versionOf(set.script)} · {set.players} players · {styleName(set.style)} ·{' '}
-    {set.speed}x{set.by && <> · added by {set.by}</>}
+    {speedName(set.speed)}
+    {set.by && <> · added by {set.by}</>}
   </span>
 );
 
@@ -41,28 +35,14 @@ const Playing = ({ set, onOpen }: { set: QueuedRun; onOpen: () => void }) => (
     <strong>{set.game ? `Game ${set.game.id}` : 'Starting'}</strong>
     <span>
       {set.place} of {set.games}
-      {set.game && ` · ${phaseText(set.game.phase, set.game.cycle)}`}
+      {set.game &&
+        set.speed !== FAST &&
+        ` · ${phaseText(set.game.phase, set.game.cycle)}`}
     </span>
     <What set={set} />
   </button>
 );
 
-const RemoveButton = ({
-  name,
-  onRemove,
-}: {
-  name: string;
-  onRemove: () => void;
-}) => (
-  <button
-    type="button"
-    className="icon-button"
-    aria-label={`Remove: ${name}`}
-    onClick={onRemove}
-  >
-    <Trash2 />
-  </button>
-);
 /** A set that waits, with its place among them. */
 function Waiting({
   set,
@@ -83,94 +63,32 @@ function Waiting({
       <span className="chip">Waiting</span>
       <strong>{plural(set.games, 'game')}</strong>
       <What set={set} />
-      <span className="ai-acts">
-        {(['up', 'down'] as const).map((way) => {
-          const Icon = WAYS[way];
-          return (
-            <button
-              key={way}
-              type="button"
-              className="icon-button"
-              data-way={way}
-              aria-label={`Move ${way}: ${name}`}
-              disabled={place === (way === 'up' ? 1 : of)}
-              onClick={() => onMove(way)}
-            >
-              <Icon />
-            </button>
-          );
-        })}
-        <RemoveButton name={name} onRemove={onRemove} />
-      </span>
+      <RowActs
+        name={name}
+        place={place}
+        of={of}
+        onMove={onMove}
+        onRemove={onRemove}
+      />
     </li>
   );
 }
 
-/** Asks once before sets leave the queue. */
-function AskFirst({
-  what,
-  queue,
-  onClose,
-  onDo,
-}: {
-  what: QueuedRun | 'all';
-  queue: QueueNow;
-  onClose: () => void;
-  /** Answers with what went wrong, or ''. */
-  onDo: () => Promise<string>;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const { waiting, failed } = queue;
+/** What it means that sets leave the queue. */
+function lossOf(what: QueuedRun | 'all', { waiting, failed }: QueueNow) {
+  if (what !== 'all')
+    return what.state === 'failed'
+      ? 'It leaves the queue. The games it finished stay.'
+      : `Its ${plural(what.games, 'game')} will not be played.`;
   const games = waiting.reduce((n, s) => n + s.games, 0);
-  const words =
-    what !== 'all'
-      ? what.state === 'failed'
-        ? 'It leaves the queue. The games it finished stay.'
-        : `Its ${plural(what.games, 'game')} will not be played.`
-      : [
-          waiting.length > 0 &&
-            `${plural(waiting.length, 'waiting set')} with ${plural(games, 'game')} will not be played.`,
-          failed.length > 0 && 'The sets that failed leave the queue.',
-          'What is playing goes on.',
-        ]
-          .filter(Boolean)
-          .join(' ');
-  async function done() {
-    setBusy(true);
-    setError(await onDo());
-    setBusy(false);
-  }
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="action-dialog">
-        <DialogHeader>
-          <DialogTitle>
-            {what === 'all' ? 'Clear the queue?' : 'Remove this set?'}
-          </DialogTitle>
-        </DialogHeader>
-        <p>{words}</p>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <div className="actions">
-          <button type="button" className="secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="danger"
-            disabled={busy}
-            onClick={() => void done()}
-          >
-            {what === 'all' ? 'Clear the queue' : 'Remove the set'}
-          </button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
+  return [
+    waiting.length > 0 &&
+      `${plural(waiting.length, 'waiting set')} with ${plural(games, 'game')} will not be played.`,
+    failed.length > 0 && 'The sets that failed leave the queue.',
+    'What is playing goes on.',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** The sets that are played, wait or failed, and what can be done with them. */
@@ -192,19 +110,9 @@ export function Queue({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [asked, setAsked] = useState<QueuedRun | 'all' | null>(null);
-  const list = useRef<HTMLOListElement>(null);
-  /** The button that moved a set. It has the focus where the set is now. */
-  const moved = useRef<{ id: string; way: Way } | null>(null);
+  const head = useRef<HTMLHeadingElement>(null);
+  const { list, follow } = useFollow<HTMLOListElement>(queue);
   const { waiting, failed, lanes, paused, left, room } = queue;
-  useEffect(() => {
-    if (!moved.current) return;
-    const { id, way } = moved.current;
-    moved.current = null;
-    const row = list.current?.querySelector(`[data-set="${id}"]`);
-    const ways = [...(row?.querySelectorAll<HTMLElement>('[data-way]') ?? [])];
-    const free = ways.filter((b) => !b.matches(':disabled'));
-    (free.find((b) => b.dataset.way === way) ?? free[0])?.focus();
-  }, [queue]);
 
   /** Asks for a change. Answers with what went wrong, or ''. */
   async function change(body: object): Promise<string> {
@@ -224,13 +132,15 @@ export function Queue({
   }
   const now = (body: object) => void change(body).then(setError);
   function move(id: string, way: Way) {
-    moved.current = { id, way };
+    follow(id, way);
     now({ action: way, id });
   }
   return (
     <section className="panel">
       <div className="ai-head">
-        <h3>Queue</h3>
+        <h3 ref={head} tabIndex={-1}>
+          Queue
+        </h3>
         <button
           type="button"
           className="secondary"
@@ -296,19 +206,19 @@ export function Queue({
             <strong>{plural(set.games, 'game')}</strong>
             <What set={set} />
             {set.why && <span>{capital(set.why)}.</span>}
-            <span className="ai-acts">
-              <RemoveButton
-                name={`failed set of ${plural(set.games, 'game')}`}
-                onRemove={() => setAsked(set)}
-              />
-            </span>
+            <RowActs
+              name={`failed set of ${plural(set.games, 'game')}`}
+              onRemove={() => setAsked(set)}
+            />
           </li>
         ))}
       </ol>
       {asked && (
         <AskFirst
-          what={asked}
-          queue={queue}
+          title={asked === 'all' ? 'Clear the queue?' : 'Remove this set?'}
+          words={lossOf(asked, queue)}
+          act={asked === 'all' ? 'Clear the queue' : 'Remove the set'}
+          after={() => head.current}
           onClose={() => setAsked(null)}
           onDo={() =>
             change(

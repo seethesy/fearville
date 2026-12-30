@@ -372,6 +372,7 @@ void test('removing the logs of 100 games changes no figure, and what is not sco
   const before = await library(db, {});
   const taken = await unzipped(recordZip(db, {}, new Date(0), false, by));
   assert.equal(table(taken.get('games.csv')!).length, 103);
+  assert.match(taken.get('summary.md')!, /^\| Games \| 103 \|$/m);
   const all103 = await matching(db, {});
   assert.deepEqual(all103.held, [9]);
   assert.deepEqual(all103.none, []);

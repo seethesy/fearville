@@ -302,21 +302,26 @@ export async function library(
     more: page.games.length > PAGE,
   };
 }
-/** The figures and every game behind them, as they are at one moment. */
+/**
+ * The figures and every game behind them, as they are at one moment. `by`
+ * leaves out what finished after it, from both.
+ */
 export async function snapshot(
   db: D1Database,
   filters: Filters,
-  by = Number.MAX_SAFE_INTEGER,
+  by?: number,
 ): Promise<RecordPage> {
-  const { where, values } = finished(filters);
+  const of =
+    by === undefined
+      ? filters
+      : { ...filters, until: Math.min(filters.until ?? Infinity, by + 1) };
+  const { where, values } = finished(of);
   return pageOf(
     await db.batch([
-      ...figureStatements(db, filters),
+      ...figureStatements(db, of),
       db
-        .prepare(
-          `SELECT g.* FROM ai_games g WHERE ${where} AND g.ended<=? ORDER BY g.id`,
-        )
-        .bind(...values, by),
+        .prepare(`SELECT g.* FROM ai_games g WHERE ${where} ORDER BY g.id`)
+        .bind(...values),
       versionsOf(db),
     ]),
   );

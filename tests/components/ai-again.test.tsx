@@ -4,13 +4,14 @@ import { page, userEvent } from 'vitest/browser';
 import { defaultSeat, type RunSettings } from '@/lib/ai-games/settings';
 import type { Template } from '@/lib/ai-games/templates';
 import {
+  added,
   button,
   fits,
   heading,
   open,
   posted,
-  RUN,
   rowOf,
+  RUN,
   seats,
   segment,
   server,
@@ -89,7 +90,7 @@ test('a game is run again with its own players or its set, on new deals or the o
   expect(server.sent.some((s) => s.path.endsWith('/again?game=147'))).toBe(
     true,
   );
-  expect(posted()[0]).toMatchObject({ games: 20, deals: { run: RUN } });
+  expect(added()[0]).toMatchObject([{ games: 20, deals: { run: RUN } }]);
 });
 
 test('a set is run again from the games it left', async () => {
@@ -104,7 +105,7 @@ test('a set is run again from the games it left', async () => {
     .element(page.getByRole('group', { name: 'Settings of' }))
     .not.toBeInTheDocument();
   await button(/^Start/).click();
-  expect(posted()[0]).not.toHaveProperty('deals');
+  expect(added()[0][0]).not.toHaveProperty('deals');
 });
 
 test('a template is used at another size, updated, renamed and deleted', async () => {

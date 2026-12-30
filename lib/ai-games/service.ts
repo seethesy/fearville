@@ -24,8 +24,8 @@ import { readMarks, type Loaded } from './marks.ts';
 import { marksOf, placeMarks } from './marks-store.ts';
 import { keepQueue } from './objects.ts';
 import { readQueue, type RunRow } from './queue.ts';
-import type { RunState } from './record.ts';
-import { MOST_QUEUED, SPEEDS, type Speed } from './settings.ts';
+import { resultsOf, type Result, type RunState } from './record.ts';
+import { FAST, MOST_QUEUED, SPEEDS, type Speed } from './settings.ts';
 import { unpack } from './zip.ts';
 
 const NONE = Number.MAX_SAFE_INTEGER;
@@ -79,8 +79,14 @@ export async function orderRun(
   return { ok: true };
 }
 
+/** `results` is what came of it so far, for a run nobody can follow. */
+export type RunPage = RunView & { results?: Result[] };
 /** A run as its page shows it, with the events after `after` of `game`. */
-export async function runView(id: string, game: number, after: number) {
+export async function runView(
+  id: string,
+  game: number,
+  after: number,
+): Promise<RunPage> {
   const state = isId(id)
     ? await db()
         .prepare('SELECT state FROM ai_runs WHERE id=?')
@@ -89,6 +95,8 @@ export async function runView(id: string, game: number, after: number) {
     : null;
   if (!state) throw missing();
   const view = await ask(id, game, after);
+  if (view?.speed === FAST)
+    return { ...view, results: await resultsOf(db(), id) };
   if (view) return view;
   if (isPlayed(state)) await keepQueue(db(), Date.now());
   throw gone();

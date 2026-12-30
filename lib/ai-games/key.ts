@@ -19,7 +19,7 @@ import {
 import { AVERAGE, PART_IDS, PARTS } from './enjoyment.ts';
 import { HUNCH_NAMES } from './entries.ts';
 import { capital } from './figures.ts';
-import { SPEEDS, type Speed } from './settings.ts';
+import { speedName, SPEEDS, type Speed } from './settings.ts';
 
 export type Topic =
   | 'style'
@@ -91,6 +91,7 @@ const SPEED: Record<Speed, string> = {
   2: 'Twice as fast.',
   4: 'Four times as fast.',
   8: 'Eight times as fast.',
+  100: 'Ten players in about half a minute. Nobody can follow it: each log opens when its game is over.',
 };
 
 const given = (weights: StyleWeights | null) =>
@@ -151,7 +152,7 @@ export const KEY: Record<Topic, Entry> = {
   speed: {
     name: 'Speed',
     says: ['How fast the game plays. It never changes what happens.'],
-    lists: [{ items: SPEEDS.map((s) => [`${s}x`, SPEED[s]]) }],
+    lists: [{ items: SPEEDS.map((s) => [speedName(s), SPEED[s]]) }],
   },
   enjoyment: {
     name: 'Enjoyment',

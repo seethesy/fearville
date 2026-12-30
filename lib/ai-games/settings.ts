@@ -56,9 +56,18 @@ export type GameSettings = {
   roles: RoleSettings;
   storyteller: StorytellerStyle;
 };
-export const SPEEDS = [1, 2, 4, 8] as const;
+/**
+ * How much faster than at a real table the clock goes. Nobody can follow the
+ * last one, which plays ten players in about half a minute.
+ */
+export const SPEEDS = [1, 2, 4, 8, 100] as const;
 export type Speed = (typeof SPEEDS)[number];
+export const FAST = 100 satisfies Speed;
+export const speedName = (speed: number) =>
+  speed === FAST ? 'Fast' : `${speed}x`;
 export const MOST_GAMES = 100;
+/** The most sets that are added to the queue with one press. */
+export const MOST_SETS = 20;
 /** The most games there may be to play, over all the runs in the queue. */
 export const MOST_QUEUED = 2000;
 /**

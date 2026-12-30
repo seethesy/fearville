@@ -2,13 +2,12 @@
 // and what every setting means.
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import type { RunSettings } from '@/lib/ai-games/settings';
 import {
+  added,
   button,
   fits,
   heading,
   open,
-  posted,
   rowOf,
   server,
   standIn,
@@ -81,7 +80,7 @@ test('a table mix counts the open seats, and asks for a change when they run out
   await expect.element(start).toBeEnabled();
   await start.click();
   await expect.element(heading('Game 147')).toBeVisible();
-  const run = posted()[0] as RunSettings;
+  const [[run]] = added();
   expect(run.mix).toEqual({
     archetype: { Leader: 3, Follower: 3 },
     skill: { Skilled: 'in', Expert: 2 },

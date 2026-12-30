@@ -26,6 +26,7 @@ import {
   PARTS,
   type Enjoyment,
 } from './enjoyment.ts';
+import { speedName } from './settings.ts';
 import type { SeatStats } from './stats.ts';
 
 const cell = (text: string) => text.replaceAll('|', '\\|');
@@ -80,7 +81,7 @@ function settings(log: GameLog): string[] {
       ],
       [
         'Speed',
-        `${game.speeds.map((s) => `${s}x`).join(', then ')}: ${span(game.realMs)} real time, ${span(game.tableMs)} table time`,
+        `${game.speeds.map(speedName).join(', then ')}: ${span(game.realMs)} real time, ${span(game.tableMs)} table time`,
       ],
       ['Game', `${game.place} of ${game.of} started together`],
       [

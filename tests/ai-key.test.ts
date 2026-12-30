@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { PART_IDS, PARTS, WEIGHTS } from '../lib/ai-games/enjoyment.ts';
 import { capital } from '../lib/ai-games/figures.ts';
 import { KEY, TOPICS, type Topic } from '../lib/ai-games/key.ts';
-import { defaultSeat, SPEEDS } from '../lib/ai-games/settings.ts';
+import { defaultSeat, speedName, SPEEDS } from '../lib/ai-games/settings.ts';
 import { ARCHETYPES, HUNCHES, SKILLS } from '../lib/game/cpu/types.ts';
 import {
   STYLE_PARTS,
@@ -20,10 +20,7 @@ const names = (topic: Topic, list = 0) => items(topic, list).map(([n]) => n);
 void test('everything that can be chosen is explained', () => {
   assert.deepEqual(names('archetype'), [...ARCHETYPES]);
   assert.deepEqual(names('skill'), [...SKILLS]);
-  assert.deepEqual(
-    names('speed'),
-    SPEEDS.map((s) => `${s}x`),
-  );
+  assert.deepEqual(names('speed'), SPEEDS.map(speedName));
   assert.equal(names('hunches').length, HUNCHES.length);
   assert.deepEqual(names('style'), STYLE_PARTS.map(capital));
   assert.deepEqual(names('style', 1), [
