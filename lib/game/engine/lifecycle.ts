@@ -1,5 +1,6 @@
 import { rulesFor } from './script.ts';
 import { snapshot, setPhase } from './phase.ts';
+import { skipNight } from './skip-night.ts';
 export { snapshot, setPhase, UNSAVED } from './phase.ts';
 import {
   role,
@@ -23,6 +24,7 @@ import { heldInPause } from '../rules/choice-clock.ts';
 import { hmsSetupChecks } from '../rules/start.ts';
 import { hmsBeginNight } from '../rules/night.ts';
 import { hmsWinHints } from '../rules/dawn.ts';
+import { skipsNight } from '../rules/nightfall.ts';
 import { CHARGED } from '../rules/identity.ts';
 import { loseTarget } from '../rules/target.ts';
 import {
@@ -74,7 +76,9 @@ function constellationReminder(g: Game): Reminder {
     ]),
   };
 }
+/** The coming night begins, or passes at once when it is skipped. */
 export function beginNight(g: Game, at: number) {
+  const skipped = skipsNight(g);
   g.night++;
   g.nightChoices = {};
   g.nightResults = {};
@@ -89,6 +93,7 @@ export function beginNight(g: Game, at: number) {
     p.protected = false;
     p.master = '';
   });
+  if (skipped) return skipNight(g, at);
   setPhase(g, 'night', at);
   g.nightChoiceDeadline = g.sandbox
     ? Number.MAX_SAFE_INTEGER

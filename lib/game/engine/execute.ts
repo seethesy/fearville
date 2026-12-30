@@ -15,6 +15,7 @@ import { pendingDeath } from '../rules/night.ts';
 import { riteAction } from '../../rite/engine.ts';
 import { requireThat, guessLine, nameOf, clean } from './shared.ts';
 import { missingForNight } from '../rules/nightfall.ts';
+import { NIGHT_SKIPPED } from '../dawn-news.ts';
 import { INTRODUCTIONS } from '../rules/waking.ts';
 import { snapshot, setPhase, beginNight, tasks } from './lifecycle.ts';
 import { executeSeatCommand } from './seats.ts';
@@ -218,7 +219,7 @@ export function executeCommand(
       return 'The day ends early. Settle what tonight needs to begin the night.';
     }
     beginNight(g, now);
-    return 'The day ends early. Night begins.';
+    return `The day ends early. ${g.phase === 'night' ? 'Night begins.' : NIGHT_SKIPPED}`;
   }
   if (result !== null) return result;
   const setupCommandResult = setupCommand(g, actor, c, now);

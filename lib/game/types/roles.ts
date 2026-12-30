@@ -23,6 +23,7 @@ const DC_PLUS = [
   'nova',
   'redgiant',
   'supernova',
+  'amaterasu',
 ];
 // Never dealt, offered as a mask or Fractured role at smaller tables
 // (the Comet and the rest).
@@ -134,6 +135,12 @@ export const HMS_ROLES: RoleDef[] = [
     'Polestar',
     'townsfolk',
     'Once per game, during the day, declare another player. They cannot be executed today.',
+  ],
+  [
+    'amaterasu',
+    'Amaterasu',
+    'townsfolk',
+    'Once per game, during the day, secretly skip tonight. Nobody acts and dawn comes at once.',
   ],
   [
     'necromancer',

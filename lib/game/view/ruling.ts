@@ -20,8 +20,8 @@ import {
   WAITING_CLAIM,
 } from '../rules/shared.ts';
 import { fracturedPlayers, missingNextRoles } from '../rules/curses.ts';
-import { nextRole } from '../rules/identity.ts';
-import { nightWaits } from '../rules/nightfall.ts';
+import { isDay, nextRole } from '../rules/identity.ts';
+import { nightWaits, skipsNight } from '../rules/nightfall.ts';
 import { fracturedRoles } from '../rules/setup.ts';
 import { NOBODY, select, type AddControl } from './fields.ts';
 
@@ -106,9 +106,24 @@ function nextRoleFields(g: Game): Field[] {
     ),
   );
 }
+/** Tells the Storyteller by day that nobody plays the coming night. */
+export const skipHint = (g: Game) =>
+  isDay(g) && skipsNight(g)
+    ? [
+        `Night ${g.night + 1} will be skipped, so you need not pick anything for it.`,
+      ]
+    : [];
 /** The day review's steps: execute the leader or not, then the night. */
 export function rulingControls(g: Game, result: Control[], add: AddControl) {
   if (g.phase !== 'dayReview') return;
+  if (ruledToday(g) && skipsNight(g)) {
+    add(
+      'finishDay',
+      `Start day ${g.night + 1}`,
+      `Night ${g.night + 1} is skipped, so dawn comes at once.`,
+    );
+    return;
+  }
   if (ruledToday(g)) {
     add(
       'finishDay',

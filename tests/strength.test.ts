@@ -587,7 +587,7 @@ const CELESTIALS_REFERENCE: [
     'fractured sinful',
     '2.556',
     '3.000',
-    '0.154',
+    '0.145',
     'Balanced',
   ],
   [

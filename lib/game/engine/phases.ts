@@ -1,6 +1,5 @@
 import { rulesFor } from './script.ts';
 import {
-  uuid,
   phaseName,
   type Game,
   type Actor,
@@ -15,6 +14,7 @@ import { requireNoPendingDeath } from '../rules/night.ts';
 import { riteReady, resolveRite } from '../../rite/engine.ts';
 import { requireThat, enforce, log, person, nameOf } from './shared.ts';
 import { setPhase, tasks, winHints } from './lifecycle.ts';
+import { openDay } from './morning.ts';
 import { tally } from './voting.ts';
 import { clockCommand } from './clock.ts';
 import { ruledToday } from './ruling.ts';
@@ -35,27 +35,7 @@ export function dawn(g: Game, c: Command, now: number): string {
   requireThat(!missing, missing);
   const news = hmsDawn(g, now);
   resolveRite(g, now);
-  g.dawnAnnouncement = {
-    id: uuid(),
-    night: g.night,
-    playerIds: g.players
-      .filter((p) => !p.alive && p.nightDeath === g.night)
-      .map((p) => p.id),
-    names: g.players
-      .filter((p) => !p.alive && p.nightDeath === g.night)
-      .map((p) => p.name),
-    ...news,
-  };
-  g.players.forEach((p) => {
-    p.publicAlive = p.alive;
-    p.protected = false;
-  });
-  g.day = g.night;
-  g.nominees = [];
-  g.nominators = [];
-  g.ballots = [];
-  g.execution = '';
-  setPhase(g, 'discovery', now);
+  openDay(g, now, news || undefined);
   return 'Announce night deaths and begin Discovery. ' + winHints(g).join(' ');
 }
 export function phaseCommand(

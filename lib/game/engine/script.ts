@@ -18,7 +18,7 @@ import type {
   Field,
 } from '../types.ts';
 import type { Task } from '../rules/shared.ts';
-import type { DawnNews } from '../comet.ts';
+import type { DawnNews } from '../dawn-news.ts';
 import type { OracleSheet } from '../oracle.ts';
 import type { NightFields } from '../rules/settled.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';

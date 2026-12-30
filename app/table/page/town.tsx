@@ -9,6 +9,7 @@ import { CrossedPicture } from '@/components/table-marks/crossed-picture';
 import { SeatRing } from '@/components/table-marks/seat-ring';
 import { CometLine } from '@/components/comet-line';
 import { Sheet } from '@/components/ui/sheet';
+import { NIGHT_SKIPPED } from '@/lib/game/dawn-news';
 import { role } from '@/lib/game/types';
 import { confidenceLabel, markName, marksOf } from '@/lib/game/notebook';
 import type { GameView } from '@/lib/game/view';
@@ -48,9 +49,11 @@ export function DawnRow({ game }: Pick<TableContext, 'game'>) {
       )}
       <div className="dawn-row-words">
         <p>
-          {dawn.names.length
-            ? `${list(dawn.names)} died in the night.`
-            : 'No one died in the night.'}
+          {dawn.skipped
+            ? NIGHT_SKIPPED
+            : dawn.names.length
+              ? `${list(dawn.names)} died in the night.`
+              : 'No one died in the night.'}
         </p>
         {dawn.comets?.map((found) => (
           <CometLine found={found} key={found.player} />

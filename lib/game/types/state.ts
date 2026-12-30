@@ -1,6 +1,7 @@
 import { type Team, type Curse } from './roles.ts';
 import { type RoleScript } from './setup.ts';
-import type { Allegiance, DawnNews } from '../comet.ts';
+import type { Allegiance } from '../comet.ts';
+import type { DawnNews } from '../dawn-news.ts';
 import type { OracleQuestion } from '../oracle.ts';
 export type Phase =
   | 'lobby'
@@ -244,6 +245,8 @@ export type HmsState = {
   // Ill Omen curses placed at the next dawn
   omens?: { player: string; curse: string; second: string }[];
   polestar?: { player: string; target: string; day: number };
+  /** The Amaterasu skips this night. Only they and the Storyteller know. */
+  skipNight?: number;
   prophetReveal?: string[]; // old saved tables only
   // An invoked Prophet's cost, two death attempts on Night 2.
   prophecy?: { night: number; players: string[] };

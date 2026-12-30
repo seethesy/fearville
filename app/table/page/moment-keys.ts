@@ -39,6 +39,8 @@ export type TitleMoment = {
   kind: 'night' | 'dawn';
   /** The night's or the day's number, as its title names it. */
   number: number;
+  /** The night before this day was skipped. */
+  skipped?: true;
 };
 
 /**
@@ -58,6 +60,7 @@ export function titleMoment(game: MomentGame): TitleMoment | null {
       key: `title:${gameOf(game)}:dawn:${game.day}`,
       kind: 'dawn',
       number: game.day,
+      ...(game.dawnAnnouncement?.skipped && { skipped: true }),
     };
   return null;
 }

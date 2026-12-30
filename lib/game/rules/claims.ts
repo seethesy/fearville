@@ -79,10 +79,21 @@ const canUse = (g: Game, p: Player, role: string) =>
   (p.alive || !!rulesFor(g).woken?.(g, p)) &&
   !p.departed &&
   !usageHolder(g, p, role).used;
-/** A player who could use this role's declared ability now. */
+/** A player who could use this role's day ability now. */
 export const holdsClaim = (g: Game, p: Player, role: string) =>
   isTrue(g, p, role) && canUse(g, p, role);
 
+/** Why an ability a player uses by day does nothing, as it follows the role's
+ * name; '' when it works. */
+export function failsToday(g: Game, p: Player, role: string): string {
+  if (roleToday(g, p) !== p.role && p.copy?.role !== role)
+    return ' today, but that is not their real role';
+  if (!healthy(p))
+    return p.drunk || p.curse === 'drunk' || p.role === 'drunk'
+      ? ' but is Drunk'
+      : ' but is feared';
+  return '';
+}
 // Why a true declaration fails, as it follows the role's name; '' when it
 // works.
 function failure(g: Game, p: Player, claim: Claim): string {
@@ -92,12 +103,8 @@ function failure(g: Game, p: Player, claim: Claim): string {
       ? ' but has already used this ability'
       : ' but is dead';
   }
-  if (roleToday(g, p) !== p.role && p.copy?.role !== claim.role)
-    return ' today, but that is not their real role';
-  if (!healthy(p))
-    return p.drunk || p.curse === 'drunk' || p.role === 'drunk'
-      ? ' but is Drunk'
-      : ' but is feared';
+  const why = failsToday(g, p, claim.role);
+  if (why) return why;
   const target = person(g, claim.target);
   return claimRule(g, claim.role)!.lost?.(target)
     ? `, but ${target.name} is already dead`

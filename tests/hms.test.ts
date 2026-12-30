@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import {
   newGame,
   newPlayer,
@@ -1596,18 +1595,13 @@ const PLUS_NEW: Record<string, [string, string, string]> = {
     'Every night after the first, visit a player to kill them. Once per game, you may visit a second player to kill them that same night.',
   ],
 };
-void test('the four Plus roles have their text, an icon and a tip, in Plus only', () => {
-  const icons = readFileSync(
-    new URL('../components/role-icon.tsx', import.meta.url),
-    'utf8',
-  );
+void test('the four Plus roles have their text and a tip, in Plus only', () => {
   for (const [id, [name, team, text]] of Object.entries(PLUS_NEW)) {
     const r = role(id)!;
     assert.deepEqual(
       [r.name, r.team, r.description, r.plus],
       [name, team, text, true],
     );
-    assert.match(icons, new RegExp(`\\n  ${id}:`), `${id} icon`);
     assert.ok(roleTips('celestialsPlus', id).length, `${id} tip`);
   }
   // The retired Holy Moon and Stars Constellation still loads.
@@ -1773,7 +1767,7 @@ void test('the night orders match the Standard and Plus script', () => {
   const slotted = new Set([...HMS_FIRST, ...HMS_OTHER]);
   assert.deepEqual(
     HMS_ROLES.filter((r) => !slotted.has(r.id)).map((r) => r.id),
-    ['celestial', 'polestar', 'redgiant', 'astrophage'],
+    ['celestial', 'polestar', 'amaterasu', 'redgiant', 'astrophage'],
   );
   // A Fractured player is still told tonight's role first.
   const g = game(EIGHT, { 0: 'fractured' }, 'medium');

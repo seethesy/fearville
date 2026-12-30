@@ -19,6 +19,9 @@ import { finishVotingIfReady, candidate, voteThreshold } from './voting.ts';
 import { noExecution, settleDay } from './ruling.ts';
 import { announceWinner } from './ending.ts';
 import { winnerSentence } from '../winner.ts';
+import { NIGHT_SKIPPED } from '../dawn-news.ts';
+const nightBegun = (g: Game) =>
+  g.phase === 'night' ? 'Begin the next night.' : NIGHT_SKIPPED;
 /**
  * Ends the day. At a Storyteller's table it begins the next night, once they
  * have ruled on the execution; it never ends the game, which is theirs to
@@ -41,7 +44,7 @@ export function finishDay(
     const missing = missingForNight(g);
     requireThat(!missing, missing);
     beginNight(g, now);
-    return 'Begin the next night.';
+    return nightBegun(g);
   }
   // A Magistrate's pardon stops every execution today; so does
   // the Polestar's shield when its player leads the vote.
@@ -78,7 +81,7 @@ export function finishDay(
         ? 'Pardoned: no execution today. '
         : shielded
           ? 'The Polestar’s shield holds: no execution today. '
-          : 'No execution today. ') + 'Begin the next night.'
+          : 'No execution today. ') + nightBegun(g)
   );
 }
 export function voteCommand(

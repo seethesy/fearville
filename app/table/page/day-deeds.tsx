@@ -25,6 +25,7 @@ const DEEDS: Record<string, (target: string) => string> = {
   researcherDeclare: () => 'Declare three roles',
   polestar: (who) => `Declare a shield for ${who}`,
   astrophage: () => 'End the day',
+  amaterasu: () => 'Skip tonight',
   reap: () => 'Reap your marks',
   fateweaverPref: (who) => (who ? `Redirect to ${who}` : 'Redirect to nobody'),
 };

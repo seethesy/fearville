@@ -70,6 +70,7 @@ const playerActions = new Set([
   'researcherDeclare',
   'hagDeclare',
   'astrophage',
+  'amaterasu',
   'reap',
   'fateweaverPref',
   'magistrateDeclare',

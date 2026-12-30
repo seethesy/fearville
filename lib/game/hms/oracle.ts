@@ -14,6 +14,7 @@ import { ruledToday } from '../engine/ruling.ts';
 import { log, nameOf, person, requireThat } from '../engine/shared.ts';
 import { mayBeWoken } from '../rules/curses.ts';
 import { hash, nextRole } from '../rules/identity.ts';
+import { skipsNight } from '../rules/nightfall.ts';
 import { settledAnswer } from '../rules/answers.ts';
 import { actsAs, clean, hms, seats } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
@@ -191,7 +192,8 @@ export function oracleSheet(g: Game, p: Player): OracleSheet {
 /** The sheets the Storyteller works on now: with the setup picks, and once
  * the day is ruled on. */
 export const questionSheets = (g: Game) =>
-  g.phase === 'lobby' || (g.phase === 'dayReview' && ruledToday(g))
+  g.phase === 'lobby' ||
+  (g.phase === 'dayReview' && ruledToday(g) && !skipsNight(g))
     ? oracles(g).map((p) => oracleSheet(g, p))
     : [];
 

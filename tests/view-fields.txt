@@ -92,6 +92,7 @@ dawnAnnouncement.names[]: string
 dawnAnnouncement.night: number
 dawnAnnouncement.playerIds: array
 dawnAnnouncement.playerIds[]: string
+dawnAnnouncement.skipped: boolean
 dawnPlan: null
 day: number
 deadline: null | number
@@ -675,6 +676,7 @@ dawnAnnouncement.names[]: string
 dawnAnnouncement.night: number
 dawnAnnouncement.playerIds: array
 dawnAnnouncement.playerIds[]: string
+dawnAnnouncement.skipped: boolean
 dawnPlan: null | object
 dawnPlan.announced: array
 dawnPlan.announced[]: string

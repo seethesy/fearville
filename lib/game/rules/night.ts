@@ -12,12 +12,16 @@ export function hmsBeginNight(g: Game) {
   s.nightStartDead = g.players.filter((p) => !p.alive).map((p) => p.id);
   delete s.medium;
   forgetClaims(g);
+  carryFear(g);
+  rulesFor(g).beginNight?.(g);
+}
+/** Fear from the day and the night before ends here, unless it lasts longer. */
+export function carryFear(g: Game) {
   for (const p of g.players) {
     const carried = !!p.poisonUntil && p.poisonUntil > g.night;
     if (!carried) delete p.poisonUntil;
     p.poisoned = carried || fearedToDawn(g, p, g.night);
   }
-  rulesFor(g).beginNight?.(g);
 }
 export function visit(
   g: Game,

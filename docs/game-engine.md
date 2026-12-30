@@ -278,8 +278,9 @@ Observed in code:
   `noExecution`. `dayLeader` names whom the votes execute, or why nobody. With
   `resolve: true`, `execute` settles the death with the picks sent along and
   every death that follows and asks for nothing, all in one snapshot; a
-  missing pick is refused. `finishDay` then starts the night. It never ends
-  the game: `rulesWinner` (Storyteller only) says that a side has won by the
+  missing pick is refused. `finishDay` then starts the night, or the
+  next day at once when an Amaterasu skipped it (`engine/skip-night.ts`,
+  inside `beginNight`). It never ends the game: `rulesWinner` (Storyteller only) says that a side has won by the
   rules, and `end` announces it. `Game.noExecution` holds the day and, for the
   Storyteller and the recap, whom they spared. Every view carries the optional
   `noExecution`, true from the ruling until the next dawn, whatever the

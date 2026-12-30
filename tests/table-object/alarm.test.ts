@@ -166,3 +166,49 @@ test('when the choice timer runs out the app takes up the night, and does it onc
   expect(again.game.done).toEqual(after.game.done);
   expect(again.game.messages).toHaveLength(told);
 });
+
+test('a night that is skipped goes to the next day, whose clock starts full and sets no alarm of its own', async () => {
+  const table = await openTable('hms-discovery', (game, now) => {
+    game.phase = 'dayReview';
+    game.noExecution = { day: game.day };
+    game.deadline = now + 60_000;
+    game.timers.discovery = 90;
+    game.hms!.skipNight = game.night + 1;
+  });
+  const now = Date.now() + 5000;
+  clock(now);
+  await table.act(table.host, {
+    action: 'finishDay',
+    phaseToken: '1:1:dayReview',
+  });
+  const { game, meta } = (await table.stored())!;
+  expect([game.night, game.day, game.phase]).toEqual([2, 2, 'discovery']);
+  expect(game.nightChoiceTasks).toEqual([]);
+  expect(game.deadline).toBe(now + 90_000);
+  // Nothing of a night is left to wake for, and Discovery waits for a tap.
+  expect(await table.wakesAt()).toBe(meta.retainAt);
+  await runDurableObjectAlarm(table.stub);
+  const after = (await table.stored())!;
+  expect(after.game.phase).toBe('discovery');
+  expect(after.meta.version).toBe(meta.version);
+
+  // The night after it opens its choices with their own deadline.
+  for (const phase of ['discovery', 'discussion', 'nomination'])
+    await table.act(table.host, {
+      action: 'advance',
+      phaseToken: `2:2:${phase}`,
+    });
+  await table.act(table.host, {
+    action: 'noExecution',
+    phaseToken: '2:2:dayReview',
+  });
+  await table.act(table.host, {
+    action: 'finishDay',
+    phaseToken: '2:2:dayReview',
+  });
+  const night = (await table.stored())!.game;
+  expect([night.night, night.phase]).toEqual([3, 'night']);
+  await vi.waitFor(async () =>
+    expect(await table.wakesAt()).toBe(night.nightChoiceDeadline),
+  );
+});

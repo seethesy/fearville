@@ -47,7 +47,7 @@ import { declaredBy, seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
 import { aftermathFields, nightFields, type ChoiceTask } from './night.ts';
 import { recapFields } from './recaps.ts';
-import { rulingFields } from './ruling.ts';
+import { rulingFields, skipHint } from './ruling.ts';
 import { executedJester } from '../hof/jester.ts';
 import { voteFields } from './votes.ts';
 import { onlineView } from '../online.ts';
@@ -200,7 +200,8 @@ function storytellerFields(g: Game, a: Actor) {
     // Storyteller's Setup tab can mark its steps. Storyteller only.
     setupChecks: a.host && g.phase === 'lobby' ? setupChecks(g) : [],
     // Win conditions mean nothing before the deal.
-    hints: a.host && g.phase !== 'lobby' ? winHints(g) : [],
+    hints:
+      a.host && g.phase !== 'lobby' ? [...winHints(g), ...skipHint(g)] : [],
     // The side that has won by the rules, also beside another one that was
     // announced. While the game runs the first of `hints` says why. Nobody
     // but the Storyteller is ever sent it.

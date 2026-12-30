@@ -255,6 +255,7 @@ test.describe('declarations', () => {
       ['magistrateDeclare', 'Magistrate', 'Declare the pardon'],
       ['polestar', 'Polestar', 'Declare a shield for Player 5'],
       ['astrophage', 'End the day early', 'End the day'],
+      ['amaterasu', 'Skip tonight', 'Skip tonight'],
       ['reap', 'Reap your marks', 'Reap your marks'],
       [
         'fateweaverPref',

@@ -1,6 +1,7 @@
 // Storyteller and player controls for Divine Celestials.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
 import { actsAs, stActor, team } from '../rules/shared.ts';
+import { holdsClaim } from '../rules/claims.ts';
 import { declarationControls } from '../rules/fields.ts';
 import { check, select, none } from './fields.ts';
 export function hmsControls(
@@ -81,6 +82,14 @@ export function hmsControls(
       'End the day early',
       'Once per game. Nominations stop at once and the night begins. Everyone hears that the day ended, but not who ended it.',
       confirm('End the day now'),
+      true,
+    );
+  if (day && holdsClaim(g, me, 'amaterasu'))
+    add(
+      'amaterasu',
+      'Skip tonight',
+      'Once per game. Nobody acts tonight and dawn comes at once. Everyone sees that the night was skipped, but not who did it. You can’t take it back.',
+      confirm('Skip tonight'),
       true,
     );
   if (

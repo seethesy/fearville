@@ -8,9 +8,6 @@ export const ALLEGIANCES = ['Good', 'Evil', 'Neutral'];
 /** One result, as announced. It never says who the Comet is. */
 export type CometNews = { player: string; name: string; alignment: Allegiance };
 
-/** What the town is told at dawn beside who died. */
-export type DawnNews = { comets?: CometNews[] };
-
 /** "The Comet has identified Silas as ", and the word that ends it. */
 export const cometParts = ({ name, alignment }: Omit<CometNews, 'player'>) => ({
   lead: `The Comet has identified ${name} as `,

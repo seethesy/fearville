@@ -221,7 +221,7 @@ export const GRANTABLE = [
 ];
 // Abilities a Gravedigger can adopt: the Medium's list plus active
 // day abilities.
-export const COPYABLE = [...GRANTABLE, 'polestar'];
+export const COPYABLE = [...GRANTABLE, 'polestar', 'amaterasu'];
 export const ONCE = ['gravedigger', 'priest', 'necromancer', 'medium'];
 // A Gravedigger's adopted ability shares the source player's
 // limited uses, so that player holds the ledger for it.

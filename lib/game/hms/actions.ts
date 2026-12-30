@@ -1,10 +1,59 @@
 import type { Game, Command } from '../types.ts';
-import { requireThat, person, nameOf, log, message } from '../engine/shared.ts';
-import { hms, clean, stActor, ok, actsAs } from '../rules/shared.ts';
-import { declareClaim, dropClaims } from '../rules/claims.ts';
+import {
+  requireThat,
+  person,
+  nameOf,
+  log,
+  message,
+  tell,
+} from '../engine/shared.ts';
+import { messageCard, words } from '../message-card.ts';
+import {
+  hms,
+  clean,
+  stActor,
+  ok,
+  actsAs,
+  usageHolder,
+} from '../rules/shared.ts';
+import {
+  declareClaim,
+  dropClaims,
+  failsToday,
+  holdsClaim,
+} from '../rules/claims.ts';
 import { enqueueDeath, requireNoPendingDeath } from '../rules/night.ts';
 import { declare } from '../rules/vengeful.ts';
 import { isDay } from '../rules/identity.ts';
+
+const RECORDED = 'Your choice is recorded.';
+/** The Amaterasu skips the coming night in secret. They are told the same when
+ * the ability fails; the Storyteller's log says why. */
+function skipTonight(
+  g: Game,
+  actor: { id: string; host: boolean },
+  c: Command,
+  now: number,
+) {
+  requireThat(!actor.host, 'Only the player can skip the night.');
+  const p = person(g, actor.id);
+  requireThat(holdsClaim(g, p, 'amaterasu'), 'You cannot skip the night.');
+  requireThat(isDay(g), 'You can only skip the night during the day.');
+  requireThat(c.confirm === true, 'Confirm that you want to skip tonight.');
+  usageHolder(g, p, 'amaterasu').used = true;
+  const night = g.night + 1;
+  const fails = failsToday(g, p, 'amaterasu');
+  if (!fails) hms(g).skipNight = night;
+  log(
+    g,
+    fails
+      ? `${p.name} is the Amaterasu${fails}. Night ${night} goes ahead.`
+      : `${p.name} (Amaterasu) skips night ${night}.`,
+    now,
+  );
+  tell(g, p.id, RECORDED, messageCard('Tonight', [words(RECORDED)]), now);
+  return RECORDED;
+}
 
 export function celestialAction(
   g: Game,
@@ -68,6 +117,8 @@ export function celestialAction(
         ? `Reaping ${marked.map((q) => q.name).join(', ')}. Resolve the deaths now.`
         : 'You reap your marks.';
     }
+    case 'amaterasu':
+      return skipTonight(g, actor, c, now);
     case 'polestar':
       return declareClaim(g, actor, 'polestar', c, now);
     case 'fateweaverPref': {

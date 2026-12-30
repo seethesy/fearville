@@ -24,6 +24,7 @@ import { controls } from '../lib/game/view.ts';
 
 const CELESTIALS_ACTIONS = [
   'astrophage',
+  'amaterasu',
   'reap',
   'polestar',
   'fateweaverPref',

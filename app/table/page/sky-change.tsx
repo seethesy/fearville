@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { moveSky, SKY_RETURN } from '@/components/sky-moves';
+import { NIGHT_SKIPPED } from '@/lib/game/dawn-news';
 import { MOTION } from '@/lib/motion';
 import type { TitleMoment } from './moment-keys.ts';
 import { useMomentSound, useSkipKey } from './moment-parts.ts';
@@ -234,7 +235,9 @@ export function SkyChange({
           </span>
         ))}
       <span className="sky-words" ref={words}>
-        <span className="sky-line">{night ? 'Night falls' : 'Dawn'}</span>
+        <span className="sky-line">
+          {night ? 'Night falls' : moment.skipped ? NIGHT_SKIPPED : 'Dawn'}
+        </span>
         <span className="sky-name">{name}</span>
       </span>
     </div>,
