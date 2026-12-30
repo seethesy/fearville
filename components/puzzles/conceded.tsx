@@ -28,6 +28,7 @@ import { culpritLine, culpritOf } from '@/lib/rite/placing';
 import { DivinationPuzzle } from './controls';
 import { SoulsPlayer } from './souls-player';
 import { SealPlayer } from './seal-player';
+import { SpellGivenUp } from './spell-player';
 import { MOVE_SOUND } from './player';
 
 const nothing = () => {};
@@ -37,11 +38,13 @@ type Phase = 'playing' | 'ending' | 'over';
 
 /**
  * Steps through a playback in its own time. One that is not `live` (a reload),
- * Reduce motion, Skip and a page out of sight go straight to the end.
+ * Reduce motion, Skip and a page out of sight go straight to the end. With
+ * `own` the board plays its ending by itself and says when it is over.
  */
 function usePlayback(
   playback: Playback | undefined,
   live: boolean,
+  own: boolean,
   onStep: (index: number) => void,
 ) {
   const reduced = useReducedMotion();
@@ -55,11 +58,15 @@ function usePlayback(
   useEffect(() => {
     if (over || !playback) return;
     const start = performance.now();
-    const due = [
-      ...playback.at.slice(1).map((at, i) => ({ at, call: () => step(i + 1) })),
-      { at: playback.solved, call: () => setPhase('ending') },
-      { at: playback.over, call: () => setPhase('over') },
-    ];
+    const due = own
+      ? []
+      : [
+          ...playback.at
+            .slice(1)
+            .map((at, i) => ({ at, call: () => step(i + 1) })),
+          { at: playback.solved, call: () => setPhase('ending') },
+          { at: playback.over, call: () => setPhase('over') },
+        ];
     let timer: ReturnType<typeof setTimeout>;
     // Each waits for its own moment, so a late one does not push the rest.
     const next = () => {
@@ -82,7 +89,7 @@ function usePlayback(
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', away);
     };
-  }, [playback, over]);
+  }, [playback, over, own]);
   return {
     index: over && playback ? playback.positions.length - 1 : index,
     phase: over ? ('over' as const) : phase,
@@ -232,7 +239,8 @@ export function ConcededPuzzle({
     () => (replay(puzzle, steps, view) ?? startRun(puzzle)).position,
     [puzzle, steps, view],
   );
-  const { index, phase, skip } = usePlayback(playback, live, (next) => {
+  const own = !!puzzle.spell;
+  const { index, phase, skip } = usePlayback(playback, live, own, (next) => {
     const event = MOVE_SOUND[pattern];
     if (!event || !playback || answer?.solution[next - 1] === RESET) return;
     const [from, to] = [next - 1, next].map((at) => playback.positions[at]);
@@ -282,12 +290,22 @@ export function ConcededPuzzle({
         </p>
       )}
       <div className="puzzle-board" ref={board} inert={!over || undefined}>
-        <ShownBoard
-          view={view}
-          position={position}
-          solved={over && !!playback}
-          made={over || !index ? undefined : answer?.solution[index - 1]}
-        />
+        {puzzle.spell && left.spell ? (
+          <SpellGivenUp
+            board={puzzle.spell}
+            state={left.spell}
+            answer={playback?.positions.at(-1)?.spell}
+            live={!over}
+            onEnded={skip}
+          />
+        ) : (
+          <ShownBoard
+            view={view}
+            position={position}
+            solved={over && !!playback}
+            made={over || !index ? undefined : answer?.solution[index - 1]}
+          />
+        )}
       </div>
       {over ? (
         <section className="puzzle-solved" aria-labelledby={titleId} ref={card}>

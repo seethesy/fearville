@@ -1,9 +1,17 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { RotateCcw } from 'lucide-react';
 import { SoulsPlayer } from './souls-player';
 import { SealPlayer } from './seal-player';
+import { SpellPlayer } from './spell-player';
 import { useReducedMotion } from '@/hooks/use-motion';
 import type { RoomGame } from '@/lib/puzzles/games';
 import type { Vial } from '@/lib/rite/types';
@@ -245,6 +253,17 @@ function escapeKey(props: PlayerProps, solve: string | null) {
     ? (solve ?? (props.opening?.solved ? 'restored' : null))
     : null;
 }
+/** What the board itself says when it is solved. */
+const endingTitle = ({ souls, seal }: OpenPuzzle) =>
+  souls ? 'The souls are at rest' : seal ? 'The barrier holds' : undefined;
+/** What it took, for a screen reader. */
+function countText(puzzle: OpenPuzzle, { moves, checks }: Run) {
+  if (puzzle.spell) return plural(moves, 'word', 'words');
+  return canUndo(puzzle)
+    ? plural(moves, 'move', 'moves')
+    : plural(checks, 'check', 'checks');
+}
+
 function ResultTitle({
   title,
   id,
@@ -308,23 +327,56 @@ function useBoardMotion(
 ) {
   const { puzzle } = props;
   const roomBoard = puzzle.souls ?? puzzle.seal;
-  const finale = useBoardFinale(roomBoard ? solvedAt : 0);
-  const solving = useSolvedMoment(puzzle.board || roomBoard ? null : solve);
+  const timed = useBoardFinale(roomBoard ? solvedAt : 0);
+  // Spellcaster says itself when its last word has played to the end.
+  const [ended, setEnded] = useState(false);
+  if (ended && !solvedAt) setEnded(false);
+  const finale = puzzle.spell ? !!solvedAt && !ended : timed;
+  const solving = useSolvedMoment(
+    puzzle.board || roomBoard || finale ? null : solve,
+  );
   const [entry, setEntry] = useState(
     !props.opening?.steps.length && !props.opening?.moves && !done && !covered,
   );
   if (covered && entry) setEntry(false);
-  return { entry, finale, solving };
+  return { entry, finale, solving, end: () => setEnded(true) };
+}
+
+/**
+ * Spellcaster's clock waits until its drawings are here and the cauldron has
+ * thrown the puzzle out. `on` says whether this board does.
+ */
+function useWaiting(line: AttemptLine | undefined, on: boolean) {
+  const [waiting, setWaiting] = useState(on);
+  const held = useRef(on);
+  useEffect(() => {
+    if (held.current) line?.pause();
+  }, [line]);
+  /** The clock goes on, unless the player paused or is somewhere else. */
+  const stop = useCallback(
+    (go: boolean) => {
+      if (!held.current) return;
+      held.current = false;
+      setWaiting(false);
+      if (go && document.visibilityState !== 'hidden') line?.resume();
+    },
+    [line],
+  );
+  return { waiting, stop };
 }
 
 function RoomBoard({
   puzzle,
   play,
   entry,
+  onReady,
+  onEnded,
 }: {
   puzzle: OpenPuzzle;
   play: ReturnType<typeof useRun>;
   entry: boolean;
+  onReady: () => void;
+  onEnded: () => void;
 }) {
   const { position, solved } = play.run;
   const controls = {
@@ -341,6 +393,20 @@ function RoomBoard({
     return (
       <SealPlayer board={puzzle.seal} state={position.seal} {...controls} />
     );
+  if (puzzle.spell && position.spell)
+    return (
+      <SpellPlayer
+        key={play.reset}
+        board={puzzle.spell}
+        state={position.spell}
+        send={play.move}
+        disabled={solved}
+        say={play.say}
+        entry={entry}
+        onReady={onReady}
+        onEnded={onEnded}
+      />
+    );
   return null;
 }
 
@@ -349,9 +415,11 @@ export function PuzzlePlayer(props: PlayerProps) {
   const view = useLine(line);
   const play = useRun(props);
   const { run, notice, asking, solvedAt, reset, refused } = play;
-  const { position, moves, checks } = run;
+  const { position, checks } = run;
   const done = run.solved;
-  const covered = !plain && !!view && !view.running && !view.solved && !done;
+  const { waiting, stop } = useWaiting(line, !!puzzle.spell && !done);
+  const covered =
+    !plain && !waiting && !!view && !view.running && !view.solved && !done;
   const [notes, setNotes] = useState({
     ...NO_NOTES,
     ...props.opening?.notes,
@@ -372,7 +440,7 @@ export function PuzzlePlayer(props: PlayerProps) {
   const solved =
     done && (!puzzle.lab || (!!rested && sameShelves(rested, position.vials)));
   const solve = solved && solvedAt ? `puzzle-solved:${solvedAt}` : null;
-  const { entry, finale, solving } = useBoardMotion(
+  const { entry, finale, solving, end } = useBoardMotion(
     props,
     done,
     covered,
@@ -418,9 +486,6 @@ export function PuzzlePlayer(props: PlayerProps) {
 
   const culprit = culpritOf(position.placements);
   const undoes = canUndo(puzzle);
-  const count = undoes
-    ? plural(moves, 'move', 'moves')
-    : plural(checks, 'check', 'checks');
   const stuck = view?.offline
     ? asking
       ? 'No connection. Your answer is checked as soon as it is back.'
@@ -436,11 +501,25 @@ export function PuzzlePlayer(props: PlayerProps) {
       data-solving={solving || undefined}
       data-ending={ending || undefined}
     >
-      {!plain && <Metrics puzzle={puzzle} run={run} line={line} view={view} />}
+      {!plain && (
+        <Metrics
+          puzzle={puzzle}
+          run={run}
+          line={line}
+          view={view}
+          onPause={() => stop(false)}
+        />
+      )}
       <HowToPlayText pattern={pattern} seal={puzzle.seal} />
       <div className="puzzle-board">
         {solving && <SolvedBurst />}
-        <RoomBoard puzzle={puzzle} play={play} entry={entry} />
+        <RoomBoard
+          puzzle={puzzle}
+          play={play}
+          entry={entry}
+          onReady={() => stop(true)}
+          onEnded={end}
+        />
         {puzzle.board && (
           <div className="escape-puzzle">
             <EscapeBoard
@@ -536,20 +615,14 @@ export function PuzzlePlayer(props: PlayerProps) {
           ref={solvedCard}
         >
           <ResultTitle
-            title={
-              puzzle.souls
-                ? 'The souls are at rest'
-                : puzzle.seal
-                  ? 'The barrier holds'
-                  : undefined
-            }
+            title={endingTitle(puzzle)}
             id={solvedId}
             scored={scored}
             culprit={culprit}
           />
           {!plain && (
             <p className={scored ? 'sr-only' : undefined}>
-              {count}
+              {countText(puzzle, run)}
               {view && ` in ${clockText(view.active)}`}.
             </p>
           )}
@@ -584,14 +657,16 @@ function Metrics({
   run,
   line,
   view,
+  onPause,
 }: Pick<PlayerProps, 'puzzle' | 'line'> & {
+  onPause: () => void;
   run: Run;
   view: ReturnType<typeof useLine>;
 }) {
   const undoes = canUndo(puzzle);
   return (
     <div className="puzzle-metrics">
-      {!puzzle.grid && (
+      {!puzzle.grid && !puzzle.spell && (
         <Metric name={undoes ? 'Moves' : 'Checks'}>
           <Tick value={undoes ? run.moves : run.checks} />
         </Metric>
@@ -601,6 +676,7 @@ function Metrics({
           view={view}
           disabled={run.solved}
           onPause={() => {
+            onPause();
             line.pause();
             playSound('ui.toggle');
           }}

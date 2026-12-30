@@ -1298,9 +1298,9 @@
   }
 }
 
-/* Crack the Case (app/styles/rite/case.css). On phones the board runs from edge
-   to edge without a frame, the notes take the height that is left, and the
-   clock stands at the end of the top row. */
+/* Crack the Case (app/styles/rite/case.css) and Spellcaster (spell.css). On
+   phones the board runs from edge to edge without a frame, a case's notes take
+   the height that is left, and the clock stands at the end of the top row. */
 .puzzle-culprit {
   color: var(--bright);
   font-weight: 700;
@@ -1310,7 +1310,7 @@
   font: 700 0.875rem/1 var(--font-geist-sans);
 }
 /* The clock is alone in its row. */
-.puzzle-player[data-pattern='grid'] .puzzle-clock {
+.puzzle-player:is([data-pattern='grid'], [data-pattern='spell']) .puzzle-clock {
   grid-column: 1 / -1;
   justify-self: center;
 }
@@ -1337,7 +1337,7 @@
   }
 }
 @media (max-width: 800px) {
-  .puzzle-play.night-rite:has(.case-board) {
+  .puzzle-play.night-rite:has(:is(.case-board, .spell-board)) {
     width: auto;
     margin-inline: -12px;
     padding: 0;
@@ -1345,7 +1345,7 @@
     background: none;
     box-shadow: none;
   }
-  .hub.puzzle-room-playing .shell-main:has(.case-board) {
+  .hub.puzzle-room-playing .shell-main:has(:is(.case-board, .spell-board)) {
     padding-bottom: 0;
   }
   .puzzle-player[data-pattern='grid']:not(.puzzle-player-complete)
@@ -1366,25 +1366,30 @@
 }
 @media (min-width: 361px) and (max-width: 800px) {
   /* The clock leaves its own frame for the end of the top row. */
-  .puzzle-play-screen:has(.case-board) {
+  .puzzle-play-screen:has(:is(.case-board, .spell-board)) {
     position: relative;
   }
-  .puzzle-play:has(.case-board),
-  .puzzle-player[data-pattern='grid'] {
+  .puzzle-play:has(:is(.case-board, .spell-board)),
+  .puzzle-player:is([data-pattern='grid'], [data-pattern='spell']) {
     position: static;
   }
   /* Room for the clock, which a conceded puzzle does not show. */
-  .puzzle-play-screen:has(.case-board):not(:has(.puzzle-conceded))
+  .puzzle-play-screen:has(:is(.case-board, .spell-board)):not(
+      :has(.puzzle-conceded)
+    )
     .puzzle-play-top {
     grid-template-columns: 46px minmax(0, 1fr) 46px 100px;
   }
-  .puzzle-play .puzzle-player[data-pattern='grid'] .puzzle-metrics {
+  .puzzle-play
+    .puzzle-player:is([data-pattern='grid'], [data-pattern='spell'])
+    .puzzle-metrics {
     position: absolute;
     top: 0;
     right: 0;
     padding: 0;
   }
-  .puzzle-player[data-pattern='grid'] .puzzle-clock {
+  .puzzle-player:is([data-pattern='grid'], [data-pattern='spell'])
+    .puzzle-clock {
     min-width: 100px;
     padding: 0 10px;
   }

@@ -18,6 +18,7 @@ import './styles/ai-games.css';
 import './styles/puzzles.css';
 import './styles/souls.css';
 import './styles/seal.css';
+import './styles/spell.css';
 import './styles/table-puzzle.css';
 import './styles/puzzle-conceded.css';
 import './styles/puzzle-sharing.css';
