@@ -1,6 +1,5 @@
-// Whether the player who carries a curse is told about it, for the
-// Storyteller: a closed eye and Hidden, or an open eye and Known.
-import { Eye, EyeClosed } from 'lucide-react';
+// Whether the player who carries a curse is told about it, in words: Hidden or
+// Known.
 import type { CurseDef } from '@/lib/game/types';
 
 type Told = Pick<CurseDef, 'hidden'>;
@@ -17,12 +16,23 @@ export const curseTold = ({ hidden }: Told) =>
     ? 'The player is not told about this curse.'
     : 'The player knows they have this curse.';
 
+/** The word itself, beside the curse's icon, whose corner shows the same as an
+ * eye (components/role-icon.tsx). */
 export function CurseMark({ curse }: { curse: Told }) {
-  const Icon = curse.hidden ? EyeClosed : Eye;
+  return <span className="curse-mark">{curseWord(curse)}</span>;
+}
+
+/** A curse's name where only its icon shows whether the player is told: a
+ * screen reader hears that too. */
+export function CurseName({
+  curse,
+}: {
+  curse: Pick<CurseDef, 'name' | 'hidden'>;
+}) {
   return (
-    <span className="curse-mark">
-      <Icon aria-hidden="true" />
-      {curseWord(curse)}
-    </span>
+    <>
+      {curse.name}
+      <span className="sr-only">, {curseWord(curse).toLowerCase()} curse</span>
+    </>
   );
 }

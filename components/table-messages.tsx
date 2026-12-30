@@ -4,6 +4,7 @@ import { Bookmark, Megaphone } from 'lucide-react';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { StorytellerPicture } from '@/components/storyteller-face';
 import { useMessagePreferences } from './message-preferences';
+import { CurseName } from '@/components/curse-mark';
 import { CurseIcon, RoleIcon } from '@/components/role-icon';
 import { curseDef, role } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
@@ -41,7 +42,7 @@ function SeatDuo({ player }: { player: GameView['players'][number] }) {
       {curse && (
         <span className="chip is-curse">
           <CurseIcon curse={curse.id} />
-          {curse.name}
+          <CurseName curse={curse} />
         </span>
       )}
       {player.departed && <span className="chip">Left the table</span>}

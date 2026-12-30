@@ -17,8 +17,8 @@ test('a role opens with what it is, what it does and its tips, and nothing else'
     ['monster', 'Monster (Horror)', 'Horror · Evil · Killing'],
     ['sphinx', 'Nightstalker Plus (Haunt)', 'Haunt · Evil · Utility'],
     ['executioner', 'Executioner (Traveler)', 'Traveler · Neutral'],
-    ['drunk', 'Drunk (Curse)', 'Curse · Hidden'],
-    ['vengeful', 'Vengeful (Curse)', 'Curse · Known'],
+    ['drunk', 'Drunk (Hidden curse)', 'Curse · Hidden'],
+    ['vengeful', 'Vengeful (Known curse)', 'Curse · Known'],
   ]) {
     await page.getByRole('button', { name: tile, exact: true }).click();
     const shown = popup(tile.split(' ')[0]);

@@ -1,7 +1,9 @@
 // The icon of every role and curse. A Horrors of Fearville role or a curse is
 // a drawn object (./role-art.ts); a Divine Celestials role and a retired role
 // is a line icon. app/styles/role-art.css sizes and colors both.
-import { role } from '@/lib/game/types';
+import type { ReactNode } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { curseDef, role } from '@/lib/game/types';
 import { toneOf } from './bubble-picker-model';
 import { CURSE_ART, ROLE_ART, type Shape } from './role-art';
 
@@ -121,7 +123,8 @@ export function RoleIcon({
   );
 }
 
-/** A curse's icon, by curse id, colored as `RoleIcon` is. */
+/** A curse's icon, by curse id, colored as `RoleIcon` is, with an eye in its
+ * corner: open for a known curse, crossed out for a hidden one. */
 export function CurseIcon({
   curse,
   tone = 'neutral',
@@ -134,17 +137,49 @@ export function CurseIcon({
     <Drawing
       shapes={CURSE_ART[curse]}
       tone={tone === 'team' ? 'curse' : undefined}
-    />
+    >
+      <ToldMark hidden={curseDef(curse)?.hidden} />
+    </Drawing>
+  );
+}
+
+/** Whether the player who has a curse is told about it. */
+export function ToldMark({ hidden }: { hidden?: boolean }) {
+  const Mark = hidden ? EyeOff : Eye;
+  return (
+    <>
+      <circle
+        cx="52"
+        cy="52"
+        r="14.5"
+        fill="var(--d)"
+        stroke="var(--m)"
+        strokeWidth="2"
+      />
+      {/* The size is a style too: a rule for the icons of a page would reach
+          the eye inside this one. */}
+      <Mark
+        x="41.2"
+        y="41.2"
+        width="21.6"
+        height="21.6"
+        style={{ width: '21.6px', height: '21.6px' }}
+        color="var(--a)"
+        strokeWidth="2.5"
+      />
+    </>
   );
 }
 
 /** One drawn object. Its four color steps come from app/styles/role-art.css. */
-function Drawing({
+export function Drawing({
   shapes,
   tone,
+  children,
 }: {
   shapes: readonly Shape[];
   tone?: string;
+  children?: ReactNode;
 }) {
   return (
     <svg
@@ -166,6 +201,7 @@ function Drawing({
           strokeDasharray={dash}
         />
       ))}
+      {children}
     </svg>
   );
 }

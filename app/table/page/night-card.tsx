@@ -1,5 +1,6 @@
 'use client';
 import type { ReactNode } from 'react';
+import { CurseName } from '@/components/curse-mark';
 import { CurseIcon, RoleIcon } from '@/components/role-icon';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { curseDef, role, type Control } from '@/lib/game/types';
@@ -180,7 +181,7 @@ function TaskHead({
           {curse && (
             <span className="chip is-curse">
               <CurseIcon curse={curse.id} />
-              {curse.name}
+              <CurseName curse={curse} />
             </span>
           )}
         </div>

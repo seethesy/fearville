@@ -42,7 +42,7 @@ export function look(anchor: string) {
       name,
       word: name,
       icon: <CurseIcon curse={id} tone="team" />,
-      side: 'Curse',
+      side: `${curseWord({ hidden })} curse`,
       sideText: `Curse · ${curseWord({ hidden })}`,
       plus: false,
       text: description as ReactNode,

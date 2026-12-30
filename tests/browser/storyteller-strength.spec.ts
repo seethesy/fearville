@@ -131,7 +131,7 @@ for (const [label, viewport] of [
       const rules = page.getByRole('tabpanel', { name: 'Rules & roles' });
       for (const [tile, strength] of [
         ['Halo (Villager)', 'Halo strength 4 of 5'],
-        ['Drunk (Curse)', 'Drunk curse strength 3 of 5'],
+        ['Drunk (Hidden curse)', 'Drunk curse strength 3 of 5'],
       ]) {
         await rules.getByRole('button', { name: tile, exact: true }).click();
         const popup = page.getByRole('dialog');
