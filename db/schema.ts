@@ -875,9 +875,15 @@ export const aiRuns = sqliteTable(
     // Which of them is on, from 1.
     place: integer('place').notNull().default(1),
     speed: integer('speed').notNull(),
-    // running | paused | stopped | done
+    // waiting | running | paused | stopped | done | failed
     state: text('state').notNull(),
     created: integer('created').notNull(),
+    // Its place among the waiting ones (lib/ai-games/queue.ts), the account
+    // that added it, when it began to play and why it failed.
+    sort: integer('sort'),
+    admin: text('admin'),
+    began: integer('began'),
+    why: text('why'),
   },
   (t) => [index('idx_ai_runs_state').on(t.state, t.created)],
 );
@@ -993,6 +999,13 @@ export const aiTemplates = sqliteTable(
   },
   (t) => [uniqueIndex('idx_ai_templates_name').on(sql`lower(${t.name})`)],
 );
+// How the queue of AI games is set. One row, or none while it is as it opens.
+export const aiQueue = sqliteTable('ai_queue', {
+  id: integer('id').primaryKey(),
+  // How many runs are played side by side.
+  lanes: integer('lanes').notNull().default(1),
+  paused: integer('paused').notNull().default(0),
+});
 // What a reader outside the app made of a game (lib/ai-games/marks.ts). They
 // stay when the log is removed.
 export const aiGameMarks = sqliteTable('ai_game_marks', {

@@ -6,7 +6,7 @@ import { FORMULA, PART_IDS, type Part } from './enjoyment.ts';
 import type { Filters } from './filters.ts';
 import type { AiScript } from './role-sets.ts';
 import type { GameState } from './log.ts';
-import { packedOf, type LogRow, type RunState } from './record.ts';
+import { packedOf, type LogRow } from './record.ts';
 import type { Packed } from './zip.ts';
 
 /**
@@ -375,31 +375,9 @@ export function deleteStatements(
       .bind(ids),
     db
       .prepare(
-        `DELETE FROM ai_runs WHERE id IN ${LISTED} AND state IN ('done','stopped')
+        `DELETE FROM ai_runs WHERE id IN ${LISTED} AND state IN ('done','stopped','failed')
          AND NOT EXISTS (SELECT 1 FROM ai_games WHERE run=ai_runs.id)`,
       )
       .bind(runs),
   ];
 }
-
-export type RunRow = {
-  id: string;
-  games: number;
-  place: number;
-  speed: number;
-  state: RunState;
-  created: number;
-  script: AiScript;
-  players: number;
-};
-/** The runs that are not over, oldest first. */
-export const openRuns = async (db: D1Database): Promise<RunRow[]> =>
-  (
-    await db
-      .prepare(
-        `SELECT id,games,place,speed,state,created,json_extract(settings,'$.script') AS script,
-         json_array_length(settings,'$.seats') AS players FROM ai_runs
-         WHERE state IN ('running','paused') ORDER BY created,id`,
-      )
-      .all<RunRow>()
-  ).results;

@@ -59,6 +59,13 @@ export type GameSettings = {
 export const SPEEDS = [1, 2, 4, 8] as const;
 export type Speed = (typeof SPEEDS)[number];
 export const MOST_GAMES = 100;
+/** The most games there may be to play, over all the runs in the queue. */
+export const MOST_QUEUED = 2000;
+/**
+ * The most runs played side by side. Each has a thread of its own and rests
+ * between two moments; it is a limit on what the server spends in a night.
+ */
+export const MOST_LANES = 5;
 /** What an admin starts: `games` games with the same settings. */
 export type RunSettings = Omit<GameSettings, 'seed' | 'seats'> & {
   seats: SeatChoice[];

@@ -361,7 +361,8 @@ void test('the AI games stay when an admin goes, without a word of who that was'
   try {
     await f.seed();
     f.sqlite.exec(`
-      INSERT INTO ai_runs(id,settings,games,speed,state,created) VALUES ('r','{}',2,8,'done',1);
+      INSERT INTO ai_runs(id,settings,games,speed,state,created,admin)
+        VALUES ('r','{}',2,8,'done',1,'deleted'),('w','{}',2,8,'waiting',1,'other');
       INSERT INTO ai_games(run,place,seed,script,players,style,speed,state,app,policy,started,log_gone,log_by)
         VALUES ('r',1,'s','horrors',5,'balanced',8,'won','a','p',1,2,'deleted'),
                ('r',2,'t','horrors',5,'balanced',8,'won','a','p',1,2,'other');
@@ -378,6 +379,10 @@ void test('the AI games stay when an admin goes, without a word of who that was'
       'other',
     ]);
     assert.deepEqual(rows('SELECT admin FROM ai_game_pairs'), ['other']);
+    assert.deepEqual(rows('SELECT admin FROM ai_runs ORDER BY id'), [
+      null,
+      'other',
+    ]);
   } finally {
     f.sqlite.close();
   }

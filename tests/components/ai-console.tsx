@@ -20,6 +20,7 @@ import type { GameLog } from '@/lib/ai-games/log';
 import type { Loaded } from '@/lib/ai-games/marks';
 import type { GameMarks } from '@/lib/ai-games/marks-store';
 import type { Kept } from '@/lib/ai-games/again';
+import type { AiRecordPage, QueuedRun } from '@/lib/ai-games/service';
 import type { Template } from '@/lib/ai-games/templates';
 
 export const RUN = '00000000-0000-4000-8000-000000000001';
@@ -134,6 +135,13 @@ export const server = {
   marked: [] as MarkLine[],
   /** What comes of the files of marks it is sent, one after another. */
   loaded: [] as Loaded[],
+  /** The sets that wait and the ones that failed, and how they are played. */
+  waiting: [] as QueuedRun[],
+  failed: [] as QueuedRun[],
+  lanes: 1,
+  paused: false,
+  /** Whether a new set has to wait. */
+  waits: false,
   /** The setups that are kept under a name. */
   templates: [] as Template[],
   /** What the games that are to be run again were started with. */
@@ -148,6 +156,48 @@ export const server = {
   /** The versions of the bots that have games. */
   versions: [{ bots: 1, games: 60 }] as BotsOf[],
 };
+/** A set of the queue. */
+export const setOf = (
+  id: string,
+  over: Partial<QueuedRun> = {},
+): QueuedRun => ({
+  id,
+  games: 10,
+  place: 1,
+  speed: 8,
+  state: 'waiting',
+  why: null,
+  script: 'horrors',
+  style: 'balanced',
+  players: 5,
+  by: 'Ada',
+  game: null,
+  ...over,
+});
+export function queueNow(): AiRecordPage['queue'] {
+  const { waiting, failed, lanes, paused } = server;
+  const left = waiting.reduce((n, s) => n + s.games, 0);
+  return { waiting, failed, lanes, paused, left, room: 2000 - left };
+}
+/** Does to the queue what the server would. */
+function changeQueue(body: Record<string, unknown>): Response {
+  const { action, id } = body;
+  const at = server.waiting.findIndex((s) => s.id === id);
+  if (action === 'lanes') server.lanes = Number(body.lanes);
+  if (action === 'pause' || action === 'continue')
+    server.paused = action === 'pause';
+  if (action === 'up' || action === 'down') {
+    const order = [...server.waiting];
+    order.splice(at + (action === 'up' ? -1 : 1), 0, ...order.splice(at, 1));
+    server.waiting = order;
+  }
+  if (action === 'clear') Object.assign(server, { waiting: [], failed: [] });
+  if (action === 'remove') {
+    server.waiting = server.waiting.filter((s) => s.id !== id);
+    server.failed = server.failed.filter((s) => s.id !== id);
+  }
+  return Response.json({ ok: true });
+}
 /** The games the filters leave, of the filters a test uses. */
 function under(query: URLSearchParams) {
   const bots = query.get('bots') ?? String(server.versions[0]?.bots);
@@ -238,13 +288,18 @@ function answer({ path, body }: Sent): Response {
     );
     return Response.json({ left: left.length - gone.size });
   }
+  if (at === '/queue') return changeQueue(body!);
   if (at === '/templates')
     return Response.json({ templates: server.templates });
   if (at === '/again') return Response.json(server.kept);
   if (at === '/marks') return Response.json(server.loaded.shift());
   if (body) {
+    if (server.waits) {
+      server.waiting = [...server.waiting, setOf('new', { games: 1 })];
+      return Response.json({ id: 'new', waiting: true });
+    }
     server.shown = 5;
-    return Response.json({ id: RUN });
+    return Response.json({ id: RUN, waiting: false });
   }
   const before = Number(query.get('before') ?? Infinity);
   const found = under(query);
@@ -258,17 +313,14 @@ function answer({ path, body }: Sent): Response {
       server.shown === null
         ? []
         : [
-            {
-              id: RUN,
+            setOf(RUN, {
               games: 2,
-              place: 1,
               speed: server.speed,
-              state: server.state,
-              script: 'horrors',
-              players: 5,
+              state: server.state as 'running',
               game: { id: 147, phase: 'night', cycle: 1 },
-            },
+            }),
           ],
+    queue: queueNow(),
   });
 }
 /** Every test begins with an empty server. */
@@ -285,6 +337,11 @@ export function standIn() {
       marks: null,
       marked: [],
       loaded: [],
+      waiting: [],
+      failed: [],
+      lanes: 1,
+      paused: false,
+      waits: false,
       templates: [],
       kept: null,
       more: null,

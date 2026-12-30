@@ -47,6 +47,7 @@ test('every address refuses a player, a guest and somebody signed out', async ()
     '/api/admin/ai-games/pairs': { n: 1, first: 1, second: 2, answer: 'same' },
     '/api/admin/ai-games/again': null,
     '/api/admin/ai-games/templates': { action: 'delete', id, revision: 1 },
+    '/api/admin/ai-games/queue': { action: 'clear' },
   };
   for (const who of ['player', 'nobody', ''])
     for (const path of Object.keys(ROUTES) as Path[]) {
@@ -362,16 +363,7 @@ test('players left open are drawn for each game, and only what they were is kept
   expect(JSON.parse(set!.settings).seats[0].cpu).toMatchObject(ways('', ''));
 });
 
-test('no more than five runs go on at once', async () => {
-  const ids = [];
-  for (let i = 0; i < 5; i++) ids.push(await start({ games: 100 }));
-  const sixth = await ask('admin', '/api/admin/ai-games', '', settings());
-  expect(sixth.status).toBe(400);
-  for (const id of ids)
-    await admin('/api/admin/ai-games/run', '', { id, action: 'stop' });
-});
-
-test('a run that nothing keeps any more is marked stopped, not shown forever', async () => {
+test('a run that nothing keeps any more is marked failed, not shown as played forever', async () => {
   const id = await start();
   await sleep(id, 3);
   await runInDurableObject(stub(id), async (_, state) => {
@@ -392,7 +384,7 @@ test('a run that nothing keeps any more is marked stopped, not shown forever', a
       )
       .bind(id)
       .first(),
-  ).toEqual({ state: 'stopped', game: 'stopped' });
+  ).toEqual({ state: 'failed', game: 'stopped' });
 });
 
 test('an object that holds a real table never plays, and one that plays never holds a table', async () => {

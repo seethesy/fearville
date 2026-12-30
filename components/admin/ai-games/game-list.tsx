@@ -1,34 +1,12 @@
 'use client';
 import { Download, Eye, Trash2 } from 'lucide-react';
 import { one, plural } from '@/lib/ai-games/figures';
-import type { RunView } from '@/lib/ai-games/keeper';
-import type { GameRow, RunRow } from '@/lib/ai-games/library';
+import type { GameRow } from '@/lib/ai-games/library';
 import { versionOf } from '@/lib/ai-games/log';
-import { phaseText } from '@/lib/ai-games/watch';
 import { ENJOYMENT } from './enjoyment';
 import { logState } from '@/lib/ai-games/kept';
 import { Outcome, styleName } from './game';
 import type { Ticked } from './selection';
-
-export type Live = Omit<RunRow, 'created'> & {
-  game: Pick<NonNullable<RunView['game']>, 'id' | 'phase' | 'cycle'> | null;
-};
-
-export const Running = ({ run, onOpen }: { run: Live; onOpen: () => void }) => (
-  <button type="button" className="panel ai-live" onClick={onOpen}>
-    <span className="chip is-gold">
-      {run.state === 'paused' ? 'Paused' : 'Running'}
-    </span>
-    <strong>{run.game ? `Game ${run.game.id}` : 'Starting'}</strong>
-    <span>
-      {versionOf(run.script)} · {run.players} players
-      {run.game && ` · ${phaseText(run.game.phase, run.game.cycle)}`}
-    </span>
-    <span>
-      {run.place} of {run.games} · {run.speed}x
-    </span>
-  </button>
-);
 
 /** The games, each with a box to tick and what can be done to it. */
 export function GameList({

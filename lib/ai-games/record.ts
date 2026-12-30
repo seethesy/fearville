@@ -6,7 +6,13 @@ import { markdownOf } from './markdown.ts';
 import type { RunSettings } from './settings.ts';
 import { pack, type Packed } from './zip.ts';
 
-export type RunState = 'running' | 'paused' | 'stopped' | 'done';
+export type RunState =
+  | 'waiting'
+  | 'running'
+  | 'paused'
+  | 'stopped'
+  | 'done'
+  | 'failed';
 
 /** How much of a packed file one row holds, in base64. */
 const PART = 900_000;
@@ -23,23 +29,26 @@ function fromBase64(text: string): Uint8Array {
   return bytes;
 }
 
+/** Puts a run at the end of the queue (queue.ts). */
 export const openRun = (
   db: D1Database,
   id: string,
   settings: RunSettings,
   now: number,
+  admin: string | null = null,
 ) =>
   db
     .prepare(
-      'INSERT INTO ai_runs(id,settings,games,speed,state,created) VALUES (?,?,?,?,?,?)',
+      `INSERT INTO ai_runs(id,settings,games,speed,state,created,admin,sort)
+       SELECT ?,?,?,?,'waiting',?,?,coalesce(max(sort),0)+1 FROM ai_runs WHERE state='waiting'`,
     )
     .bind(
       id,
       JSON.stringify(settings),
       settings.games,
       settings.speed,
-      'running' satisfies RunState,
       now,
+      admin,
     );
 export const saveRun = (
   db: D1Database,
@@ -51,22 +60,21 @@ export const saveRun = (
     .bind(run.state, run.speed, run.place, id);
 
 /**
- * Marks a run stopped whose object is gone or could not keep it, with the
+ * Marks a run failed whose object is gone or could not go on, and stops the
  * game it was at. Whatever ended by itself in the meantime stays as it is.
  */
-export const abandonRun = (db: D1Database, id: string, now: number) =>
+export const failRun = (db: D1Database, id: string, why: string, now: number) =>
   db.batch([
     db
       .prepare(
-        "UPDATE ai_runs SET state='stopped' WHERE id=? AND state IN ('running','paused')",
+        "UPDATE ai_runs SET state='failed',why=? WHERE id=? AND state IN ('running','paused')",
       )
-      .bind(id),
+      .bind(why, id),
     db
       .prepare(
-        `UPDATE ai_games SET state='stopped',ended=?,reason='it could not be saved'
-         WHERE run=? AND state='running'`,
+        "UPDATE ai_games SET state='stopped',ended=?,reason=? WHERE run=? AND state='running'",
       )
-      .bind(now, id),
+      .bind(now, why, id),
   ]);
 
 export type GameHead = {
