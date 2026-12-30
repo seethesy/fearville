@@ -245,7 +245,7 @@ function favoredChoice(draw: Draws[number], lead: string): TellerChoice {
     why: [
       lead,
       draw.eased
-        ? 'Evil is far ahead, so this evens the game.'
+        ? 'Evil is far ahead, so this gives Good a chance.'
         : favored(best, weighed.length),
       draw.from.length > 1 &&
         `${draw.from.length} were as good and the seed drew one.`,
@@ -261,6 +261,22 @@ function favoredChoice(draw: Draws[number], lead: string): TellerChoice {
       ...(o === best && { chosen: true as const }),
       score: plain(o.score),
     })),
+  };
+}
+
+/** Whom the rules let come to harm, one choice for each pick there was. */
+function harmChoice(
+  g: Game,
+  draws: Draws,
+  leads: string[],
+  evenly: string,
+): TellerChoice {
+  if (!draws.every((x) => x.weighed)) return drawnChoice(g, draws, evenly);
+  const each = draws.map((x, i) => favoredChoice(x, leads[i]));
+  return {
+    how: 'scored',
+    why: each.map((c) => c.why).join(' '),
+    options: each.flatMap((c) => c.options),
   };
 }
 
@@ -285,7 +301,9 @@ function told(
   else if (draws[0]?.weighed)
     choice = favoredChoice(
       draws[0],
-      'Their ability is not working, so the answer need not be true.',
+      ability === 'fractured'
+        ? 'One of their two roles.'
+        : 'Their ability is not working, so the answer need not be true.',
     );
   else if (draws.length)
     choice = drawnChoice(
@@ -336,9 +354,13 @@ function death(
     ...(feared && { feared }),
     ...(haunt && { haunt }),
     ...(draws.length && {
-      choice: drawnChoice(
+      choice: harmChoice(
         g,
         draws,
+        [
+          feared && 'A living neighbor is feared next.',
+          haunt && 'A Haunt goes with the Hunter.',
+        ].filter((x) => x !== ''),
         [
           feared && 'The seed draws which living neighbor is feared next.',
           haunt && 'The seed draws which Haunt the Hunter takes along.',
@@ -395,6 +417,33 @@ function dayEnd(g: Game, after: Game): EventBody[] {
             : 'nobody had enough votes',
     },
   ];
+}
+
+/** Which role each Fractured player is given as the night begins. */
+function nextRoles(
+  g: Game,
+  after: Game,
+  { roles = {} }: Step & { kind: 'day-end' },
+  draws: Draws,
+): EventBody[] {
+  if (after.phase !== 'night') return [];
+  const sent = sentIn(g, after);
+  return Object.keys(roles).map((field, i) => {
+    const seat = field.slice('fractured_'.length);
+    return {
+      type: 'tell',
+      seat,
+      role: 'fractured',
+      sent: sent.filter((x) => x.seat === seat),
+      effects: [],
+      choice: harmChoice(
+        g,
+        [draws[i]],
+        ['One of their two roles for the night.'],
+        OPEN.fractured,
+      ),
+    };
+  });
 }
 
 /**
@@ -465,6 +514,6 @@ export function tellerEvents(
         },
       ];
     case 'day-end':
-      return dayEnd(g, after);
+      return [...dayEnd(g, after), ...nextRoles(g, after, step, draws)];
   }
 }

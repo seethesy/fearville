@@ -60,8 +60,20 @@ import {
   type StepFields,
   type StepKind,
 } from './effects.ts';
-import { tableOf, type Said, type Weighed } from './evil.ts';
+import {
+  tableOf,
+  type FavorSettings,
+  type Said,
+  type Table,
+  type Weighed,
+} from './evil.ts';
 import { failedChoice } from './failed.ts';
+import {
+  fearChoice,
+  fracturedChoice,
+  hauntChoice,
+  type HarmChoice,
+} from './harm.ts';
 import {
   clueFact,
   detectiveFact,
@@ -812,11 +824,19 @@ function planTask(
   });
   const pick = (ids: readonly string[]) => drawn(ids, d.seed, key, draws);
   const me = g.players.find((p) => p.id === task.player);
-  // Which of their two roles somebody who became Fractured tonight has: the
-  // neutral pick between the two. Their own choice for it then opens.
+  // Which of their two roles somebody who became Fractured tonight has. Their
+  // own choice for it then opens.
   if (task.role === 'fractured') {
     if (!me?.fractured) return { halt: 'step-refused' };
-    return { step: step({ role: pick([me.role, me.fractured])! }) };
+    const role = drawnOrWeighed(
+      g,
+      d,
+      key,
+      [me.role, me.fractured],
+      (t, favor) => fracturedChoice(t, me, favor),
+      draws,
+    )!;
+    return { step: step({ role }) };
   }
   if (!me) return { step: step() };
   // Nothing is left to decide: the player's choice and the engine's answer.
@@ -1071,10 +1091,30 @@ function impairedClue(
   return { step: step(clue.fields), fact: clueFact(g, clue) };
 }
 
+/**
+ * A pick of whom something happens to: weighed by what helps Evil under a
+ * policy that favors something, else drawn evenly from `ids`.
+ */
+function drawnOrWeighed(
+  g: Game,
+  d: DirectorState,
+  key: string,
+  ids: readonly string[],
+  weighed: (t: Table, favor: FavorSettings) => HarmChoice,
+  draws?: Draws,
+): string | null {
+  const favor = favorOf(d);
+  if (!favor || !ids.length) return drawn(ids, d.seed, key, draws);
+  const choice = weighed(tableOf(g), favor);
+  const picked = neutralPick(choice.from, d.seed, key);
+  draws?.push({ ...choice, picked });
+  return picked;
+}
+
 // The step that settles a queued death. A Monster's kill that goes through
 // frightens one of the engine's living neighbors of the victim, and a
-// working Hunter's night death takes one living Haunt with them: each is a
-// neutral pick, fixed by the match's secret and the night or day alone. A
+// working Hunter's night death takes one living Haunt with them. The match's
+// secret and the night or day alone settle what the choice leaves open. A
 // death that is prevented selects nobody.
 function planDeath(
   g: Game,
@@ -1087,16 +1127,30 @@ function planDeath(
   const victim = g.players.find((p) => p.id === death.player);
   const fields: StepFields = {};
   if (victim?.alive && !preventedBy(g, death)) {
-    const near = monsterFearOptions(g, victim, death).map((p) => p.id);
+    const near = monsterFearOptions(g, victim, death);
     const feared = near.length
-      ? drawn(near, d.seed, at + '/fear', draws)
+      ? drawnOrWeighed(
+          g,
+          d,
+          at + '/fear',
+          near.map((p) => p.id),
+          (t, favor) => fearChoice(t, near, favor),
+          draws,
+        )
       : null;
     if (feared) fields.monsterFear = feared;
     if (hunterTriggers(g, victim, death)) {
       const haunts = g.players
         .filter((q) => q.alive && !q.departed && team(q.role) === 'minion')
         .map((q) => q.id);
-      const haunt = drawn(haunts, d.seed, at + '/hunter', draws);
+      const haunt = drawnOrWeighed(
+        g,
+        d,
+        at + '/hunter',
+        haunts,
+        hauntChoice,
+        draws,
+      );
       if (haunt) fields.hunterHaunt = haunt;
     }
   }
@@ -1104,15 +1158,17 @@ function planDeath(
 }
 
 // Ends the day and picks, for each Fractured player, which of their two roles
-// they have in the night it begins: a neutral pick between the two.
+// they have in the night it begins.
 function planDayEnd(g: Game, d: DirectorState, draws?: Draws): Planned {
   const roles = Object.fromEntries(
     fracturedPlayers(g).map((p) => [
       'fractured_' + p.id,
-      drawn(
-        [p.role, p.fractured!],
-        d.seed,
+      drawnOrWeighed(
+        g,
+        d,
         `${d.round}/n${g.night + 1}/fractured:${p.id}`,
+        [p.role, p.fractured!],
+        (t, favor) => fracturedChoice(t, p, favor),
         draws,
       )!,
     ]),

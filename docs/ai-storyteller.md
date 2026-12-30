@@ -20,6 +20,9 @@ made for the server to run ([The table and its organizer](#the-table-and-its-org
 | `lib/game/storyteller/threads.ts`         | The story threads those facts open: Red Herrings, contradictions and revelations, and their limits        |
 | `lib/game/storyteller/score.ts`           | The versioned scoring policy, the neutral pick and the ranking of one task's candidates                   |
 | `lib/game/storyteller/pacing.ts`          | The table's tension, read once a night from public signs, and the mode it puts clue choice in             |
+| `lib/game/storyteller/evil.ts`            | [What helps Evil](#what-helps-evil): the measure, and whether Evil is far ahead                           |
+| `lib/game/storyteller/failed.ts`          | Every answer a failed ability may be given, weighed by it                                                 |
+| `lib/game/storyteller/harm.ts`            | A Monster's fear, a Hunter's Haunt and a Fractured player's next role, weighed by it                      |
 | `lib/game/storyteller/opportunities.ts`   | Each scored clue choice's record (available, eligible, changed, delivered) and the report built from them |
 | `lib/game/storyteller/lookahead.ts`       | Offline only: recorded clue choices replayed under the live rule and a one-step lookahead, and the report |
 | `lib/game/storyteller/recap.ts`           | The story notes of a finished game, built from delivered results before the server's state is dropped     |
@@ -227,6 +230,9 @@ kills and impairment is zero.
 
 ## What helps Evil
 
+The rules leave some things to the Storyteller: what a failed ability is
+told, and whom some deaths and curses touch. Each is chosen by one measure.
+
 When an ability fails, its player need not be told the truth. `failed.ts`
 lists every answer the rules allow and `evil.ts` weighs each by what it does
 for Evil, in points with a reason:
@@ -250,6 +256,19 @@ Evil best: two Evil players do have the same alignment.
 When Evil is far ahead the answers are the true ones (`evilFarAhead`): at
 least two living Evil players, two for every three living Good ones, and
 that at least 1.3 times what the table was dealt.
+
+`harm.ts` weighs who comes to harm the same way:
+
+- **Monster's fear.** A Good neighbor before any other, and of two Good ones
+  the one whose ability would do more in the night to come. An ability that
+  is spent, or fails anyway, does nothing. Never the Monster while somebody
+  else can be picked. With Evil far ahead, any Good neighbor.
+- **Hunter's Haunt.** The one Evil can best do without; any, when Evil is far
+  ahead.
+- **Fractured.** The false role when its answers mislead or it rests a
+  strong ability. Each night a role was theirs more often than the other
+  counts against it, so neither gives itself away. When Evil is far ahead,
+  the real one.
 
 What an Evil player has said is read from the roles and kills they declared,
 which the game keeps in public. A real table's talk is not read for this. An
@@ -698,23 +717,24 @@ winner. Players nominate, vote and talk; the table's ordinary timers move
 the day from discovery to discussion, nominations and the review. The
 server takes only the steps below, and no chat or note decides any of them.
 
-| Moment                                             | Step          | What decides it                                                                                                                                                              |
-| -------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Introductions (night 1)                            | `night-task`  | The engine, at seven seats or more, together with the start of the game. Dawn waits one night choice length after them                                                       |
-| Fractured                                          | `day-end`     | The neutral pick of the role the player has in the night that begins. Somebody cursed during a night is a `night-task`                                                       |
-| Librarian, Teacher                                 | `night-task`  | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                                                                                      |
-| Detective, Judge, Lamplighter, Watchman, Mortician | `night-task`  | The engine's truthful answer to the seat's own choice                                                                                                                        |
-| Carpenter                                          | `night-task`  | The engine                                                                                                                                                                   |
-| Doctor, Basilisk                                   | `night-task`  | The seat's own choice; the engine records the save or the fear                                                                                                               |
-| Succubus                                           | `night-task`  | The seat's own choice; the engine records whose vote is replaced tomorrow                                                                                                    |
-| Monster, Wraith                                    | `night-task`  | The seat's own choice (and the Wraith's hiding); the engine queues the death                                                                                                 |
-| A queued death                                     | `death`       | The engine settles it. A Monster's kill that goes through frightens one living neighbor, and a working Hunter's night death takes one living Haunt, each by the neutral pick |
-| An Executioner whose target is gone                | `target`      | The neutral pick among everybody `newTargets` allows, before the next morning at the latest. Only the Executioner is told                                                    |
-| A Vigilante's declared kill                        | `declaration` | The player declares it by day; the engine rules whether it works                                                                                                             |
-| Dawn                                               | `dawn`        | The engine, then `automaticWinner`: a game that is already won ends at dawn                                                                                                  |
-| The day's review                                   | `day-end`     | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner                                                              |
+| Moment                                             | Step          | What decides it                                                                                                                                                                                 |
+| -------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Introductions (night 1)                            | `night-task`  | The engine, at seven seats or more, together with the start of the game. Dawn waits one night choice length after them                                                                          |
+| Fractured                                          | `day-end`     | [What helps Evil](#what-helps-evil) picks the role the player has in the night that begins. Somebody cursed during a night is a `night-task`                                                    |
+| Librarian, Teacher                                 | `night-task`  | The pinned scorer over the facts delivered so far ([Scoring](#scoring))                                                                                                                         |
+| Detective, Judge, Lamplighter, Watchman, Mortician | `night-task`  | The engine's truthful answer to the seat's own choice                                                                                                                                           |
+| Carpenter                                          | `night-task`  | The engine                                                                                                                                                                                      |
+| Doctor, Basilisk                                   | `night-task`  | The seat's own choice; the engine records the save or the fear                                                                                                                                  |
+| Succubus                                           | `night-task`  | The seat's own choice; the engine records whose vote is replaced tomorrow                                                                                                                       |
+| Monster, Wraith                                    | `night-task`  | The seat's own choice (and the Wraith's hiding); the engine queues the death                                                                                                                    |
+| A queued death                                     | `death`       | The engine settles it. A Monster's kill that goes through frightens one living neighbor, and a working Hunter's night death takes one living Haunt, each by [what helps Evil](#what-helps-evil) |
+| An Executioner whose target is gone                | `target`      | The neutral pick among everybody `newTargets` allows, before the next morning at the latest. Only the Executioner is told                                                                       |
+| A Vigilante's declared kill                        | `declaration` | The player declares it by day; the engine rules whether it works                                                                                                                                |
+| Dawn                                               | `dawn`        | The engine, then `automaticWinner`: a game that is already won ends at dawn                                                                                                                     |
+| The day's review                                   | `day-end`     | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner                                                                                 |
 
-The answers of failed abilities are weighed by
+The answers of failed abilities, a Monster's fear, a Hunter's Haunt and a
+Fractured player's next role are weighed by
 [what helps Evil](#what-helps-evil). Under the neutral policy, and in a game
 dealt before they were weighed, neutral rules decide instead. Each is
 `neutralPick` over the legal options, fixed by the match's secret seed and
@@ -976,30 +996,31 @@ director code. They may ask for what a real table cannot:
 
 ## Extension and verification
 
-| Test                                  | Covers                                                                                                                                                                                                                                                           |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/storyteller-clues.test.ts`     | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                                                                                                                                                                             |
-| `tests/storyteller-score.test.ts`     | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report                                                                                                                                                        |
-| `tests/storyteller-threads.test.ts`   | Story threads: comparable results, what is never a lie, one thread per contradiction, offered versus resolved, limits, fading, expiry, corrections, provenance                                                                                                   |
-| `tests/storyteller-pacing.test.ts`    | Tension modes on one pool, no flapping at a threshold, public signs only, pinned settings, the spent budget, invariant outcomes, opportunity records and the report                                                                                              |
-| `tests/storyteller-rite.test.ts`      | The Night Rite: a refresh only after a completed Rite, its clue building on an earlier one, the lock and the whole window, no forcing, a missing choice and a restart during the window, the organizer's switch, vigils from the secret, every listed size       |
-| `tests/rite-play.ts`                  | Vigil members' devices playing their puzzles from their own views, for the play helpers                                                                                                                                                                          |
-| `tests/storyteller-lookahead.test.ts` | The lookahead: the live rule picks each recorded clue again, no player input or name is read, every reaction is weighted, terminal and no next choice, the budget, personalities on the same limits, the verdict, nothing live uses it                           |
-| `tests/storyteller-recap.test.ts`     | Story notes: a whole game's Red Herring, only its players see them, the D1 record, account deletion, provenance, the sentences, the limit                                                                                                                        |
-| `tests/storyteller-director.test.ts`  | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore                                                                                                                                                              |
-| `tests/storyteller-organizer.test.ts` | A table the server runs: its maker is a player, organizer rights on one seat, what may start                                                                                                                                                                     |
-| `tests/storyteller-deal.test.ts`      | The deal: complete and legal, refused deals, pins no weight moves, no seat patterns, all or nothing                                                                                                                                                              |
-| `tests/storyteller-cancel.test.ts`    | Cancelling a round: only once no retry is left, the race with more time, nothing left behind, the bound                                                                                                                                                          |
-| `tests/storyteller-choices.test.ts`   | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag                                                                                                                                                           |
-| `tests/storyteller-game.test.ts`      | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound                                                                                                                                                        |
-| `tests/storyteller-pilot.test.ts`     | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery                                                                                                                                                         |
-| `tests/storyteller-standard.test.ts`  | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list                                                                                           |
-| `tests/standard-roles.test.ts`        | The Vigilante, Pastor and Succubus at Standard AI tables to their end, a declared kill included; a running Standard game that holds a Hunter, Tracker and Nightstalker                                                                                           |
-| `tests/storyteller-setups.test.ts`    | The positive list: complete, Balanced, no two sets of either version the same, every Standard role and curse covered, nothing Plus-only; the coverage, opportunity and lookahead reports are current and the lookahead replays the clues given                   |
-| `tests/director-table.ts`             | A unit-test table: the real queue, storage and server-turn method, with a log of every event                                                                                                                                                                     |
-| `tests/director-play.ts`              | Plays a scripted game at that table and replays its log by hand with Storyteller commands                                                                                                                                                                        |
-| `tests/pilot-table.ts`                | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views                                                                                                                                                      |
-| `tests/rehearsal.ts`                  | Plays every listed setup from fixed secrets, and one game per size with the Night Rite, for [the coverage report](storyteller-standard-coverage.md), [the opportunity report](storyteller-opportunities.md) and [the lookahead report](storyteller-lookahead.md) |
+| Test                                                           | Covers                                                                                                                                                                                                                                                           |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/storyteller-clues.test.ts`                              | Every Lanterns candidate against the engine, refusals, no side effects, larger deals                                                                                                                                                                             |
+| `tests/storyteller-score.test.ts`                              | The named replays, the Teacher reversal, threads, private and public clues, replay, no writes, the report                                                                                                                                                        |
+| `tests/storyteller-threads.test.ts`                            | Story threads: comparable results, what is never a lie, one thread per contradiction, offered versus resolved, limits, fading, expiry, corrections, provenance                                                                                                   |
+| `tests/storyteller-pacing.test.ts`                             | Tension modes on one pool, no flapping at a threshold, public signs only, pinned settings, the spent budget, invariant outcomes, opportunity records and the report                                                                                              |
+| `tests/storyteller-rite.test.ts`                               | The Night Rite: a refresh only after a completed Rite, its clue building on an earlier one, the lock and the whole window, no forcing, a missing choice and a restart during the window, the organizer's switch, vigils from the secret, every listed size       |
+| `tests/rite-play.ts`                                           | Vigil members' devices playing their puzzles from their own views, for the play helpers                                                                                                                                                                          |
+| `tests/storyteller-lookahead.test.ts`                          | The lookahead: the live rule picks each recorded clue again, no player input or name is read, every reaction is weighted, terminal and no next choice, the budget, personalities on the same limits, the verdict, nothing live uses it                           |
+| `tests/storyteller-recap.test.ts`                              | Story notes: a whole game's Red Herring, only its players see them, the D1 record, account deletion, provenance, the sentences, the limit                                                                                                                        |
+| `tests/storyteller-director.test.ts`                           | What may be handed over, client refusals, one step per turn, exactly-once, stale proposals, restore                                                                                                                                                              |
+| `tests/storyteller-organizer.test.ts`                          | A table the server runs: its maker is a player, organizer rights on one seat, what may start                                                                                                                                                                     |
+| `tests/storyteller-deal.test.ts`                               | The deal: complete and legal, refused deals, pins no weight moves, no seat patterns, all or nothing                                                                                                                                                              |
+| `tests/storyteller-cancel.test.ts`                             | Cancelling a round: only once no retry is left, the race with more time, nothing left behind, the bound                                                                                                                                                          |
+| `tests/storyteller-choices.test.ts`                            | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag                                                                                                                                                           |
+| `tests/storyteller-game.test.ts`                               | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound                                                                                                                                                        |
+| `tests/storyteller-failed.test.ts`, `storyteller-harm.test.ts` | What helps Evil: each failed ability's answer and who comes to harm, claims, seeing through it, Evil far ahead, neutral and earlier policies                                                                                                                     |
+| `tests/storyteller-pilot.test.ts`                              | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery                                                                                                                                                         |
+| `tests/storyteller-standard.test.ts`                           | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list                                                                                           |
+| `tests/standard-roles.test.ts`                                 | The Vigilante, Pastor and Succubus at Standard AI tables to their end, a declared kill included; a running Standard game that holds a Hunter, Tracker and Nightstalker                                                                                           |
+| `tests/storyteller-setups.test.ts`                             | The positive list: complete, Balanced, no two sets of either version the same, every Standard role and curse covered, nothing Plus-only; the coverage, opportunity and lookahead reports are current and the lookahead replays the clues given                   |
+| `tests/director-table.ts`                                      | A unit-test table: the real queue, storage and server-turn method, with a log of every event                                                                                                                                                                     |
+| `tests/director-play.ts`                                       | Plays a scripted game at that table and replays its log by hand with Storyteller commands                                                                                                                                                                        |
+| `tests/pilot-table.ts`                                         | That table with a migrated database, accounts and the result sync, played by five to ten devices' own views                                                                                                                                                      |
+| `tests/rehearsal.ts`                                           | Plays every listed setup from fixed secrets, and one game per size with the Night Rite, for [the coverage report](storyteller-standard-coverage.md), [the opportunity report](storyteller-opportunities.md) and [the lookahead report](storyteller-lookahead.md) |
 
 `tests/automatic-table-integration.ts` runs the compiled Worker: the
 switches, a table with no Storyteller's session, eight devices over HTTP

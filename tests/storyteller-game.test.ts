@@ -26,6 +26,7 @@ import {
 import { lanternsFixture, seatId } from '../lib/game/storyteller/fixture.ts';
 import {
   neutralPick,
+  NEUTRAL_POLICY,
   POLICY_VERSION,
   rankClues,
 } from '../lib/game/storyteller/score.ts';
@@ -309,8 +310,8 @@ void test('a Monster’s kill frightens only one of the victim’s living neighb
     }
   assert.equal(checked, 4);
 
-  // The Monster kills seat 1 and its own seat is the one frightened, so on
-  // the third night its ability does not work.
+  // Where nothing is scored, the Monster kills seat 1 and its own seat is the
+  // one frightened, so on the third night its ability does not work.
   const script: PlayScript = {
     nights: {
       ...GOOD.nights,
@@ -318,7 +319,7 @@ void test('a Monster’s kill frightens only one of the victim’s living neighb
     },
     days: {},
   };
-  const table = FakeTable.automatic();
+  const table = FakeTable.automatic(SEED, undefined, false);
   const now = await play(table, script, {
     until: (t) => t.game.night === 3 && t.game.done.includes('deaths'),
   });
@@ -333,7 +334,7 @@ void test('a Monster’s kill frightens only one of the victim’s living neighb
   assert.deepEqual(table.game.dawnAnnouncement?.names, []);
 });
 
-void test('a neutral pick depends on the match’s secret alone, not on the story, the chat or the organizer', async () => {
+void test('who is frightened never depends on the clues told, the chat or the organizer; a neutral pick, on the secret alone', async () => {
   const table = await played(EVIL);
   const state = table.record;
   const kill = steps(table).find(
@@ -365,12 +366,17 @@ void test('a neutral pick depends on the match’s secret alone, not on the stor
   for (const p of social.players) p.notes = 'Seat 5 must be feared';
   assert.deepEqual(plan(social, story), picked);
   // Another match's secret is free to pick otherwise.
-  const others = new Set(
-    Array.from({ length: 20 }, (_, i) =>
-      JSON.stringify(plan(kill.before, { ...base, seed: 'other-' + i })),
-    ),
-  );
-  assert.equal(others.size, 2);
+  const picks = (policy: string) =>
+    new Set(
+      Array.from({ length: 20 }, (_, i) =>
+        JSON.stringify(
+          plan(kill.before, { ...base, policy, seed: 'other-' + i }),
+        ),
+      ),
+    ).size;
+  assert.equal(picks(NEUTRAL_POLICY), 2);
+  // Weighed by what helps Evil, no secret moves it.
+  assert.equal(picks(POLICY_VERSION), 1);
 });
 
 void test('an impaired Detective, Watchman and Librarian get a neutral answer of the right shape where nothing is scored', async () => {
