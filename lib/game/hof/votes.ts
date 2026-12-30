@@ -19,7 +19,7 @@ import { answerPart, messageCard, playersPart } from '../message-card.ts';
 import { ruledToday } from '../engine/ruling.ts';
 import { hms } from '../rules/shared.ts';
 import { isHof, isDay, roleName } from './shared.ts';
-import { winTraveler } from './traveler.ts';
+import { winTraveler } from '../rules/traveler-wins.ts';
 // ---------------------------------------------------------------- Succubus
 
 // The Succubus's working visit for today, if any.

@@ -8,7 +8,7 @@ export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 20;
 // Divine Celestials role breakdown: Villagers, of which Cursed,
 // Haunts, Horrors. Cursed Villagers are counted inside the Villagers column.
-// There are no Fools and no Travelers.
+// There are no Fools.
 export const DC_COUNTS: Record<
   number,
   [villagers: number, cursed: number, haunts: number, horrors: number]
@@ -77,7 +77,7 @@ export const TEAM_NAMES: Record<Team, string> = {
   demon: 'Horrors',
 };
 // Standard team sizes for a table, keyed by team. No script has Fools any
-// more; Divine Celestials has no Travelers either.
+// more.
 export function standardCounts(
   script: string | undefined,
   players: number,
@@ -236,6 +236,9 @@ export const dealtRoles = (g: Pick<Game, 'script' | 'phase' | 'players'>) =>
         g.script,
         g.players.flatMap((p) => [p.role, p.fractured]),
       );
+/** The teams this version of a script has roles for, in order. */
+export const teamsIn = (script?: string) =>
+  TEAM_ORDER.filter((t) => scriptRoles(script).some((r) => r.team === t));
 // A role with a minimum player count is not dealt, used as
 // a Horror mask or given as a Fractured second role below that count.
 export const fitsTable = (r: RoleDef | undefined, players: number) =>

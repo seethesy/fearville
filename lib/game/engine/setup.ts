@@ -5,6 +5,7 @@ import { assignAvatars } from '../avatars.ts';
 import {
   role,
   scriptRoles,
+  teamsIn,
   newPlayer,
   maxPlayers,
   playerRange,
@@ -113,11 +114,8 @@ export function setupCommand(
       );
       const distribution = {} as Record<Team, number>;
       for (const team of TEAM_ORDER) {
-        // Teams the script does not use (Fools in every script, Divine
-        // Celestials Travelers) stay at zero.
-        const count = scriptRoles(g.script).some((r) => r.team === team)
-          ? Number(c[team])
-          : 0;
+        // Teams the script does not use stay at zero.
+        const count = teamsIn(g.script).includes(team) ? Number(c[team]) : 0;
         requireThat(
           Number.isInteger(count) && count >= 0 && count <= g.players.length,
           `Choose a valid ${TEAM_NAMES[team]} count.`,

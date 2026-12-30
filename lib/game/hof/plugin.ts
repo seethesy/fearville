@@ -3,6 +3,7 @@ import { HOF_ROLES, HOF_RETIRED_ROLES } from '../types.ts';
 import { candidate, healthy, requireThat } from '../engine/shared.ts';
 import type { ScriptRules } from '../engine/script.ts';
 import { automaticWinner } from '../rules/winner.ts';
+import { travelerHints } from '../rules/traveler-wins.ts';
 import { hofSetupChecks, hofStartState } from '../rules/setup.ts';
 import { targetCount, clean } from '../rules/shared.ts';
 import {
@@ -18,8 +19,7 @@ import { hofAction, sphinxGlimpse } from './actions.ts';
 import {
   hofDawn,
   hofFinish,
-  hofWinHints,
-  travelerGoals,
+  hofGoals,
   guardianFor,
   bodyguardFor,
   hofAfterKill,
@@ -81,10 +81,10 @@ export const horrors: ScriptRules = {
   pardoned: pardonedToday,
   claims: hofClaims,
   finish: hofFinish,
-  travelerGoals,
+  travelerGoals: hofGoals,
   jester: jesterOf,
   crownJester,
-  winHints: hofWinHints,
+  winHints: travelerHints,
   winner: automaticWinner,
   roles: HOF_ROLES,
   detective: true,

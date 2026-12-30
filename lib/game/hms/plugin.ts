@@ -10,6 +10,11 @@ import type { ScriptRules } from '../engine/script.ts';
 import { hofSetupChecks, hofStartState } from '../rules/setup.ts';
 import { pendingDeath } from '../rules/night.ts';
 import { automaticWinner } from '../rules/winner.ts';
+import {
+  finishTravelers,
+  travelerGoals,
+  travelerHints,
+} from '../rules/traveler-wins.ts';
 import { celestialAction } from './actions.ts';
 import { celestialClaims } from './claims.ts';
 import { celestialDawn, celestialNight } from './phases.ts';
@@ -80,6 +85,10 @@ export const celestials: ScriptRules = {
   deathFields: celestialDeathFields,
   deathNotes: celestialDeathNotes,
   curseNotes,
+  // A goal here is met while the game runs, never by its end.
+  finish: (g, now) => finishTravelers(g, now, travelerGoals(g)),
+  travelerGoals: (g) => travelerGoals(g),
+  winHints: travelerHints,
   winner: automaticWinner,
   controls: hmsControls,
   editSeat(_g, p, c) {

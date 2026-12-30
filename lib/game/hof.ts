@@ -70,7 +70,6 @@ export {
   vengefulDied,
   hofDawn,
   hofFinish,
-  hofWinHints,
 } from './hof/death.ts';
 export { hofAction, sphinxGlimpse } from './hof/actions.ts';
 export {

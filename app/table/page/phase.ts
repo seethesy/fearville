@@ -1,8 +1,8 @@
 import { winnerVerdict } from '../../../lib/game/winner.ts';
 import {
   TEAM_NAMES,
-  TEAM_ORDER,
   isCelestialsScript,
+  teamsIn,
 } from '../../../lib/game/types/setup.ts';
 import { CELESTIAL_CURSES } from '../../../lib/game/types/curse-count.ts';
 import { dayStep } from '../../../lib/game/types/state.ts';
@@ -147,17 +147,13 @@ function cursedText({ script, cursedCount: own, host }: SetupGame) {
 
 /**
  * The role counts at the table, for example "8 Villagers (2 Cursed) ·
- * 1 Traveler · 2 Haunts · 1 Horror", or null before they are known. No
- * script has Fools, and Divine Celestials has no Travelers.
+ * 1 Traveler · 2 Haunts · 1 Horror", or null before they are known. Only
+ * the teams the script has are named.
  */
 export function distributionText(game: SetupGame): string | null {
   const counts = game.roleDistribution;
   if (!counts) return null;
-  return TEAM_ORDER.filter(
-    (t) =>
-      t !== 'outsider' &&
-      (!isCelestialsScript(game.script) || t !== 'traveler'),
-  )
+  return teamsIn(game.script ?? undefined)
     .map(
       (t) =>
         `${counts[t]} ${counts[t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}${t === 'townsfolk' ? cursedText(game) : ''}`,

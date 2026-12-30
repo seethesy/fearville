@@ -21,7 +21,6 @@ import {
   type Command,
   type DeathItem,
 } from '../types.ts';
-import { travelerSuffix, winningSide } from '../winner.ts';
 import type { TravelerGoal } from '../engine/script.ts';
 import {
   requireThat,
@@ -35,10 +34,14 @@ import { messageCard, words } from '../message-card.ts';
 import { hms, team, livingNeighbors, duskNeighbors } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
 import { loseTarget } from '../rules/target.ts';
-import { clean, roleName } from './shared.ts';
+import { clean } from './shared.ts';
 export const savedTonight = (g: Game, id: string) =>
   !!g.hms?.saves?.includes(id);
-import { winTraveler } from './traveler.ts';
+import {
+  finishTravelers,
+  travelerGoals,
+  winTraveler,
+} from '../rules/traveler-wins.ts';
 import { vengefulDied } from '../rules/vengeful.ts';
 export { vengefulDied } from '../rules/vengeful.ts';
 import { jurorExecution } from './votes.ts';
@@ -194,12 +197,8 @@ export function hofDawn(g: Game, now: number) {
   delete s.wanderer;
   delete s.bodyDouble;
 }
-/**
- * Every Traveler, and whether they win if the game ends as it stands: their
- * goal is met already, or the end itself meets it. `why` is there for the
- * second kind.
- */
-export function travelerGoals(g: Game): TravelerGoal[] {
+/** Every Traveler, and whether they win if the game ends as it stands. */
+export function hofGoals(g: Game): TravelerGoal[] {
   const s = hms(g);
   const why = (p: Player) => {
     const ward =
@@ -213,20 +212,7 @@ export function travelerGoals(g: Game): TravelerGoal[] {
       return 'all three roles were correct';
     return undefined;
   };
-  return g.players
-    .filter((p) => team(p.role) === 'traveler')
-    .map((p) => {
-      const met = !!(s.goalsMet ?? s.travelerWins)?.includes(p.id);
-      const reason = met ? undefined : why(p);
-      return {
-        id: p.id,
-        name: p.name,
-        role: roleName(p.role),
-        won: met || !!reason,
-        ...(reason && { why: reason }),
-        ...(isJester(p) && { alone: true as const }),
-      };
-    });
+  return travelerGoals(g, why, isJester);
 }
 function tellResearch(g: Game, to: string, correct: boolean, now: number) {
   const text = correct
@@ -234,31 +220,12 @@ function tellResearch(g: Game, to: string, correct: boolean, now: number) {
     : 'Your declaration was not correct about all three players.';
   tell(g, to, text, messageCard('Your declaration', [words(text)]), now);
 }
-// Traveler wins are added to the team result when the game ends, unless the
-// Storyteller has named the winning Travelers already.
+// The Travelers' results are added to the team's when the game ends.
 export function hofFinish(g: Game, now: number) {
   const s = hms(g);
   for (const p of g.players) {
     const r = p.role === 'researcher' && s.research?.[p.id];
     if (r) tellResearch(g, p.id, r.correct, now);
   }
-  if (/Travelers?:/.test(g.winner) || winningSide(g.winner) === 'jester')
-    return;
-  const goals = travelerGoals(g);
-  if (!goals.length) return;
-  for (const t of goals.filter((t) => t.why))
-    winTraveler(
-      g,
-      g.players.find((p) => p.id === t.id)!,
-      now,
-      t.why!,
-    );
-  g.winner += travelerSuffix(goals.filter((t) => t.won));
-}
-export function hofWinHints(g: Game) {
-  const s = g.hms;
-  const won = (s?.travelerWins ?? []).map((id) => nameOf(g, id));
-  return won.length
-    ? [`Travelers who have met their goal: ${won.join(', ')}.`]
-    : [];
+  finishTravelers(g, now, hofGoals(g));
 }

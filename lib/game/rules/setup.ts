@@ -14,6 +14,7 @@ import {
   SCRIPTS,
   sizeText,
   scriptRoles,
+  teamsIn,
   dealShortage,
   isPlusScript,
   plusScript,
@@ -87,7 +88,7 @@ export const HOF_TEAMS = TEAM_ORDER.filter((t) => t !== 'outsider');
 export const countText = (
   expected: Record<Team, number>,
   cursed = 0,
-  teams = HOF_TEAMS,
+  teams: readonly Team[] = HOF_TEAMS,
 ) =>
   'Expected ' +
   teams
@@ -140,14 +141,7 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
     add(
       // A role set with the right counts only needs placing on seats.
       fits ? 'seats' : 'roles',
-      countText(
-        expected,
-        cursedCount(g),
-        // Divine Celestials has no Travelers.
-        HOF_TEAMS.filter((t) =>
-          scriptRoles(g.script).some((r) => r.team === t),
-        ),
-      ),
+      countText(expected, cursedCount(g), teamsIn(g.script)),
     );
   if (new Set(ids).size !== ids.length)
     add('seats', 'Characters must be unique at setup.');

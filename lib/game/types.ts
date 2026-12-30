@@ -43,6 +43,7 @@ export {
   SCRIPTS,
   type RoleScript,
   scriptRoles,
+  teamsIn,
   rolesWith,
   dealtRoles,
   fitsTable,

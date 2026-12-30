@@ -8,7 +8,7 @@ import {
   type DeclarationKind,
   type HmsState,
 } from '../types.ts';
-import { requireThat, person, healthy, evil } from '../engine/shared.ts';
+import { requireThat, person, healthy, alignment } from '../engine/shared.ts';
 import { checkedAlignment } from './identity.ts';
 import { hardRule, type Verdict } from '../eligibility.ts';
 // The queued engine: Divine Celestials and Horrors of Fearville share
@@ -92,7 +92,7 @@ export type Task = {
 // Villager.
 export const actsAs = (p: Player) => p.acts || p.shown || p.role;
 export const team = (id: string) => role(id)?.team ?? '';
-export const isGood = (p: Player) => !evil(p);
+export const isGood = (p: Player) => alignment(p) === 'good';
 // Every alignment check: a Sinful Villager registers as Evil. Their team and
 // win condition don't change.
 export const registersEvil = (g: Game, p: Player) =>
