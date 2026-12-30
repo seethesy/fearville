@@ -17,6 +17,7 @@ key and costs nothing outside the Worker.
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `lib/game/cpu/`                                   | A CPU player: what it remembers, what it believes, and each choice it makes                                |
 | `lib/ai-games/settings.ts`                        | The settings of a game and the check of what an admin asks for                                             |
+| `lib/ai-games/mix.ts`                             | Who sits at each table: the choices left open, the table mix, and the draw for one game                    |
 | `lib/ai-games/role-sets.ts`                       | The role counts for each script and size, and sets drawn or picked within them                             |
 | `lib/ai-games/match.ts`                           | One game from its deal to its end, moment by moment, and its replay from a seed                            |
 | `lib/ai-games/moment.ts`                          | One moment: the clock, the Storyteller's turns and what each player does                                   |
@@ -69,6 +70,15 @@ each game from that game's seed (`gameOf` in `settings.ts`, `drawCpus` in
 down only when it is asked for. The settings of a run keep `''` for Random. A
 game, its log and its rows in D1 only ever hold what was drawn, so no figure
 has a player called Random.
+
+The **Table mix** (`Mix` in `mix.ts`) says how many of each kind the whole
+table has. Archetypes and skills are mixed apart, and each kind is off, in the
+mix or an exact number. Exact numbers are met first, and a player set by hand
+counts as one of them. The seats left over are drawn from what is in the mix,
+or, when nothing is, from every kind that has no number of its own. The kinds
+are then dealt to the open seats in an order of the game's own. `planOf` says
+what is still open and `mixIssue` why a mix cannot be seated. The page shows
+both, and `readRun` refuses such a mix on the server too.
 
 A CPU's claims are typed (`Claim` in `types.ts`), never free text, so another
 CPU can weigh them. Two claims that cannot both be true lower the trust in the
@@ -359,4 +369,5 @@ pairs, which are kept with who gave them.
 | `tests/components/ai-record.test.tsx`             | The filters, the address that keeps them, sorting from the keyboard and rows with no value            |
 | `tests/components/ai-many.test.tsx`               | Ticking games, selecting all, and a change to many that is cut off                                    |
 | `tests/components/ai-compare.test.tsx`            | Answering, going back, carrying on elsewhere, and the results                                         |
+| `tests/components/ai-setup.test.tsx`              | The table mix: the open seats, a player set by hand and a smaller table                               |
 | `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                        |

@@ -78,6 +78,50 @@ export function planOf<K extends MixKey>(
         : '';
   return { owed, pool, left: Math.max(0, left), issue };
 }
+/**
+ * The exact numbers a kind can have with the rest of the mix as it is: not
+ * fewer than are set by hand, and no more than there are open seats.
+ */
+export function numbersFor<K extends MixKey>(
+  key: K,
+  kind: CpuSettings[K],
+  seats: readonly Pick<CpuChoice, MixKey>[],
+  mix: Mix = NO_MIX,
+): number[] {
+  const { owed, left } = planOf(key, seats, mix);
+  const byHand = seats.filter((s) => s[key] === kind).length;
+  const most = byHand + left + (owed.find(([k]) => k === kind)?.[1] ?? 0);
+  return Array.from({ length: seats.length }, (_, i) => i + 1).filter(
+    (n) => n >= byHand && n <= most,
+  );
+}
+/** How far the mix has got, in words. */
+export function leftWords(
+  key: MixKey,
+  seats: readonly Pick<CpuChoice, MixKey>[],
+  mix: Mix = NO_MIX,
+): string {
+  const { pool, left, issue } = planOf(key, seats, mix);
+  return (
+    issue ||
+    (left
+      ? `${left} of ${plural(seats.length, 'seat')} left for ${listed(pool, 'or')}.`
+      : `All ${seats.length} seats are taken.`)
+  );
+}
+/** The mix with a kind off, in it or at a number. */
+export function withShare(
+  mix: Mix,
+  key: MixKey,
+  kind: string,
+  share: Share | undefined,
+): Mix {
+  const { [kind]: _, ...rest } = mix[key] as Record<string, Share>;
+  return {
+    ...mix,
+    [key]: share === undefined ? rest : { ...rest, [kind]: share },
+  };
+}
 /** Why the players cannot be drawn, or ''. */
 export const mixIssue = (
   seats: readonly Pick<CpuChoice, MixKey>[],

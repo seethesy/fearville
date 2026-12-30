@@ -1,5 +1,4 @@
 'use client';
-import { useId } from 'react';
 import {
   isNarrowed,
   nameOf,
@@ -11,33 +10,9 @@ import {
 import { plural } from '@/lib/ai-games/figures';
 import type { BotsOf } from '@/lib/ai-games/library';
 import { ARCHETYPES, SKILLS } from '@/lib/game/cpu/types';
+import { Choose } from './controls';
 
-/** A dropdown under its name. '' stands for all of them. */
-function Choose({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: readonly (readonly [value: string, name: string])[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="ai-field">
-      <label htmlFor={id}>{label}</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map(([key, name]) => (
-          <option key={key} value={key}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
+/** '' stands for all of them. */
 const ANY = ['', 'All'] as const;
 /** The day a moment is on, as a date field writes it. */
 function dayOf(at: number): string {

@@ -316,6 +316,26 @@
   align-items: center;
   font-weight: 600;
 }
+.ai-mix {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+.ai-mix legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.ai-mix > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 45%), 1fr));
+  gap: 14px;
+}
+.ai-mix output[data-wrong='true'] {
+  color: var(--gold);
+}
 .ai-cpus,
 .ai-cpus :is(thead, tbody) {
   display: block;
@@ -372,8 +392,8 @@
   gap: 8px 20px;
   align-items: center;
   justify-content: end;
-  padding: 12px 0;
-  background: linear-gradient(transparent, var(--night) 35%);
+  padding: 24px 0 12px;
+  background: linear-gradient(transparent, var(--night) 20px);
 }
 .ai-start output {
   color: var(--gold);

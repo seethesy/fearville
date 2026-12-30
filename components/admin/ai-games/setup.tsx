@@ -33,6 +33,7 @@ import {
 } from './controls';
 import { CpuRows } from './cpu-rows';
 import { ask, reason } from './request';
+import { TableMix } from './table-mix';
 
 const FROM = [
   { id: 'random', name: 'Random' },
@@ -231,6 +232,7 @@ export function Setup({
             : 'How much each part counts in an answer’s score. They always add up to 100%.'}
         </p>
       </section>
+      <TableMix draft={draft} change={change} />
       <section className="panel">
         <h3>CPU players</h3>
         <CpuRows draft={draft} change={change} />
