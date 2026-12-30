@@ -12,6 +12,7 @@ import type {
 import { nameOf } from '../engine.ts';
 import { dayLeader, noExecutionToday, ruledToday } from '../engine/ruling.ts';
 import { rulesFor } from '../engine/script.ts';
+import { auroraNews } from '../hms/aurora.ts';
 import { preventedBy } from '../rules/death.ts';
 import { pendingDeath } from '../rules/night.ts';
 import {
@@ -76,6 +77,8 @@ export function rulingFields(g: Game, a: Actor) {
     // True from the Storyteller's ruling until the next dawn. It says nothing
     // about why: a tie, too few votes and a spared leader all look the same.
     noExecution: noExecutionToday(g),
+    // What the Aurora's execution told everyone, for the rest of its day.
+    executionNews: auroraNews(g),
     ...(a.host && {
       ruling:
         g.phase === 'dayReview' && !g.director

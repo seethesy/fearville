@@ -281,6 +281,14 @@
   color: var(--soft);
 }
 
+/* What the Aurora's execution tells everyone, under who was executed. */
+:is(.day-box, .teller-stage) .execution-news {
+  margin: 0;
+  color: var(--gold);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 /* A player's vote. */
 .player-vote {
   display: grid;

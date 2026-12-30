@@ -12,6 +12,7 @@ import { hms } from '../rules/shared.ts';
 
 import { fateweaverFor } from '../rules/death.ts';
 import { redGiantOptions } from '../hms/death.ts';
+import { AURORA_FIELD, auroraCount, auroraDeath } from '../hms/aurora.ts';
 import { celestialDrunkOptions, isWorkingCelestial } from '../hms/celestial.ts';
 import { listKey, tulipDeath } from '../hms/red-tulip.ts';
 
@@ -98,6 +99,29 @@ export function celestialDeathFields(
       );
     notes.push(
       'The Red Tulip is impaired. Choose the curses their page lists: whichever they pick, nothing breaks. With none, they are told that no living Villager is cursed.',
+    );
+  }
+  const aurora = auroraDeath(g, v, d);
+  const count = aurora && auroraCount(g, v);
+  if (count && aurora === 'works')
+    notes.push(
+      `Everyone will hear that ${v.name} was the Aurora and that ${count.evil} of those who voted for them ${count.evil === 1 ? 'is' : 'are'} Evil.`,
+    );
+  if (count && aurora === 'fails' && count.yes) {
+    fields.push(
+      select(
+        AURORA_FIELD,
+        'Aurora: how many Evil players does everyone hear voted for them?',
+        Array.from({ length: count.yes + 1 }, (_, n) => ({
+          value: String(n),
+          label: String(n),
+        })),
+        '',
+        true,
+      ),
+    );
+    notes.push(
+      `The Aurora is impaired, so the number is yours to choose. The true one is ${count.evil}.`,
     );
   }
   if (weaver)

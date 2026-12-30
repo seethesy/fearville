@@ -287,6 +287,8 @@ export type HmsState = {
   supernova?: { day: number; dead: string[]; voted: string[] };
   /** What each Red Tulip's ability came to. One who stands here has used it. */
   tulips?: Tulip[];
+  /** What an Aurora's execution told everyone, and the day it did. */
+  aurora?: { player: string; day: number; evil: number };
   /** The Amaterasu skips this night. Only they and the Storyteller know. */
   skipNight?: number;
   prophetReveal?: string[]; // old saved tables only

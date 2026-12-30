@@ -198,6 +198,10 @@
       "Playing dangerous can bait the Horror into helping the town.",
       "Break the curse on the player whose results matter most."
     ],
+    "aurora": [
+      "Tell the town who you are before the vote, and Evil may not dare to join it.",
+      "A 0 clears everyone who voted for you."
+    ],
     "necromancer": [
       "A returned Haunt is someone the town thinks is gone. Wait for the moment it hurts most."
     ],

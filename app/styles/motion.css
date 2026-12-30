@@ -735,6 +735,15 @@ html[data-first-open='reopen'] body {
     moment-rise-8 320ms var(--ease-out) calc(var(--last-stroke) + 560ms) both,
     moment-fade-out 220ms linear var(--moment-exit) forwards;
 }
+.moment-death-news {
+  display: block;
+  max-width: 34ch;
+  margin: 10px auto 0;
+  color: var(--gold);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
 .moment-death > .moment-death-skip {
   position: absolute;
   left: 0;

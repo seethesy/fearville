@@ -24,6 +24,7 @@ const DC_PLUS = [
   'supernova',
   'amaterasu',
   'redtulip',
+  'aurora',
   'dyingstar',
 ];
 // Never dealt, offered as a mask or Fractured role at smaller tables
@@ -154,6 +155,12 @@ export const HMS_ROLES: RoleDef[] = [
     'Red Tulip',
     'townsfolk',
     'If the Horror kills you, learn which curses are in play and choose one to break.',
+  ],
+  [
+    'aurora',
+    'Aurora',
+    'townsfolk',
+    'If you are executed, everyone learns how many Evil players voted for you.',
   ],
   [
     'necromancer',

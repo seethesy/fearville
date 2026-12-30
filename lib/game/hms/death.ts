@@ -10,6 +10,7 @@ import { person, log, nameOf, requireThat, healthy } from '../engine/shared.ts';
 import { hms, clean, roleName, fearUntilDawn } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
 import { vengefulDied } from '../rules/vengeful.ts';
+import { auroraDied, missingNumber } from './aurora.ts';
 import {
   CELESTIAL,
   celestialDrunkOptions,
@@ -68,6 +69,7 @@ export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {
   }
   if (tulipDeath(g, v, d) === 'fails')
     requireThat(!missingList(c), missingList(c));
+  requireThat(!missingNumber(g, v, d, c), missingNumber(g, v, d, c));
   const drunk = clean(c.celestialDrunk);
   if (d.cause === 'execution' && isWorkingCelestial(g, v)) {
     const options = celestialDrunkOptions(g, v);
@@ -166,6 +168,7 @@ export function afterKill(
   }
   loverLost(g, v, now);
   tulipDied(g, v, d, c, now);
+  auroraDied(g, v, d, c, now);
   if (v.role === 'moonshiner')
     log(g, 'The Moonshiner died: you may sober up the Fools at any time.', now);
   vengefulDied(g, v, d, now);

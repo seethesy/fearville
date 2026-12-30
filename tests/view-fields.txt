@@ -103,6 +103,7 @@ declaredDeath.player: string
 declaredDeath.role: null | string
 declaredDeath.target: string
 execution: string
+executionNews: string
 feeds: object
 feeds.history: null
 feeds.log: null | string
@@ -717,6 +718,7 @@ declaredDeath.player: string
 declaredDeath.role: null | string
 declaredDeath.target: string
 execution: string
+executionNews: string
 feeds: object
 feeds.history: null | string
 feeds.log: null | string

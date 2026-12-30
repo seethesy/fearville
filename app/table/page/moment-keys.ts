@@ -7,20 +7,21 @@ import { MOTION } from '../../../lib/motion.ts';
 // moment plays once for it on a device (lib/motion.ts, useMoment) and never
 // again after a reload, a reconnect or the Storyteller's rewind.
 
-type MomentGame = Pick<
-  GameView,
-  | 'code'
-  | 'gameStartedAt'
-  | 'phase'
-  | 'day'
-  | 'night'
-  | 'dawnAnnouncement'
-  | 'declaredDeath'
-  | 'execution'
-  | 'players'
-  | 'active'
-  | 'ballots'
->;
+type MomentGame = Partial<Pick<GameView, 'executionNews'>> &
+  Pick<
+    GameView,
+    | 'code'
+    | 'gameStartedAt'
+    | 'phase'
+    | 'day'
+    | 'night'
+    | 'dawnAnnouncement'
+    | 'declaredDeath'
+    | 'execution'
+    | 'players'
+    | 'active'
+    | 'ballots'
+  >;
 
 const DAY_PHASES = [
   'discovery',
@@ -75,6 +76,8 @@ export type DeathMoment = {
   /** A declaration's acting player, and the role its public message named
    * (none for an Amnesiac). */
   by?: { name: string; role: string | null };
+  /** What everyone is told as they die: the Aurora's number. */
+  news?: string;
 };
 
 /**
@@ -98,6 +101,7 @@ export function deathMoment(game: MomentGame): DeathMoment | null {
             backdrop: executed.backdrop,
           },
         ],
+        ...(game.executionNews && { news: game.executionNews }),
       };
   }
   // A public ability's kill by day (the Vigilante's), once the death is

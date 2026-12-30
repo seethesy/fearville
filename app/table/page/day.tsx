@@ -220,6 +220,9 @@ function DayEnd({
       {who && <Stage game={game} nominee={who} doomed={doomed} />}
       <section className="panel day-box">
         <h2>{title}</h2>
+        {game.executionNews && (
+          <p className="execution-news">{game.executionNews}</p>
+        )}
         <p>
           {/* Why nobody is executed is only said while it is the count alone. */}
           {!ruled && leader.tied && 'The vote is tied. '}
