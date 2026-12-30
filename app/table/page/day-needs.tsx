@@ -3,6 +3,7 @@ import { ChevronRight, MessageSquare } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
 import { useMessagePreferences } from '@/components/message-preferences';
 import type { Control } from '@/lib/game/types';
+import { DeclareFor } from './declare-for.tsx';
 import { type TableContext } from './display.tsx';
 import { NewTarget } from './new-target.tsx';
 import { controlValues } from './pending.ts';
@@ -10,7 +11,7 @@ import { controlValues } from './pending.ts';
 /**
  * What the table wants from the Storyteller now, above the town:
  * a declaration waiting for its ruling, a new target to pick and unread private messages first, then
- * the day abilities they can record, and the day's reminders as text. Null
+ * the form to declare for a player, the day abilities they can record, and the day's reminders as text. Null
  * when there is nothing.
  */
 export function DayNeeds({
@@ -113,16 +114,24 @@ export function DayNeeds({
       ))}
       {abilities.length > 0 && (
         <div className="day-abilities">
-          {abilities.map((c) => (
-            <button
-              type="button"
-              className="secondary"
-              key={c.action}
-              onClick={() => open(c)}
-            >
-              {c.title}
-            </button>
-          ))}
+          {abilities.map((c) =>
+            c.action === 'recordClaim' ? (
+              <DeclareFor
+                key={c.action}
+                control={c}
+                {...{ game, submit, controlPending, socket }}
+              />
+            ) : (
+              <button
+                type="button"
+                className="secondary"
+                key={c.action}
+                onClick={() => open(c)}
+              >
+                {c.title}
+              </button>
+            ),
+          )}
         </div>
       )}
     </section>

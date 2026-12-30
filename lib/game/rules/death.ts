@@ -4,6 +4,7 @@ import {
   type Player,
   type Command,
   type DeathItem,
+  type Log,
 } from '../types.ts';
 import {
   requireThat,
@@ -17,6 +18,7 @@ import { messageCard, playersPart, words } from '../message-card.ts';
 import { winnerSentence } from '../winner.ts';
 import { livingNeighbors, hms, clean, enforce } from './shared.ts';
 import { pendingDeath, enqueueDeath } from './night.ts';
+import { NO_ONE_DIED } from './vengeful.ts';
 // ---------------------------------------------------------------- deaths
 
 export function fateweaverFor(g: Game, victim: Player) {
@@ -29,8 +31,31 @@ export function preventedBy(g: Game, d: DeathItem) {
   if (d.certain) return '';
   if (d.impaired) return 'the killing ability is impaired';
   if (d.night && v.protected) return 'Storyteller protection';
+  if (d.spare) return d.spare;
   return rulesFor(g).prevent(g, d);
 }
+/** A declaration that kills nobody ends in one public line without a reason. */
+function nobodyDied(g: Game, d: DeathItem, now: number) {
+  if (d.claim) message(g, 'all', 'Nothing happens.', now);
+  if (d.by !== 'vengeful') return;
+  message(g, 'all', NO_ONE_DIED, now);
+  log(g, NO_ONE_DIED, now, true);
+}
+/** What a death keeps when somebody else dies in the first player's place. */
+const inPlace = (d: DeathItem): Partial<DeathItem> => ({
+  redirected: true,
+  ...(d.claim && { claim: true }),
+  ...(d.by === 'vengeful' && { by: d.by }),
+});
+/**
+ * What the game's recap keeps of a death, from the lines the log gained: why
+ * somebody outlived a Vengeful declaration, or who died in their place, is the
+ * Storyteller's alone. Undefined for any other death, which tells all of it.
+ */
+export const recapOfDeath = (d: DeathItem | null, lines: readonly Log[]) =>
+  d?.by === 'vengeful'
+    ? lines.filter((l) => l.public).map((l) => l.text)
+    : undefined;
 export function resolveDeath(g: Game, c: Command, now: number): string {
   const s = hms(g);
   const d = pendingDeath(g);
@@ -43,7 +68,7 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
     (s.deathQueue = s.deathQueue.filter((x) => x.id !== d.id));
   if (!v.alive) {
     remove();
-    if (d.claim) message(g, 'all', 'Nothing happens.', now);
+    nobodyDied(g, d, now);
     return `${v.name} is already dead.`;
   }
   const reason = preventedBy(g, d);
@@ -67,7 +92,7 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
       `${v.name} survives (${d.cause}; ${reason || 'Storyteller ruling'}).`,
       now,
     );
-    if (d.claim) message(g, 'all', 'Nothing happens.', now);
+    nobodyDied(g, d, now);
     return `${v.name} does not die.`;
   }
   // Horrors of Fearville: the Guardian dies in place of their ward.
@@ -84,8 +109,7 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
       {
         ready: true,
         night: d.night,
-        redirected: true,
-        ...(d.claim && { claim: true }),
+        ...inPlace(d),
       },
       true,
     );
@@ -156,7 +180,7 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
       g,
       next.id,
       d.cause + ', redirected by the Fateweaver',
-      { ready: true, night: d.night, redirected: true },
+      { ready: true, night: d.night, ...inPlace(d) },
       true,
     );
     log(
@@ -192,12 +216,8 @@ export function kill(
   if (g.phase !== 'night') v.publicAlive = false;
   if (d.cause === 'execution') v.executed = true;
   // Who took whose place at a declared kill is the Storyteller's to know.
-  if (d.claim && d.redirected) log(g, `${v.name} died.`, now, true);
-  log(
-    g,
-    `${v.name} died (${d.cause}).`,
-    now,
-    g.phase !== 'night' && !(d.claim && d.redirected),
-  );
+  const hushed = d.redirected && (d.claim || d.by === 'vengeful');
+  if (hushed) log(g, `${v.name} died.`, now, true);
+  log(g, `${v.name} died (${d.cause}).`, now, g.phase !== 'night' && !hushed);
   rulesFor(g).afterKill(g, v, d, c, now);
 }

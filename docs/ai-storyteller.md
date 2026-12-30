@@ -775,7 +775,10 @@ review waits one night choice length from the moment the player could
 first declare (`declarationsSettle`: their death by day, or the dawn after
 their death at night, kept in `owedSince`) before the day ends, so a short
 day never discards it; a declaration still owed after that stays with the
-player for the next day.
+player for the next day. The server settles the death it asks for as the
+next step: a Good target dies, and for any other outcome the table is told
+only "No one died." The reason stays in the private log, and the decision
+kept for the recap holds the public line alone.
 
 Keys name the round, the night or day and the occurrence (`…/n2/monster:…`,
 `…/n2/death/<id>`, `…/n2/dawn`, `…/d2/day-end/1` and `/2`), so a step

@@ -78,7 +78,7 @@ Rule events the server settled, by table size.
 
 | Event | 5 seats | 6 seats | 7 seats | 8 seats | 9 seats | 10 seats |
 | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
-| Night deaths settled | 54 | 67 | 79 | 96 | 109 | 115 |
+| Night deaths settled | 54 | 67 | 82 | 96 | 110 | 118 |
 | Deaths prevented | 0 | 2 | 3 | 4 | 5 | 4 |
 | Monster's fear picked | 7 | 11 | 15 | 18 | 23 | 29 |
 | Fractured role told | 0 | 0 | 0 | 45 | 44 | 75 |

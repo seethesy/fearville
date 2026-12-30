@@ -7,12 +7,12 @@
 import { useState } from 'react';
 import { ActionLabel } from '@/components/action-label';
 import { PlayerAvatar } from '@/components/player-avatar';
-import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
 import { GlossaryText } from '@/components/glossary-text';
 import { Sheet } from '@/components/ui/sheet';
 import { useSetting } from '@/components/hub/setting-switch';
 import type { Control } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
+import { ClaimList, SeatTiles } from './claim-form.tsx';
 import { type TableContext } from './display.tsx';
 import { FieldInput, type Values } from './fields.tsx';
 import { controlValues } from './pending.ts';
@@ -28,6 +28,8 @@ const DEEDS: Record<string, (target: string) => string> = {
   reap: () => 'Reap your marks',
   fateweaverPref: (who) => (who ? `Redirect to ${who}` : 'Redirect to nobody'),
 };
+export const deedLabel = (action: string, target: string) =>
+  DEEDS[action]?.(target);
 
 /** What the question names, for a declaration anybody may make. */
 const CLAIMS: Record<string, string> = {
@@ -157,21 +159,15 @@ function DeedSheet({
           <p className="deed-text">
             Anyone can declare any of these, true or not.
           </p>
-          <ul className="deed-list" aria-label="Declarations">
-            {claims.map((c) => (
-              <li key={c.action}>
-                <button
-                  type="button"
-                  className="secondary full deed-claim"
-                  disabled={!!c.reason}
-                  onClick={() => setPicked(c.action)}
-                >
-                  <strong>{c.title}</strong>
-                  <span>{c.reason ?? c.claim?.does}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ClaimList
+            claims={claims.map((c) => ({
+              key: c.action,
+              title: c.title,
+              note: c.reason ?? c.claim?.does,
+              off: !!c.reason,
+            }))}
+            onPick={setPicked}
+          />
         </>
       ) : (
         <p className="deed-text">
@@ -224,7 +220,7 @@ function Deed({
   const askOnce = useSetting('askOnce').on;
   const asks = final && (askOnce || !isPublic(control));
   const target = game.players.find((p) => p.id === values.target);
-  const label = DEEDS[control.action]?.(target?.name ?? '') ?? control.title;
+  const label = deedLabel(control.action, target?.name ?? '') ?? control.title;
   const question = questionOf(control, label, target?.name ?? '');
   const missing = fields.find((f) => f.required && !values[f.key]);
   const payload = { ...values, ...(final ? { confirm: true } : {}) };
@@ -310,30 +306,19 @@ function Deed({
       {!asking &&
         fields.map((field) =>
           field.key === 'target' ? (
-            <PlayerTiles
+            <SeatTiles
               key={field.key}
               label={field.label}
-              across={(field.options?.length ?? 0) > 12 ? 4 : 3}
-            >
-              {field.options?.map((option) => {
-                const seat = game.players.find((p) => p.id === option.value);
-                return seat ? (
-                  <PlayerTile
-                    key={option.value}
-                    player={{ ...seat, dead: !seat.alive }}
-                    chosen={values.target === option.value}
-                    onChoose={() =>
-                      change(
-                        'target',
-                        values.target === option.value && !field.required
-                          ? ''
-                          : option.value,
-                      )
-                    }
-                  />
-                ) : null;
-              })}
-            </PlayerTiles>
+              ids={field.options?.map((option) => option.value) ?? []}
+              players={game.players}
+              chosen={values.target}
+              onChoose={(id) =>
+                change(
+                  'target',
+                  values.target === id && !field.required ? '' : id,
+                )
+              }
+            />
           ) : (
             <FieldInput
               key={field.key}

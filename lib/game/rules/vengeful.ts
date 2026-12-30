@@ -2,21 +2,33 @@ import type { Game, Player, DeathItem, Command } from '../types.ts';
 import { log, message, requireThat, person, tell } from '../engine/shared.ts';
 import { messageCard, words } from '../message-card.ts';
 import { hms, noteDeclaration } from './shared.ts';
-import { running, isDay, checkedAlignment } from './identity.ts';
+import { running, isDay, isSinful, checkedAlignment } from './identity.ts';
 import { enqueueDeath } from './night.ts';
 // Vengeful curse: reuses the Hag's owed declaration (s.hag). Both
 // scripts.
+
+/** All that everybody is told of a declaration that kills nobody. */
+export const NO_ONE_DIED = 'No one died.';
+const OUTCOME =
+  'A Good player dies at once. Otherwise, everyone sees only that no one died.';
+
+/** Whether this player's death leaves them a declaration to make. Each player
+ * makes one a game, however often they return and die again. */
+export const willDeclare = (g: Game, v: Player) =>
+  v.curse === 'vengeful' && !g.hms?.avenged?.includes(v.id);
 export function vengefulDied(g: Game, v: Player, d: DeathItem, now: number) {
-  if (v.curse !== 'vengeful') return;
+  if (!willDeclare(g, v)) return;
   const s = hms(g);
   (s.hag ??= {})[v.id] = true;
   // A declaration is made by day: one owed from a night death can first be
   // made at dawn, and that is when its time starts.
   (s.owedSince ??= {})[v.id] = now;
   log(g, `${v.name} (Vengeful) died and must declare a player.`, now);
-  const owed = d.night
-    ? 'You are Vengeful: when morning comes, declare a player on your Game page.'
-    : 'You are Vengeful: declare a player now on your Game page.';
+  const owed = `${
+    d.night
+      ? 'You are Vengeful: when morning comes, declare a player on your Game page.'
+      : 'You are Vengeful: declare a player now on your Game page.'
+  } ${OUTCOME}`;
   tell(
     g,
     v.id,
@@ -24,6 +36,33 @@ export function vengefulDied(g: Game, v: Player, d: DeathItem, now: number) {
     messageCard('You died', [words(owed)]),
     now,
   );
+}
+/** Why this player outlives a Vengeful declaration, or ''. The Storyteller's
+ * alone. A Sinful Villager registers as Evil. */
+function outlives(g: Game, target: Player) {
+  const side = checkedAlignment(g, target);
+  if (side === 'good') return '';
+  return isSinful(g, target)
+    ? 'they are Sinful and register as Evil'
+    : `they are ${side === 'evil' ? 'Evil' : 'Neutral'}`;
+}
+/**
+ * Every declaration becomes a death for the Storyteller to settle, whoever it
+ * names, so nothing at the table tells a Good target from another one before
+ * the outcome does.
+ */
+function declareVengeful(g: Game, owner: Player, target: Player, now: number) {
+  const said = `${owner.name}: “I am Vengeful and I declare that ${target.name} will die.”`;
+  const spare = outlives(g, target);
+  (hms(g).avenged ??= []).push(owner.id);
+  message(g, 'all', said, now);
+  log(g, said, now, true);
+  enqueueDeath(g, target.id, 'Vengeful', {
+    ready: true,
+    night: false,
+    by: 'vengeful',
+    ...(spare && { spare }),
+  });
 }
 export function declare(
   g: Game,
@@ -53,32 +92,9 @@ export function declare(
   delete s.owedSince?.[owner.id];
   noteDeclaration(g, owner, 'death', target.id);
   if (vengeful) {
-    message(
-      g,
-      'all',
-      `${owner.name}: “I am Vengeful and I declare that ${target.name} will die.”`,
-      now,
-    );
-    // A Good target dies at once; a Sinful Villager registers as Evil.
-    if (checkedAlignment(g, target) === 'good') {
-      enqueueDeath(g, target.id, 'Vengeful', {
-        ready: true,
-        night: false,
-        by: 'vengeful',
-      });
-      log(g, `Vengeful ${owner.name} declares ${target.name}.`, now);
-      return actor.host
-        ? `${target.name} is Good and dies now. Resolve the death.`
-        : 'Declaration made.';
-    }
-    log(
-      g,
-      `${target.name} survives ${owner.name}’s Vengeful declaration: they are not Good.`,
-      now,
-      true,
-    );
+    declareVengeful(g, owner, target, now);
     return actor.host
-      ? `${target.name} survives: they are not Good.`
+      ? 'Declaration made. Resolve what follows.'
       : 'Declaration made.';
   }
   const hag = owner;

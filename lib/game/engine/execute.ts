@@ -1,7 +1,17 @@
 import { UserError } from '../../http/response.ts';
-import { role, uuid, type Game, type Actor, type Command } from '../types.ts';
+import {
+  role,
+  uuid,
+  type Game,
+  type Actor,
+  type Command,
+  type Player,
+} from '../types.ts';
 import { nightChoicesReady } from '../rules/choices.ts';
 import { hmsAction } from '../rules/actions.ts';
+import { claimCommand, recordClaim } from '../rules/claims.ts';
+import { recapOfDeath } from '../rules/death.ts';
+import { pendingDeath } from '../rules/night.ts';
 import { riteAction } from '../../rite/engine.ts';
 import { requireThat, nameOf, clean } from './shared.ts';
 import { missingNextRoles } from '../rules/curses.ts';
@@ -187,6 +197,11 @@ export function executeCommand(
     );
   }
 
+  // One undo takes the declaration, its ruling and what followed back.
+  if (c.action === 'recordClaim')
+    return recordClaim(g, actor, c, now, (by, step, run) =>
+      executeLogged(g, by, step, now, run),
+    );
   // One undo takes the whole dawn back; its steps are decisions of their own.
   if (c.action === 'announceDawn')
     return announceDawn(g, c, now, (step) =>
@@ -223,11 +238,41 @@ export function execute(
   c: Command,
   now: number,
 ): string {
-  const summary = executeLogged(g, actor, c, now);
+  const summary = executeLogged(g, actor, claimCommand(g, c), now);
   // Whatever the command changed (a phase, a seat, a restored snapshot),
   // nobody keeps a conversation the new state does not allow.
   settleOnline(g, now);
   return summary;
+}
+/** What a command changed about the players, in words. Adds each of them to the
+ * players it involved. */
+function playerChanges(
+  g: Game,
+  before: readonly Player[],
+  involved: Set<string>,
+) {
+  const changes: string[] = [];
+  for (const p of g.players) {
+    const old = before.find((q) => q.id === p.id);
+    if (!old) continue;
+    for (const [key, on, off] of [
+      ['alive', 'revived', 'died'],
+      ['poisoned', 'feared', 'no longer feared'],
+      ['protected', 'protected', 'protection ended'],
+      ['drunk', 'drunk', 'sober'],
+      ['marked', 'marked for death', 'death mark removed'],
+    ] as const) {
+      if (!!old[key] !== !!p[key]) {
+        involved.add(p.id);
+        changes.push(`${p.name}: ${p[key] ? on : off}.`);
+      }
+    }
+    if (old.role !== p.role) {
+      involved.add(p.id);
+      changes.push(`${p.name} became ${role(p.role)?.name ?? p.role}.`);
+    }
+  }
+  return changes;
 }
 // Capture the session's complete activity independently of daily ballot resets.
 function executeLogged(
@@ -248,6 +293,7 @@ function executeLogged(
     night = g.night;
   // A corrected winner rewrites the ending the recap already tells.
   const correcting = c.action === 'end' && g.phase === 'ended';
+  const death = c.action === 'resolveDeath' ? pendingDeath(g) : null;
   const summary = run();
   if ((c.action === 'undo' || c.action === 'rewind') && g.rite)
     g.rite.epoch = uuid();
@@ -264,8 +310,9 @@ function executeLogged(
       'leaveSeat',
       'undo',
       'rewind',
-      // Its steps are recorded one by one.
+      // Their steps are recorded one by one.
       'announceDawn',
+      'recordClaim',
       // Asking for more time, or for another try, is not a game decision.
       'reopenChoice',
       'directorRetry',
@@ -294,27 +341,7 @@ function executeLogged(
   for (const guess of Array.isArray(c.guesses) ? c.guesses : []) {
     if (typeof guess?.player === 'string') involved.add(guess.player);
   }
-  const changes: string[] = [];
-  for (const p of g.players) {
-    const old = before.find((q) => q.id === p.id);
-    if (!old) continue;
-    for (const [key, on, off] of [
-      ['alive', 'revived', 'died'],
-      ['poisoned', 'feared', 'no longer feared'],
-      ['protected', 'protected', 'protection ended'],
-      ['drunk', 'drunk', 'sober'],
-      ['marked', 'marked for death', 'death mark removed'],
-    ] as const) {
-      if (!!old[key] !== !!p[key]) {
-        involved.add(p.id);
-        changes.push(`${p.name}: ${p[key] ? on : off}.`);
-      }
-    }
-    if (old.role !== p.role) {
-      involved.add(p.id);
-      changes.push(`${p.name} became ${role(p.role)?.name ?? p.role}.`);
-    }
-  }
+  const changes = playerChanges(g, before, involved);
   let text = summary;
   if (c.action === 'nightChoice') {
     const choice = g.nightChoices?.[clean(c.task)];
@@ -344,14 +371,17 @@ function executeLogged(
   );
   if (['night', 'nightChoice'].includes(c.action) && targets.length)
     text = `${task?.name ?? nameOf(g, actor.id)} — selected ${targets.map((id) => nameOf(g, id)).join(', ')}. ${text}`;
-  const logs = g.log.filter((l) => !logIds.has(l.id)).map((l) => l.text);
+  const lines = g.log.filter((l) => !logIds.has(l.id));
+  const told = recapOfDeath(death, lines);
+  if (told) text = told.join('\n');
+  const logs = told ?? lines.map((l) => l.text);
   (g.decisions ??= []).push({
     id: uuid(),
     at: now,
     actor: actor.host ? g.hostName : nameOf(g, actor.id),
-    text: [text, ...changes, ...logs.filter((l) => !text.includes(l))].join(
-      '\n',
-    ),
+    text: [text, ...changes, ...logs.filter((l) => !text.includes(l))]
+      .filter(Boolean)
+      .join('\n'),
     playerIds: [...involved],
     day,
     night,

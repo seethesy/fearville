@@ -1,4 +1,5 @@
 import { phaseName, type Actor, type Command, type Game } from '../types.ts';
+import { claimRule } from '../rules/claims.ts';
 import { tasks } from './lifecycle.ts';
 import { RITE_RUN, ROLE_SET_RUN } from './phase.ts';
 import { clean } from './shared.ts';
@@ -81,6 +82,10 @@ export function decisionName(g: Game, actor: Actor, c: Command): string {
       return `Execute ${named(c.target)}`;
     case 'correctVote':
       return `Correct ${named(c.player)}’s vote`;
+    // Undoing a decision tells the table its name, so this one is called what
+    // the player's own is.
+    case 'recordClaim':
+      return NAMES[claimRule(g, clean(c.role))?.action ?? 'vigilanteDeclare'];
     case 'end':
       return g.phase === 'ended' ? 'Correct the winner' : 'Announce winners';
     default:
