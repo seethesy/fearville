@@ -72,6 +72,16 @@ async function makeEveryDecision(page: Page) {
   for (let i = 0; i < (await cards.count()); i++) {
     const card = cards.nth(i);
     const chip = card.locator('.decision-chip');
+    // The app proposes an Oracle's questions; they are only approved.
+    const approve = card.getByRole('button', { name: 'Approve the questions' });
+    if (await approve.isVisible()) {
+      await expect(stepButton(page, 'Setup')).toHaveAccessibleName(
+        'Setup, something left to do',
+      );
+      await approve.click();
+      await expect(chip).toHaveAttribute('data-done', 'true');
+      continue;
+    }
     for (
       let guard = 0;
       guard < 4 && (await chip.getAttribute('data-done')) === null;

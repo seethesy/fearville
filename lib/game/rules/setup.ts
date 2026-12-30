@@ -212,6 +212,9 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
       .map((r) => r.id),
   );
   if (issue) add('setup', issue);
+  for (const sheet of rulesFor(g).questionSheets?.(g) ?? [])
+    if (!sheet.approved)
+      add('setup', `Approve ${nameOf(g, sheet.player)}’s three questions.`);
   return checks;
 }
 export const hofSetupIssues = (g: Game) => hofSetupChecks(g).map((c) => c.text);

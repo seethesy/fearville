@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Curse, Game } from '../lib/game/types.ts';
-import { execute, tasks } from '../lib/game/engine.ts';
+import { execute, setupChecks, tasks } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import {
   blanksOf,
@@ -318,10 +318,17 @@ void test('the first night waits until the Storyteller approves the questions', 
       { action: 'start', override: true, reason: 'testing' },
       later(),
     );
+  // The lobby says so too, and its Setup step stays open until then.
+  const waits = () =>
+    setupChecks(g).some(
+      (c) => c.step === 'setup' && c.text === 'Approve P1’s three questions.',
+    );
+  assert.ok(waits());
   assert.throws(start, /P1’s questions for the first night/);
   assert.equal(view(g, host, 1, clock).oracleSheets!.length, 1);
   approveQuestions(g, later());
   assert.equal(view(g, host, 1, clock).oracleSheets![0].approved, true);
+  assert.ok(!waits());
   start();
   assert.equal(g.phase, 'night');
   assert.equal(tonightsQuestions(g, P(g, 1)).length, 3);
