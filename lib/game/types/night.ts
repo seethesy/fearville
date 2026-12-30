@@ -86,6 +86,7 @@ export const HMS_FIRST = [
   'astrologist',
   'astronaut',
   'guardianangel',
+  'starcrossed',
   'asterism', // the Plus Constellation
   'prophet',
   'comet',
@@ -117,6 +118,7 @@ export const HMS_OTHER = [
   'oracle',
   'halo',
   'astrologist',
+  'starcrossed', // told of their role for the first time only now
   'miasma',
   'grimreaper',
   'werewolf',

@@ -72,6 +72,7 @@ const ANSWERS = [
   'stargazer',
   'astrologist',
   'guardianangel',
+  'starcrossed',
   'astronaut',
   'insomniac',
   'quasar',
@@ -158,6 +159,8 @@ export function settledFields(g: Game, t: Task): NightFields | null {
     // Picking whom to watch tells them nothing yet.
     case 'stargazer':
       return count || !hms(g).stargazer[p.id] || healthy(p) ? fields : null;
+    case 'starcrossed':
+      return healthy(p) ? fields : null;
     case 'guardianangel':
       return healthy(p) || !g.players.some((q) => q.id === p.charge)
         ? fields

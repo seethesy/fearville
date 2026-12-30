@@ -14,6 +14,7 @@ import {
 import { formatTimer } from '../timer-format.ts';
 import { withVerdict } from '../eligibility.ts';
 import { eclipsedToday } from '../hms/solar-eclipse.ts';
+import { chargeKind } from '../rules/charges.ts';
 import { sinfulByBlackHole } from '../rules/identity.ts';
 import { chargeVerdict } from '../rules/picks.ts';
 import { travelerKey } from '../engine/ending.ts';
@@ -66,7 +67,7 @@ export function seatStatuses(g: Game, p: Player): SeatStatus[] {
   add(p.used, 'Ability used');
   add(
     p.charge,
-    `${p.role === 'executioner' ? 'Target' : 'Ward'}: ${name(p.charge ?? '')}`,
+    `${{ target: 'Target', ward: 'Ward', lover: 'Lover' }[chargeKind(p.role)]}: ${name(p.charge ?? '')}`,
   );
   add(
     rulesFor(g).hiddenRoles && p.acts,

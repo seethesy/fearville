@@ -27,6 +27,7 @@ import {
 import { mayPull } from './black-hole.ts';
 import { horrorWaits } from './horror-wait.ts';
 import { spent } from './quasar.ts';
+import { learnsLover } from './star-crossed.ts';
 // ---------------------------------------------------------------- tasks
 
 export function canAct(g: Game, p: Player, r: string) {
@@ -63,6 +64,7 @@ export function canAct(g: Game, p: Player, r: string) {
   )
     return false;
   if (r === 'illomen' && p.used) return false;
+  if (r === 'starcrossed' && !learnsLover(g, p)) return false;
   if (p.alive) return true;
   return (
     s.medium?.night === g.night &&

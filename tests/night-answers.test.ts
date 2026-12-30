@@ -53,6 +53,7 @@ const INFORMATION: [RoleScript, string, number][] = [
     'astronaut',
     'prophet',
     'guardianangel',
+    'starcrossed',
     'asterism',
     'quasar',
     'comet',
@@ -67,6 +68,7 @@ const INFORMATION: [RoleScript, string, number][] = [
     'oracle',
     'halo',
     'astrologist',
+    'starcrossed',
     'stargazer',
     'insomniac',
   ].map((r): [RoleScript, string, number] => ['celestialsPlus', r, 2]),
@@ -318,7 +320,11 @@ for (const [script, role, n] of INFORMATION) {
   void test(`${at}: the server’s own Storyteller may leave the truth unsaid`, () => {
     const { g, me } = night(script, role, n, 'feared');
     const { c, answer } = form(g);
-    if (answer!.kind === 'fields' && role !== 'guardianangel') return;
+    if (
+      answer!.kind === 'fields' &&
+      !['guardianangel', 'starcrossed'].includes(role)
+    )
+      return;
     g.director = {} as Game['director'];
     const by = structuredClone(g);
     hmsResolve(

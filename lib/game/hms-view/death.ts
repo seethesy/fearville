@@ -96,6 +96,11 @@ export function celestialDeathNotes(
 ) {
   if (v.role === 'nightmare' && d.cause === 'execution')
     notes.push('An executed Nightmare haunts a player from the next night.');
+  for (const p of g.players)
+    if (p.role === 'starcrossed' && p.charge === v.id && p.alive)
+      notes.push(
+        `${v.name} is the lover of ${p.name} (Star-crossed), who can be killed once they are gone.`,
+      );
   // The Guardian Angel's ward returns once.
   const angel = g.players.find(
     (q) =>

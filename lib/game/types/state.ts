@@ -206,7 +206,7 @@ export type DawnChange = {
   player: string;
   role: string;
   by: string;
-  from?: string; // the dead player a Gravedigger copies
+  from?: string; // whose ability a Gravedigger or a Star-crossed player takes on
 };
 export type Visit = {
   from: string;
@@ -262,6 +262,14 @@ export type HmsState = {
   // Ill Omen curses placed at the next dawn
   omens?: { player: string; curse: string; second: string }[];
   polestar?: { player: string; target: string; day: number };
+  /** The Star-crossed players who have learned who their lover is. */
+  loversTold?: string[];
+  /** The Star-crossed players whose lover died or left, and when. `nothing`:
+   * they still have to hear that they gain nothing. */
+  loversLost?: Record<
+    string,
+    { night: number; day?: boolean; nothing?: boolean }
+  >;
   /** Who died in a Dying Star's supernova that day, and the votes that had
    * closed by then. */
   supernova?: { day: number; dead: string[]; voted: string[] };

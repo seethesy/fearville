@@ -17,6 +17,7 @@ import {
 } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
 import { vengefulDied } from '../rules/vengeful.ts';
+import { keptByLover, loverLost, LOVER_LIVES } from './star-crossed.ts';
 export function prevent(g: Game, d: DeathItem) {
   const v = person(g, d.player);
   // The Eclipse stops every night death of their player tonight.
@@ -27,9 +28,22 @@ export function prevent(g: Game, d: DeathItem) {
   const nova = hms(g).nova;
   if (d.night && nova?.night === g.night && nova.players.includes(v.id))
     return 'the Nova';
+  if (keptByLover(g, v, d)) return LOVER_LIVES;
   if ((v.extraLife ?? 0) > 0) return 'an extra life';
   if (!d.night && isGood(v) && celestialShield(g, v)) return 'the Celestial';
   return '';
+}
+/** What keeps a player alive, as the Storyteller reads it, where one act may
+ * kill whoever does it. */
+const KEPT: Record<string, string> = {
+  [LOVER_LIVES]: 'their lover was alive',
+};
+/** Several deaths by one act are judged as things stood before the first. */
+export function judgeTogether(g: Game, deaths: readonly DeathItem[]) {
+  for (const d of deaths) {
+    const kept = KEPT[prevent(g, d)];
+    if (kept) d.spare = kept;
+  }
 }
 // A living, healthy Celestial saves the first other Good player who
 // would die by day, once per game (the Celestial's `used`).
@@ -172,6 +186,7 @@ export function afterKill(
       now,
     );
   }
+  loverLost(g, v, now);
   if (v.role === 'moonshiner')
     log(g, 'The Moonshiner died: you may sober up the Fools at any time.', now);
   vengefulDied(g, v, d, now);

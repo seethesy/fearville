@@ -22,6 +22,7 @@ import {
   ok,
   type Task,
 } from '../rules/shared.ts';
+import { loverOf } from '../hms/star-crossed.ts';
 import {
   suggestions,
   astrologistSuggestion,
@@ -79,6 +80,39 @@ function guardianAngelFields(
       ),
     );
   notes.push(`The ward is ${ward.name}, the ${role(ward.role)?.name}.`);
+}
+// A Star-crossed player whose ability fails may be told anyone, and any role.
+function starCrossedFields(
+  g: Game,
+  p: Player | null,
+  ps: Option[],
+  fields: Field[],
+  notes: string[],
+) {
+  if (!p) return;
+  const lover = loverOf(g, p);
+  if (!ok(p))
+    fields.push(
+      select(
+        'lover',
+        'Player to name as their lover',
+        none.concat(ps.filter((o) => o.value !== p.id)),
+        '',
+        true,
+      ),
+      select(
+        'reveal',
+        'Role to name as the lover’s',
+        none.concat(roleList((id) => team(id) === 'townsfolk')),
+        '',
+        true,
+      ),
+    );
+  notes.push(
+    lover
+      ? `The lover is ${lover.name}, the ${role(lover.role)?.name}. They are not told.`
+      : 'No lover was picked for them.',
+  );
 }
 const namesOr = (ps: Player[]) => ps.map((q) => q.name).join(', ') || 'nobody';
 // The living neighbors behind the number the Insomniac or the Halo is told.
@@ -166,6 +200,9 @@ export function celestialFields(
     }
     case 'guardianangel':
       guardianAngelFields(g, p, fields, notes);
+      break;
+    case 'starcrossed':
+      starCrossedFields(g, p, ps, fields, notes);
       break;
     case 'asterism': {
       // The Storyteller picks the three players.

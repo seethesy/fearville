@@ -97,6 +97,12 @@ export const HMS_ROLES: RoleDef[] = [
     'While you are alive, the first time another Good player would die during the day, they survive instead. If you are executed, the Storyteller makes one eligible uncursed Villager Drunk. Evil knows whether a Celestial is in play.',
   ],
   [
+    'starcrossed',
+    'Star-crossed',
+    'townsfolk',
+    'At the start of the game, learn another player, your lover, and their role. You can’t die until they do. When they die, you gain their ability.',
+  ],
+  [
     'quasar',
     'Quasar',
     'townsfolk',

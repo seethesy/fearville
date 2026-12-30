@@ -237,6 +237,7 @@ export const CELESTIALS_RATINGS: Readonly<Record<string, RoleRating>> = {
   gravedigger: villager(3, 'Support', [0, 0, 0, 3], true),
   priest: villager(3, 'Protection', [0, 0, 3, 1], true),
   celestial: villager(3, 'Protection', [0, 0, 3, 0], true),
+  starcrossed: villager(5, 'Protection', [2, 0, 4, 2], true),
   asterism: villager(3, 'Information', [3, 0, 0, 0], true),
   nova: villager(2, 'Protection', [0, 0, 2, 0], true),
   amaterasu: villager(3, 'Protection', [0, 0, 3, 0], true),

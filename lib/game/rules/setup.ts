@@ -25,13 +25,8 @@ import {
 import { nameOf, tell, requireThat, alignment } from '../engine/shared.ts';
 import { messageCard, playersPart, seated, words } from '../message-card.ts';
 import { hms, team } from './shared.ts';
-import {
-  isScriptRole,
-  clean,
-  detectiveInPlay,
-  CHARGED,
-  nextRole,
-} from './identity.ts';
+import { isScriptRole, clean, detectiveInPlay, nextRole } from './identity.ts';
+import { CHARGED, chargeKind, chargeName, needsVillager } from './charges.ts';
 import { checkPick } from '../eligibility.ts';
 import { tellTarget } from './target.ts';
 import {
@@ -164,13 +159,13 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
       add('seats', `${p.name} should be shown their own character.`);
     // The Storyteller always chooses these; nothing fills them in.
     if (CHARGED.includes(p.role)) {
-      const kind = p.role === 'executioner' ? 'target' : 'ward';
+      const kind = chargeKind(p.role);
       const who = `${p.name} (${role(p.role)!.name})`;
       const charge = g.players.find((q) => q.id === p.charge);
       if (!charge) add('setup', `Choose a ${kind} for ${who}.`);
-      else if (p.role === 'guardianangel') {
+      else if (needsVillager(p.role)) {
         if (charge.id === p.id || team(charge.role) !== 'townsfolk')
-          add('setup', `${who} needs another Villager as their ward.`);
+          add('setup', `${who} needs another Villager as their ${kind}.`);
       } else if (chargeVerdict(p, charge))
         add(
           'setup',
@@ -389,7 +384,8 @@ export function hofAnnounceCharges(g: Game, now: number) {
         ]),
         now,
       );
-    // The Guardian Angel learns their ward's role in their night 1 slot.
+    // The Guardian Angel and the Star-crossed learn theirs in their own slot of
+    // the first night.
   }
 }
 // ---------------------------------------------------------------- picks
@@ -462,9 +458,7 @@ export function missingSetupPicks(g: Game) {
       const verdict = charge && chargeVerdict(p, charge);
       // A pick that no override allows is no pick.
       if (CHARGED.includes(p.role) && (!charge || (verdict && !verdict.soft)))
-        missing.push(
-          `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : p.role === 'guardian' ? 'Guardian ward' : 'Guardian Angel ward'}`,
-        );
+        missing.push(`${p.name}’s ${chargeName(p.role)}`);
       if (p.curse === 'fractured' && !p.fractured)
         missing.push(`${p.name}’s second role (Fractured)`);
       else if (p.curse === 'fractured' && !nextRole(p))

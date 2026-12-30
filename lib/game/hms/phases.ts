@@ -15,6 +15,7 @@ import { hms, roleName, team } from '../rules/shared.ts';
 import { closeBlackHoles } from './black-hole.ts';
 import { openQuestions } from './oracle.ts';
 import { forgetEclipsed } from './solar-eclipse.ts';
+import { lossesAtDawn } from './star-crossed.ts';
 import { enqueueDeath } from '../rules/night.ts';
 
 export function celestialNight(g: Game) {
@@ -42,8 +43,9 @@ export function celestialDawn(g: Game, now: number) {
   forgetEclipsed(g);
   for (const ch of s.dawnChanges) {
     const p = person(g, ch.player);
-    // The Gravedigger adopts the ability, keeping their own role,
-    // alignment and curse. Its uses stay the source player's.
+    // A Gravedigger, or a Star-crossed player who lost their lover, takes on
+    // the ability and keeps their own role, alignment and curse. Its uses stay
+    // the source player's.
     if (ch.kind === 'copy') {
       p.copy = { role: ch.role, from: ch.from ?? '' };
       tell(g, p.id, copyText(p, ch.role), copyCard(p, ch.role), now);
@@ -126,6 +128,7 @@ export function celestialDawn(g: Game, now: number) {
     );
   }
   s.dawnChanges = [];
+  lossesAtDawn(g, now);
   // The Shinigami's marks take effect at dawn; marks on the dead fall away.
   for (const id of s.pendingMarks ?? []) {
     const q = g.players.find((x) => x.id === id);
@@ -188,10 +191,11 @@ function cometNews(g: Game, now: number): CometNews[] {
 }
 /** The same as a card, which hides as much. */
 function copyCard(p: Player, adopted: string): MessageCard {
-  const title = 'You adopt an ability';
+  const title = inherits(p) ? 'You gain an ability' : 'You adopt an ability';
   if (p.curse === 'amnesiac')
     return messageCard(title, [words(copyText(p, adopted))]);
   return messageCard(title, [
+    ...(inherits(p) ? [words('Your lover has died.')] : []),
     { kind: 'role', role: adopted },
     words('You have this ability for the rest of the game.'),
     ...(p.curse === 'fractured'
@@ -199,13 +203,15 @@ function copyCard(p: Player, adopted: string): MessageCard {
       : [words(`You are still the ${roleName(p.role)}.`)]),
   ]);
 }
-// The Gravedigger's private message on adopting an ability. An Amnesiac
+/** Their own Star-crossed ability brings them another's. */
+const inherits = (p: Player) => p.role === 'starcrossed';
+// The private message on adopting an ability. An Amnesiac
 // never learns a role's name, so neither the adopted ability nor their own is
 // named; a Fractured player is never told which of their two roles is theirs.
 function copyText(p: Player, adopted: string) {
   if (p.curse === 'amnesiac')
-    return 'You adopt another player’s ability for the rest of the game. You keep your own character, alignment and curse.';
-  const ability = `You adopt the ${roleName(adopted)} ability for the rest of the game.`;
+    return `You ${inherits(p) ? 'gain' : 'adopt'} another player’s ability for the rest of the game. You keep your own character, alignment and curse.`;
+  const ability = `${inherits(p) ? 'Your lover has died. You gain' : 'You adopt'} the ${roleName(adopted)} ability for the rest of the game.`;
   const own =
     p.curse === 'fractured' ? '' : ` You are still the ${roleName(p.role)}.`;
   return `${ability}${own}\n${role(adopted)?.description}`;

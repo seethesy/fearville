@@ -20,6 +20,7 @@ import {
   type Game,
 } from '../game/types.ts';
 import { CHARGED } from '../game/hof.ts';
+import { needsVillager } from '../game/rules/charges.ts';
 import { fracturedPlayers } from '../game/rules/curses.ts';
 import { isHms } from '../game/rules/shared.ts';
 import { configureRite } from '../rite/engine.ts';
@@ -305,7 +306,7 @@ class Driver {
           g.players.find(
             (q) =>
               q.id !== p.id &&
-              (p.role === 'guardianangel'
+              (needsVillager(p.role)
                 ? teamOf(q.role) === 'townsfolk'
                 : teamOf(q.role) !== 'demon'),
           )!.id,

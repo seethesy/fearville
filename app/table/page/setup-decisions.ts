@@ -47,6 +47,7 @@ const CHARGE_TITLES: Record<string, [string, string]> = {
   executioner: ['Executioner’s target', 'target'],
   guardian: ['Guardian’s ward', 'ward'],
   guardianangel: ['Guardian Angel’s ward', 'ward'],
+  starcrossed: ['Star-crossed’s lover', 'lover'],
 };
 
 export function setupDecisions(game: DecisionGame): SetupDecision[] {

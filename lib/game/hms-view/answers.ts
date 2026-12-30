@@ -12,6 +12,7 @@ import {
   stargazerVisitorIds,
   type Task,
 } from '../rules/shared.ts';
+import { loverOf } from '../hms/star-crossed.ts';
 import {
   numberOptions,
   seatedOptions,
@@ -134,6 +135,17 @@ export function celestialAnswer(
             truth: `The ward is ${ward.name}, the ${roleName(ward.role)}.`,
           }
         : null;
+    }
+    case 'starcrossed': {
+      const lover = loverOf(g, p);
+      return {
+        kind: 'fields',
+        label: 'What they learn',
+        fields: ['lover', 'reveal'],
+        truth: lover
+          ? `Their lover is ${lover.name}, the ${roleName(lover.role)}.`
+          : 'They have no lover.',
+      };
     }
     case 'asterism': {
       const evil = g.players.filter(

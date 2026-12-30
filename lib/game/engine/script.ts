@@ -165,6 +165,8 @@ export interface ScriptRules {
   ): string | null;
   /** What the night leaves for the morning, and what the town is told of it. */
   dawn?(g: Game, now: number): DawnNews | void;
+  /** A player has left the table for good, during the game. */
+  left?(g: Game, p: Player, now: number): void;
   /** What has to happen before Discovery is over, however it ends. */
   endDiscovery?(g: Game, now: number): void;
   reviewSeconds?(g: Game): number;

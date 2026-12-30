@@ -375,7 +375,6 @@ export function hostPhaseControls(
             ),
           );
         }
-        // The Guardian Angel's ward is another Villager.
         for (const p of g.players.filter((p) => CHARGED.includes(p.role))) {
           const options = ps.map((o) =>
             withVerdict(o, chargeVerdict(p, seatOf(o))),
@@ -387,7 +386,9 @@ export function hostPhaseControls(
                 ? `${p.name} · Executioner’s target (never the Horror or the Jester)`
                 : p.role === 'guardian'
                   ? `${p.name} · Guardian’s ward (never the Horror)`
-                  : `${p.name} · Guardian Angel’s ward (a Villager; they learn the role)`,
+                  : p.role === 'starcrossed'
+                    ? `${p.name} · Star-crossed’s lover (another Villager; they learn who and the role)`
+                    : `${p.name} · Guardian Angel’s ward (a Villager; they learn the role)`,
               options,
               pickable(options, p.charge),
               true,

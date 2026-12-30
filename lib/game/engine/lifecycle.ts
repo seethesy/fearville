@@ -62,6 +62,15 @@ function chargeReminder(r: string, target: Player): Reminder {
   };
 }
 type Reminder = { text: string; card: MessageCard };
+/** The Star-crossed hears again what they were told, true or not. */
+function loverReminder(g: Game, p: Player): Reminder | null {
+  const said = g.startTold?.[p.id]?.find((t) => t.task.startsWith(p.role));
+  if (!said || g.hms?.loversLost?.[p.id]) return null;
+  return {
+    text: said.text,
+    card: messageCard('Your lover', [words(said.text)]),
+  };
+}
 function constellationReminder(g: Game): Reminder {
   const { members, linked } = g.hms!.constellation!;
   const link = `Its link ${linked ? 'is active' : 'remains broken'}.`;
@@ -109,7 +118,9 @@ export function beginNight(g: Game, at: number) {
       const target = g.players.find((q) => q.id === p.charge);
       const reminder =
         target && CHARGED.includes(p.role)
-          ? chargeReminder(p.role, target)
+          ? p.role === 'starcrossed'
+            ? loverReminder(g, p)
+            : chargeReminder(p.role, target)
           : g.hms?.constellation?.owner === p.id
             ? constellationReminder(g)
             : null;

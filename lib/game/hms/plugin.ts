@@ -31,6 +31,7 @@ import {
   afterKill,
 } from './death.ts';
 import { celestialSettled } from './settled.ts';
+import { loverLost } from './star-crossed.ts';
 import { eclipseFalls, eclipsedToday } from './solar-eclipse.ts';
 import { hmsControls } from '../hms-view/controls.ts';
 
@@ -60,6 +61,7 @@ export const celestials: ScriptRules = {
       : celestialAction(g, actor, c, now),
   claims: celestialClaims,
   beginNight: celestialNight,
+  left: loverLost,
   settled: celestialSettled,
   nightNote: horrorWaitNote,
   nightWaits: questionsWaiting,

@@ -24,6 +24,7 @@ import {
 } from '../rules/claims.ts';
 import { enqueueDeath, requireNoPendingDeath } from '../rules/night.ts';
 import { declare } from '../rules/vengeful.ts';
+import { judgeTogether } from './death.ts';
 import { eclipseFalls, eclipsedToday } from './solar-eclipse.ts';
 import { isDay } from '../rules/identity.ts';
 
@@ -111,12 +112,16 @@ export function celestialAction(
       const marked = g.players.filter((q) => q.marked && q.alive);
       requireThat(marked.length, 'No living player is marked.');
       for (const q of g.players) q.marked = false;
-      for (const q of marked)
-        enqueueDeath(g, q.id, 'reaped', {
-          ready: true,
-          impaired: !ok(p),
-          quiet: true,
-        });
+      judgeTogether(
+        g,
+        marked.map((q) =>
+          enqueueDeath(g, q.id, 'reaped', {
+            ready: true,
+            impaired: !ok(p),
+            quiet: true,
+          }),
+        ),
+      );
       log(g, `${p.name} reaps: ${marked.map((q) => q.name).join(', ')}.`, now);
       return actor.host
         ? `Reaping ${marked.map((q) => q.name).join(', ')}. Resolve the deaths now.`

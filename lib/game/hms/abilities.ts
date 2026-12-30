@@ -53,6 +53,7 @@ import { resolveProphet } from './prophet.ts';
 import { resolveDreameater } from './dreameater.ts';
 import { resolveQuasar, spent } from './quasar.ts';
 import { resolveSolarEclipse } from './solar-eclipse.ts';
+import { resolveStarCrossed } from './star-crossed.ts';
 import { usedTonight } from './used.ts';
 import {
   answerPart,
@@ -798,6 +799,8 @@ export function resolveAbility(
       return resolveIllOmen(g, c, context);
     case 'guardianangel':
       return resolveGuardianAngel(g, c, context);
+    case 'starcrossed':
+      return resolveStarCrossed(g, c, context);
     case 'eclipse':
       return resolveEclipse(g, context);
     case 'oracle':
