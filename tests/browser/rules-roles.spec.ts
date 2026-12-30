@@ -204,14 +204,15 @@ test('Rules: three tiles fit across a narrow phone, with every name whole', asyn
     expect(third.y).toBe(first.y);
     expect(fourth.y).toBeGreaterThan(first.y);
     expect(fourth.x).toBe(first.x);
-    // Each word of a name stands on one line, inside its tile.
+    // Each word of a name, or its part up to a hyphen, stands on one line,
+    // inside its tile.
     const broken = await page.locator('.role-tile-name').evaluateAll((names) =>
       names.flatMap((el) => {
         const tile = el.closest('.role-tile')!.getBoundingClientRect();
         const text = document
           .createTreeWalker(el, NodeFilter.SHOW_TEXT)
           .nextNode()!;
-        return [...text.textContent!.matchAll(/\S+/g)]
+        return [...text.textContent!.matchAll(/[^\s-]+-?/g)]
           .filter(({ 0: word, index }) => {
             const range = document.createRange();
             range.setStart(text, index);
