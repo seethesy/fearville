@@ -85,7 +85,7 @@ export const HMS_ROLES: RoleDef[] = [
     'priest',
     'Priest',
     'townsfolk',
-    'Once per game, at night after the first, visit a dead Villager. At dawn they return to life as themselves.',
+    'Once per game, at night after the first, visit a dead Villager to revive them.',
   ],
   [
     'celestial',
@@ -139,7 +139,7 @@ export const HMS_ROLES: RoleDef[] = [
     'necromancer',
     'Necromancer',
     'minion',
-    'Once per game, at night after the first, visit a dead Haunt. At dawn they return to life as themselves.',
+    'Once per game, at night after the first, visit a dead Haunt to revive them.',
   ],
   [
     'nightmare',
@@ -427,7 +427,7 @@ export const HOF_ROLES: RoleDef[] = [
     'exorcist',
     'Exorcist',
     'townsfolk',
-    'Once per game, at night, visit a player. If they are cursed, the curse is lifted and you learn which curse it was.',
+    'Once per game, at night, visit a player. If they are cursed, break the curse and learn which curse it was.',
   ],
   [
     'executioner',

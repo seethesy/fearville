@@ -99,7 +99,7 @@ const READERS: [RegExp, Reader][] = [
     (m, id) => ({ ability: 'exorcist', seat: id(m[1]), curse: '' }),
   ],
   [
-    /^(.+) was cursed: (.+)\. The curse is lifted\.$/,
+    /^(.+) was cursed: (.+)\. The curse is (?:broken|lifted)\.$/,
     (m, id) => ({
       ability: 'exorcist',
       seat: id(m[1]),

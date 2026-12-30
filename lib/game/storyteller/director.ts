@@ -1039,7 +1039,7 @@ function planRuled(
         ? { step: step({ fracturedRole }) }
         : { halt: 'unsupported-task' };
     }
-    // An impaired Exorcist lifts nothing. Unweighed, they are told the truth.
+    // An impaired Exorcist breaks nothing. Unweighed, they are told the truth.
     case 'exorcist':
       return { step: step() };
     default:

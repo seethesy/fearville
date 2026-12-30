@@ -412,10 +412,10 @@ export function hofNightFields(
         notes.push(
           actual === 'none'
             ? `${target.name} carries no curse.`
-            : `${target.name} carries the ${label(actual)} curse${g.redHerring === target.id ? ' (the Detective’s Sinful Villager)' : ''}: a healthy Exorcist lifts it${curseDef(actual)?.hidden ? '' : ' and the player is told'}.`,
+            : `${target.name} carries the ${label(actual)} curse${g.redHerring === target.id ? ' (the Detective’s Sinful Villager)' : ''}: a healthy Exorcist breaks it${curseDef(actual)?.hidden ? '' : ' and the player is told'}.`,
         );
       notes.push(
-        'Once per game. Impaired, nothing is lifted and you may give any answer; the ability is spent either way.',
+        'Once per game. Impaired, nothing is broken and you may give any answer; the ability is spent either way.',
       );
       break;
     }

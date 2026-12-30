@@ -2213,9 +2213,9 @@ void test('the afterlife roles use the script’s text', () => {
     medium:
       'Once per game, at night after the first, visit a dead Villager. Tonight they may use an eligible night ability as if alive. You share a private chat with them until dawn.',
     priest:
-      'Once per game, at night after the first, visit a dead Villager. At dawn they return to life as themselves.',
+      'Once per game, at night after the first, visit a dead Villager to revive them.',
     necromancer:
-      'Once per game, at night after the first, visit a dead Haunt. At dawn they return to life as themselves.',
+      'Once per game, at night after the first, visit a dead Haunt to revive them.',
   };
   for (const [id, want] of Object.entries(text)) {
     assert.equal(role(id)?.description, want, id);

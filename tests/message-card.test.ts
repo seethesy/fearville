@@ -179,7 +179,7 @@ void test('messages a generated game rarely reaches have a card with the same fa
       g.players[1].curse = curse as Player['curse'];
       if (curse === 'fractured') g.players[1].fractured = 'mayor';
     });
-    // A hidden curse is lifted without a word to its holder.
+    // A hidden curse is broken without a word to its holder.
     assert.equal(cards.length, curseDef(curse)!.hidden ? 1 : 2);
   }
 });

@@ -310,7 +310,7 @@ export function view(
 // in name order.
 function characterView(g: Game, a: Actor, me: Player | undefined) {
   if (a.host || g.phase === 'lobby' || !me) return null;
-  // A curse placed or lifted tonight shows with the night's other results.
+  // A curse placed or broken tonight shows with the night's other results.
   me = shownFace(g, me);
   const perceived = me.shown || me.role;
   const side = alignment({ ...me, role: perceived });

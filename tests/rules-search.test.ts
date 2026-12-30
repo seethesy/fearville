@@ -91,6 +91,17 @@ void test('a matching section title shows the whole section', () => {
   assert.ok(isShown(horrors, found, 'rule-death'));
 });
 
+void test('revive and break find their glossary entries', () => {
+  for (const [query, entry] of [
+    ['revive', 'glossary-revive'],
+    ['break', 'glossary-break'],
+  ])
+    for (const script of ['horrors', 'holyMoonStars'] as const) {
+      const sections = referenceSections({ script });
+      assert.ok(isShown(sections, searchReference(sections, query), entry));
+    }
+});
+
 void test('a query with no match finds nothing', () => {
   const found = searchReference(horrors, 'xylophone');
   assert.ok(found);
@@ -99,7 +110,7 @@ void test('a query with no match finds nothing', () => {
   assert.ok(!isShown(horrors, found, 'role-mayor'));
 });
 
-void test('a Standard table never searches the Plus group or its roles', () => {
+void test('a Standard table never searches the Plus roles', () => {
   for (const [script, role] of [
     ['horrors', 'Tracker'],
     ['holyMoonStars', 'Dreameater'],
