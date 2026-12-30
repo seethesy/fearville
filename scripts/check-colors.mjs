@@ -11,7 +11,7 @@ const ALLOWED = [
   ['app/styles/tokens.css', 'the palette itself'],
   ['app/styles/rite/painted.css', 'ink and light on the painted puzzles'],
   ['components/rite/escape-light.ts', 'the light over the painted board'],
-  ['components/rite/art/', 'the liquids in the painted vials'],
+  ['components/rite/art/', 'the painted vials and the cauldron'],
 ];
 
 const HEX = String.raw`#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])`;
