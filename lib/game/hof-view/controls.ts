@@ -3,6 +3,7 @@ export { declarationControls } from '../rules/fields.ts';
 // Storyteller and player controls for Horrors of Fearville.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
 import { nameOf } from '../engine/shared.ts';
+import { awaitingTarget, lostHow, targetField } from '../rules/target.ts';
 import { DAY, select, none, roles } from './fields.ts';
 export function hofControls(
   g: Game,
@@ -81,6 +82,16 @@ export function hofControls(
         ],
       );
     declarationControls(g, a, ps, add);
+    for (const p of awaitingTarget(g))
+      add(
+        'newTarget',
+        `New target for ${p.name}`,
+        `${nameOf(g, p.charge!)}, the target of ${p.name} (Executioner), ${lostHow(g, p)}. Only ${p.name} is told who comes next.`,
+        [
+          { key: 'player', label: '', type: 'hidden', value: p.id },
+          targetField(g, p),
+        ],
+      );
     return;
   }
   const me = g.players.find((q) => q.id === a.id);

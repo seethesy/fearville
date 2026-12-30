@@ -12,6 +12,8 @@ import {
   type Field,
 } from '../types.ts';
 import { formatTimer } from '../timer-format.ts';
+import { withVerdict } from '../eligibility.ts';
+import { chargeVerdict } from '../rules/picks.ts';
 import { travelerKey } from '../engine/ending.ts';
 import { winnerOf } from '../../social/derive.ts';
 
@@ -105,6 +107,18 @@ export function seatRoleOptions(
     };
   });
 }
+/** Whom a seat's target or ward may be: a rule no override lifts bars them. */
+function chargeOptions(g: Game, p: Player, ps: Option[]): Option[] {
+  const others = ps.filter((o) => o.value !== p.id);
+  if (p.role !== 'executioner') return others;
+  return others.map((o) => {
+    const verdict = chargeVerdict(
+      p,
+      g.players.find((q) => q.id === o.value)!,
+    );
+    return withVerdict(o, verdict?.soft ? null : verdict);
+  });
+}
 export function hostSeatControls(
   g: Game,
   a: Actor,
@@ -194,7 +208,7 @@ export function hostSeatControls(
                 select(
                   'charge',
                   'Executioner’s target or Guardian’s ward',
-                  optional.concat(ps.filter((o) => o.value !== p.id)),
+                  optional.concat(chargeOptions(g, p, ps)),
                   p.charge ?? '',
                 ),
               ]

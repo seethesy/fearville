@@ -4,9 +4,10 @@
 // (tests/ai-key.test.ts).
 import {
   ARCHETYPES,
+  HUNCHES,
   SKILLS,
   type Archetype,
-  type CpuSettings,
+  type HunchKind,
   type Skill,
 } from '../game/cpu/types.ts';
 import {
@@ -16,10 +17,17 @@ import {
   type StyleWeights,
 } from '../game/storyteller/styles.ts';
 import { AVERAGE, PART_IDS, PARTS } from './enjoyment.ts';
+import { HUNCH_NAMES } from './entries.ts';
 import { capital } from './figures.ts';
 import { speedName, SPEEDS, type Speed } from './settings.ts';
 
-export type Topic = 'style' | keyof CpuSettings | 'speed' | 'enjoyment';
+export type Topic =
+  | 'style'
+  | 'archetype'
+  | 'skill'
+  | 'hunches'
+  | 'speed'
+  | 'enjoyment';
 export type Entry = {
   name: string;
   says: readonly string[];
@@ -71,6 +79,13 @@ const SKILL: Record<Skill, string> = {
   Expert:
     'Uses all of it in full and counts accusations the least. Never says what the table can see is untrue.',
 };
+const HUNCH: Record<HunchKind, string> = {
+  near: 'Another choice looked almost as good.',
+  gut: 'A good or bad feeling about somebody, which lasts three days.',
+  first: 'They keep to whoever they suspected first.',
+  follow: 'They do what most of the table, or the loudest player, does.',
+  slip: 'They forget or mix up something they learned at night.',
+};
 const SPEED: Record<Speed, string> = {
   1: 'As long as a real table would take.',
   2: 'Twice as fast.',
@@ -121,12 +136,18 @@ export const KEY: Record<Topic, Entry> = {
     ],
     lists: [{ items: SKILLS.map((s) => [s, SKILL[s]]) }],
   },
-  randomness: {
-    name: 'Randomness',
+  hunches: {
+    name: 'Hunches',
     says: [
-      'The chance, from 0 to 100, that a choice is drawn from everything the player may do instead of being their best one. At 0 it never is and at 100 it always is. The log marks each one.',
+      'How often, from 0 to 100, a player follows a hunch instead of making their best choice. At 0 they never do. No hunch works against their own side, and small mistakes are more common than large ones.',
+      'Skill decides how large a mistake it can be. The archetype decides which kinds are likely. The log marks each one and names its kind.',
     ],
-    lists: [],
+    lists: [
+      {
+        title: 'The five kinds',
+        items: HUNCHES.map((kind) => [capital(HUNCH_NAMES[kind]), HUNCH[kind]]),
+      },
+    ],
   },
   speed: {
     name: 'Speed',

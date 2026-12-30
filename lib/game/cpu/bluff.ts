@@ -6,6 +6,7 @@ import {
   atLeast,
   goesOut,
   isVillager,
+  nameOfRole,
   NIGHT,
   rolesInScript,
   WORTH,
@@ -13,7 +14,7 @@ import {
 import { claimedRoles, diedOn, isDead, neighborsOf } from './record.ts';
 import type { Thought } from './think.ts';
 import { clashesWith, townIssue } from './truth.ts';
-import type { Claim, Draw, Option, Result, Sight } from './types.ts';
+import type { Claim, Draw, Option, Result, Sight, Skill } from './types.ts';
 
 /** Whether a player hides what they are behind another role. */
 export function lies({ mind }: Pick<Sight, 'mind'>): boolean {
@@ -39,51 +40,105 @@ const QUIET_STORY = [
   'carpenter',
   'mayor',
 ];
-/** Picks the role to hide behind, once, and again if somebody proves it theirs. */
+/** How much a player likes a role to hide behind. */
+export function bluffScore({ mind }: Pick<Sight, 'mind'>, id: string): number {
+  const { skill, archetype } = mind.cpu;
+  const casual = atLeast(skill, 'Casual');
+  let score = 0.35;
+  if (casual && mind.masks.includes(id)) score += 0.35;
+  // A Nightstalker saw whose role that is, and they can say so.
+  if (Object.values(mind.glimpsed).includes(id)) score -= casual ? 0.7 : 0.3;
+  if (
+    atLeast(skill, 'Skilled') &&
+    QUIET_STORY.includes(id) !== (archetype === 'Bluffer')
+  )
+    score += 0.12;
+  return score;
+}
+/** How often a player forgets which claim was theirs. */
+const FORGETS: Record<Skill, number> = {
+  New: 0.3,
+  Casual: 0.1,
+  Skilled: 0,
+  Expert: 0,
+};
+/** The claim Evil agreed on for this player, or '' when it has none to use. */
+function agreed(
+  { mind }: Sight,
+  draw: Draw,
+  free: (role: string) => boolean,
+): string {
+  const mine = mind.pact?.[mind.seat] ?? [];
+  if (!mine.length) return '';
+  if (!mind.bluff && draw('bluff forgets') < FORGETS[mind.cpu.skill]) {
+    mind.strayed = 'I forgot which role we agreed on.';
+    return '';
+  }
+  const role = mine.find(free) ?? '';
+  if (role !== mine[0])
+    mind.strayed = `Somebody else has claimed the ${nameOfRole(mine[0])}, so I left our plan.`;
+  return role;
+}
+/**
+ * The roles a player could still hide behind. Evil players with a plan look
+ * for one nobody claims. At a full table there may be none, and then a role a
+ * teammate only holds in reserve, or a Good player's, beats a teammate's own.
+ */
+function rolesLeft(
+  { mind, open }: Sight,
+  usable: (role: string) => boolean,
+  taken: (role: string) => boolean,
+): string[] {
+  const roles = rolesInScript(open)
+    .map((r) => r.id)
+    .filter((id) => isVillager(id) && usable(id));
+  if (!mind.pact) return roles;
+  const mates = Object.entries(mind.pact).filter(([id]) => id !== mind.seat);
+  const claims = claimedRoles(open);
+  const told = mates.map(([id]) => claims[id]);
+  const first = mates.map(([, planned]) => planned[0]);
+  const spare = mates.flatMap(([, planned]) => planned);
+  const free = roles.filter((id) => !taken(id) && !first.includes(id));
+  return (
+    [
+      free.filter((id) => !spare.includes(id)),
+      free,
+      roles.filter((id) => !told.includes(id) && !first.includes(id)),
+    ].find((list) => list.length) ?? []
+  );
+}
+/**
+ * Picks the role to hide behind, once, and again if somebody proves it
+ * theirs. Evil players with a plan keep to it, and pick another while they
+ * still can when somebody claims the role first.
+ */
 export function chooseBluff(sight: Sight, draw: Draw): void {
   const { mind, open } = sight;
   const night = lastNight(sight);
   const usable = (role: string) =>
     !townIssue({ kind: 'role', role }, mind.seat, night, open);
-  if (mind.bluff && usable(mind.bluff)) return;
+  const claims = claimedRoles(open);
+  const taken = (role: string) =>
+    Object.keys(claims).some((id) => id !== mind.seat && claims[id] === role);
+  const fits = (role: string) =>
+    usable(role) && !(mind.pact && taken(role) && !claims[mind.seat]);
+  if (mind.bluff && fits(mind.bluff)) return;
   const said = open.spoken.some(
     (s) => s.by === mind.seat && s.claim.kind === 'role',
   );
   if (said && mind.bluff) return;
-  const claims = claimedRoles(open);
-  const taken = (role: string) =>
-    Object.keys(claims).some((id) => id !== mind.seat && claims[id] === role);
-  const held = new Set(
-    Object.values(mind.glimpsed).filter((role) => isVillager(role)),
-  );
-  const options = rolesInScript(open)
-    .filter((r) => isVillager(r.id) && usable(r.id))
-    .map(({ id }): Option<string> => {
-      let score = 0.35;
-      if (atLeast(mind.cpu.skill, 'Casual')) {
-        if (mind.masks.includes(id)) score += 0.35;
-        if (taken(id)) score -= 0.35;
-      }
-      // A Nightstalker saw whose role that is, and they can say so.
-      if (held.has(id)) score -= atLeast(mind.cpu.skill, 'Casual') ? 0.7 : 0.3;
-      if (atLeast(mind.cpu.skill, 'Skilled')) {
-        const quiet = QUIET_STORY.includes(id);
-        score +=
-          mind.cpu.archetype === 'Bluffer'
-            ? quiet
-              ? 0
-              : 0.12
-            : quiet
-              ? 0.12
-              : 0;
-      }
-      return { value: id, label: id, score, why: '' };
-    });
+  const planned = agreed(sight, draw, (role) => usable(role) && !taken(role));
+  const options = rolesLeft(sight, usable, taken).map((id): Option<string> => {
+    const score =
+      bluffScore(sight, id) -
+      (taken(id) && atLeast(mind.cpu.skill, 'Casual') ? 0.35 : 0);
+    return { value: id, label: id, score, why: '' };
+  });
   // Every role proven to be another's: the first story stands.
-  if (!options.length) return;
-  mind.bluff = settle(options, mind.cpu.randomness, (l) =>
-    draw('bluff ' + l),
-  ).value;
+  if (!planned && !options.length) return;
+  mind.bluff =
+    planned ||
+    settle(options, mind.cpu.randomness, (l) => draw('bluff ' + l)).value;
   mind.made = [];
 }
 

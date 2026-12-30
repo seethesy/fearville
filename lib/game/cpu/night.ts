@@ -1,7 +1,8 @@
 // The choice each role makes at night. The options are the ones the seat's
 // own night card offers, never more; the scores come from what the seat
 // knows. A role with a new night choice needs a line in SCORES.
-import { settle } from './draw.ts';
+import { curseScore, curseWait } from './curse.ts';
+import { decide } from './hunch.ts';
 import {
   atLeast,
   goesOut,
@@ -12,7 +13,6 @@ import {
 } from './lore.ts';
 import { actingRole } from './read.ts';
 import { diedOn, isDead, nameIn, neighborsOf } from './record.ts';
-import { tempered } from './style.ts';
 import { topReason, type Thought } from './think.ts';
 import type { Decision, Draw, Option, Sight } from './types.ts';
 
@@ -32,6 +32,7 @@ type Ctx = Sight & {
   name: (id: string) => string;
 };
 type Score = (c: Ctx, id: string) => Scored;
+type Legal = { value: NightPick; label: string }[];
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 /** What a seat is worth to Good, by a role seen, claimed or not known. */
@@ -188,23 +189,6 @@ const takeVote: Score = (c, id) => {
     why: `${c.name(id)} votes yes often, and tomorrow that vote is ours.`,
   };
 };
-const curse: Score = (c, id) => {
-  if (c.mind.mates.includes(id) || c.thought.evil[id] === 1)
-    return { score: 0, why: `${c.name(id)} is on my side.` };
-  return {
-    score: 0.1 + 0.65 * worthOf(c, id),
-    why: `${c.name(id)} ${roleNote(c, id)}, and a curse lasts all game.`,
-  };
-};
-/** What each curse costs Good, once it is on a Villager who acts at night. */
-const CURSE_WORTH: Record<string, [number, string]> = {
-  drunk: [1, 'Everything they learn may be false, and they never know.'],
-  sinful: [0.85, 'They look like the Horror to a Detective.'],
-  fractured: [0.7, 'Half of their nights go wrong.'],
-  amnesiac: [0.45, 'They forget what they do.'],
-  vengeful: [0.3, 'They may take a Good player with them.'],
-};
-
 const SCORES: Record<string, Score> = {
   doctor: protect,
   bodydouble: protect,
@@ -219,10 +203,22 @@ const SCORES: Record<string, Score> = {
   ghoul: kill,
   basilisk: frighten,
   succubus: takeVote,
-  hexer: curse,
 };
+const HELPS = ['doctor', 'bodydouble', 'watchman', 'exorcist', 'apothecary'];
+/** What a visit by this role does to whoever it is about. */
+const toneOf = (role: string): Option<unknown>['tone'] =>
+  teamOf(role) === 'minion' || teamOf(role) === 'demon'
+    ? 'harm'
+    : HELPS.includes(role)
+      ? 'for'
+      : 'probe';
 /** The roles with a night choice this file plays. */
-export const NIGHT_ROLES = [...Object.keys(SCORES), 'detective', 'judge'];
+export const NIGHT_ROLES = [
+  ...Object.keys(SCORES),
+  'hexer',
+  'detective',
+  'judge',
+];
 
 // ---------------------------------------------------------------- pairs
 
@@ -280,13 +276,7 @@ function twoTargets(c: Ctx, role: string, ids: string[]) {
       });
     }
   });
-  const legal = ids.flatMap((a, i) =>
-    ids.slice(i + 1).map((b) => ({
-      value: { targets: [a, b] } as NightPick,
-      label: `${c.name(a)} and ${c.name(b)}`,
-    })),
-  );
-  return { options, legal };
+  return options;
 }
 // The four likeliest Horrors and the player placed most surely.
 function shortlist(c: Ctx, ids: string[]) {
@@ -307,17 +297,13 @@ function oneTarget(c: Ctx, role: string, ids: string[]): Option<NightPick>[] {
   const score = SCORES[role] ?? unsure;
   const skilled = atLeast(c.mind.cpu.skill, 'Casual');
   return ids.flatMap((id): Option<NightPick>[] => {
-    const base = { ...score(c, id), label: c.name(id) };
     if (card.pick)
-      return card.pick.options.map((o) => {
-        const [worth, why] = CURSE_WORTH[o.value] ?? [0.2, ''];
-        return {
-          value: { targets: [id], pick: o.value },
-          label: `${c.name(id)}, ${o.label.replace(/ \(.*/, '')}`,
-          score: base.score * (skilled ? 0.4 + 0.6 * worth : 1),
-          why: `${base.why} ${why}`,
-        };
-      });
+      return card.pick.options.map((o) => ({
+        value: { targets: [id], pick: o.value },
+        label: `${c.name(id)}, ${o.label.replace(/ \(.*/, '')}`,
+        ...curseScore(c, id, o.value),
+      }));
+    const base = { ...score(c, id), label: c.name(id) };
     if (card.flag)
       return [true, false].map((flag) => ({
         value: { targets: [id], flag },
@@ -331,6 +317,12 @@ function oneTarget(c: Ctx, role: string, ids: string[]): Option<NightPick>[] {
 // Keeping a once-per-game ability is worth less every night: a player who
 // dies with it never used it.
 function passing(c: Ctx, role: string): Option<NightPick> {
+  if (role === 'hexer')
+    return {
+      value: { targets: [], pass: true },
+      label: 'pass',
+      ...curseWait(c),
+    };
   const n = c.view.night;
   const kept = role === 'mortician' ? 0.05 : Math.max(0.1, 0.72 - 0.17 * n);
   return {
@@ -353,21 +345,37 @@ export function nightDecision(
   const c: Ctx = { ...sight, thought, draw, name: nameIn(open) };
   const ids = card.options.filter((o) => o.eligible).map((o) => o.id);
   const role = actingRole(mind);
+  if (!ids.length && !card.optional) return null;
+  // More pairs can be chosen than are weighed.
+  const legal: Legal | undefined =
+    card.count > 1
+      ? [...pairsOf(c, ids), ...(card.optional ? [passing(c, role)] : [])]
+      : undefined;
+  return decide(
+    sight,
+    thought,
+    draw,
+    (s, t) => visits({ ...c, ...s, thought: t }, role, ids),
+    { odd: (o) => oddity(c, role, o.value), legal },
+  );
+}
+const pairsOf = (c: Ctx, ids: string[]): Legal =>
+  ids.flatMap((a, i) =>
+    ids.slice(i + 1).map((b) => ({
+      value: { targets: [a, b] },
+      label: `${c.name(a)} and ${c.name(b)}`,
+    })),
+  );
+function visits(c: Ctx, role: string, ids: string[]): Option<NightPick>[] {
+  const card = c.view.nightChoice!;
   let options: Option<NightPick>[];
-  let legal: { value: NightPick; label: string }[] | undefined;
   if (card.count > 1) {
     // Two players and one word back: an Amnesiac cannot tell which role it is.
-    const pairs = twoTargets(c, role || 'detective', ids);
-    options = pairs.options;
-    legal = pairs.legal;
+    options = twoTargets(c, role || 'detective', ids);
     if (!options.length)
-      options = legal.map((o) => ({ ...o, score: 0.5, why: '' }));
+      options = pairsOf(c, ids).map((o) => ({ ...o, score: 0.5, why: '' }));
   } else options = oneTarget(c, role, ids);
-  if (card.optional) {
-    options.push(passing(c, role));
-    legal = legal && [...legal, passing(c, role)];
-  }
-  if (!options.length) return null;
+  if (card.optional) options.push(passing(c, role));
   // The same player again is worth less, unless they are the one to save.
   const last = lastVisit(c);
   for (const o of options)
@@ -377,11 +385,9 @@ export function nightDecision(
       !['doctor', 'monster', 'wraith', 'ghoul'].includes(role)
     )
       o.score -= 0.12;
-  return settle(
-    tempered(options, sight, draw, (o) => oddity(c, role, o.value)),
-    mind.cpu.randomness,
-    draw,
-    legal,
+  const tone = toneOf(role);
+  return options.map((o) =>
+    o.value.targets.length ? { ...o, on: o.value.targets, tone } : o,
   );
 }
 

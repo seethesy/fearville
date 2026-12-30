@@ -102,7 +102,7 @@ test('every setting has a button that says what it means and gives the form back
     ['Style', 'Connection 30%, Deduction 30%, Pacing 15%'],
     ['Archetype', 'Asks the most questions'],
     ['Skill', 'Believes accusations and ignores most evidence.'],
-    ['Randomness', 'The chance, from 0 to 100'],
+    ['Hunches', 'How often, from 0 to 100'],
   ]) {
     const what = button(`What this means: ${name}`);
     (what.element() as HTMLElement).focus();
@@ -130,14 +130,7 @@ test('one page explains everything, and the score is explained where it stands',
   await expect.element(heading('What the settings mean')).toHaveFocus();
   expect(
     [...document.querySelectorAll('.ai-games h3')].map((h) => h.textContent),
-  ).toEqual([
-    'Style',
-    'Archetype',
-    'Skill',
-    'Randomness',
-    'Speed',
-    'Enjoyment',
-  ]);
+  ).toEqual(['Style', 'Archetype', 'Skill', 'Hunches', 'Speed', 'Enjoyment']);
   fits();
   await button('All games').click();
   await expect.element(heading('AI games')).toHaveFocus();

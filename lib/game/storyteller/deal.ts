@@ -25,6 +25,7 @@ import { setupCommand } from '../engine/setup.ts';
 import { statusCommand } from '../engine/status.ts';
 import { tasks } from '../engine.ts';
 import { bluffsNeeded } from '../hof/setup.ts';
+import { chargeVerdict } from '../rules/picks.ts';
 import {
   fitsTable,
   HOF_RETIRED_ROLES,
@@ -231,7 +232,9 @@ export function dealPins(
   let chargeRole = '';
   if (setup.roles.includes('executioner')) {
     const targets = setup.roles
-      .filter((id) => id !== 'executioner' && team(id) !== 'demon')
+      .filter(
+        (id) => !['executioner', 'jester'].includes(id) && team(id) !== 'demon',
+      )
       .sort(byText);
     chargeRole = targets[draw(seed, 'charge-role', targets.length)];
   }
@@ -448,7 +451,7 @@ export function dealtAs(g: Game, deal: Deal, asked?: AskedSetup): boolean {
       ? !!charge &&
         charge.id !== executioner.id &&
         charge.role === deal.chargeRole &&
-        team(charge.role) !== 'demon'
+        !chargeVerdict(executioner, charge)
       : !deal.chargeRole) &&
     same(g.bluffs, deal.masks) &&
     deal.masks.length === bluffsNeeded(g, maskable(g)) &&

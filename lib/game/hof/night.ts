@@ -51,6 +51,7 @@ import {
 } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
 import { type ChoiceSpec } from '../rules/choices.ts';
+import { checkPick } from '../eligibility.ts';
 import { settledAnswer } from '../rules/answers.ts';
 import {
   canAct,
@@ -81,6 +82,8 @@ import { hofPrevented } from './death.ts';
 import {
   openRoleChoice,
   giveNextRole,
+  cursable,
+  curseTargetVerdict,
   curseVisit,
   placeCurse,
   resolveFractured,
@@ -256,9 +259,10 @@ function roleChoiceSpec(
         ...base,
         optional: true,
         label:
-          'Once per game: choose a Villager and a curse they carry for the rest of the game, or pass to save it.',
+          'Once per game: choose a Villager who is not cursed and a curse they carry for the rest of the game, or pass to save it.',
         once: { ask: 'Visit {who} with the curse {pick}?' },
-        eligible: (q) => living(q) && notMe(q),
+        eligible: (q) => cursable(g, q),
+        barred: 'Can’t be cursed',
         pick: cursePick(),
       };
     case 'mortician':
@@ -687,6 +691,21 @@ function resolveMedium(g: Game, c: Command, ctx: ResolveContext): string {
   }
   return `Medium visits ${target.name}: ${early || fine ? wakeSummary(target) : 'impaired: nobody wakes.'}`;
 }
+function resolveHexer(g: Game, c: Command, ctx: ResolveContext): string {
+  if (ctx.pass) return 'Voodoo Doctor passed.';
+  const { fine, choice } = ctx;
+  // A choice the player has already sent stands, whoever it names.
+  const picked = chosen(ctx, 0);
+  if (choice?.target !== picked.id) checkPick(curseTargetVerdict(g, picked), c);
+  const target = ctx.H[0];
+  const v = curseVisit(g, target, c, choice, fine, 'Voodoo Doctor');
+  // Spent whether or not it works. The Voodoo Doctor is never told whether the
+  // curse took hold.
+  ctx.once();
+  if (v.takes) placeCurse(g, target, v.curse, v.second, ctx.now);
+  ctx.came?.({ answer: curseLabel(v.curse) });
+  return v.summary;
+}
 // Resolves one Horrors of Fearville night ability. Returns the Storyteller
 // summary; information for the player goes through ctx.send.
 export function hofResolve(
@@ -946,16 +965,8 @@ export function hofResolve(
       return resolveMayor(g, c, ctx);
     case 'exorcist':
       return resolveExorcist(g, c, ctx);
-    case 'hexer': {
-      if (ctx.pass) return 'Voodoo Doctor passed.';
-      const v = curseVisit(g, target, c, ctx.choice, fine, 'Voodoo Doctor');
-      // Spent whether or not it works. The Voodoo Doctor is never told whether the
-      // curse took hold.
-      ctx.once();
-      if (v.takes) placeCurse(g, target, v.curse, v.second, ctx.now);
-      ctx.came?.({ answer: curseLabel(v.curse) });
-      return v.summary;
-    }
+    case 'hexer':
+      return resolveHexer(g, c, ctx);
     case 'teacher': {
       const near = seatNeighbors(g, p);
       const shown = clean(c.reveal);

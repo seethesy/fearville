@@ -20,6 +20,7 @@ import {
 import { healthy } from '../lib/game/engine/shared.ts';
 import { pendingDeath, registersEvil } from '../lib/game/hms.ts';
 import { view } from '../lib/game/view.ts';
+import { awaitingTarget, newTargets } from '../lib/game/rules/target.ts';
 import { nightOrWinner } from './end-day.ts';
 import { removeMember } from '../lib/game/membership.ts';
 import { settled } from './night-answer.ts';
@@ -52,7 +53,7 @@ function byHand(g: Game, now: number, run: Run = execute) {
   const fields: Field[] = state.controls.find(
     (c) => c.action === 'night',
   )!.fields;
-  // An empty list takes its first option that no other field has yet.
+  // An empty list takes its first open option that no other field has yet.
   const form = (all: boolean) => {
     const values: Record<string, unknown> = {};
     for (const f of fields)
@@ -60,7 +61,10 @@ function byHand(g: Game, now: number, run: Run = execute) {
         f.value || !(f.required || all)
           ? (f.value ?? '')
           : (f.options?.find(
-              (o) => o.value && !Object.values(values).includes(o.value),
+              (o) =>
+                o.value &&
+                !o.disabled &&
+                !Object.values(values).includes(o.value),
             )?.value ?? '');
     return values;
   };
@@ -289,6 +293,14 @@ function night(g: Game, pick: () => number, tally: Tally, label: string) {
   for (const x of [g, manual]) {
     if (tasks(x).some((t) => !t.done)) byHand(x, later);
     settleDeaths(x, later);
+    // The same new target at both, for an Executioner who lost theirs.
+    for (const p of awaitingTarget(x))
+      execute(
+        x,
+        host,
+        { action: 'newTarget', player: p.id, target: newTargets(x, p)[0].id },
+        later,
+      );
     if (x.phase === 'night') execute(x, host, { action: 'dawn' }, later);
   }
   assert.deepEqual(outcome(g), outcome(manual), `${label}: after the dawn`);

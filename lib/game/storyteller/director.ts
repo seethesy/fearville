@@ -33,6 +33,8 @@ import { waitingClaims } from '../rules/shared.ts';
 import { choiceFields, settledFields } from '../rules/settled.ts';
 import { INTRODUCTIONS, OPENING_STEPS } from '../rules/waking.ts';
 import { fracturedPlayers } from '../rules/curses.ts';
+import { chargeVerdict } from '../rules/picks.ts';
+import { awaitingTarget, newTargets } from '../rules/target.ts';
 import { abandonGame } from '../lobby.ts';
 import {
   fitsTable,
@@ -59,6 +61,20 @@ import {
   type StepKind,
 } from './effects.ts';
 import {
+  tableOf,
+  type FavorSettings,
+  type Said,
+  type Table,
+  type Weighed,
+} from './evil.ts';
+import { failedChoice } from './failed.ts';
+import {
+  fearChoice,
+  fracturedChoice,
+  hauntChoice,
+  type HarmChoice,
+} from './harm.ts';
+import {
   clueFact,
   detectiveFact,
   type DeliveredFact,
@@ -75,6 +91,7 @@ import {
   POLICIES,
   POLICY_VERSION,
   rankClues,
+  SECOND_POLICY,
   type PolicySpec,
   type Ranking,
 } from './score.ts';
@@ -89,6 +106,7 @@ export const DIRECTOR_VERSION = 1;
 /** Policies this build can continue a game under. */
 export const SUPPORTED_POLICIES: readonly string[] = [
   POLICY_VERSION,
+  SECOND_POLICY,
   FIRST_POLICY,
   NEUTRAL_POLICY,
 ];
@@ -248,9 +266,9 @@ const activeRoles = (g: Game) =>
  * size is supported: the setup's roles and curses, the Fractured second
  * role an out-of-play Villager, the Detective's uncursed Sinful Villager
  * exactly when a Detective is in play, the Executioner's target never the
- * Horror and the masks the size needs, with no ranked play, Sandbox or
- * custom counts, and no Night Rite but the server's own, every seat in a
- * vigil. An AI game names the `setup` it asked for, which need not be on a
+ * Horror or the Jester and the masks the size needs, with no ranked play,
+ * Sandbox or custom counts, and no Night Rite but the server's own, every
+ * seat in a vigil. An AI game names the `setup` it asked for, which need not be on a
  * list; every other rule stays.
  */
 export function automaticIssue(g: Game, asked?: AutomaticSetup): string {
@@ -306,8 +324,7 @@ export function automaticIssue(g: Game, asked?: AutomaticSetup): string {
     (p) => p.role === 'executioner' || p.role === 'guardian',
   )) {
     const charge = players.find((q) => q.id === p.charge);
-    if (!charge || charge.id === p.id || team(charge.role) === 'demon')
-      return 'target';
+    if (!charge || chargeVerdict(p, charge)) return 'target';
   }
   const seconds = cursed.map((p) => p.fractured ?? '');
   if (
@@ -426,6 +443,7 @@ export type Owed =
   | { kind: 'night-task'; task: Task }
   | { kind: 'death'; death: DeathItem }
   | { kind: 'dawn' }
+  | { kind: 'target'; player: string }
   | Extract<Step, { kind: 'declaration' }>
   | { kind: 'day-end' };
 export type Obligation =
@@ -471,6 +489,18 @@ function introductionsEnd(g: Game) {
   return Math.max(0, ...sent) + (g.timers.nightChoice ?? 60) * 1000;
 }
 
+// The new target an Executioner waits for. The lost one names the occurrence.
+function targetOwed(g: Game, at: string): Obligation | null {
+  const [p] = awaitingTarget(g);
+  return p
+    ? {
+        kind: 'step',
+        key: `${at}/target/${p.id}/${p.charge}`,
+        owed: { kind: 'target', player: p.id },
+      }
+    : null;
+}
+
 /** The one thing the game is owed next, read from the game alone. */
 export function obligation(g: Game, now: number): Obligation {
   const mark = g.director;
@@ -503,6 +533,9 @@ export function obligation(g: Game, now: number): Obligation {
           target: claim.target,
         },
       };
+    // A target who died today is replaced once everything else is settled.
+    const aimless = targetOwed(g, at);
+    if (aimless) return aimless;
     if (g.phase === 'dayReview' && g.deadline && now < g.deadline)
       return wait(g.deadline);
     // Nominations, votes and the day's timers belong to the players and
@@ -563,6 +596,9 @@ export function obligation(g: Game, now: number): Obligation {
   // The Night Rite's window runs to its end: dawn never closes it early,
   // and its vigils' results are settled by the dawn that follows.
   if (!riteReady(g, now)) return wait(g.rite?.windowEnd ?? null);
+  // The last pick of the night, so that nobody who dies tonight is given.
+  const aimless = targetOwed(g, at);
+  if (aimless) return aimless;
   return { kind: 'step', key: `${at}/dawn`, owed: { kind: 'dawn' } };
 }
 
@@ -677,8 +713,17 @@ export function clueChoice(
   };
 }
 
-/** The neutral picks behind a step: what each was made from, and the pick. */
-export type Draws = { from: readonly string[]; picked: string | null }[];
+/**
+ * The picks behind a step: what the seed drew each from, and the pick. One
+ * weighed by what helps Evil also has every choice there was, best first,
+ * and whether Evil is so far ahead that it eased off.
+ */
+export type Draws = {
+  from: readonly string[];
+  picked: string | null;
+  weighed?: readonly Weighed[];
+  eased?: boolean;
+}[];
 function drawn(
   ids: readonly string[],
   seed: string,
@@ -690,12 +735,76 @@ function drawn(
   return picked;
 }
 
+/** What the policy favors, or undefined where it draws every pick evenly. */
+const favorOf = (d: DirectorState) =>
+  d.policy === NEUTRAL_POLICY ? undefined : d.tuning?.favor;
+
+// What a player whose ability fails is told, under a policy that weighs it:
+// the answer that helps Evil most, or null for an ability that tells nothing.
+function planFailed(
+  g: Game,
+  d: DirectorState,
+  task: Task,
+  me: Player,
+  fields: StepFields,
+  key: string,
+  draws?: Draws,
+  talk?: readonly Said[],
+): { fields: StepFields; fact?: DeliveredFact } | null {
+  const favor = favorOf(d);
+  const choice =
+    favor &&
+    failedChoice(tableOf(g, talk), task, me, fields, activeRoles(g), favor);
+  if (!choice?.from.length) return null;
+  const picked = neutralPick(choice.from, d.seed, key);
+  draws?.push({ ...choice, picked });
+  const answer = choice.weighed.find((o) => o.id === picked)!.fields;
+  if (task.role === 'detective') {
+    const [a, b] = [fields.target, fields.target2].map((id) =>
+      g.players.find((p) => p.id === id)!,
+    );
+    return {
+      fields: answer,
+      fact: askedFact(g, me, a, b, () => answer.info as 'Yes' | 'No').fact,
+    };
+  }
+  if (!SCORED.includes(task.role)) return { fields: answer };
+  const seatIds =
+    task.role === 'teacher'
+      ? seatNeighbors(g, me).map((q) => q.id)
+      : [String(answer.target), String(answer.target2)];
+  return {
+    fields: answer,
+    fact: clueFact(
+      g,
+      failedClue(task, me, seatIds.sort(), String(answer.reveal), answer),
+    ),
+  };
+}
+// A clue an impaired Librarian or Teacher may be given.
+const failedClue = (
+  task: Task,
+  me: Player,
+  seatIds: string[],
+  role: string,
+  fields: StepFields,
+): ClueCandidate => ({
+  id: `${task.key}/${seatIds.join('+')}/${role}`,
+  task: task.key,
+  ability: task.role as ClueCandidate['ability'],
+  recipient: me.id,
+  proposition: { kind: 'oneOf', seats: seatIds, role },
+  fields: fields as Record<string, string>,
+  impact: 'information',
+});
+
 // The step for one night task. A scored clue uses the game's policy. Under
 // the neutral policy, if scoring fails, or once the story budget is spent,
 // the neutral pick among the same legal options stands in: a clue is always
-// given. An impaired role's answer is not bound to the truth, so each has a
-// neutral rule over the answers the engine accepts for its field, fixed by
-// the match's secret and this task, never by the story.
+// given. An impaired role's answer is not bound to the truth. A policy that
+// favors something weighs every answer (`planFailed`); under any other each
+// has a neutral rule over the answers the engine accepts for its field, fixed
+// by the match's secret and this task, never by the story.
 function planTask(
   g: Game,
   d: DirectorState,
@@ -703,6 +812,7 @@ function planTask(
   key: string,
   draws?: Draws,
   evidence?: Projection | null,
+  talk?: readonly Said[],
 ): Planned {
   if (choiceSpec(g, task) && !g.nightChoices?.[task.key])
     return { halt: 'step-refused' };
@@ -714,11 +824,19 @@ function planTask(
   });
   const pick = (ids: readonly string[]) => drawn(ids, d.seed, key, draws);
   const me = g.players.find((p) => p.id === task.player);
-  // Which of their two roles somebody who became Fractured tonight has: the
-  // neutral pick between the two. Their own choice for it then opens.
+  // Which of their two roles somebody who became Fractured tonight has. Their
+  // own choice for it then opens.
   if (task.role === 'fractured') {
     if (!me?.fractured) return { halt: 'step-refused' };
-    return { step: step({ role: pick([me.role, me.fractured])! }) };
+    const role = drawnOrWeighed(
+      g,
+      d,
+      key,
+      [me.role, me.fractured],
+      (t, favor) => fracturedChoice(t, me, favor),
+      draws,
+    )!;
+    return { step: step({ role }) };
   }
   if (!me) return { step: step() };
   // Nothing is left to decide: the player's choice and the engine's answer.
@@ -729,6 +847,13 @@ function planTask(
       step: { kind: 'night-task', task: task.key, fields: settled },
     };
   const impaired = !healthy(me);
+  const failed =
+    impaired && planFailed(g, d, task, me, fields, key, draws, talk);
+  if (failed && !SCORED.includes(task.role))
+    return {
+      step: step(failed.fields),
+      ...(failed.fact && { fact: failed.fact }),
+    };
   if (RULED_TASKS.includes(task.role))
     return planRuled(g, task, me, step, pick);
   if (SCORED.includes(task.role)) {
@@ -742,7 +867,9 @@ function planTask(
       ...(mode && { mode }),
     };
     if (impaired) {
-      const planned = impairedClue(g, d, me, task, key, step, draws);
+      const planned = failed
+        ? { step: step(failed.fields), fact: failed.fact }
+        : impairedClue(g, d, me, task, key, step, draws);
       if ('halt' in planned || !measured || !planned.fact) return planned;
       return {
         ...planned,
@@ -796,6 +923,23 @@ function planTask(
   return planAnswer(g, task, me, fields, step, pick);
 }
 
+// The Detective's answer about two players, or about a Body Double who stands
+// in for one, and the fact it leaves behind.
+function askedFact(
+  g: Game,
+  me: Player,
+  a: Player,
+  b: Player,
+  answered: (first: Player, second: Player) => 'Yes' | 'No',
+) {
+  const first = bodyDoubleFor(g, me, 'detective', a.id) ?? a;
+  const second = bodyDoubleFor(g, me, 'detective', b.id) ?? b;
+  const answer = answered(first, second);
+  const fact = detectiveFact(g, me, first, second, answer);
+  if (first !== a || second !== b) fact.asked = [a.id, b.id].sort();
+  return { answer, fact };
+}
+
 function planAnswer(
   g: Game,
   task: Task,
@@ -829,11 +973,9 @@ function planAnswer(
         g.players.find((p) => p.id === id),
       );
       if (!a || !b) return { halt: 'step-refused' };
-      const first = bodyDoubleFor(g, me, task.role, a.id) ?? a;
-      const second = bodyDoubleFor(g, me, task.role, b.id) ?? b;
-      const answer = impaired ? coin() : detectiveAnswer(g, first, second);
-      const fact = detectiveFact(g, me, first, second, answer);
-      if (first !== a || second !== b) fact.asked = [a.id, b.id].sort();
+      const { answer, fact } = askedFact(g, me, a, b, (first, second) =>
+        impaired ? coin() : detectiveAnswer(g, first, second),
+      );
       return { step: step(impaired ? { info: answer } : {}), fact };
     }
     case 'judge':
@@ -897,7 +1039,7 @@ function planRuled(
         ? { step: step({ fracturedRole }) }
         : { halt: 'unsupported-task' };
     }
-    // An impaired Exorcist lifts nothing and is told the truth.
+    // An impaired Exorcist lifts nothing. Unweighed, they are told the truth.
     case 'exorcist':
       return { step: step() };
     default:
@@ -920,15 +1062,7 @@ function impairedClue(
 ): Planned {
   const candidates: ClueCandidate[] = [];
   const add = (seatIds: string[], id: string, fields: Record<string, string>) =>
-    candidates.push({
-      id: `${task.key}/${seatIds.join('+')}/${id}`,
-      task: task.key,
-      ability: task.role as ClueCandidate['ability'],
-      recipient: me.id,
-      proposition: { kind: 'oneOf', seats: seatIds, role: id },
-      fields,
-      impact: 'information',
-    });
+    candidates.push(failedClue(task, me, seatIds, id, fields));
   if (task.role === 'teacher') {
     const pair = seatNeighbors(g, me)
       .map((q) => q.id)
@@ -957,10 +1091,30 @@ function impairedClue(
   return { step: step(clue.fields), fact: clueFact(g, clue) };
 }
 
+/**
+ * A pick of whom something happens to: weighed by what helps Evil under a
+ * policy that favors something, else drawn evenly from `ids`.
+ */
+function drawnOrWeighed(
+  g: Game,
+  d: DirectorState,
+  key: string,
+  ids: readonly string[],
+  weighed: (t: Table, favor: FavorSettings) => HarmChoice,
+  draws?: Draws,
+): string | null {
+  const favor = favorOf(d);
+  if (!favor || !ids.length) return drawn(ids, d.seed, key, draws);
+  const choice = weighed(tableOf(g), favor);
+  const picked = neutralPick(choice.from, d.seed, key);
+  draws?.push({ ...choice, picked });
+  return picked;
+}
+
 // The step that settles a queued death. A Monster's kill that goes through
 // frightens one of the engine's living neighbors of the victim, and a
-// working Hunter's night death takes one living Haunt with them: each is a
-// neutral pick, fixed by the match's secret and the night or day alone. A
+// working Hunter's night death takes one living Haunt with them. The match's
+// secret and the night or day alone settle what the choice leaves open. A
 // death that is prevented selects nobody.
 function planDeath(
   g: Game,
@@ -973,16 +1127,30 @@ function planDeath(
   const victim = g.players.find((p) => p.id === death.player);
   const fields: StepFields = {};
   if (victim?.alive && !preventedBy(g, death)) {
-    const near = monsterFearOptions(g, victim, death).map((p) => p.id);
+    const near = monsterFearOptions(g, victim, death);
     const feared = near.length
-      ? drawn(near, d.seed, at + '/fear', draws)
+      ? drawnOrWeighed(
+          g,
+          d,
+          at + '/fear',
+          near.map((p) => p.id),
+          (t, favor) => fearChoice(t, near, favor),
+          draws,
+        )
       : null;
     if (feared) fields.monsterFear = feared;
     if (hunterTriggers(g, victim, death)) {
       const haunts = g.players
         .filter((q) => q.alive && !q.departed && team(q.role) === 'minion')
         .map((q) => q.id);
-      const haunt = drawn(haunts, d.seed, at + '/hunter', draws);
+      const haunt = drawnOrWeighed(
+        g,
+        d,
+        at + '/hunter',
+        haunts,
+        hauntChoice,
+        draws,
+      );
       if (haunt) fields.hunterHaunt = haunt;
     }
   }
@@ -990,15 +1158,17 @@ function planDeath(
 }
 
 // Ends the day and picks, for each Fractured player, which of their two roles
-// they have in the night it begins: a neutral pick between the two.
+// they have in the night it begins.
 function planDayEnd(g: Game, d: DirectorState, draws?: Draws): Planned {
   const roles = Object.fromEntries(
     fracturedPlayers(g).map((p) => [
       'fractured_' + p.id,
-      drawn(
-        [p.role, p.fractured!],
-        d.seed,
+      drawnOrWeighed(
+        g,
+        d,
         `${d.round}/n${g.night + 1}/fractured:${p.id}`,
+        [p.role, p.fractured!],
+        (t, favor) => fracturedChoice(t, p, favor),
         draws,
       )!,
     ]),
@@ -1008,12 +1178,30 @@ function planDayEnd(g: Game, d: DirectorState, draws?: Draws): Planned {
   };
 }
 
+// An Executioner's new target: a pick among everybody the rules allow, fixed
+// by the match's secret and the target who was lost.
+function planTarget(
+  g: Game,
+  d: DirectorState,
+  player: string,
+  key: string,
+  draws?: Draws,
+): Planned {
+  const p = g.players.find((q) => q.id === player)!;
+  const ids = newTargets(g, p).map((q) => q.id);
+  const target = drawn(ids, d.seed, key, draws);
+  return target
+    ? { step: { kind: 'target', player, target } }
+    : { halt: 'step-refused' };
+}
+
 /**
  * The step the server would take now, or null when there is nothing to
  * do. Reading only: the game and the state are left as they are. Each neutral
  * pick behind the step is added to `draws`, for an AI game's log. The live
  * table asks for none. `evidence` is the table's public talk, where the game
- * may use it.
+ * may use it to choose among true clues; `talk` is what an AI game's players
+ * have said aloud, for what a failed ability is told.
  */
 export function propose(
   g: Game,
@@ -1022,6 +1210,7 @@ export function propose(
   now: number,
   draws?: Draws,
   evidence?: Projection | null,
+  talk?: readonly Said[],
 ): Proposal | { halt: SafeCode } | { ask: string[] } | null {
   const o = obligation(g, now);
   if (o.kind === 'wait') return null;
@@ -1030,12 +1219,14 @@ export function propose(
   const owed = o.owed;
   const planned: Planned =
     owed.kind === 'night-task'
-      ? planTask(g, d, owed.task, o.key, draws, evidence)
+      ? planTask(g, d, owed.task, o.key, draws, evidence, talk)
       : owed.kind === 'death'
         ? planDeath(g, d, owed.death, o.key, draws)
         : owed.kind === 'day-end'
           ? planDayEnd(g, d, draws)
-          : { step: owed };
+          : owed.kind === 'target'
+            ? planTarget(g, d, owed.player, o.key, draws)
+            : { step: owed };
   if ('halt' in planned) return planned;
   return {
     round: d.round,
@@ -1293,7 +1484,8 @@ export function withoutScoring(
  * One turn of the server at the table: the next game and state to commit
  * together, or null when there is nothing to do yet. A step that cannot be
  * taken stops the game with a safe code instead of being forced. `evidence`
- * is the table's public talk, where the game may use it.
+ * is the table's public talk, where the game may use it, and `talk` what the
+ * players of an AI game have said aloud.
  */
 export function directorTurn(
   g: Game,
@@ -1301,6 +1493,7 @@ export function directorTurn(
   revision: number,
   now: number,
   evidence?: Projection | null,
+  talk?: readonly Said[],
 ): Turn | null {
   const mark = g.director;
   if (!mark) return null;
@@ -1327,7 +1520,7 @@ export function directorTurn(
   };
   let proposal: ReturnType<typeof propose>;
   try {
-    proposal = propose(g, d!, revision, now, undefined, evidence);
+    proposal = propose(g, d!, revision, now, undefined, evidence, talk);
   } catch (error) {
     return stopped(error);
   }

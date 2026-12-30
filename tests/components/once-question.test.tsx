@@ -147,3 +147,31 @@ test('an Amnesiac is not asked, whatever their ability', async () => {
     await view.unmount();
   }
 });
+
+test('whoever a Voodoo Doctor can’t curse is gray with one reason, alive, dead or their own seat', async () => {
+  const { hexer } = inject('tables').exorcist;
+  const dead = hexer.players.map((p) =>
+    p.name === 'P5' ? { ...p, alive: false } : p,
+  );
+  const options = hexer.nightChoice!.options.map((o) =>
+    ['P4', 'P5'].includes(o.name) ? { ...o, eligible: false } : o,
+  );
+  await render(
+    choice({
+      ...hexer,
+      players: dead,
+      nightChoice: { ...hexer.nightChoice!, options },
+    }),
+  );
+  const tiles = page.getByRole('group', { name: 'Choose a player' });
+  for (const name of ['P1', 'P3'])
+    await expect
+      .element(tiles.getByRole('button', { name: new RegExp('^' + name) }))
+      .toBeEnabled();
+  for (const name of ['P2', 'P4', 'P5', 'P6']) {
+    const tile = tiles.getByRole('button', { name: new RegExp('^' + name) });
+    await expect.element(tile).toBeDisabled();
+    await expect.element(tile).toHaveTextContent('Can’t be cursed');
+    await expect.element(tile).not.toHaveTextContent(/yourself|Not tonight/);
+  }
+});

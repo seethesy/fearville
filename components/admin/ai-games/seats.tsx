@@ -1,5 +1,5 @@
 import { PlayerAvatar } from '@/components/player-avatar';
-import type { LogSeat } from '@/lib/ai-games/entries';
+import { leaning, type LogSeat } from '@/lib/ai-games/entries';
 import { CurseTag, RoleTag } from './controls';
 
 /** Who sits where, with what they were dealt and how they play. */
@@ -28,7 +28,7 @@ export function Seats({
             </span>
             <small>
               {s.charge && `Target: ${target(s.charge)} · `}
-              {s.archetype} · {s.skill} · {s.randomness}% random
+              {s.archetype} · {s.skill} · {leaning(s)}
             </small>
           </div>
         </li>

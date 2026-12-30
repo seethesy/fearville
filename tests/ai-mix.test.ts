@@ -61,7 +61,7 @@ void test('players left open differ from game to game, each kind about as often'
 
 void test('the same seed draws the same players, and a choice stands in every game', () => {
   const seats = table(8, {
-    3: { archetype: 'Leader', skill: 'Expert', randomness: 5 },
+    3: { archetype: 'Leader', skill: 'Expert', hunches: 5 },
     4: { archetype: 'Breaker' },
   });
   assert.deepEqual(games(seats, undefined), games(seats, undefined));
@@ -69,7 +69,8 @@ void test('the same seed draws the same players, and a choice stands in every ga
     assert.deepEqual(g[2], {
       archetype: 'Leader',
       skill: 'Expert',
-      randomness: 5,
+      hunches: 5,
+      randomness: 0,
     });
     assert.equal(g[3].archetype, 'Breaker');
     assert.equal(archetypes(g).filter((a) => a === 'Breaker').length, 1);

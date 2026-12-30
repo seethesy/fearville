@@ -29,6 +29,7 @@ import {
 import { crownJester, jesterOf } from './jester.ts';
 import { hofClaims } from './claims.ts';
 import { succubusSway, succubusVote, pardonedToday } from './votes.ts';
+import { checkTarget } from '../rules/target.ts';
 import { hofControls } from '../hof-view/controls.ts';
 import { hofDeathFields, hofDeathNotes } from '../hof-view/death.ts';
 import { hofNightFields } from '../hof-view/night.ts';
@@ -104,6 +105,7 @@ export const horrors: ScriptRules = {
         !charge || g.players.some((q) => q.id === charge && q.id !== p.id),
         'Choose another player.',
       );
+      checkTarget(g, p, charge);
       p.charge = charge;
     } else delete p.charge;
   },

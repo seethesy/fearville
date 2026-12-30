@@ -42,7 +42,8 @@ export const READS = {
     'scripts/generate-rite-bank.mjs',
   ],
   'tests/ai-keeper.test.ts': ['lib/ai-games/'],
-  'tests/cpu-sight.test.ts': ['lib/game/cpu/'],
+  'tests/compare-balance.test.ts': ['scripts/compare-balance.mjs'],
+  'tests/cpu-sight.test.ts': ['lib/'],
   'tests/death-animations-removed.test.ts': [
     'app/globals.css',
     'components/death-effect-picker.tsx',

@@ -197,11 +197,11 @@ export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
   return result;
 }
 
-// Declarations the table waits for: one a player has made, and the one a
-// Vengeful player owes. A form that only records what might still be declared
-// is not one.
+// What the table waits for: a declaration a player has made, the one a
+// Vengeful player owes, and the new target of an Executioner. A form that only
+// records what might still be declared is not one.
 const waitsForStoryteller = (c: Control) =>
-  c.action === 'ruleClaim' || c.action === 'hagDeclare';
+  ['ruleClaim', 'hagDeclare', 'newTarget'].includes(c.action);
 
 type Add = (
   action: string,

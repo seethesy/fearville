@@ -164,6 +164,7 @@ messages[].text: string
 messages[].to: string
 night: number
 nightChoice: null | object
+nightChoice.barred: string
 nightChoice.choice: null | object
 nightChoice.choice.flag: boolean
 nightChoice.choice.guesses: array

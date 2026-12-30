@@ -21,9 +21,20 @@ export type Skill = (typeof SKILLS)[number];
 export type CpuSettings = {
   archetype: Archetype;
   skill: Skill;
-  /** The chance, from 0 to 100, of a random legal choice over the best one. */
+  /**
+   * How often, from 0 to 100, it acts on a hunch instead of the best option it
+   * can see (hunch.ts). Missing in games set up to choose at random.
+   */
+  hunches?: number;
+  /**
+   * The chance, from 0 to 100, of a random legal choice. Only games that have
+   * no `hunches` use it.
+   */
   randomness: number;
 };
+/** Why a player does not take the best option they can see. */
+export const HUNCHES = ['near', 'gut', 'first', 'follow', 'slip'] as const;
+export type HunchKind = (typeof HUNCHES)[number];
 
 /** The parts of a seat's own view a CPU reads. */
 export type SeatView = Pick<
@@ -90,14 +101,19 @@ export type Claim =
   /** For somebody: themselves, or another player. */
   | { kind: 'defend'; target: string }
   | { kind: 'ask'; target: string; about: 'role' | 'result' }
+  /** Asks the town to execute them. */
+  | { kind: 'dare' }
   /** How they plan to vote on somebody. */
   | { kind: 'vote'; target: string; yes: boolean };
+/** Something the table could notice while a CPU player spoke (tells.ts). */
+export type TellKind = 'slow' | 'changed' | 'detail' | 'eyes';
 export type Spoken = {
   /** Its place in everything said this game, from 1. */
   n: number;
   day: number;
   by: string;
   claim: Claim;
+  tell?: TellKind;
 };
 
 /** What everybody at the table knows for certain, kept as it happened. */
@@ -175,8 +191,16 @@ export type Mind = {
   read: { at: number; texts: string[] };
   /** The role it tells the table it has when it lies, or ''. */
   bluff: string;
+  /** Why it left the role Evil agreed on for it, if it did. */
+  strayed?: string;
+  /** The claims Evil agreed on, by seat: the first, then others to fall back on. */
+  pact?: Record<string, string[]>;
   /** What it made up for that role. */
   made: Learned[];
+  /** Whom it suspected first. */
+  first?: string;
+  /** Somebody it likes or distrusts for no reason, up to a day. */
+  gut?: { seat: string; good: boolean; until: number };
 };
 
 /** One of the choices a CPU weighed. */
@@ -187,6 +211,13 @@ export type Option<T> = {
   /** 0 to 1. */
   score: number;
   why: string;
+  /** The players it is about. */
+  on?: string[];
+  /**
+   * What it does to them: works against them before the table, harms them at
+   * night, looks into them, or helps them.
+   */
+  tone?: 'against' | 'harm' | 'probe' | 'for';
 };
 export type Decision<T> = {
   value: T;
@@ -195,6 +226,8 @@ export type Decision<T> = {
   /** Null for a random choice that was not weighed. */
   score: number | null;
   random: boolean;
+  /** Set for a hunch: its kind, and how much worse it scored than the best. */
+  hunch?: { kind: HunchKind; cost: number };
   /** The other choices it weighed, best first. */
   considered: { label: string; score: number }[];
   /** How many legal choices there were. */

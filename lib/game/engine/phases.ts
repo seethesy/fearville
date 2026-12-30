@@ -10,6 +10,7 @@ import {
 import { hms } from '../rules/shared.ts';
 import { hmsResolve } from '../rules/resolve.ts';
 import { hmsDawn } from '../rules/dawn.ts';
+import { missingTarget } from '../rules/target.ts';
 import { requireNoPendingDeath } from '../rules/night.ts';
 import { riteReady, resolveRite } from '../../rite/engine.ts';
 import { requireThat, enforce, log, person, nameOf } from './shared.ts';
@@ -30,6 +31,8 @@ export function dawn(g: Game, c: Command, now: number): string {
     'Night tasks remain.',
     c,
   );
+  const missing = missingTarget(g);
+  requireThat(!missing, missing);
   hmsDawn(g, now);
   resolveRite(g, now);
   g.dawnAnnouncement = {

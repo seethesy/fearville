@@ -6,7 +6,7 @@ import { PART_IDS, PARTS, WEIGHTS } from '../lib/ai-games/enjoyment.ts';
 import { capital } from '../lib/ai-games/figures.ts';
 import { KEY, TOPICS, type Topic } from '../lib/ai-games/key.ts';
 import { defaultSeat, speedName, SPEEDS } from '../lib/ai-games/settings.ts';
-import { ARCHETYPES, SKILLS } from '../lib/game/cpu/types.ts';
+import { ARCHETYPES, HUNCHES, SKILLS } from '../lib/game/cpu/types.ts';
 import {
   STYLE_PARTS,
   STYLES,
@@ -21,13 +21,17 @@ void test('everything that can be chosen is explained', () => {
   assert.deepEqual(names('archetype'), [...ARCHETYPES]);
   assert.deepEqual(names('skill'), [...SKILLS]);
   assert.deepEqual(names('speed'), SPEEDS.map(speedName));
+  assert.equal(names('hunches').length, HUNCHES.length);
   assert.deepEqual(names('style'), STYLE_PARTS.map(capital));
   assert.deepEqual(names('style', 1), [
     ...Object.values(STYLES).map((s) => s.name),
     'Custom',
   ]);
-  // Whatever is set for a player has an entry of its own.
-  for (const setting of Object.keys(defaultSeat(0).cpu))
+  // Whatever is set for a player has an entry of its own. Only games from
+  // before there were hunches have a randomness other than 0.
+  const { randomness, ...set } = defaultSeat(0).cpu;
+  assert.equal(randomness, 0);
+  for (const setting of Object.keys(set))
     assert.ok(TOPICS.includes(setting as Topic), setting);
   // An entry that is missing would read "undefined".
   for (const topic of TOPICS) {

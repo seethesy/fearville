@@ -101,8 +101,9 @@ export function play(o: TrialOptions): Trial {
         return said;
       },
     }),
-    turn(g, d, revision, now) {
-      if (o.listen === false || !d) return ENGINE.turn(g, d, revision, now);
+    turn(g, d, revision, now, _none, talk) {
+      if (o.listen === false || !d)
+        return ENGINE.turn(g, d, revision, now, null, talk);
       const evidence = project(g, observations);
       const scene = sceneOf(g, d, evidence, now);
       const turn = (o.turn ?? ENGINE.turn)(
@@ -111,6 +112,7 @@ export function play(o: TrialOptions): Trial {
         revision,
         now,
         o.influence ? evidence : null,
+        talk,
       );
       if (turn?.faults || turn?.game.director?.pause) faults++;
       if (!scene) return turn;

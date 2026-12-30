@@ -105,7 +105,8 @@ export const figuresOf = (games: readonly GameRow[]): Figures => {
 
 /** The players of the shown game, as they are saved beside its log. */
 const seatRows = seats.map((s, i): SeatRow => {
-  const { alive, won, toldTrue, votesHelped, ...x } = log.result.seats[i];
+  const { alive, won, toldTrue, votesHelped, hunches, ...x } =
+    log.result.seats[i];
   return {
     ...s,
     ...x,
@@ -115,6 +116,8 @@ const seatRows = seats.map((s, i): SeatRow => {
     won: won === null ? null : Number(won),
     told_true: toldTrue,
     votes_helped: votesHelped,
+    hunches: s.hunches ?? null,
+    hunched: hunches ?? null,
   };
 });
 

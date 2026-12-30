@@ -25,6 +25,7 @@ import {
   missingPicksText,
 } from '../rules/setup.ts';
 import { CHARGED } from '../rules/identity.ts';
+import { tellTarget } from '../rules/target.ts';
 import { messageCard } from '../message-card.ts';
 import { riteSetupCheck } from '../../rite/engine.ts';
 import { unseatedText } from '../seat-order.ts';
@@ -64,6 +65,31 @@ function correctCurse(p: Player, c: Command, next: string) {
   );
   if (second !== p.fractured) delete p.fracturedTonight;
   p.fractured = second;
+}
+/**
+ * Tells a corrected player what is new for them, and says so. A corrected
+ * life, state, curse or note tells them nothing, and neither does a character
+ * they are not to know of (the Drunk's own).
+ */
+function tellCorrection(
+  g: Game,
+  p: Player,
+  known: string,
+  target: string | undefined,
+  now: number,
+) {
+  if (g.phase === 'lobby') return '';
+  let retold = '';
+  const told = characterText(g, p);
+  if (told !== known) {
+    tell(g, p.id, told, messageCard('Your role', characterParts(p)), now);
+    retold += ' Send their current character privately.';
+  }
+  if (p.role === 'executioner' && p.charge && p.charge !== target) {
+    tellTarget(g, p, now, target ? 'Your new target' : 'Your target');
+    retold += ' Tell them their new target privately.';
+  }
+  return retold;
 }
 export function statusCommand(
   g: Game,
@@ -173,6 +199,7 @@ export function statusCommand(
       if (c.curse !== undefined) correctCurse(p, c, next);
       // The curse first, so what follows says whether the character changed.
       const known = characterText(g, p);
+      const target = p.charge;
       // The lobby can stage a Drunk with a shown Villager. Start checks
       // every actual seat against the active script before dealing.
       if (next !== p.role && !(g.phase === 'lobby' && next === 'drunk'))
@@ -212,18 +239,13 @@ export function statusCommand(
         p.nightDeath = 0;
       }
       if (g.phase !== 'night') p.publicAlive = p.alive;
-      // A corrected life, state, curse or note tells its player nothing, and
-      // neither does a character they are not to know of (the Drunk's own).
-      const told = characterText(g, p);
-      const changed = g.phase !== 'lobby' && told !== known;
-      if (changed)
-        tell(g, p.id, told, messageCard('Your role', characterParts(p)), now);
+      const retold = tellCorrection(g, p, known, target, now);
       log(
         g,
         `Updated seat ${p.seat}: ${p.name}, actual character ${role(p.role)?.name}.`,
         now,
       );
-      return `Update ${p.name} at seat ${p.seat}. Actual: ${role(p.role)?.name}; shown: ${role(p.shown)?.name}.${changed ? ' Send their current character privately.' : ''}`;
+      return `Update ${p.name} at seat ${p.seat}. Actual: ${role(p.role)?.name}; shown: ${role(p.shown)?.name}.${retold}`;
     }
 
     case 'setRanked': {

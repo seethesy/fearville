@@ -219,9 +219,9 @@ export async function saveGame(
       const x = result.seats[i];
       return db
         .prepare(
-          `INSERT INTO ai_game_seats(game,seat,name,role,curse,side,archetype,skill,randomness,
-           alive,died,how,won,choices,random,told,told_true,votes,votes_helped,
-           ${SCORE_COLUMNS.join(',')}) VALUES (?${',?'.repeat(18 + SCORE_COLUMNS.length)})`,
+          `INSERT INTO ai_game_seats(game,seat,name,role,curse,side,archetype,skill,hunches,randomness,
+           alive,died,how,won,choices,random,hunched,told,told_true,votes,votes_helped,
+           ${SCORE_COLUMNS.join(',')}) VALUES (?${',?'.repeat(20 + SCORE_COLUMNS.length)})`,
         )
         .bind(
           game.id,
@@ -232,6 +232,7 @@ export async function saveGame(
           s.side,
           s.archetype,
           s.skill,
+          s.hunches ?? null,
           s.randomness,
           Number(x.alive),
           x.died,
@@ -239,6 +240,7 @@ export async function saveGame(
           x.won === null ? null : Number(x.won),
           x.choices,
           x.random,
+          x.hunches ?? null,
           x.told,
           x.toldTrue,
           x.votes,

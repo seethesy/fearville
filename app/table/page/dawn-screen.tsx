@@ -16,6 +16,7 @@ import {
 import { type TableContext } from './display.tsx';
 import { FieldInput } from './fields.tsx';
 import { playerOptions } from './night-form.ts';
+import { TargetTiles } from './new-target.tsx';
 import { PickTiles } from './night-picks.tsx';
 import { usePreview } from './use-preview.ts';
 
@@ -146,6 +147,27 @@ export function DawnScreen({
           ];
         })}
       </PlayerTiles>
+      {plan.targets?.map(({ player, ask }) => (
+        <section
+          key={player}
+          className="dawn-note"
+          data-open={!ask.value || undefined}
+          aria-label={`New target for ${name(player)}`}
+        >
+          <p>
+            <strong>{name(player)}</strong> is the Executioner and their target
+            is gone.
+          </p>
+          <TargetTiles
+            ask={ask}
+            value={String(ask.value ?? '')}
+            players={game.players}
+            onChange={(id) =>
+              setChoices(answered(choices, player, ask.key, id))
+            }
+          />
+        </section>
+      ))}
       {plan.returns.length > 0 && (
         <p className="dawn-line">
           {listed(plan.returns.map(name))}{' '}

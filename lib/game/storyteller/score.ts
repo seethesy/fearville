@@ -19,6 +19,7 @@ import {
   type DeliveredFact,
   type StoredFact,
 } from './facts.ts';
+import { FAVOR_SETTINGS, type FavorSettings } from './evil.ts';
 import { PACING_SETTINGS, type Mode, type PacingSettings } from './pacing.ts';
 import {
   isEvidence,
@@ -48,9 +49,15 @@ export const STORY_BUDGET: StoryBudget = { round: 6, thread: 2 };
 /**
  * Names this exact set of weights, features and tie-breaks: connections
  * read from the story threads ([threads.ts](./threads.ts)) and pacing from
- * the table's tension ([pacing.ts](./pacing.ts)).
+ * the table's tension ([pacing.ts](./pacing.ts)), and a failed ability's
+ * answer from what helps Evil ([evil.ts](./evil.ts)).
  */
-export const POLICY_VERSION = 'clue-utility-2';
+export const POLICY_VERSION = 'clue-utility-3';
+/**
+ * Scores clues the same way and draws a failed ability's answer evenly. A
+ * game dealt under it is still played under it, like the one before it.
+ */
+export const SECOND_POLICY = 'clue-utility-2';
 /**
  * The first scored policy: one kind of thread (a Detective's wrong Yes),
  * no pacing and no story budget. A game dealt under it is still played
@@ -71,15 +78,22 @@ export type PolicySpec = {
   pacing?: PacingSettings;
   /** Scored choices that may differ from the neutral pick. */
   budget?: StoryBudget;
+  /**
+   * A failed ability's answer, and who comes to harm, follow what helps Evil
+   * (evil.ts). Without it they are neutral picks.
+   */
+  favor?: FavorSettings;
+};
+const STORIES: PolicySpec = {
+  weights: WEIGHTS,
+  threads: THREAD_SETTINGS,
+  pacing: PACING_SETTINGS,
+  budget: STORY_BUDGET,
 };
 export const POLICIES: Record<string, PolicySpec> = {
   [FIRST_POLICY]: { weights: WEIGHTS },
-  [POLICY_VERSION]: {
-    weights: WEIGHTS,
-    threads: THREAD_SETTINGS,
-    pacing: PACING_SETTINGS,
-    budget: STORY_BUDGET,
-  },
+  [SECOND_POLICY]: STORIES,
+  [POLICY_VERSION]: { ...STORIES, favor: FAVOR_SETTINGS },
 };
 /**
  * Names the policy that scores nothing: every pick the rules leave open is

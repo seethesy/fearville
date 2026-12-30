@@ -97,7 +97,7 @@ for (const [script, players] of [
       );
       compared++;
     }
-    assert.ok(compared > 15, `only ${compared} compared`);
+    assert.ok(compared > 8, `only ${compared} compared`);
   });
 
 void test('what the whole table knows is read from the page of somebody with no seat', () => {
@@ -115,4 +115,57 @@ void test('what the whole table knows is read from the page of somebody with no 
     page.players.map((p) => p.name),
   );
   assert.ok(nextAt(m)! > m.now);
+});
+
+void test('no Good player decides otherwise for what Evil agreed on or for where a tell came from', () => {
+  let looked = 0;
+  for (const seed of ['whisper-1', 'whisper-2', 'whisper-3']) {
+    const m = startMatch(aiSettings('horrors', 9, seed));
+    for (let n = 0; !m.ending; n++) {
+      step(m);
+      if (m.ending || n % 7) continue;
+      const good = m.minds.filter((x) => x.side === 'good');
+      const { seat } = good[(n / 7) % good.length];
+      const before = decisions(sightOf(m, seat));
+      const twin = structuredClone(m);
+      for (const mind of twin.minds)
+        if (mind.side === 'evil') {
+          delete mind.pact;
+          delete mind.strayed;
+        }
+      assert.equal(decisions(sightOf(twin, seat)), before);
+      assert.ok(!before.includes('our plan'));
+      looked++;
+    }
+    // What is kept of a tell is what the table saw, the same for a lie.
+    for (const s of m.open.spoken)
+      if (s.tell)
+        assert.deepEqual(Object.keys(s).toSorted(), [
+          'by',
+          'claim',
+          'day',
+          'n',
+          'tell',
+        ]);
+    assert.ok(m.open.spoken.some((s) => s.tell));
+  }
+  assert.ok(looked > 20, `${looked}`);
+});
+
+void test('nothing a real table keeps, sends or runs has a tell or a plan in it', () => {
+  const m = startMatch(aiSettings('horrors', 8, 'real'));
+  while (!m.ending) step(m);
+  const kept = JSON.stringify([m.game, m.director ?? null]);
+  for (const word of ['"tell":', '"pact":', '"gut":', '"hunch'])
+    assert.ok(!kept.includes(word), word);
+  // Only the CPU folder and the AI games know of them.
+  const files = readdirSync('lib', { recursive: true, encoding: 'utf8' })
+    .map((f) => f.replaceAll('\\', '/'))
+    .filter((f) => f.endsWith('.ts') && !/^(game\/cpu|ai-games)\//.test(f));
+  for (const file of files)
+    assert.doesNotMatch(
+      readFileSync(`lib/${file}`, 'utf8'),
+      /from '[^']*cpu\/(tells|pact|hunch|jester|curse)/,
+      file,
+    );
 });

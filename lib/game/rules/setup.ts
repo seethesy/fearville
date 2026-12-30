@@ -33,6 +33,7 @@ import {
   nextRole,
 } from './identity.ts';
 import { checkPick } from '../eligibility.ts';
+import { tellTarget } from './target.ts';
 import {
   curseVerdict,
   sinfulVerdict,
@@ -170,10 +171,10 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
       else if (p.role === 'guardianangel') {
         if (charge.id === p.id || team(charge.role) !== 'townsfolk')
           add('setup', `${who} needs another Villager as their ward.`);
-      } else if (charge.id === p.id || team(charge.role) === 'demon')
+      } else if (chargeVerdict(p, charge))
         add(
           'setup',
-          `${who} needs a ${kind} who is not the Horror or themself.`,
+          `${who} needs a ${kind} who is not the Horror${p.role === 'executioner' ? ', the Jester' : ''} or themself.`,
         );
     }
   }
@@ -373,16 +374,7 @@ export function hofStartState(g: Game, c: Command) {
 export function hofAnnounceCharges(g: Game, now: number) {
   for (const p of g.players) {
     if (p.role === 'executioner' && p.charge)
-      tell(
-        g,
-        p.id,
-        `Your target is ${nameOf(g, p.charge)}. You win if your target is executed.`,
-        messageCard('Your target', [
-          playersPart(seated(g, p.charge)),
-          words('You win if your target is executed.'),
-        ]),
-        now,
-      );
+      tellTarget(g, p, now, 'Your target');
     if (p.role === 'guardian' && p.charge)
       tell(
         g,
@@ -465,7 +457,10 @@ export function missingSetupPicks(g: Game) {
   // Curses and charged roles are in both scripts.
   {
     for (const p of g.players) {
-      if (CHARGED.includes(p.role) && !g.players.some((q) => q.id === p.charge))
+      const charge = g.players.find((q) => q.id === p.charge);
+      const verdict = charge && chargeVerdict(p, charge);
+      // A pick that no override allows is no pick.
+      if (CHARGED.includes(p.role) && (!charge || (verdict && !verdict.soft)))
         missing.push(
           `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : p.role === 'guardian' ? 'Guardian ward' : 'Guardian Angel ward'}`,
         );

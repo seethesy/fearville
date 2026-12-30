@@ -962,6 +962,13 @@ void test('a legacy Hag (saved table) declares by day; the target dies that nigh
       ),
     /morning/,
   );
+  // The Hag was the Executioner's target.
+  execute(
+    g,
+    host,
+    { action: 'newTarget', player: P(g, 7).id, target: P(g, 2).id },
+    later(),
+  );
   execute(g, host, { action: 'dawn' }, later());
   execute(g, as(g, 1), { action: 'hagDeclare', target: P(g, 7).id }, later());
   assert.match(g.messages.at(-1)!.text, /I am the Hag/);

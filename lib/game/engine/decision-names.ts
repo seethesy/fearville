@@ -26,6 +26,7 @@ const NAMES: Record<string, string> = {
   finishDay: 'End the day',
   noExecution: 'No execution',
   resolveDeath: 'Resolve a death',
+  newTarget: 'Choose a new target',
   withdrawNomination: 'Withdraw a nomination',
   fillVotes: 'Answer for everyone waiting',
   ruleClaim: 'Rule on a declaration',

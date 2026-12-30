@@ -273,6 +273,14 @@ export function replayByHand(events: readonly TableEvent[], game?: Game) {
           e.now,
         );
         break;
+      case 'target':
+        execute(
+          g,
+          host,
+          { action: 'newTarget', player: step.player, target: step.target },
+          e.now,
+        );
+        break;
       case 'dawn': {
         execute(g, host, { action: 'dawn' }, e.now);
         // At a table a person runs, the Storyteller reads the win check

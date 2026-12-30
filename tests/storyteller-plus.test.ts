@@ -253,7 +253,7 @@ void test('the Succubus replaces a ghost vote at tally and the recorded vote ear
   assert.deepEqual(table.game.hms?.travelerWins, ['s6']);
 });
 
-void test('a Voodoo Doctor pass or a curse on a non-Villager never assigns a second role', async () => {
+void test('a Voodoo Doctor pass or a curse that does nothing never assigns a second role', async () => {
   for (const pass of [true, false]) {
     const table = night(
       [
@@ -281,7 +281,12 @@ void test('a Voodoo Doctor pass or a curse on a non-Villager never assigns a sec
         },
         2000,
       );
-    else await choose(table, 7, 2000, 6, undefined, 'fractured');
+    else {
+      // The Juror was a Villager to the Voodoo Doctor when they chose.
+      table.game.players[5].role = 'hunter';
+      await choose(table, 7, 2000, 6, undefined, 'fractured');
+      table.game.players[5].role = 'juror';
+    }
     await table.alarm(table.game.nightChoiceDeadline!);
     assert.equal(!!table.game.players[6].used, !pass);
     assert.ok(!table.game.players[5].curse);

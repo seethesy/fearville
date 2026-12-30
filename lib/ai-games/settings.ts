@@ -143,6 +143,8 @@ const COLORS = [
   'ember',
   'sky',
 ];
+/** Where the Hunches slider stands until it is moved. */
+export const HUNCHES_AT_FIRST = 20;
 /** Seat `n` as a new game offers it, from 0. */
 export const defaultSeat = (i: number): SeatChoice => ({
   name: CPU_NAMES[i],
@@ -151,7 +153,8 @@ export const defaultSeat = (i: number): SeatChoice => ({
   cpu: {
     archetype: '',
     skill: '',
-    randomness: 20,
+    hunches: HUNCHES_AT_FIRST,
+    randomness: 0,
   },
 });
 
@@ -252,10 +255,13 @@ function readSeat(v: unknown, i: number): SeatChoice {
     ['', ...SKILLS].some((x) => x === cpu.skill),
     `Choose how well ${base.name} plays.`,
   );
-  const randomness = Number(cpu.randomness);
+  // A set of games from before there were hunches has Randomness alone, and is
+  // played by it.
+  const old = cpu.hunches === undefined;
+  const given = Number(old ? cpu.randomness : cpu.hunches);
   need(
-    Number.isInteger(randomness) && randomness >= 0 && randomness <= 100,
-    'Randomness is a whole number from 0 to 100.',
+    Number.isInteger(given) && given >= 0 && given <= 100,
+    `${old ? 'Randomness' : 'Hunches'} is a whole number from 0 to 100.`,
   );
   return {
     ...base,
@@ -263,7 +269,7 @@ function readSeat(v: unknown, i: number): SeatChoice {
     cpu: {
       archetype: cpu.archetype as CpuChoice['archetype'],
       skill: cpu.skill as CpuChoice['skill'],
-      randomness,
+      ...(old ? { randomness: given } : { hunches: given, randomness: 0 }),
     },
   };
 }

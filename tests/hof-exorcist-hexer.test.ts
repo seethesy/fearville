@@ -325,7 +325,100 @@ void test('a Voodoo Doctor’s Fractured needs the Storyteller’s second role, 
   assert.equal(current(g)!.key, 'fractured:' + P(g, 4).id);
 });
 
-void test('a Voodoo Doctor who targets a cursed Villager or a non-Villager changes nothing, is told nothing and is spent', () => {
+// Seats 1 to 8 a Voodoo Doctor may be offered: one of each kind, and only the
+// Teacher is a living Villager with no curse.
+function everyKind() {
+  const g = game((g) => {
+    P(g, 1).role = P(g, 1).shown = 'executioner';
+    P(g, 2).curse = 'drunk';
+    P(g, 4).alive = P(g, 4).publicAlive = false;
+  });
+  // No Detective is dealt here, so the Sinful Villager is named by hand.
+  g.redHerring = P(g, 3).id;
+  return g;
+}
+const card = (g: Game, n: number) => view(g, as(g, n), 1, clock).nightChoice!;
+const offered = (g: Game) =>
+  card(g, 5)
+    .options.filter((o) => o.eligible)
+    .map((o) => o.name);
+
+void test('only a living Villager with no curse can be picked, and everybody else carries one reason', () => {
+  const g = everyKind();
+  assert.deepEqual(offered(g), ['P7']);
+  assert.equal(card(g, 5).barred, 'Can’t be cursed');
+  // What a barred player is sent with is the same for every kind.
+  const barred = card(g, 5).options.filter((o) => !o.eligible);
+  assert.equal(barred.length, 7);
+  for (const { id: _id, name: _name, seat: _seat, ...rest } of barred)
+    assert.deepEqual(rest, { eligible: false, knownRole: undefined });
+  // Other choices keep a reason for each player.
+  assert.equal(card(g, 8).barred, undefined);
+});
+
+void test('anybody else is refused, from the player and from the Storyteller, override or not', () => {
+  const g = everyKind();
+  for (const n of [1, 2, 3, 4, 5, 6, 8])
+    assert.throws(
+      () => choose(g, 5, { target: P(g, n).id, pick: 'drunk' }),
+      /Choose an eligible player/,
+    );
+  until(g, 'hexer');
+  const options = form(g).fields.find((f) => f.key === 'target')!.options!;
+  for (const n of [1, 2, 3, 4, 5, 6, 8]) {
+    const option = options.find((o) => o.value === P(g, n).id)!;
+    assert.ok(option.disabled && !option.soft, option.label);
+    for (const override of [false, true])
+      assert.throws(
+        () =>
+          resolve(structuredClone(g), {
+            target: P(g, n).id,
+            curse: 'drunk',
+            override,
+          }),
+        /is dead|curses a living Villager with no curse/,
+      );
+  }
+  resolve(g, { target: P(g, 7).id, curse: 'drunk' });
+  assert.equal(P(g, 7).curse, 'drunk');
+});
+
+void test('with nobody to curse, the Voodoo Doctor passes and keeps the ability for a later night', () => {
+  const g = game((g) => {
+    for (const n of [1, 2, 3, 4, 7]) P(g, n).curse = 'sinful';
+  });
+  assert.deepEqual(offered(g), []);
+  choose(g, 5, { pass: true });
+  until(g, 'hexer');
+  resolve(g);
+  assert.ok(!P(g, 5).used);
+  delete P(g, 4).curse;
+  toNight(g);
+  assert.deepEqual(offered(g), ['P4']);
+  choose(g, 5, { target: P(g, 4).id, pick: 'drunk' });
+  until(g, 'hexer');
+  resolve(g);
+  assert.equal(P(g, 4).curse, 'drunk');
+  assert.equal(P(g, 5).used, true);
+});
+
+void test('fear changes nothing on the Voodoo Doctor’s list, and the rule changes nobody else’s page', () => {
+  const fine = everyKind();
+  const feared = everyKind();
+  P(feared, 5).feared = true;
+  const seen = (g: Game) =>
+    card(g, 5).options.map((o) => [o.name, o.eligible] as const);
+  assert.deepEqual(seen(feared), seen(fine));
+  assert.equal(card(feared, 5).barred, card(fine, 5).barred);
+  for (const n of [1, 2, 3, 4, 6, 7, 8])
+    assert.doesNotMatch(
+      JSON.stringify(view(fine, as(fine, n), 1, clock)),
+      /be cursed/,
+      'seat ' + n,
+    );
+});
+
+void test('a choice already sent resolves as it stands: on anybody else the curse does nothing, untold, and is spent', () => {
   for (const [seat, setup] of [
     [2, (g: Game) => (P(g, 2).curse = 'drunk')],
     [6, () => {}],
@@ -333,7 +426,10 @@ void test('a Voodoo Doctor who targets a cursed Villager or a non-Villager chang
   ] as const) {
     const g = game(setup);
     const before = P(g, seat).curse;
-    choose(g, 5, { target: P(g, seat).id, pick: 'amnesiac' });
+    // Sent while any living player could still be named.
+    choose(g, 5, { target: P(g, 7).id, pick: 'amnesiac' });
+    const sent = Object.values(g.nightChoices!).find((c) => c.pick)!;
+    sent.target = P(g, seat).id;
     until(g, 'hexer');
     assert.match(resolve(g), /no effect/);
     assert.equal(P(g, seat).curse, before);
@@ -393,7 +489,7 @@ void test('both are Plus only, with the tips from the issue', () => {
   );
   assert.equal(
     role('hexer')?.description,
-    'Once per game, at night, visit a Villager and choose a curse. They carry it for the rest of the game.',
+    'Once per game, at night, visit a Villager who is not cursed and choose a curse. They carry it for the rest of the game.',
   );
   assert.deepEqual(roleTips('horrorsPlus', 'exorcist'), [
     'Use your one visit on a player whose results seem wrong; if they are cursed, the curse ends and you learn which.',

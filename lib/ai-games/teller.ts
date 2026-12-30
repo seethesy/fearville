@@ -12,7 +12,9 @@ import {
   type Draws,
   type Proposal,
 } from '../game/storyteller/director.ts';
+import type { PublicRecord } from '../game/cpu/types.ts';
 import type { Step } from '../game/storyteller/effects.ts';
+import type { Said, Weighed } from '../game/storyteller/evil.ts';
 import {
   NEUTRAL_POLICY,
   type Feature,
@@ -198,6 +200,86 @@ function drawnChoice(
   };
 }
 
+/**
+ * What the players have said about themselves and each other, for the AI
+ * Storyteller of an AI game to weigh a failed ability's answer with.
+ */
+export function saidAloud(open: Pick<PublicRecord, 'spoken'>): Said[] {
+  return open.spoken.flatMap(({ by, claim }): Said[] => {
+    if (claim.kind === 'role') return [{ by, kind: 'role', role: claim.role }];
+    if (claim.kind === 'accuse')
+      return [{ by, kind: 'against', seat: claim.target }];
+    if (claim.kind === 'defend')
+      return [{ by, kind: 'for', seat: claim.target }];
+    if (claim.kind !== 'result') return [];
+    const { result } = claim;
+    // Whoever tells a result says that they hold its role.
+    const holder: Said = { by, kind: 'role', role: result.ability };
+    if (result.ability !== 'detective') return [holder];
+    const kind = result.yes ? 'against' : 'for';
+    return [
+      holder,
+      ...result.seats.map((seat) => ({ by, kind, seat }) as Said),
+    ];
+  });
+}
+
+// The best of what the measure weighed, and what was passed over for it.
+function favored(o: Weighed, all: number): string {
+  const [first, ...more] = o.notes
+    .filter((n) => n.points > 0)
+    .sort((a, b) => b.points - a.points);
+  if (!first)
+    return `None of the ${all} choices helps Evil, and this one hurts it least.`;
+  const also = more[0] ? `; ${more[0].text}` : '';
+  return `Helps Evil most of ${all}: ${first.text}${also}.`;
+}
+/** A pick made for what it does for Evil, or eased off from that. */
+function favoredChoice(draw: Draws[number], lead: string): TellerChoice {
+  const weighed = draw.weighed!;
+  const best = weighed.find((o) => o.id === draw.picked)!;
+  const shown = weighed.slice(0, MOST_LISTED);
+  if (!shown.includes(best)) shown.push(best);
+  return {
+    how: 'scored',
+    why: [
+      lead,
+      draw.eased
+        ? 'Evil is far ahead, so this gives Good a chance.'
+        : favored(best, weighed.length),
+      draw.from.length > 1 &&
+        `${draw.from.length} were as good and the seed drew one.`,
+      !draw.eased &&
+        weighed.some((o) => o.clash && o.score > best.score) &&
+        'Better ones would have shown them that something is wrong.',
+    ]
+      .filter(Boolean)
+      .join(' '),
+    ...(weighed.length > MOST_LISTED && { of: weighed.length }),
+    options: shown.map((o) => ({
+      label: `${o.label}${o.truth ? ' (true)' : ''}${o.clash ? ` (gives it away: ${o.clash})` : ''}`,
+      ...(o === best && { chosen: true as const }),
+      score: plain(o.score),
+    })),
+  };
+}
+
+/** Whom the rules let come to harm, one choice for each pick there was. */
+function harmChoice(
+  g: Game,
+  draws: Draws,
+  leads: string[],
+  evenly: string,
+): TellerChoice {
+  if (!draws.every((x) => x.weighed)) return drawnChoice(g, draws, evenly);
+  const each = draws.map((x, i) => favoredChoice(x, leads[i]));
+  return {
+    how: 'scored',
+    why: each.map((c) => c.why).join(' '),
+    options: each.flatMap((c) => c.options),
+  };
+}
+
 function told(
   g: Game,
   d: DirectorState,
@@ -216,6 +298,13 @@ function told(
   let choice: TellerChoice | undefined;
   if (CLUES.includes(ability) && !impaired && !passed)
     choice = clueChoice(g, d, key, proposal);
+  else if (draws[0]?.weighed)
+    choice = favoredChoice(
+      draws[0],
+      ability === 'fractured'
+        ? 'One of their two roles.'
+        : 'Their ability is not working, so the answer need not be true.',
+    );
   else if (draws.length)
     choice = drawnChoice(
       g,
@@ -265,9 +354,13 @@ function death(
     ...(feared && { feared }),
     ...(haunt && { haunt }),
     ...(draws.length && {
-      choice: drawnChoice(
+      choice: harmChoice(
         g,
         draws,
+        [
+          feared && 'A living neighbor is feared next.',
+          haunt && 'A Haunt goes with the Hunter.',
+        ].filter((x) => x !== ''),
         [
           feared && 'The seed draws which living neighbor is feared next.',
           haunt && 'The seed draws which Haunt the Hunter takes along.',
@@ -326,9 +419,37 @@ function dayEnd(g: Game, after: Game): EventBody[] {
   ];
 }
 
+/** Which role each Fractured player is given as the night begins. */
+function nextRoles(
+  g: Game,
+  after: Game,
+  { roles = {} }: Step & { kind: 'day-end' },
+  draws: Draws,
+): EventBody[] {
+  if (after.phase !== 'night') return [];
+  const sent = sentIn(g, after);
+  return Object.keys(roles).map((field, i) => {
+    const seat = field.slice('fractured_'.length);
+    return {
+      type: 'tell',
+      seat,
+      role: 'fractured',
+      sent: sent.filter((x) => x.seat === seat),
+      effects: [],
+      choice: harmChoice(
+        g,
+        [draws[i]],
+        ['One of their two roles for the night.'],
+        OPEN.fractured,
+      ),
+    };
+  });
+}
+
 /**
  * The events of a turn the AI Storyteller took: `g` and `d` as it found
- * them, `after` as it left the game. Reading only.
+ * them, `after` as it left the game, `talk` as it was given for the turn.
+ * Reading only.
  */
 export function tellerEvents(
   g: Game,
@@ -336,10 +457,11 @@ export function tellerEvents(
   revision: number,
   now: number,
   after: Game,
+  talk?: readonly Said[],
 ): EventBody[] {
   if (!d || g.phase === 'ended' || g.director?.pause) return [];
   const draws: Draws = [];
-  const proposal = propose(g, d, revision, now, draws);
+  const proposal = propose(g, d, revision, now, draws, undefined, talk);
   if (!proposal || !('step' in proposal)) return [];
   const { step } = proposal;
   switch (step.kind) {
@@ -376,7 +498,22 @@ export function tellerEvents(
                 after.hms.declaredKill.target === step.target,
         },
       ];
+    case 'target':
+      return [
+        {
+          type: 'tell',
+          seat: step.player,
+          role: 'executioner',
+          sent: sentIn(g, after),
+          effects: [],
+          choice: drawnChoice(
+            g,
+            draws,
+            'Their target is gone and not executed. The seed draws a new one from everybody the rules allow.',
+          ),
+        },
+      ];
     case 'day-end':
-      return dayEnd(g, after);
+      return [...dayEnd(g, after), ...nextRoles(g, after, step, draws)];
   }
 }

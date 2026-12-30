@@ -111,6 +111,8 @@ export type SeatRow = {
   side: string;
   archetype: string;
   skill: string;
+  /** Null for a player of a game from before there were hunches. */
+  hunches: number | null;
   randomness: number;
   alive: number;
   died: string;
@@ -118,6 +120,8 @@ export type SeatRow = {
   won: number | null;
   choices: number;
   random: number;
+  /** Choices that were hunches; null as `hunches` is. */
+  hunched: number | null;
   told: number;
   told_true: number;
   votes: number;

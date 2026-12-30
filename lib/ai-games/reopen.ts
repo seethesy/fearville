@@ -41,11 +41,15 @@ function cpuOf(v: unknown, name: string, says: (text: string) => void) {
       says(`${name} was ${text(cpu[key])}, which is gone: Random.`);
     return kept ?? ('' as CpuChoice[K]);
   };
-  const n = Number(cpu.randomness ?? NaN);
+  // Randomness is the nearest thing older settings have to Hunches.
+  const n = Number(cpu.hunches ?? cpu.randomness ?? NaN);
+  const usable = Number.isInteger(n) && n >= 0 && n <= 100;
+  if (usable && cpu.hunches === undefined)
+    says('Randomness is gone. Hunches start at the same figures.');
   return {
     archetype: kind('archetype', ARCHETYPES),
     skill: kind('skill', SKILLS),
-    ...(Number.isInteger(n) && n >= 0 && n <= 100 && { randomness: n }),
+    ...(usable && { hunches: n, randomness: 0 }),
   };
 }
 

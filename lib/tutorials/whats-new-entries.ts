@@ -7,6 +7,15 @@ import type { WhatsNewEntry } from './types.ts';
 // was built. See docs/features.md#whats-new.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2026-12-30',
+    id: '2026-12-30',
+    points: [
+      'Executioner: if your target dies in the night or leaves the table, the Storyteller gives you a new one, and you are told in private.',
+      'Voodoo Doctor: you now choose from the living Villagers who carry no curse. Everyone else is marked as someone you cannot curse.',
+      'For Storytellers: the app asks for an Executioner’s new target before the morning opens. The Jester can no longer be a target.',
+    ],
+  },
+  {
     date: '2026-12-29',
     id: '2026-12-29-c',
     points: [

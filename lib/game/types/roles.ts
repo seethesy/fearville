@@ -433,7 +433,7 @@ export const HOF_ROLES: RoleDef[] = [
     'executioner',
     'Executioner',
     'traveler',
-    'At the start of the game, the Storyteller picks your target, who is never the Horror. You win if your target is executed.',
+    'At the start of the game, the Storyteller picks your target, who is never the Horror. You win if your target is executed. If your target dies another way, the Storyteller gives you a new one.',
   ],
   [
     'jester',
@@ -482,7 +482,7 @@ export const HOF_ROLES: RoleDef[] = [
     'hexer',
     'Voodoo Doctor',
     'minion',
-    'Once per game, at night, visit a Villager and choose a curse. They carry it for the rest of the game.',
+    'Once per game, at night, visit a Villager who is not cursed and choose a curse. They carry it for the rest of the game.',
   ],
   [
     'monster',

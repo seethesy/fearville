@@ -4,7 +4,7 @@ import { Download, Trash2 } from 'lucide-react';
 import { STYLES, STYLE_PARTS } from '@/lib/game/storyteller/styles';
 import type { Draft } from '@/lib/ai-games/draft';
 import { capital, one } from '@/lib/ai-games/figures';
-import type { LogSeat } from '@/lib/ai-games/entries';
+import { leaningName, type LogSeat } from '@/lib/ai-games/entries';
 import { versionOf, type GameLog } from '@/lib/ai-games/log';
 import { FORMULA } from '@/lib/ai-games/enjoyment';
 import type { GameRow, SeatRow } from '@/lib/ai-games/library';
@@ -35,6 +35,7 @@ export const styleName = (id: string) =>
 const share = (n: number, of: number) => (of ? `${n} of ${of}` : '–');
 /** What each player did, as it is saved with the game and not in its log. */
 function PlayerFigures({ seats }: { seats: readonly SeatRow[] }) {
+  const old = leaningName(seats) === 'Randomness';
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls
     <div className="statistics-table-wrap" tabIndex={0}>
@@ -43,6 +44,7 @@ function PlayerFigures({ seats }: { seats: readonly SeatRow[] }) {
           <tr>
             <th scope="col">Player</th>
             <th scope="col">Choices</th>
+            {!old && <th scope="col">Hunches</th>}
             <th scope="col">At random</th>
             <th scope="col">True information</th>
             <th scope="col">Votes for their team</th>
@@ -53,6 +55,7 @@ function PlayerFigures({ seats }: { seats: readonly SeatRow[] }) {
             <tr key={s.seat}>
               <th scope="row">{s.name}</th>
               <td>{s.choices}</td>
+              {!old && <td>{s.hunched}</td>}
               <td>{s.random}</td>
               <td>{share(s.told_true, s.told)}</td>
               <td>{share(s.votes_helped, s.votes)}</td>

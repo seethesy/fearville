@@ -20,7 +20,7 @@ Not every gate passes, so what is said changes no game: `INFLUENCE_RELEASED`
 | ---- | ------ | -------- | ------ |
 | Statements that take a side are read rightly | 95% of each kind | Accusation 23 of 23, Defense 13 of 13 | yes |
 | They were measured on messages people wrote | an approved set | no: an AI wrote the held-out set | **no** |
-| Added to one clue at most | 0.10 | 0.050 | yes |
+| Added to one clue at most | 0.10 | 0.040 | yes |
 | Clue choices to weigh in a game without a won Night Rite | 1 or more on average | 0.00 | **no** |
 | Listening alone changes no game | every game | 48 of 48 | yes |
 | The server took every turn | no stop | 0 stops | yes |
@@ -29,18 +29,18 @@ Not every gate passes, so what is said changes no game: `INFLUENCE_RELEASED`
 
 ## What was said
 
-48 games between CPU players, 9258 messages to everyone. Their words are
+48 games between CPU players, 7599 messages to everyone. Their words are
 read as Village Square text by the same reader. CPU players write short,
 regular sentences, so this says nothing about how well people are read:
 [the public claims report](storyteller-public-claims.md) measures that.
 
 | Statement | Read | For each game |
 | --------- | ---- | ------------- |
-| Own role | 447 | 9.31 |
-| Accusation | 2977 | 62.02 |
-| Defense | 831 | 17.31 |
-| Ability result | 165 | 3.44 |
-| Vote plan | 749 | 15.60 |
+| Own role | 423 | 8.81 |
+| Accusation | 2260 | 47.08 |
+| Defense | 615 | 12.81 |
+| Ability result | 182 | 3.79 |
+| Vote plan | 582 | 12.13 |
 | Taking back | 0 | 0.00 |
 | Report of others | 0 | 0.00 |
 
@@ -50,7 +50,7 @@ Each is a Librarian or Teacher clue given after the table has talked. The
 AI Storyteller made every one of them by its mechanics alone; the last two
 columns say what evidence would have done.
 
-- **Impaired**: the answer follows the neutral rule and is never weighed.
+- **Impaired**: the answer need not be true and evidence never moves it.
 - **No options**, **no budget**: no legal clue, or the story budget is spent.
 - **No evidence**: the table was not divided about anybody.
 - **No near tie**: one clue was clearly the best.
@@ -61,10 +61,10 @@ columns say what evidence would have done.
 | ----- | ------ | ------- | -------- | ---------- | --------- | ----------- | ----------- | ------- | ------- |
 | Standard | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Plus | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Standard, won every day | 12 | 33 | 3 | 0 | 0 | 3 | 10 | 17 | 8 |
-| Plus, won every day | 12 | 18 | 1 | 0 | 0 | 6 | 2 | 9 | 3 |
+| Standard, won every day | 12 | 27 | 5 | 0 | 0 | 12 | 4 | 6 | 2 |
+| Plus, won every day | 12 | 18 | 4 | 0 | 0 | 7 | 1 | 6 | 2 |
 
-The most added to any clue was 0.050, of 0.100 allowed. Every game went exactly as it did with nobody listening.
+The most added to any clue was 0.040, of 0.100 allowed. Every game went exactly as it did with nobody listening.
 
 ### Every change
 
@@ -73,16 +73,9 @@ Clues are named by the seats and the role they name.
 | Game | Choice | Mechanical pick | Score | Added | With evidence | Score | Added | For |
 | ---- | ------ | --------------- | ----- | ----- | ------------- | ----- | ----- | --- |
 | Standard, won every day, trial-6 | `hoflibrarian:s10` | `s6+s9/pastor` | 0.530 | 0.000 | `s3+s9/pastor` | 0.530 | 0.040 | `controversy:s3` |
-| Standard, won every day, trial-6 | `hoflibrarian:s10` | `s1+s7/judge` | 0.492 | 0.000 | `s3+s7/judge` | 0.492 | 0.050 | `controversy:s3` |
-| Standard, won every day, trial-7 | `hoflibrarian:s10` | `s8+s9/apothecary` | 0.645 | 0.000 | `s4+s8/apothecary` | 0.645 | 0.040 | `controversy:s4` |
-| Standard, won every day, trial-7 | `hoflibrarian:s10` | `s1+s7/carpenter` | 0.505 | 0.000 | `s5+s9/teacher` | 0.475 | 0.050 | `controversy:s5` |
-| Standard, won every day, trial-10 | `hoflibrarian:s8` | `s3+s9/watchman` | 0.800 | 0.000 | `s1+s9/watchman` | 0.800 | 0.040 | `controversy:s1` |
-| Standard, won every day, trial-10 | `hoflibrarian:s8` | `s4+s7/carpenter` | 0.562 | 0.000 | `s1+s4/carpenter` | 0.562 | 0.050 | `controversy:s1` |
-| Standard, won every day, trial-10 | `hoflibrarian:s8` | `s10+s5/vigilante` | 0.522 | 0.000 | `s1+s10/vigilante` | 0.522 | 0.050 | `controversy:s1` |
-| Standard, won every day, trial-12 | `hoflibrarian:s9` | `s3+s7/mortician` | 0.500 | 0.000 | `s10+s7/mortician` | 0.500 | 0.040 | `controversy:s10` |
+| Standard, won every day, trial-8 | `hoflibrarian:s3` | `s6+s9/vigilante` | 0.500 | 0.000 | `s4+s9/vigilante` | 0.500 | 0.040 | `controversy:s4` |
 | Plus, won every day, trial-3 | `hoflibrarian:s4` | `s1+s9/tracker` | 0.505 | 0.000 | `s1+s2/tracker` | 0.505 | 0.040 | `controversy:s2` |
-| Plus, won every day, trial-12 | `hoflibrarian:s7` | `s3+s4/watchman` | 0.617 | 0.000 | `s10+s4/watchman` | 0.617 | 0.040 | `controversy:s10` |
-| Plus, won every day, trial-12 | `hoflibrarian:s7` | `s1+s4/watchman` | 0.590 | 0.000 | `s4+s6/watchman` | 0.590 | 0.040 | `controversy:s6` |
+| Plus, won every day, trial-4 | `hoflibrarian:s5` | `s10+s2/tracker` | 0.475 | 0.000 | `s4+s9/magistrate` | 0.475 | 0.040 | `controversy:s4` |
 
 ## The same games with evidence
 
@@ -92,8 +85,8 @@ same until the first clue that differs.
 
 | Games | Pairs | Went another way | Clues changed | Good won alone | Good won with it | Only with it | Only alone | Minutes alone | Minutes with it |
 | ----- | ----- | ---------------- | ------------- | -------------- | ---------------- | ------------ | ---------- | ------------- | --------------- |
-| Standard, won every day | 12 | 4 | 7 | 6 | 6 | 0 | 0 | 48.58 | 47.55 |
-| Plus, won every day | 12 | 2 | 3 | 6 | 6 | 0 | 0 | 56.58 | 56.58 |
+| Standard, won every day | 12 | 2 | 2 | 6 | 6 | 0 | 0 | 41.73 | 41.73 |
+| Plus, won every day | 12 | 2 | 2 | 8 | 8 | 0 | 0 | 34.01 | 34.01 |
 
 What it is for is to have clues speak to what the table argues about. Of
 the true clues given after the first day, this share named a disputed
@@ -101,5 +94,5 @@ player:
 
 | Games | Alone | With evidence |
 | ----- | ----- | ------------- |
-| Standard, won every day | 0.27 | 0.47 |
-| Plus, won every day | 0.06 | 0.24 |
+| Standard, won every day | 0.18 | 0.27 |
+| Plus, won every day | 0.07 | 0.21 |

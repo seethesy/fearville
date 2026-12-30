@@ -950,6 +950,9 @@ export const aiGameSeats = sqliteTable(
     side: text('side').notNull(),
     archetype: text('archetype').notNull(),
     skill: text('skill').notNull(),
+    // Null for a player of a game from before there were hunches, who goes by
+    // `randomness` alone.
+    hunches: integer('hunches'),
     randomness: integer('randomness').notNull(),
     alive: integer('alive').notNull(),
     // Such as "night 3", and killed or executed; '' for who lived.
@@ -959,6 +962,8 @@ export const aiGameSeats = sqliteTable(
     won: integer('won'),
     choices: integer('choices').notNull(),
     random: integer('random').notNull(),
+    // Choices that were hunches; null as `hunches` is.
+    hunched: integer('hunched'),
     told: integer('told').notNull(),
     toldTrue: integer('told_true').notNull(),
     votes: integer('votes').notNull(),

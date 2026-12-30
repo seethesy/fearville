@@ -3,7 +3,7 @@ import { PlayerAvatar } from '@/components/player-avatar';
 import { seatRoles } from '@/lib/ai-games/draft';
 import { roleName } from '@/lib/ai-games/entries';
 import { KINDS, type CpuChoice, type MixKey } from '@/lib/ai-games/mix';
-import type { SeatChoice } from '@/lib/ai-games/settings';
+import { HUNCHES_AT_FIRST, type SeatChoice } from '@/lib/ai-games/settings';
 import { Pick, Range, type Choice } from './controls';
 import { What } from './key';
 import type { Part } from './setup';
@@ -31,7 +31,8 @@ export function CpuRows({ draft, change }: Part) {
       ? seats[0].cpu[key] || RANDOM
       : '';
   const average =
-    seats.reduce((sum, s) => sum + s.cpu.randomness, 0) / seats.length;
+    seats.reduce((sum, s) => sum + (s.cpu.hunches ?? HUNCHES_AT_FIRST), 0) /
+    seats.length;
   const everyone = (cpu: Partial<CpuChoice>) =>
     change({
       seats: draft.seats.map((s) => ({ ...s, cpu: { ...s.cpu, ...cpu } })),
@@ -53,8 +54,8 @@ export function CpuRows({ draft, change }: Part) {
             </th>
           ))}
           <th scope="col">
-            Randomness
-            <What topic="randomness" />
+            Hunches
+            <What topic="hunches" />
           </th>
         </tr>
       </thead>
@@ -76,9 +77,9 @@ export function CpuRows({ draft, change }: Part) {
           ))}
           <td>
             <Range
-              label="Randomness, everyone"
+              label="Hunches, everyone"
               value={Math.round(average / 5) * 5}
-              onChange={(randomness) => everyone({ randomness })}
+              onChange={(hunches) => everyone({ hunches })}
             />
           </td>
         </tr>
@@ -122,11 +123,9 @@ export function CpuRows({ draft, change }: Part) {
             ))}
             <td>
               <Range
-                label={`Randomness, ${s.name}`}
-                value={s.cpu.randomness}
-                onChange={(randomness) =>
-                  one(i, { cpu: { ...s.cpu, randomness } })
-                }
+                label={`Hunches, ${s.name}`}
+                value={s.cpu.hunches ?? HUNCHES_AT_FIRST}
+                onChange={(hunches) => one(i, { cpu: { ...s.cpu, hunches } })}
               />
             </td>
           </tr>

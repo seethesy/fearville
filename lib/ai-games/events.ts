@@ -1,6 +1,11 @@
 // What happens in an AI game, in order. The log a game keeps is this list:
 // its Markdown and its JSON are both made from it, so they hold the same.
-import type { Claim, Decision } from '../game/cpu/types.ts';
+import type {
+  Claim,
+  Decision,
+  HunchKind,
+  TellKind,
+} from '../game/cpu/types.ts';
 import type { Feature } from '../game/storyteller/score.ts';
 import type { Phase } from '../game/types.ts';
 import type { WinningSide } from '../game/winner.ts';
@@ -12,6 +17,8 @@ export type Weighed = {
   /** Null for a random choice it had not weighed. */
   score: number | null;
   random: boolean;
+  /** Set for a hunch: its kind, and how much worse it scored than the best. */
+  hunch?: { kind: HunchKind; cost: number };
   considered: { label: string; score: number }[];
   /** How many legal choices there were. */
   legal: number;
@@ -21,6 +28,7 @@ export const weighed = <T>(d: Decision<T>): Weighed => ({
   why: d.why,
   score: d.score,
   random: d.random,
+  ...(d.hunch && { hunch: d.hunch }),
   considered: d.considered,
   legal: d.legal,
 });
@@ -98,6 +106,11 @@ export type EventBody =
       target: string;
       choice: Weighed;
     }
+  /**
+   * Evil settles who will claim which role, in a whisper no other player
+   * hears: for each, the claim and the ones to fall back on.
+   */
+  | { type: 'pact'; plans: { seat: string; roles: string[] }[] }
   /** `claim` is null for a player who says nothing. */
   | {
       type: 'say';
@@ -106,6 +119,8 @@ export type EventBody =
       text: string;
       /** Whether a claimed role or result is the one they have. */
       honest?: boolean;
+      /** What the whole table could notice as they said it. */
+      tell?: TellKind;
       choice: Weighed;
     }
   /**

@@ -83,6 +83,12 @@ Observed in code:
   Storyteller's view has the plan as `game.dawnPlan` once only the deaths are
   left. A table with a retired Bodyguard in play has no plan and settles its
   deaths one at a time.
+- **A new target.** `loseTarget` (`lib/game/rules/target.ts`) notes every
+  Executioner whose target dies any way except by execution, or leaves the
+  table. While one of them waits (`awaitingTarget`), the Storyteller has a
+  `newTarget` control and `dawn` is refused. `announceDawn` takes the pick
+  as `picks[<executioner>].target`, asked for in `dawnPlan.targets`. Every
+  message that names a target is written by `tellTarget`.
 - **Night answers.** Every information task takes its answer from
   `settledAnswer()` (`lib/game/rules/answers.ts`). A working ability is told
   the truth, so an empty `info` means the truth and another answer needs the
@@ -179,7 +185,7 @@ Observed in code:
   `checkPick(verdict, c)`, so the error says exactly what the option said.
   The rules live in one place each: setup picks in
   `lib/game/rules/picks.ts` (hard: a curse or the Sinful Villager on a
-  non-Villager, two curses on one player, an Executioner or Guardian naming
+  non-Villager, two curses on one player, the Jester as an Executioner's target, an Executioner or Guardian naming
   themself, a Fractured second role in play; soft: the Horror as a target or
   ward, a cursed Sinful Villager), checked by `hofCheckPicks` before `start`
   or `saveSetup` applies anything. Picks that depend on other picks in the same form (one

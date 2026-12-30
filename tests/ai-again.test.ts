@@ -99,7 +99,7 @@ void test('settings that are opened again are what they were', () => {
   });
   d.seats = d.seats.with(3, {
     ...d.seats[3],
-    cpu: { archetype: 'Quiet', skill: '', randomness: 45 },
+    cpu: { archetype: 'Quiet', skill: '', hunches: 45, randomness: 0 },
   });
   const kept = JSON.parse(JSON.stringify(runOf(d))) as unknown;
   const { draft, notes } = reopened(kept);
@@ -131,6 +131,25 @@ void test('a game saved by an older build is opened as it was played', () => {
   assert.deepEqual(runOf(draft), kept);
 });
 
+void test('settings with Randomness open with Hunches at the same figures, and the page says so', () => {
+  const kept = JSON.parse(JSON.stringify(runOf(newDraft()))) as {
+    seats: { cpu: Record<string, unknown> }[];
+  };
+  for (const [i, { cpu }] of kept.seats.entries()) {
+    delete cpu.hunches;
+    cpu.randomness = i * 5;
+  }
+  const { draft, notes } = reopened(kept);
+  assert.deepEqual(notes, [
+    'Randomness is gone. Hunches start at the same figures.',
+  ]);
+  const { seats } = readRun(runOf(draft));
+  assert.deepEqual(
+    seats.map((s) => [s.cpu.hunches, s.cpu.randomness]),
+    seats.map((_, i) => [i * 5, 0]),
+  );
+});
+
 void test('what can no longer be chosen becomes the closest thing, and is named', () => {
   const settings = runOf(ten(['mayor']));
   type Loose = {
@@ -143,7 +162,7 @@ void test('what can no longer be chosen becomes the closest thing, and is named'
   const old = JSON.parse(JSON.stringify(settings)) as Loose;
   old.seats[0].cpu.archetype = 'Oracle';
   old.seats[1].cpu.skill = 'Master';
-  old.seats[2].cpu.randomness = 'often';
+  old.seats[2].cpu.hunches = 'often';
   old.mix = { archetype: { Oracle: 2 }, skill: { Expert: 2 } };
   old.storyteller = { style: 'cruel', weights: null };
   old.speed = 16;
@@ -159,7 +178,7 @@ void test('what can no longer be chosen becomes the closest thing, and is named'
   assert.match(roleNote(draft), /^Dropped: Ferryman\. Drawn to fill/);
   assert.equal(draftIssue(draft), '');
   assert.deepEqual(draft.mix, { archetype: {}, skill: { Expert: 2 } });
-  assert.equal(draft.seats[2].cpu.randomness, 20);
+  assert.equal(draft.seats[2].cpu.hunches, 20);
   assert.doesNotThrow(() => readRun(runOf(draft)));
   // Even nothing at all opens as something that can be started.
   for (const nothing of [null, {}, { seats: 'x', roles: { from: 'preset' } }])
