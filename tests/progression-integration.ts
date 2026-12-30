@@ -34,7 +34,9 @@ async function call<P extends string, B extends Body | undefined = undefined>(
     method: body ? 'POST' : 'GET',
     headers: {
       'Content-Type': 'application/json',
-      'cf-connecting-ip': prefix,
+      // An address may open five tables; each here is opened from its own.
+      'cf-connecting-ip':
+        body?.action === 'create' ? `${prefix}-${rooms.length}` : prefix,
       ...(account ? { 'X-Account-Authorization': 'Bearer ' + account } : {}),
       ...(member ? { Authorization: 'Bearer ' + member } : {}),
     },
@@ -59,11 +61,17 @@ async function action(
     call('/api/game', '', { ...command, version: state.version }, seat),
   );
 }
-async function setup(guest = false, script = 'horrors', traveler = false) {
+async function setup(
+  guest = false,
+  script = 'horrors',
+  traveler = false,
+  choices: Body = {},
+) {
   const created = await ok(
     call('/api/session', accounts[0], {
       action: 'create',
       name: 'XP Storyteller',
+      ...choices,
     }),
   );
   const room: Room = { code: created.code, host: created.token, seats: [] };
@@ -118,42 +126,40 @@ async function setup(guest = false, script = 'horrors', traveler = false) {
 void test('Rated games, XP and friends', async (t) => {
   const step = steps(t);
   try {
-    const first = await step(
-      'every game that is not a Sandbox is rated',
-      async () => {
-        // Every non-sandbox game is rated and nothing blocks the start.
-        // Seat 5 stays a guest and seat 3 is an Executioner Traveler (a soft-rule
-        // team count, so the Storyteller overrides it).
-        const first = await setup(true, 'horrors', true);
-        await action(first, {
-          action: 'start',
-          override: true,
-          ...startPicks(await ok(call('/api/game', '', undefined, first.host))),
-        });
-        const preview = await ok(
-          call('/api/game', '', undefined, first.seats[0]),
-        );
-        assert.deepEqual(
-          preview.ratingPreview,
-          { rating: 1000, win: 213, loss: -212 },
-          'a first even game moves about 250 × 1.7 × 0.5',
-        );
-        assert.equal(
-          (await ok(call('/api/game', '', undefined, first.seats[4])))
-            .ratingPreview,
-          null,
-          'guests are unrated',
-        );
-        const forbidden = await call(
-          '/api/game',
-          '',
-          { action: 'setRanked', ranked: false, version: preview.version },
-          first.seats[0],
-        );
-        assert.equal(forbidden.status, 400);
-        return first;
-      },
-    );
+    const first = await step('a game nobody changes is rated', async () => {
+      // A table is rated unless its Storyteller turns that off, and nothing
+      // blocks the start.
+      // Seat 5 stays a guest and seat 3 is an Executioner Traveler (a soft-rule
+      // team count, so the Storyteller overrides it).
+      const first = await setup(true, 'horrors', true);
+      await action(first, {
+        action: 'start',
+        override: true,
+        ...startPicks(await ok(call('/api/game', '', undefined, first.host))),
+      });
+      const preview = await ok(
+        call('/api/game', '', undefined, first.seats[0]),
+      );
+      assert.deepEqual(
+        preview.ratingPreview,
+        { rating: 1000, win: 213, loss: -212 },
+        'a first even game moves about 250 × 1.7 × 0.5',
+      );
+      assert.equal(
+        (await ok(call('/api/game', '', undefined, first.seats[4])))
+          .ratingPreview,
+        null,
+        'guests are unrated',
+      );
+      const forbidden = await call(
+        '/api/game',
+        '',
+        { action: 'setRanked', ranked: false, version: preview.version },
+        first.seats[0],
+      );
+      assert.equal(forbidden.status, 400);
+      return first;
+    });
 
     const other = await step(
       "an account's second game at the same time is not rated",
@@ -620,6 +626,112 @@ void test('Rated games, XP and friends', async (t) => {
       assert.equal(firstPage.games[0].id, `${prefix}-history:20`);
       assert.equal(lastPage.games[0].id, `${prefix}-history:0`);
     });
+
+    await step(
+      'an unrated game changes no Elo and leaves its players free for a rated one',
+      async () => {
+        const looks = (room: Room, member = room.seats[0]) =>
+          ok(call('/api/game', '', undefined, member));
+        const shown = async (room: Room) => {
+          const seen = [];
+          for (const member of [room.host, ...room.seats])
+            seen.push((await looks(room, member)).ranked);
+          return [...new Set(seen)];
+        };
+        const start = async (room: Room) =>
+          action(room, {
+            action: 'start',
+            ...startPicks(await looks(room, room.host)),
+          });
+        const refused = async (room: Room, member: string) =>
+          call(
+            '/api/game',
+            '',
+            {
+              action: 'setRanked',
+              ranked: true,
+              version: (await looks(room, member)).version,
+            },
+            member,
+          );
+        const before = (await ok(social(1))).stats;
+
+        const casual = await setup(false, 'horrors', false, { ranked: false });
+        assert.deepEqual(await shown(casual), [false]);
+        await action(casual, { action: 'setRanked', ranked: true });
+        assert.deepEqual(await shown(casual), [true]);
+        await action(casual, { action: 'setRanked', ranked: false });
+        assert.deepEqual(await shown(casual), [false]);
+        assert.equal((await refused(casual, casual.seats[0])).status, 400);
+        await start(casual);
+        assert.deepEqual(await shown(casual), [false]);
+        assert.equal((await looks(casual)).ratingPreview, null);
+        const late = await refused(casual, casual.host);
+        assert.equal(late.status, 400);
+        assert.match(late.data.error, /settled once it starts/);
+
+        // The same accounts start a rated game while this one runs.
+        const rated = await setup();
+        assert.deepEqual(await shown(rated), [true]);
+        await start(rated);
+        const preview = (await looks(rated)).ratingPreview;
+        assert.ok(preview);
+        assert.equal(preview.rating, before.elo);
+        assert.ok(preview.win > 0 && preview.loss < 0);
+
+        await action(casual, { action: 'end', winner: 'good' });
+        const after = (await ok(social(1))).stats;
+        assert.equal(after.elo, before.elo);
+        assert.equal(after.ranked.played, before.ranked.played);
+        assert.equal(after.games, before.games + 1);
+        assert.equal(after.progression.xp, before.progression.xp + 150);
+        const latest = (await ok(call('/api/social/history', accounts[1])))
+          .games[0];
+        assert.deepEqual(
+          [latest.code, latest.ranked, latest.eloDelta],
+          [casual.code, 0, 0],
+        );
+        await action(
+          casual,
+          {
+            action: 'mvpVote',
+            recap: (await looks(casual)).recaps.at(-1)!.id,
+            player: (await looks(casual)).players[0].id,
+          },
+          casual.seats[1],
+        );
+        assert.equal(
+          (await ok(social(1))).stats.progression.xp,
+          before.progression.xp + 250,
+          'the MVP share is given too',
+        );
+        await action(rated, { action: 'end', winner: 'good' });
+        assert.equal(
+          (await ok(social(1))).stats.elo,
+          before.elo + preview.win,
+          'the rated game counts as it always does',
+        );
+
+        // The next game keeps the choice. A lobby saved with nothing but an
+        // earlier game's `ranked: false` was never asked: it is rated.
+        await action(casual, { action: 'returnLobby' });
+        assert.deepEqual(await shown(casual), [false]);
+        sql(
+          `UPDATE sessions SET version=version+1,state=json_set(json_remove(state,'$.unrated'),'$.ranked',json('false')) WHERE code='${casual.code}';`,
+        );
+        assert.deepEqual(await shown(casual), [true]);
+        await dealRoles(await looks(casual, casual.host), (command) =>
+          action(casual, command),
+        );
+        await start(casual);
+        assert.ok((await looks(casual)).ratingPreview);
+        await action(casual, { action: 'end', winner: 'evil' });
+        assert.equal(
+          (await ok(social(1))).stats.ranked.played,
+          before.ranked.played + 2,
+        );
+      },
+    );
   } finally {
     sql(
       `DELETE FROM games WHERE host_account IN (${ids.map((id) => `'${id}'`).join(',')}); DELETE FROM sessions WHERE code IN (${rooms.map((r) => `'${r.code}'`).join(',') || "''"}); DELETE FROM accounts WHERE id IN (${ids.map((id) => `'${id}'`).join(',')});`,

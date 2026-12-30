@@ -614,7 +614,10 @@ export type Game = {
    * lobby: what a switch back needs. Never in a view.
    */
   squareKept?: KeptSquare;
+  /** This game changes ratings: settled as it starts (`lib/social/records.ts`). */
   ranked?: boolean;
+  /** Rated was turned off for the next game here (`lib/game/rated.ts`). */
+  unrated?: true;
   progression?: import('../../social/progression.ts').ProgressionSnapshot;
   deferredNightTasks?: string[];
   sandbox?: boolean;

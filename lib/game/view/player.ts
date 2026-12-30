@@ -50,6 +50,7 @@ import { rulingFields } from './ruling.ts';
 import { executedJester } from '../hof/jester.ts';
 import { voteFields } from './votes.ts';
 import { onlineView } from '../online.ts';
+import { shownRated } from '../rated.ts';
 import {
   automaticLobbyIssue,
   organizerName,
@@ -290,7 +291,7 @@ export function view(
         : (g.timers[g.phase] ?? 0),
     winner: g.winner,
     gameStartedAt: g.gameStartedAt,
-    ranked: !!g.ranked,
+    ranked: shownRated(g),
     ratingPreview: ratingPreview(g, a),
     notebook: ownNotebook(g, a),
     execution: g.execution,

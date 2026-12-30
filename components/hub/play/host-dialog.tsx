@@ -5,7 +5,7 @@ import { ActionLabel } from '@/components/action-label';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { shareInvite } from '@/components/share-invite';
 import { scriptSigns, ShopSigns } from '@/components/shop-signs';
-import { WhereSwitch } from '@/components/this-table';
+import { RatedSwitch, WhereSwitch } from '@/components/this-table';
 import {
   Dialog,
   DialogContent,
@@ -41,6 +41,7 @@ export function HostDialog({
     : (signs[0]?.id ?? '');
   const onlineOpen = publicEnabled(switches, 'online');
   const [online, setOnline] = useState(false);
+  const [rated, setRated] = useState(true);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -57,6 +58,7 @@ export function HostDialog({
             action: 'create',
             script: version,
             online: online && onlineOpen,
+            ranked: rated,
           })
         ).code,
       );
@@ -85,15 +87,20 @@ export function HostDialog({
                   label="Script"
                   disabled={busy}
                 />
-                {onlineOpen && (
-                  <div className="table-choices">
+                <div className="table-choices">
+                  {onlineOpen && (
                     <WhereSwitch
                       online={online}
                       disabled={busy}
                       onChange={setOnline}
                     />
-                  </div>
-                )}
+                  )}
+                  <RatedSwitch
+                    rated={rated}
+                    disabled={busy}
+                    onChange={setRated}
+                  />
+                </div>
               </>
             ) : (
               <p className="muted">No script is open right now.</p>

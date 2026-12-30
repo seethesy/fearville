@@ -88,7 +88,7 @@ export function returnToLobby(g: Game, now: number) {
   if (g.automatic) fresh.automatic = { ...g.automatic };
   fresh.sandbox = g.sandbox;
   fresh.script = g.script;
-  fresh.ranked = g.ranked;
+  if (g.unrated) fresh.unrated = true;
   // The table stays online or in person; the next game's Village Square
   // starts a transcript of its own, with no restrictions carried over. An
   // offer to have public claims read stays, and every player is asked anew.

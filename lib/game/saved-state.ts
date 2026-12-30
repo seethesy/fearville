@@ -15,6 +15,7 @@ const GAME_KEYS = new Set<string>(
     online: true,
     squareKept: true,
     ranked: true,
+    unrated: true,
     progression: true,
     deferredNightTasks: true,
     sandbox: true,

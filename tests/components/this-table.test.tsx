@@ -1,6 +1,7 @@
 // How a table plays: the choices of the Host a Table popup and of the
 // Storyteller's own table, by tap and by keyboard, what a refused change shows,
-// where there is nothing to change, and what a player's lobby says.
+// where there is nothing to change, and what a player's lobby says of where
+// they play and whether the game is rated.
 import '../../app/styles/this-table.css';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -13,6 +14,7 @@ import type { GameView } from '@/lib/game/view';
 
 const choice = (name: string) => page.getByRole('button', { name });
 const where = () => page.getByRole('group', { name: 'Where you play' });
+const rated = () => page.getByRole('checkbox', { name: 'Rated' });
 
 /** The admin's switches as the app reads them. */
 let off: string[] = [];
@@ -32,6 +34,7 @@ const lobby = (over: Partial<GameView> = {}) =>
     sandbox: false,
     online: null,
     phase: 'lobby',
+    ranked: true,
     version: 3,
     ...over,
   }) as GameView;
@@ -129,12 +132,45 @@ test('a refused change goes back and says why beside it', async () => {
 test('nothing can be changed while the connection is down', async () => {
   await render(panel(lobby(), undefined, false).ui);
   await expect.element(choice('Online')).toBeDisabled();
+  await expect.element(rated()).toBeDisabled();
+});
+
+test('Rated is turned off and on in the lobby, and a refused change goes back', async () => {
+  let refuse = false;
+  const { ui, again, sent } = panel(lobby(), () =>
+    refuse
+      ? Response.json({ error: 'Not this time.' }, { status: 400 })
+      : Response.json({ version: 4 }),
+  );
+  const view = await render(ui);
+  await expect.element(rated()).toBeChecked();
+  await rated().click();
+  expect(sent).toEqual([{ action: 'setRanked', ranked: false, version: 3 }]);
+  await view.rerender(again(lobby({ ranked: false })));
+  await expect.element(rated()).not.toBeChecked();
+  refuse = true;
+  await rated().click();
+  await expect
+    .element(page.getByRole('alert'))
+    .toHaveTextContent('Not this time.');
+  await expect.element(rated()).not.toBeChecked();
+});
+
+test('once the game has started Rated is locked and shows its value', async () => {
+  const view = await render(panel(lobby({ phase: 'night' })).ui);
+  await expect.element(rated()).toBeDisabled();
+  await expect.element(rated()).toBeChecked();
+  await expect.element(choice('Online')).toBeEnabled();
+  await view.rerender(panel(lobby({ phase: 'night', ranked: false })).ui);
+  await expect.element(rated()).toBeDisabled();
+  await expect.element(rated()).not.toBeChecked();
 });
 
 test('with Online Play off an online table can still meet in person, and one in person is not offered it', async () => {
   off = ['online'];
   const view = await render(panel(lobby()).ui);
   await expect.poll(() => where().elements().length).toBe(0);
+  await expect.element(rated()).toBeEnabled();
   await view.rerender(panel(lobby({ online })).ui);
   await expect.element(choice('In person')).toBeEnabled();
 });
@@ -148,6 +184,7 @@ for (const [what, over] of [
   test(`${what} has no choice to change`, async () => {
     await render(panel(lobby(over)).ui);
     expect(where().elements()).toHaveLength(0);
+    expect(rated().elements()).toHaveLength(0);
   });
 
 test('a player’s lobby says how the table plays, and a switch is told to everyone', async () => {
@@ -160,11 +197,11 @@ test('a player’s lobby says how the table plays, and a switch is told to every
   );
   const facts = page.getByRole('list', { name: 'This table' });
   const view = await render(seen(lobby({ host: false })));
-  await expect.element(facts).toHaveTextContent('In person');
+  await expect.element(facts).toHaveTextContent('In personRated');
   expect(document.querySelector('.short-notice')?.textContent).toBe('');
 
   await view.rerender(seen(lobby({ host: false, online })));
-  await expect.element(facts).toHaveTextContent('Online');
+  await expect.element(facts).toHaveTextContent('OnlineRated');
   await expect
     .element(page.getByText('This table is online. Talk in Messages.'))
     .toBeVisible();
@@ -172,4 +209,6 @@ test('a player’s lobby says how the table plays, and a switch is told to every
   await expect
     .element(page.getByText('This table is in person. Talk face to face.'))
     .toBeVisible();
+  await view.rerender(seen(lobby({ host: false, ranked: false })));
+  await expect.element(facts).toHaveTextContent('In personNot rated');
 });

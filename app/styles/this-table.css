@@ -5,6 +5,10 @@
   display: grid;
   gap: 10px;
 }
+.table-choices .setting-row {
+  padding: 0 6px;
+}
+.table-choices .check-setting,
 .table-choices .error {
   margin: 0;
 }

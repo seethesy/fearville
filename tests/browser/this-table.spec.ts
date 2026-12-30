@@ -1,7 +1,8 @@
 // How a table plays, between its Storyteller and a player on a phone: hosted
 // online from the Play page, taken to in person and back from the lobby, by tap
-// and by keyboard, with the player's page following each time; and what is
-// offered while the admin's Online Play switch is off.
+// and by keyboard, and hosted unrated and made rated again, with the player's
+// page following each time; and what is offered while the admin's Online Play
+// switch is off.
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
@@ -21,6 +22,7 @@ const choice = (page: Page, name: string) =>
   page
     .getByRole('group', { name: 'Where you play' })
     .getByRole('button', { name });
+const rated = (page: Page) => page.getByRole('checkbox', { name: 'Rated' });
 const facts = (page: Page) => page.getByRole('list', { name: 'This table' });
 const messagesTab = (page: Page) =>
   page
@@ -42,13 +44,24 @@ async function openPlay(page: Page) {
   await expect(hostButton(page)).toBeVisible();
 }
 
+/** Opens the table of the popup as it is set, goes in and returns its code. */
+async function openTable(page: Page) {
+  const popup = page.getByRole('dialog');
+  await popup.getByRole('button', { name: 'Open the table' }).click();
+  const code = (await popup.getByText(/^Code( \d){6}$/).textContent())!
+    .replace('Code', '')
+    .replaceAll(' ', '');
+  await popup.getByRole('button', { name: 'Go in' }).click();
+  await page.waitForURL('**/table');
+  return code;
+}
+
 test('a table hosted online gives a player the Village Square, and the Storyteller takes it to in person and back', async ({
   page,
   browser,
 }) => {
   await openPlay(page);
   await hostButton(page).click();
-  const popup = page.getByRole('dialog');
   // In person until the Storyteller says otherwise.
   await expect(choice(page, 'In person')).toHaveAttribute(
     'aria-pressed',
@@ -57,12 +70,7 @@ test('a table hosted online gives a player the Village Square, and the Storytell
   await choice(page, 'Online').click();
   await expect(choice(page, 'Online')).toHaveAttribute('aria-pressed', 'true');
   await expectNoSidewaysScroll(page);
-  await popup.getByRole('button', { name: 'Open the table' }).click();
-  const code = (await popup.getByText(/^Code( \d){6}$/).textContent())!
-    .replace('Code', '')
-    .replaceAll(' ', '');
-  await popup.getByRole('button', { name: 'Go in' }).click();
-  await page.waitForURL('**/table');
+  const code = await openTable(page);
 
   const context = await browser.newContext({ viewport: PHONE });
   try {
@@ -107,6 +115,36 @@ test('a table hosted online gives a player the Village Square, and the Storytell
     // The player has nothing to switch with.
     await openTab(guest, 'Lobby');
     await expect(choice(guest, 'Online')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a table hosted unrated says so to a player, and the Storyteller makes it rated', async ({
+  page,
+  browser,
+}) => {
+  await openPlay(page);
+  await hostButton(page).click();
+  await expect(rated(page)).toBeChecked();
+  await rated(page).click();
+  await expect(rated(page)).not.toBeChecked();
+  const code = await openTable(page);
+  await expect(rated(page)).not.toBeChecked();
+
+  const context = await browser.newContext({ viewport: PHONE });
+  try {
+    const guest = await context.newPage();
+    await skipTutorials(guest);
+    await ownRateLimit(guest);
+    await joinAsGuest(guest, code, 'Unrated Guest');
+    await expect(facts(guest)).toContainText('Not rated');
+    await rated(page).focus();
+    await page.keyboard.press('Space');
+    await expect(rated(page)).toBeChecked();
+    await expect(facts(guest)).not.toContainText('Not rated');
+    await expect(facts(guest)).toContainText('Rated');
+    await expect(rated(guest)).toHaveCount(0);
   } finally {
     await context.close();
   }
