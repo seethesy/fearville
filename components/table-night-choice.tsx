@@ -13,6 +13,7 @@ import {
   NightGuesses,
   type Guess,
 } from '@/components/night-choice/guesses';
+import { BesideTiles, useBeside } from '@/components/night-choice/beside';
 import { ChoiceHead } from '@/components/night-choice/head';
 import { ChoiceTiles } from '@/components/night-choice/tiles';
 import {
@@ -138,13 +139,7 @@ export function TableNightChoice({
   // A list to pick one value from (Voodoo Doctor: the curse).
   const pickList = prompt.pick ?? null;
   const [pick, setPick] = useState(prompt.choice?.pick ?? '');
-  // Players named beside the visit; the one visited is named already.
-  const beside = prompt.also;
-  const besides = prompt.options.filter(
-    (p) => beside?.players.includes(p.id) && !picked.includes(p.id),
-  );
-  const [named, setNamed] = useState<string[]>(prompt.choice?.also ?? []);
-  const also = named.filter((id) => !picked.includes(id));
+  const beside = useBeside(prompt, picked);
   const [guessRows, setGuessRows] = useState<Guess[]>(() => guessesOf(prompt));
   const filledGuesses = filled(prompt, guessRows);
   const roleName = useRoleName();
@@ -153,7 +148,7 @@ export function TableNightChoice({
   const ready =
     picked.length >= fewest &&
     picked.length <= prompt.count &&
-    (!beside || picked.length + also.length > 0) &&
+    !beside.empty &&
     (!prompt.fearOptions ||
       !fearChoices.length ||
       fearChoices.includes(fearTarget)) &&
@@ -184,7 +179,7 @@ export function TableNightChoice({
           ...(prompt.text ? { text: question.trim() } : {}),
           ...(prompt.flag ? { flag } : {}),
           ...(pickList ? { pick } : {}),
-          ...(beside ? { also } : {}),
+          ...beside.fields,
           ...(prompt.guesses ? { guesses: filledGuesses } : {}),
         };
     try {
@@ -206,7 +201,7 @@ export function TableNightChoice({
                 ...(prompt.text ? { text: question.trim() } : {}),
                 ...(prompt.flag ? { flag } : {}),
                 ...(pickList ? { pick } : {}),
-                ...(beside ? { also } : {}),
+                ...beside.fields,
                 ...(prompt.guesses ? { guesses: filledGuesses } : {}),
               }),
         }),
@@ -231,7 +226,7 @@ export function TableNightChoice({
     (!prompt.text || question.trim() === prompt.choice.text) &&
     (!prompt.flag || flag === !!prompt.choice.flag) &&
     (!pickList || pick === (prompt.choice.pick ?? '')) &&
-    (!beside || also.join() === (prompt.choice.also ?? []).join()) &&
+    beside.sent &&
     (!prompt.guesses ||
       JSON.stringify(filledGuesses) === JSON.stringify(prompt.choice.guesses));
   if (expired) return null;
@@ -239,7 +234,7 @@ export function TableNightChoice({
     prompt.options.find((p) => p.id === id)?.name ?? '';
   // What the button says: the choice itself once it is made, and until then
   // what is still missing.
-  const more = (beside && !also.length ? 1 : fewest) - picked.length;
+  const more = (beside.empty ? 1 : fewest) - picked.length;
   const missing =
     more > 0
       ? `Choose ${more === 1 ? (picked.length ? 'one more player' : 'a player') : `${more} players`}`
@@ -252,7 +247,7 @@ export function TableNightChoice({
               ? `Choose ${prompt.guessRoles?.count} roles`
               : 'Complete your guess'
             : 'Choose a player to fear';
-  const chosen = [...picked, ...also];
+  const chosen = [...picked, ...beside.chosen];
   const who =
     chosen.length > 2
       ? `${chosen.length} players`
@@ -332,26 +327,14 @@ export function TableNightChoice({
           }}
         />
       )}
-      {beside && besides.length > 0 && (
-        <section className="night-extra">
-          <h3>{beside.label}</h3>
-          <ChoiceTiles
-            game={game}
-            label="Players to mark without a visit"
-            options={besides.map((p) => ({ ...p, eligible: true }))}
-            chosen={also}
-            onChoose={(id) => {
-              if (busy) return;
-              setNamed(
-                also.includes(id)
-                  ? also.filter((x) => x !== id)
-                  : [...also, id],
-              );
-              setError('');
-            }}
-          />
-        </section>
-      )}
+      <BesideTiles
+        {...{ game, prompt, beside }}
+        onChoose={(id) => {
+          if (busy) return;
+          beside.toggle(id);
+          setError('');
+        }}
+      />
       {prompt.fearOptions && picked[0] && fearChoices.length > 0 && (
         <section className="night-extra">
           <h3>

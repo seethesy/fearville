@@ -250,6 +250,34 @@ export function execute(
   settleOnline(g, now);
   return summary;
 }
+/** Every player a command names, whichever field they stand in. */
+function playersNamed(g: Game, c: Command): string[] {
+  const guesses = (Array.isArray(c.guesses) ? c.guesses : []).map(
+    (guess) => guess?.player,
+  );
+  const fields = [
+    'player',
+    'by',
+    'target',
+    'target2',
+    'target3',
+    'redirect',
+    'successor',
+  ].map((key) => c[key]);
+  const numbered = Object.entries(c).map(([key, value]) =>
+    /^g\d+player$/.test(key)
+      ? value
+      : key.startsWith('also_') && value === true
+        ? key.slice('also_'.length)
+        : '',
+  );
+  return [
+    ...fields,
+    ...guesses,
+    ...(Array.isArray(c.also) ? c.also : []),
+    ...numbered,
+  ].filter((id): id is string => g.players.some((p) => p.id === id));
+}
 /** What a command changed about the players, in words. Adds each of them to the
  * players it involved. */
 function playerChanges(
@@ -332,25 +360,7 @@ function executeLogged(
     return summary;
   const involved = new Set<string>(actor.host ? [] : [actor.id]);
   if (task?.player) involved.add(task.player);
-  for (const key of [
-    'player',
-    'by',
-    'target',
-    'target2',
-    'target3',
-    'redirect',
-    'successor',
-  ]) {
-    if (typeof c[key] === 'string' && g.players.some((p) => p.id === c[key]))
-      involved.add(c[key] as string);
-  }
-  for (const guess of Array.isArray(c.guesses) ? c.guesses : []) {
-    if (typeof guess?.player === 'string') involved.add(guess.player);
-  }
-  for (const id of Array.isArray(c.also) ? c.also : [])
-    if (typeof id === 'string') involved.add(id);
-  for (const [key, on] of Object.entries(c))
-    if (key.startsWith('also_') && on === true) involved.add(key.slice(5));
+  for (const id of playersNamed(g, c)) involved.add(id);
   const changes = playerChanges(g, before, involved);
   let text = summary;
   if (c.action === 'nightChoice') {
