@@ -22,7 +22,7 @@ export function WukongCard({
   /** Opens the list of everybody's roles. */
   onNameRoles?: () => void;
 }) {
-  const { lives, abilities, misses, dayUsed, canGuess, list } = held;
+  const { lives, abilities, dayUsed, canGuess, list } = held;
   return (
     <>
       <section className="role-reveal-told">
@@ -46,12 +46,6 @@ export function WukongCard({
           </ul>
         ) : (
           <p>No abilities to use yet.</p>
-        )}
-        {misses !== null && (
-          <p>
-            Your wrong guesses as Dreameater: {misses}. From the third on, each
-            one kills you.
-          </p>
         )}
         {dayUsed && <p>You have used an ability today.</p>}
       </section>

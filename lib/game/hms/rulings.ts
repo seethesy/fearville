@@ -250,7 +250,7 @@ export const HMS_RULINGS: Record<string, RoleRulings> = {
       'If they had used an ability that works once per game, it stays used.',
       'If your lover leaves the table, they count as dead.',
       'If your lover is brought back, they no longer protect you.',
-      'If you are Drunk or feared, you can die while they live. If you are Drunk or feared as they die, you gain nothing.',
+      'If you are Drunk or feared, you can die while they live. If you are Drunk or feared as they die, what you gain never works, and you are not told.',
     ],
   },
   amaterasu: {
@@ -376,7 +376,7 @@ export const HMS_RULINGS: Record<string, RoleRulings> = {
     when: 'Once per game, in any part of the day.',
     does: 'The day ends at once, and night falls.',
     rulings: [
-      'You do this in secret. Everybody hears “The day ends early.”, but not from whom.',
+      'You do this in secret. Everybody hears “The day ends early.”, but not from whom. The night begins when the Storyteller is ready.',
       FEW_LEFT,
       'Nominations and votes stop at once.',
       'An execution that was already decided still happens.',
@@ -453,6 +453,7 @@ export const HMS_RULINGS: Record<string, RoleRulings> = {
       'Nobody is told that they are marked.',
       'You do this in secret. Everybody hears who died, but not why.',
       'A mark stays until you reap or that player dies.',
+      'Your page names the players you chose. It does not tell you that a mark failed.',
       'You may also mark any living player who has been brought back. That is not a visit, and you can do it as well as your visit or instead of it.',
       'If you are feared at night, your mark fails. If you are feared by day, the reap kills nobody and every mark is gone.',
       'If the Celestial is alive, a marked Good player lives through the reap. Their mark is gone.',

@@ -620,7 +620,6 @@ wukong.list.roles[]: object
 wukong.list.roles[].player: string
 wukong.list.roles[].role: string
 wukong.lives: number
-wukong.misses: null | number
 
 [storyteller]
 active: null | object

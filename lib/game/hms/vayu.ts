@@ -171,11 +171,12 @@ export function vayuNote(g: Game, p: Player | null): string {
       ? `${deciding.name} (Vayu) is deciding where tonight’s visitors go.`
       : '';
   }
-  if (vayuRound.waits(g, p))
+  // A death tonight changes nothing on their page before the dawn tells it.
+  if (p.role !== 'vayu' || !p.publicAlive || p.departed) return '';
+  const visitors = roundOf(g, p)?.visitors;
+  if (!visitors)
     return 'Once everyone else has chosen, you learn who is visiting you.';
-  return isVayu(p) && !roundOf(g, p)?.visitors?.length
-    ? 'Nobody is visiting you tonight.'
-    : '';
+  return visitors.length ? '' : 'Nobody is visiting you tonight.';
 }
 
 // --------------------------------------------------------- where a visit lands

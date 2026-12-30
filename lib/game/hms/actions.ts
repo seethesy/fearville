@@ -15,6 +15,7 @@ import {
   ok,
   actsAs,
   dayIsUsed,
+  knownMarks,
   marksOf,
   spendToday,
   takeDay,
@@ -124,7 +125,10 @@ function reap(
   );
   requireThat(isDay(g), 'You can only reap during the day.');
   const marked = [...new Set(marksOf(g, p).map((m) => m.player))];
-  requireThat(marked.length, 'No living player is marked.');
+  requireThat(
+    knownMarks(g, p).length || (actor.host && marked.length),
+    'No living player is marked.',
+  );
   if (p.role === 'wukong') {
     delete stateOf(g, p).marks;
     takeDay(g, p);
@@ -143,10 +147,15 @@ function reap(
     ),
   );
   const names = marked.map((q) => q.name).join(', ');
-  log(g, `${p.name} reaps: ${names}.`, now);
-  return actor.host
+  log(
+    g,
+    `${p.name} reaps: ${names || 'nobody, because every mark had failed'}.`,
+    now,
+  );
+  if (!actor.host) return 'You reap your marks.';
+  return names
     ? `Reaping ${names}. Resolve the deaths now.`
-    : 'You reap your marks.';
+    : 'Every mark had failed, so nobody dies.';
 }
 
 export function celestialAction(

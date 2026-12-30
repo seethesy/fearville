@@ -644,20 +644,27 @@ function resolveShinigami(
     visited.length || free.length,
     'Choose at least one player to mark.',
   );
-  if (fine && p.role === 'wukong') leaveMarks(g, p, visited, told, free);
-  else if (fine) {
-    (s.pendingMarks ??= []).push(...[...visited, ...free].map((q) => q.id));
-    (s.freeMarks ??= []).push(...free.map((q) => q.id));
-    visited.forEach((q, i) => {
-      if (q !== told[i] || s.sentMarks?.some((x) => x.mark === q.id))
-        (s.sentMarks ??= []).push({ mark: q.id, as: told[i].id });
+  const picked = [...told, ...free];
+  if (p.role === 'wukong') leaveMarks(g, p, visited, picked, fine);
+  else {
+    const reached = fine ? [...visited, ...free] : [];
+    (s.pendingMarks ??= []).push(...reached.map((q) => q.id));
+    if (fine) (s.freeMarks ??= []).push(...free.map((q) => q.id));
+    picked.forEach((as, i) => {
+      const mark = reached[i];
+      const known = s.sentMarks?.some((x) => x.mark === mark?.id);
+      if (mark === as && !known) return;
+      s.sentMarks ??= [];
+      // A mark they left there themselves stays known by that player's name.
+      if (mark?.marked && !known)
+        s.sentMarks.push({ mark: mark.id, as: mark.id });
+      s.sentMarks.push({ mark: mark?.id ?? '', as: as.id });
     });
   }
   if (free.length)
     context.came?.({ also: free.map((q) => q.id), passed: undefined });
-  const named = [...told, ...free];
-  send(`You mark ${listed(named.map((q) => q.name))}.`, [
-    playersPart(named, 'You mark'),
+  send(`You mark ${listed(picked.map((q) => q.name))}.`, [
+    playersPart(picked, 'You mark'),
   ]);
   return `${p.role === 'wukong' ? 'Wukong' : 'Shinigami'} marks ${[
     ...visited.map((q) => q.name),

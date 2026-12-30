@@ -6,6 +6,7 @@ import { playNight } from '../lib/game/engine/night-run.ts';
 import { nextDeadline } from '../lib/game/engine/lifecycle.ts';
 import { VAYU_SECONDS } from '../lib/game/hms/vayu.ts';
 import { openLastChoice } from '../lib/game/rules/choices.ts';
+import { knownMarks } from '../lib/game/rules/shared.ts';
 import { nightAnswer } from '../lib/game/rules/night-answer.ts';
 import { view } from '../lib/game/view.ts';
 import {
@@ -129,6 +130,58 @@ void test('the Shinigami goes on believing Vayu is marked', () => {
   const text = JSON.stringify(reap);
   assert.match(text, /P1/, 'the page still names Vayu');
   assert.doesNotMatch(text, /P5/, 'and not who the mark is on');
+});
+
+void test('whoever of the two dies, the Shinigami is not told that the visit went elsewhere', () => {
+  const marked = (dead: number) => {
+    const g = table();
+    choose(g, 8, { target: P(g, 1).id });
+    open(g);
+    send(g, { 8: 5 });
+    finishNight(g);
+    toNight(g, dead);
+    finishNight(g);
+    return g;
+  };
+  const known = (g: Game) =>
+    /Marked: ([^.]*)\./.exec(
+      JSON.stringify(own(g, 8).controls.find((c) => c.action === 'reap') ?? ''),
+    )?.[1];
+  // The bearer has died: nothing changes for them, and the reap kills nobody.
+  const g = marked(5);
+  assert.equal(known(g), 'P1');
+  const reap = { action: 'reap', confirm: true };
+  const shinigami = { id: P(g, 8).id, host: false };
+  assert.equal(execute(g, shinigami, reap, later()), 'You reap your marks.');
+  assert.equal(P(g, 1).alive, true);
+  assert.equal(known(g), undefined);
+  // Vayu has died: that mark is gone for them, whoever really bears it.
+  const h = marked(1);
+  assert.equal(P(h, 5).marked, true);
+  assert.equal(known(h), undefined);
+  assert.throws(
+    () => execute(h, { id: P(h, 8).id, host: false }, reap, later()),
+    /No living player is marked/,
+  );
+  toNight(h);
+  choose(h, 8, { target: P(h, 5).id });
+  finishNight(h);
+  assert.equal(known(h), 'P5', 'they may mark that player themselves');
+});
+
+void test('a visit that is sent on to somebody they had marked leaves both', () => {
+  const g = table();
+  choose(g, 8, { target: P(g, 5).id });
+  finishNight(g);
+  toNight(g);
+  choose(g, 8, { target: P(g, 1).id });
+  open(g);
+  send(g, { 8: 5 });
+  finishNight(g);
+  assert.deepEqual(
+    knownMarks(g, P(g, 8)).map((p) => p.name),
+    ['P1', 'P5'],
+  );
 });
 
 void test('visits that come take effect on Vayu', () => {

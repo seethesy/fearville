@@ -66,7 +66,7 @@ export type Player = {
   misses?: number; // Dreameater wrong guesses
   uses?: number; // saved data only: Quasar checks used before it was once a game
   // A Gravedigger's adopted ability and the player it came from.
-  copy?: { role: string; from: string };
+  copy?: Copy;
   marked?: boolean; // the Shinigami's mark
   pref?: string; // Fateweaver's preferred redirect
   // Horrors of Fearville status.
@@ -212,6 +212,17 @@ export type Claim = {
   /** Wukong made it with an ability that a failed visit gave them. */
   hollow?: true;
 };
+/** An ability somebody took on from another player. */
+export type Copy = {
+  role: string;
+  /** That player, who keeps count of its uses. */
+  from: string;
+  /** They were impaired as they gained it, so it never works. Only the
+   * Storyteller knows, and its uses are counted here. */
+  hollow?: true;
+  used?: boolean;
+  uses?: number;
+};
 export type DawnChange = {
   id: string;
   kind: 'revive' | 'become' | 'copy'; // 'become': retired
@@ -219,6 +230,7 @@ export type DawnChange = {
   role: string;
   by: string;
   from?: string; // whose ability a Gravedigger or a Star-crossed player takes on
+  hollow?: true; // as in `Copy`
 };
 export type Visit = {
   from: string;
@@ -270,8 +282,6 @@ export type WukongHoldings = {
     /** How many uses are left, or null for any number. */
     left: number | null;
   }[];
-  /** Wrong guesses so far, once they hold the Dreameater's ability. */
-  misses: number | null;
 };
 export type WukongState = {
   held: Held[];
@@ -282,8 +292,9 @@ export type WukongState = {
   /** What tonight's step opened: the answer of the player they visited, false
    * (`hollow`) where that visit failed, and the held ability they use. */
   tonight?: { night: number; lesson?: string; hollow?: true; use?: string };
-  /** Players they marked with the Shinigami's ability, and since which night.
-   * `as`: whom they take that player for, where Vayu sent the visit on. */
+  /** Players they marked with the Shinigami's ability, and since which night,
+   * as in `HmsState.sentMarks`: `player` is empty where no mark is left, and
+   * `as` whom they take that player for, where the two differ. */
   marks?: { player: string; night: number; free?: true; as?: string }[];
   /** The latest list of everybody's roles they sent in. */
   list?: { roles: { player: string; role: string }[]; right: boolean };
@@ -337,12 +348,13 @@ export type HmsState = {
   polestar?: { player: string; target: string; day: number };
   /** The Star-crossed players who have learned who their lover is. */
   loversTold?: string[];
-  /** The Star-crossed players whose lover died or left, and when. `nothing`:
-   * they still have to hear that they gain nothing. */
-  loversLost?: Record<
-    string,
-    { night: number; day?: boolean; nothing?: boolean }
-  >;
+  /** The Star-crossed players whose lover died or left, and when. */
+  loversLost?: Record<string, { night: number; day?: boolean }>;
+  /** The lover a Star-crossed player was told of, where that was not true. */
+  loversNamed?: Record<string, { player: string; role: string }>;
+  /** Who has learned that their lover is lost, or will at the next dawn.
+   * `nothing`: they still have to hear that they gain nothing. */
+  loversHeard?: Record<string, { nothing?: boolean }>;
   /** Who died in a Dying Star's supernova that day, and the votes that had
    * closed by then. */
   supernova?: { day: number; dead: string[]; voted: string[] };
@@ -387,8 +399,9 @@ export type HmsState = {
   /** The player each Stargazer takes the watched one for: the one they picked,
    * where Vayu sent that visit on. */
   watchedAs?: Record<string, string>;
-  /** Marks the Shinigami believes to be on somebody else (`as`), because Vayu
-   * sent the visit on. */
+  /** Where the Shinigami's marks are not where they take them to be. `mark` is
+   * the player who bears it, empty where it failed or fell away, and `as` the
+   * player they believe marked, empty once that one has died. */
   sentMarks?: { mark: string; as: string }[];
   // Which of a multi-target player's visits the Nightmare moves.
   nightmareRedirectSlot?: number;

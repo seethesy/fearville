@@ -370,6 +370,30 @@ void test('every later night waits too, until every named player is picked', () 
   assert.deepEqual(tonightsQuestions(g, P(g, 1)), questions);
 });
 
+void test('a day ended early looks the same with an Oracle’s questions waiting and without', () => {
+  const pages = (first: string) => {
+    const g = game([first, ...TABLE.slice(1)]);
+    finishNight(g);
+    const said = execute(
+      g,
+      { id: P(g, 4).id, host: false },
+      { action: 'astrophage', confirm: true },
+      later(),
+    );
+    assert.equal(oracles(g).length, first === 'oracle' ? 1 : 0);
+    return [
+      said,
+      ...g.players.slice(1).map((p) => {
+        const page = view(g, { id: p.id, host: false }, 1, clock);
+        const { phase, night, day, noExecution } = page;
+        const heard = [page.messages.at(-1), ...page.log].map((m) => m?.text);
+        return { phase, night, day, noExecution, heard };
+      }),
+    ];
+  };
+  assert.deepEqual(pages('oracle'), pages('gravedigger'));
+});
+
 void test('one that ends the day at once waits as well', () => {
   const g = dusk(1);
   assert.equal(oracles(g).length, 1);

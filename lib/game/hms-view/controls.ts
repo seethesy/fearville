@@ -1,6 +1,6 @@
 // Storyteller and player controls for Divine Celestials.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
-import { actsAs, marksOf, stActor, team } from '../rules/shared.ts';
+import { actsAs, knownMarks, stActor, team } from '../rules/shared.ts';
 import { mayReap } from '../hms/actions.ts';
 import { holdsClaim } from '../rules/claims.ts';
 import { declarationControls } from '../rules/fields.ts';
@@ -129,7 +129,7 @@ export function hmsControls(
         add(
           'astrophage',
           'End the day early (Storyteller’s Astrophage)',
-          'Nominations stop at once and the night begins.',
+          'Nominations stop at once.',
           confirm('End the day now'),
           true,
         );
@@ -162,7 +162,7 @@ export function hmsControls(
     add(
       'astrophage',
       'End the day early',
-      'Once per game. Nominations stop at once and the night begins. Everyone hears that the day ended, but not who ended it.',
+      'Once per game. Nominations and votes stop at once. Everyone hears that the day ended, but not who ended it.',
       confirm('End the day now'),
       true,
     );
@@ -174,15 +174,13 @@ export function hmsControls(
       confirm('Skip tonight'),
       true,
     );
-  // Whom they chose, not where another role's power sent the visit.
-  const marked = day && mayReap(g, me) ? marksOf(g, me) : [];
+  // Whom they chose, not where the visit went or whether it failed.
+  const marked = day && mayReap(g, me) ? knownMarks(g, me) : [];
   if (marked.length)
     add(
       'reap',
       'Reap your marks',
-      `Marked: ${[...new Set(marked.map((m) => m.known.name))].join(
-        ', ',
-      )}. Every marked player dies now and all marks clear. Nobody learns it was you.${me.role === 'wukong' ? ' It is the one ability you may use today.' : ''}`,
+      `Marked: ${marked.map((q) => q.name).join(', ')}. Every marked player dies now and all marks clear. Nobody learns it was you.${me.role === 'wukong' ? ' It is the one ability you may use today.' : ''}`,
       confirm('Kill every marked player'),
       true,
     );

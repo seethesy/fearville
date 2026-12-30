@@ -251,12 +251,17 @@ export function heldBy(g: Game, p: Player, r: string): Held | undefined {
   const left = all.filter((h) => !h.used);
   return left.find((h) => !h.hollow) ?? left[0] ?? all.at(-1);
 }
+/** Whether this ability came to them while they were impaired. They have it as
+ * far as they know, and it never works. */
+export const hollowCopy = (p: Player, r: string) =>
+  !!p.copy?.hollow && p.copy.role === r && actsAs(p) !== r;
 // A Gravedigger's adopted ability shares the source player's limited uses, so
 // that player holds the ledger for it. Wukong has one for each time they
 // gained the ability.
 export function usageHolder(g: Game, p: Player, r: string): Ledger {
   if (p.role === 'wukong') return heldBy(g, p, r) ?? {};
   if (p.copy?.role !== r || actsAs(p) === r) return p;
+  if (p.copy.hollow) return p.copy;
   return g.players.find((q) => q.id === p.copy!.from) ?? p;
 }
 /** Whether a Wukong has used the one ability they may use by day. */
@@ -344,9 +349,10 @@ export const actorOf = (g: Game, id: string) =>
   id === ST ? stActor(g)! : person(g, id);
 export const ok = (p: Player) => p.id === ST || healthy(p);
 /** Whether the ability of this task works: what a failed visit seemed to give
- * Wukong never does. */
+ * Wukong never does, nor what somebody gained while impaired. */
 export const works = (g: Game, t: Task, p: Player) =>
   ok(p) &&
+  !hollowCopy(p, t.role) &&
   !(
     t.from &&
     (t.lesson
@@ -470,53 +476,59 @@ export const stargazerVisitors = (g: Game, p: Player) =>
 /** Whether this player has come back to life during this game. */
 export const wasRevived = (g: Game, id: string) =>
   !!g.hms?.revived?.some((r) => r.player === id);
-/**
- * The living players somebody marked, each beside the player they take them
- * for. A mark left on a visit that Vayu sent on is where they believe it to
- * be, so that nothing they are shown tells them otherwise while that player
- * lives. Wukong's marks are their own; every other one is the Shinigami's.
- */
-export function marksOf(g: Game, p?: Player | null) {
-  const living = (id: string | undefined) =>
-    g.players.find((q) => q.id === id && q.alive && !q.departed);
-  type Mark = { player: string; as?: string; free?: boolean };
-  const own: Mark[] =
-    p?.role === 'wukong'
-      ? (g.hms?.wukong?.[p.id]?.marks ?? [])
-      : g.players
-          .filter((q) => q.marked)
-          .flatMap((q): Mark[] => {
-            const sent = (g.hms?.sentMarks ?? []).filter(
-              (x) => x.mark === q.id && living(x.as),
-            );
-            const free = !!g.hms?.freeMarks?.includes(q.id);
-            return sent.length
-              ? sent.map((x) => ({ player: q.id, as: x.as, free }))
-              : [{ player: q.id, free }];
-          });
-  return own.flatMap((m) => {
-    const player = living(m.player);
-    return player
-      ? [{ player, known: living(m.as) ?? player, free: !!m.free }]
-      : [];
-  });
+/** The marks somebody left: `player` bears one, and `as` is whom they take
+ * that player for, where the two differ. Either is empty where there is none.
+ * Wukong's marks are their own; every other one is the Shinigami's. */
+function marksLeft(
+  g: Game,
+  p?: Player | null,
+): { player: string; as?: string; free?: boolean }[] {
+  if (p?.role === 'wukong') return g.hms?.wukong?.[p.id]?.marks ?? [];
+  const sent = g.hms?.sentMarks ?? [];
+  return [
+    ...g.players
+      .filter((q) => q.marked)
+      .map((q) => ({
+        player: q.id,
+        free: !!g.hms?.freeMarks?.includes(q.id),
+        ...(sent.some((x) => x.mark === q.id) && { as: '' }),
+      })),
+    ...sent.map((x) => ({ player: '', as: x.as })),
+  ];
 }
-/** Whom somebody may mark without a visit: everyone else living who came back
- * to life during this game and is not marked. */
-export function freeMarks(g: Game, p?: Player | null) {
-  const marked = marksOf(g, p).map((m) => m.player.id);
+/** The living players who bear a mark of theirs. */
+export const marksOf = (g: Game, p?: Player | null) =>
+  marksLeft(g, p).flatMap((m) => {
+    const player = g.players.find(
+      (q) => q.id === m.player && q.alive && !q.departed,
+    );
+    return player ? [{ player, free: !!m.free }] : [];
+  });
+/** The players they believe marked. A visit that failed, or that Vayu sent on,
+ * marks whom they picked as far as they know, and nothing they are shown says
+ * otherwise. */
+export function knownMarks(g: Game, p?: Player | null) {
+  const known = marksLeft(g, p).map((m) => m.as ?? m.player);
   return g.players.filter(
-    (q) =>
-      q.alive &&
-      !q.departed &&
-      !marked.includes(q.id) &&
-      (p?.role === 'wukong' ? q.id !== p.id : q.role !== 'grimreaper') &&
-      wasRevived(g, q.id),
+    (q) => q.publicAlive && !q.departed && known.includes(q.id),
   );
 }
 /** Whether somebody takes this player for marked. */
 export const knownMark = (g: Game, p: Player, id: string) =>
-  marksOf(g, p).some((m) => m.known.id === id);
+  knownMarks(g, p).some((q) => q.id === id);
+/** Whom somebody may mark without a visit: everyone else living who came back
+ * to life during this game and is not marked, as far as they know. */
+export function freeMarks(g: Game, p?: Player | null) {
+  const marked = knownMarks(g, p);
+  return g.players.filter(
+    (q) =>
+      q.alive &&
+      !q.departed &&
+      !marked.includes(q) &&
+      (p?.role === 'wukong' ? q.id !== p.id : q.role !== 'grimreaper') &&
+      wasRevived(g, q.id),
+  );
+}
 // Where the Nightmare sends the haunted player's visit tonight.
 export function nightmareRedirect(g: Game) {
   const s = hms(g);

@@ -489,7 +489,7 @@ void test('a held Astrophage ends the day, a held Amaterasu skips the night', ()
   give(h, 'astrophage');
   toDay(h);
   act(h, { action: 'astrophage', confirm: true });
-  assert.equal(h.phase, 'night');
+  assert.equal(h.phase, 'dayReview');
   assert.deepEqual(holds(h), ['astrophage×0']);
   assert.equal(P(h, seatOf(h, 'astrophage')).used, false);
 });

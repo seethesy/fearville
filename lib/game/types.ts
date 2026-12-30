@@ -88,6 +88,7 @@ export {
   type NightHold,
   type DeathItem,
   type Claim,
+  type Copy,
   type DawnChange,
   type Visit,
   type DeclarationKind,

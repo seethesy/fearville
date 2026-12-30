@@ -30,6 +30,7 @@ import {
   enforce,
   forgetClaims,
   heldBy,
+  hollowCopy,
   hms,
   noteDeclaration,
   spendToday,
@@ -99,6 +100,7 @@ export const holdsClaim = (g: Game, p: Player, role: string) =>
 export function failsToday(g: Game, p: Player, role: string): string {
   if (roleToday(g, p) !== p.role && p.copy?.role !== role)
     return ' today, but that is not their real role';
+  if (hollowCopy(p, role)) return ', gained while they were impaired';
   return heldBy(g, p, role)?.hollow ? HOLLOW : impaired(p);
 }
 /** How a held ability fails that Wukong gained on a visit that failed. */

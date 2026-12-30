@@ -135,7 +135,6 @@ export function holdings(g: Game, p: Player): WukongHoldings {
         ? held.filter((h) => h.role === r && !isSpent(h)).length
         : null,
     })),
-    misses: roles.includes('dreameater') ? (p.misses ?? 0) : null,
   };
 }
 /** Keeps what their page says until dawn: the night's changes come out with
@@ -194,28 +193,41 @@ export function wukongList(g: Game, p: Player) {
 }
 
 /** The marks of a Shinigami's ability that Wukong uses. They are Wukong's own,
- * apart from every other mark, from the moment they are made. */
+ * apart from every other mark, from the moment they are made. After the visit
+ * come the free ones, which nothing sends on. */
 export function leaveMarks(
   g: Game,
   p: Player,
   visited: readonly Player[],
   picked: readonly Player[],
-  free: readonly Player[],
+  works: boolean,
 ) {
-  const { night } = g;
   (stateOf(g, p).marks ??= []).push(
-    ...visited.map((q, i) => ({
-      player: q.id,
-      night,
-      ...(picked[i] !== q && { as: picked[i].id }),
-    })),
-    ...free.map((q) => ({ player: q.id, night, free: true as const })),
+    ...picked.map((as, i) => {
+      const free = i >= visited.length;
+      const reached = free ? as : visited[i];
+      return {
+        player: works ? reached.id : '',
+        night: g.night,
+        ...((!works || reached !== as) && { as: as.id }),
+        ...(free && { free: true as const }),
+      };
+    }),
   );
 }
-/** Another player died: none of the marks Wukong left on them holds. */
+/** Somebody died. No mark on them holds, and whoever left one there no longer
+ * takes them for marked; one that sits on another player goes on holding. */
 export function dropMarks(g: Game, dead: string) {
-  for (const mine of Object.values(g.hms?.wukong ?? {}))
-    mine.marks = mine.marks?.filter((m) => m.player !== dead);
+  const off = (id: string) => (id === dead ? '' : id);
+  const s = hms(g);
+  s.sentMarks = s.sentMarks
+    ?.map((x) => ({ mark: off(x.mark), as: off(x.as) }))
+    .filter((x) => x.mark || x.as);
+  if (!s.sentMarks?.length) delete s.sentMarks;
+  for (const mine of Object.values(s.wukong ?? {}))
+    mine.marks = mine.marks
+      ?.map((m) => ({ ...m, player: off(m.player), as: off(m.as ?? m.player) }))
+      .filter((m) => m.player || m.as);
 }
 
 // ----------------------------------------------------------- tonight's choice

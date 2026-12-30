@@ -325,6 +325,8 @@ void test('the day an Astrophage ends early leads into the skipped night too', (
   const g = dayTwo();
   skip(g);
   execute(g, as(g, 7), { action: 'astrophage', confirm: true }, later());
+  assert.equal(g.phase, 'dayReview');
+  endDay(g)();
   assert.deepEqual([g.night, g.day, g.phase], [3, 3, 'discovery']);
   assert.deepEqual(said(g).slice(-2), ['The day ends early.', LINE]);
 });

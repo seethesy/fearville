@@ -54,53 +54,81 @@ export function keptByLover(g: Game, p: Player, d: DeathItem): boolean {
 }
 
 /**
- * A lover has died, or left the table, which counts as dying. The protection
- * ends for good, and what they leave is decided now: what an ability that
- * can't be passed on, or an impaired Star-crossed, gains is nothing.
+ * Somebody has died, or left the table, which counts as dying. If they were a
+ * lover, the protection ends for good, and what they leave is decided now: the
+ * ability of one that can't be passed on, or for an impaired Star-crossed, is
+ * nothing. An impaired one is told what one whose ability works would be, about
+ * the lover they were told of.
  */
-export function loverLost(g: Game, lover: Player, now: number) {
+export function loverLost(g: Game, lost: Player, now: number) {
   const s = hms(g);
   for (const p of g.players) {
-    if (p.role !== 'starcrossed' || p.charge !== lover.id) continue;
-    if (p.id === lover.id || p.departed || s.loversLost?.[p.id]) continue;
-    const works = p.alive && isStarCrossed(g, p) && healthy(p);
-    const passes = COPYABLE.includes(lover.role);
-    (s.loversLost ??= {})[p.id] = {
-      night: g.night,
-      ...(g.phase !== 'night' && { day: true }),
-      ...(works && !passes && { nothing: true }),
-    };
-    if (works && passes)
-      s.dawnChanges.push({
-        id: uuid(),
-        kind: 'copy',
-        player: p.id,
-        role: lover.role,
-        from: lover.id,
-        by: p.id,
-      });
-    log(
-      g,
-      `${p.name} (Star-crossed) lost their lover ${lover.name}${
-        !p.alive
-          ? ', and is dead already'
-          : !works
-            ? ' while impaired: they gain nothing'
-            : passes
-              ? ` and gains the ${roleName(lover.role)} ability at the next dawn`
-              : `: the ${roleName(lover.role)} ability can’t be passed on`
-      }. They can be killed now.`,
-      now,
-    );
+    if (p.role !== 'starcrossed' || p.departed || p.id === lost.id) continue;
+    const real = p.charge === lost.id && !s.loversLost?.[p.id];
+    const works = real && p.alive && isStarCrossed(g, p) && healthy(p);
+    if (real) {
+      (s.loversLost ??= {})[p.id] = {
+        night: g.night,
+        ...(g.phase !== 'night' && { day: true }),
+      };
+      log(g, lossLine(p, lost, works), now);
+    }
+    if (works) hearLoss(g, p, lost.id, lost.role);
+    else if (p.alive && toldLover(g, p)?.player === lost.id)
+      hearLoss(g, p, lost.id, toldLover(g, p)!.role, true);
   }
+}
+/** The Storyteller's line about it. */
+function lossLine(p: Player, lover: Player, works: boolean) {
+  const ability = `the ${roleName(lover.role)} ability`;
+  const gains = !p.alive
+    ? ', and is dead already'
+    : !works
+      ? ' while impaired: they gain nothing, and don’t know it'
+      : COPYABLE.includes(lover.role)
+        ? ` and gains ${ability} at the next dawn`
+        : `: ${ability} can’t be passed on`;
+  return `${p.name} (Star-crossed) lost their lover ${lover.name}${gains}. They can be killed now.`;
+}
+/** The lover this player was told of, true or not, for as long as they have not
+ * heard that they are lost. */
+export function toldLover(g: Game, p: Player) {
+  const s = hms(g);
+  if (!s.loversTold?.includes(p.id) || s.loversHeard?.[p.id]) return;
+  const lover = loverOf(g, p);
+  return (
+    s.loversNamed?.[p.id] ?? (lover && { player: lover.id, role: lover.role })
+  );
+}
+/** They learn at the next dawn that their lover is lost, and what it gives. */
+function hearLoss(
+  g: Game,
+  p: Player,
+  from: string,
+  role: string,
+  hollow?: true,
+) {
+  const s = hms(g);
+  const passes = COPYABLE.includes(role);
+  (s.loversHeard ??= {})[p.id] = passes ? {} : { nothing: true };
+  if (passes)
+    s.dawnChanges.push({
+      id: uuid(),
+      kind: 'copy',
+      player: p.id,
+      role,
+      from,
+      by: p.id,
+      ...(hollow && { hollow }),
+    });
 }
 
 /** The dawn on which a Star-crossed player hears that they gain nothing. */
 export function lossesAtDawn(g: Game, now: number) {
-  for (const [id, lost] of Object.entries(g.hms?.loversLost ?? {})) {
+  for (const [id, heard] of Object.entries(g.hms?.loversHeard ?? {})) {
     const p = g.players.find((q) => q.id === id);
-    if (!lost.nothing || !p) continue;
-    delete lost.nothing;
+    if (!heard.nothing || !p) continue;
+    delete heard.nothing;
     // An Amnesiac is told only what came of it.
     const why =
       p.curse === 'amnesiac'
@@ -199,6 +227,7 @@ export function resolveStarCrossed(
     c,
   );
   (s.loversTold ??= []).push(p.id);
+  if (!truth) (s.loversNamed ??= {})[p.id] = { player: named.id, role: shown };
   context.came?.({
     to: [named.id],
     answer: roleName(shown),

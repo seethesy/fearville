@@ -14,11 +14,9 @@ import { recapOfDeath } from '../rules/death.ts';
 import { pendingDeath } from '../rules/night.ts';
 import { riteAction } from '../../rite/engine.ts';
 import { requireThat, guessLine, nameOf, clean, usedLine } from './shared.ts';
-import { missingForNight } from '../rules/nightfall.ts';
 import { rulesFor } from './script.ts';
-import { NIGHT_SKIPPED } from '../dawn-news.ts';
 import { INTRODUCTIONS } from '../rules/waking.ts';
-import { snapshot, setPhase, beginNight, tasks } from './lifecycle.ts';
+import { snapshot, setPhase, tasks } from './lifecycle.ts';
 import { executeSeatCommand } from './seats.ts';
 import {
   CANCEL_STALE,
@@ -221,15 +219,12 @@ export function executeCommand(
   const result = hmsAction(g, actor, c, now);
   if (result === 'END_DAY') {
     if (g.phase === 'discovery') rulesFor(g).endDiscovery?.(g, now);
-    // The night waits for what the Storyteller still has to pick. The
-    // day is over all the same: nothing is left to rule on in its review.
-    if (pendingDeath(g) || missingForNight(g)) {
-      setPhase(g, 'dayReview', now);
-      if (!g.execution) g.noExecution = { day: g.day };
-      return 'The day ends early. Settle what tonight needs to begin the night.';
-    }
-    beginNight(g, now);
-    return `The day ends early. ${g.phase === 'night' ? 'Night begins.' : NIGHT_SKIPPED}`;
+    // The day's review always comes in between. A night that began at once
+    // on some days only would tell everybody whether the Storyteller had
+    // something left to settle.
+    setPhase(g, 'dayReview', now);
+    if (!g.execution) g.noExecution = { day: g.day };
+    return 'The day ends early.';
   }
   if (result !== null) return result;
   const setupCommandResult = setupCommand(g, actor, c, now);

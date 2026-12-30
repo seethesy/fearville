@@ -66,7 +66,7 @@ type Reminder = { text: string; card: MessageCard };
 /** The Star-crossed hears again what they were told, true or not. */
 function loverReminder(g: Game, p: Player): Reminder | null {
   const said = g.startTold?.[p.id]?.find((t) => t.task.startsWith(p.role));
-  if (!said || g.hms?.loversLost?.[p.id]) return null;
+  if (!said || g.hms?.loversHeard?.[p.id]) return null;
   return {
     text: said.text,
     card: messageCard('Your lover', [words(said.text)]),

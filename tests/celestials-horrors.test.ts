@@ -4,6 +4,7 @@ import { roleNameNow, type Game } from '../lib/game/types.ts';
 import { automaticWinner, execute, tasks, tick } from '../lib/game/engine.ts';
 import { enqueueDeath, pendingDeath } from '../lib/game/hms.ts';
 import { settledFields } from '../lib/game/rules/settled.ts';
+import { knownMarks } from '../lib/game/rules/shared.ts';
 import { view } from '../lib/game/view.ts';
 import { seatStatuses } from '../lib/game/view/seats.ts';
 import { approveQuestions } from './end-day.ts';
@@ -157,6 +158,67 @@ void test('a free mark needs no visit that night', () => {
   reap(g);
   assert.deepEqual([P(g, 1).alive, P(g, 1).marked], [false, false]);
 });
+void test('nothing tells the Shinigami that a mark failed, until the reap kills nobody', () => {
+  const g = returned();
+  choose(g, 10, { target: P(g, 2).id, also: [P(g, 1).id] });
+  P(g, 10).poisoned = true;
+  const h = returned();
+  choose(h, 10, { target: P(h, 2).id, also: [P(h, 1).id] });
+  for (const x of [g, h]) finishNight(x);
+  assert.deepEqual(
+    g.players.filter((p) => p.marked),
+    [],
+  );
+  const reapControl = (x: Game) =>
+    JSON.stringify(
+      view(x, seat(x, 10), 1, clock).controls.find((c) => c.action === 'reap'),
+    );
+  assert.match(reapControl(g), /Marked: P1, P2\./);
+  assert.equal(reapControl(g), reapControl(h));
+  // Nor does the list of whom they may mark on the next night.
+  for (const x of [g, h]) toNight(x);
+  const offer = (x: Game) => {
+    const { options, also } = view(x, seat(x, 10), 1, clock).nightChoice!;
+    return [
+      options.filter((o) => !o.eligible).map((o) => o.name),
+      also?.players.length,
+    ];
+  };
+  assert.deepEqual(offer(g), offer(h));
+  // The Storyteller sees both: no mark, and what the Shinigami believes.
+  upTo(g, 'grimreaper');
+  assert.match(
+    view(g, host, 1, clock).controls.find((c) => c.action === 'night')!
+      .description!,
+    /Not marked, though P10 believes so: P1, P2\./,
+  );
+  for (const x of [g, h]) {
+    finishNight(x);
+    assert.equal(
+      execute(x, seat(x, 10), { action: 'reap', confirm: true }, later()),
+      'You reap your marks.',
+    );
+  }
+  doomed(h);
+  assert.deepEqual([P(h, 1).alive, P(h, 2).alive], [false, false]);
+  assert.equal(pendingDeath(g), null);
+  assert.deepEqual([P(g, 1).alive, P(g, 2).alive], [true, true]);
+  assert.equal(reapControl(g), undefined, 'every mark is gone, as they see it');
+});
+void test('a mark they believe in falls away with that player', () => {
+  const g = game(MARKED);
+  choose(g, 10, { target: P(g, 2).id });
+  P(g, 10).poisoned = true;
+  finishNight(g);
+  assert.deepEqual(
+    knownMarks(g, P(g, 10)).map((p) => p.name),
+    ['P2'],
+  );
+  toNight(g, 2);
+  finishNight(g);
+  assert.deepEqual(knownMarks(g, P(g, 10)), []);
+  assert.equal(g.hms!.sentMarks, undefined);
+});
 void test('no revived player, no free mark', () => {
   const g = game(MARKED);
   assert.equal(view(g, seat(g, 10), 1, clock).nightChoice!.also, undefined);
@@ -252,7 +314,7 @@ void test('Discovery does not end without the death, however it ends', () => {
         later(),
       ),
     // The Astrophage ends the day: nobody was asked about an execution.
-    night: (g) =>
+    dayReview: (g) =>
       execute(g, seat(g, 9), { action: 'astrophage', confirm: true }, later()),
   };
   for (const [phase, end] of Object.entries(ends)) {

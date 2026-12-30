@@ -110,7 +110,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     notes.push(
       t.lesson
         ? 'The visit failed, so you choose what they learn from it.'
-        : 'They gained this ability on a visit that failed, so it fails whenever they use it.',
+        : `They gained this ability ${t.from ? 'on a visit that failed' : 'while they were impaired'}, so it fails whenever they use it.`,
     );
   if (p && p.id !== ST) rulesFor(g).curseNotes?.(p, notes);
   if (p?.role === 'lostsoul')

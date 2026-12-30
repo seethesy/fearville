@@ -391,7 +391,7 @@ void test('Shinigami marks and reaps on confirmation; the Astrophage ends the da
   assert.equal(P(g, 2).publicAlive, false);
   const astro = { id: P(g, 7).id, host: false };
   execute(g, astro, { action: 'astrophage', confirm: true }, later());
-  assert.equal(g.phase, 'night');
+  assert.equal(g.phase, 'dayReview');
   assert.ok(
     g.messages.some((m) => m.to === 'all' && /day ends early/.test(m.text)),
   );
@@ -948,7 +948,7 @@ void test('the Astrophage’s day end names nobody, keeps a decided execution an
   const before = g.log.length;
   const astro = { id: P(g, 7).id, host: false };
   execute(g, astro, { action: 'astrophage', confirm: true }, later());
-  assert.equal(g.phase, 'night');
+  assert.equal(g.phase, 'dayReview');
   assert.equal(P(g, 1).alive, false, 'the decided execution happened');
   const announced = [
     ...g.log.slice(before).filter((l) => l.public),

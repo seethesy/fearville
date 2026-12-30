@@ -16,6 +16,7 @@ import {
   livingNeighbors,
   isMoon,
   freeMarks,
+  knownMarks,
   marksOf,
   werewolfCap,
   actsAs,
@@ -161,6 +162,13 @@ function markFields(
   );
   if (marked.length)
     notes.push(`Marked already: ${[...new Set(marked)].join(', ')}.`);
+  const believed = knownMarks(g, p).filter(
+    (q) => !marksOf(g, p).some((m) => m.player === q),
+  );
+  if (p && believed.length)
+    notes.push(
+      `Not marked, though ${p.name} believes so: ${namesOr(believed)}.`,
+    );
 }
 // A row for each guess the Dreameater sent. The page adds more from the first.
 function dreameaterFields(

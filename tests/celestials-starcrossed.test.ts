@@ -11,7 +11,7 @@ import { pendingDeath } from '../lib/game/hms.ts';
 import { enqueueDeath } from '../lib/game/rules/night.ts';
 import { removeMember } from '../lib/game/membership.ts';
 import { settledFields } from '../lib/game/rules/settled.ts';
-import { holdsClaim } from '../lib/game/rules/claims.ts';
+import { failsToday, holdsClaim } from '../lib/game/rules/claims.ts';
 import { view } from '../lib/game/view.ts';
 import {
   P,
@@ -277,20 +277,82 @@ void test('a Drunk one is told what the Storyteller says, and dies like anyone',
   toNight(g, 1);
   assert.equal(P(g, 1).alive, false);
 });
-void test('one who is feared as the lover dies gains nothing', () => {
-  const g = table();
-  finishNight(g);
-  P(g, 1).poisoned = true;
-  dies(g, 2);
-  const before = said(g, 1).length;
+void test('one who is feared as the lover dies gains nothing, and nothing tells them so', () => {
+  const lost = (feared: boolean, lover: number) => {
+    const g = table(lover);
+    finishNight(g);
+    P(g, 1).poisoned = feared;
+    dies(g, lover);
+    toNight(g);
+    finishNight(g);
+    P(g, 1).poisoned = false;
+    return g;
+  };
+  for (const lover of [2, 3, 4]) {
+    const [g, h] = [lost(true, lover), lost(false, lover)];
+    assert.deepEqual(said(g, 1), said(h, 1));
+    const controls = (x: Game) =>
+      x.players.reduce(
+        (text, p) => text.replaceAll(p.id, p.name),
+        JSON.stringify(view(x, seat(x, 1), 1, clock).controls),
+      );
+    assert.deepEqual(controls(g), controls(h));
+  }
+  // The Halo's visit is theirs to make, and counts as one that failed.
+  const g = lost(true, 2);
   toNight(g);
-  finishNight(g);
-  assert.equal(P(g, 1).copy, undefined);
-  assert.ok(
-    !said(g, 1)
-      .slice(before)
-      .some((m) => /lover|gain/.test(m)),
+  choose(g, 1, { target: P(g, 3).id });
+  while (tasks(g).find((t) => !t.done)!.role !== 'halo') step(g);
+  const t = tasks(g).find((t) => !t.done)!;
+  assert.equal(settledFields(g, t), null, 'the Storyteller picks the number');
+  assert.match(
+    view(g, host, 1, clock).controls.find((c) => c.action === 'night')!
+      .description!,
+    /gained this ability while they were impaired/,
   );
+  // The Sunlight's declaration is spent as theirs, and does nothing.
+  const s = lost(true, 4);
+  assert.equal(
+    failsToday(s, P(s, 1), 'polestar'),
+    ', gained while they were impaired',
+  );
+  execute(
+    s,
+    seat(s, 1),
+    { action: 'polestar', target: P(s, 3).id, confirm: true },
+    later(),
+  );
+  assert.equal(holdsClaim(s, P(s, 1), 'polestar'), false);
+  assert.equal(P(s, 4).used, false, 'the dead Sunlight’s own use is untouched');
+});
+void test('one who was told of a false lover hears it when that one dies', () => {
+  const g = table(2, { 0: 'drunk' });
+  while (tasks(g).find((t) => !t.done)!.role !== 'starcrossed') step(g);
+  execute(
+    g,
+    host,
+    {
+      action: 'night',
+      task: tasks(g).find((t) => !t.done)!.key,
+      poisonAcknowledged: true,
+      lover: P(g, 5).id,
+      reveal: 'insomniac',
+    },
+    after(g),
+  );
+  finishNight(g);
+  // The real one dies: they were not told that this is their lover.
+  const before = said(g, 1).length;
+  toNight(g, 2);
+  finishNight(g);
+  assert.deepEqual(said(g, 1).slice(before), []);
+  toNight(g, 5);
+  finishNight(g);
+  assert.match(
+    lastMessage(g, 1),
+    /^Your lover has died\. You have the Insomniac ability/,
+  );
+  assert.equal(P(g, 1).copy!.hollow, true);
 });
 void test('an Amnesiac hears only names', () => {
   const g = table(3, { 0: 'amnesiac' });

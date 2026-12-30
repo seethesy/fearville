@@ -2,7 +2,14 @@ import { hexable, placeCurse } from '../rules/curses.ts';
 import { characterParts, hofCharacterText } from '../rules/setup.ts';
 import { cometLine, type CometNews } from '../comet.ts';
 import { messageCard, playersPart, words } from '../message-card.ts';
-import { role, type Game, type MessageCard, type Player } from '../types.ts';
+import {
+  role,
+  type Copy,
+  type DawnChange,
+  type Game,
+  type MessageCard,
+  type Player,
+} from '../types.ts';
 import {
   person,
   nameOf,
@@ -21,7 +28,12 @@ import { askAtDawn, lapseTulips } from './red-tulip.ts';
 import { forgetEclipsed } from './solar-eclipse.ts';
 import { lossesAtDawn } from './star-crossed.ts';
 import { vayuAtDawn } from './vayu.ts';
-import { stateOf, wukongAtDawn, wukongAtNightfall } from './wukong.ts';
+import {
+  dropMarks,
+  stateOf,
+  wukongAtDawn,
+  wukongAtNightfall,
+} from './wukong.ts';
 import { enqueueDeath } from '../rules/night.ts';
 
 export function celestialNight(g: Game, now: number) {
@@ -55,11 +67,8 @@ export function celestialDawn(g: Game, now: number) {
   for (const { kind, player, by } of s.dawnChanges)
     if (kind === 'revive') (s.revived ??= []).push({ player, by });
   const returned = isisAtDawn(g);
-  // Whoever has died bears no mark, for the Shinigami either.
-  s.sentMarks = s.sentMarks?.filter((x) =>
-    g.players.some((p) => p.id === x.as && p.alive),
-  );
-  if (!s.sentMarks?.length) delete s.sentMarks;
+  // Whoever has died bears no mark, before anybody returns.
+  for (const p of g.players) if (!p.alive) dropMarks(g, p.id);
   for (const ch of s.dawnChanges) {
     const p = person(g, ch.player);
     // A Gravedigger, or a Star-crossed player who lost their lover, takes on
@@ -73,11 +82,15 @@ export function celestialDawn(g: Game, now: number) {
           night: g.night,
           ...usesOf(g.players.find((q) => q.id === ch.from)),
         });
-      else p.copy = { role: ch.role, from: ch.from ?? '' };
+      else p.copy = copied(g, ch);
       tell(g, p.id, copyText(p, ch.role), copyCard(p, ch.role), now);
       log(
         g,
-        `${p.name} (${roleName(p.role)}) adopts the ${roleName(ch.role)} ability of ${nameOf(g, ch.from ?? '')}.`,
+        `${p.name} (${roleName(p.role)}) ${
+          ch.hollow
+            ? `believes they have the ${roleName(ch.role)} ability. It never works`
+            : `adopts the ${roleName(ch.role)} ability of ${nameOf(g, ch.from ?? '')}`
+        }.`,
         now,
       );
       continue;
@@ -218,6 +231,16 @@ function cometNews(g: Game, now: number): CometNews[] {
     log(g, cometLine(found), now, true);
   }
   return news;
+}
+/** The ability somebody takes on. One that never works keeps its own count, and
+ * is as spent as it would be. */
+function copied(g: Game, { role, from = '', hollow }: DawnChange): Copy {
+  const source = g.players.find((q) => q.id === from);
+  return {
+    role,
+    from,
+    ...(hollow && { hollow, ...(source?.role === role && usesOf(source)) }),
+  };
 }
 /** Whether a player has used up their own ability. */
 const usesOf = (p: Player | undefined) => ({
