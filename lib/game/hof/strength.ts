@@ -241,6 +241,7 @@ export const CELESTIALS_RATINGS: Readonly<Record<string, RoleRating>> = {
   asterism: villager(3, 'Information', [3, 0, 0, 0], true),
   nova: villager(2, 'Protection', [0, 0, 2, 0], true),
   amaterasu: villager(3, 'Protection', [0, 0, 3, 0], true),
+  redtulip: villager(2, 'Support', [0, 0, 1, 2], true),
   // Haunts
   sunspot: haunt(3, 'Disruption', [0, 3, 0, 0]),
   blackhole: haunt(3, 'Deception', [0, 0, 3, 0]),

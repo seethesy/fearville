@@ -198,10 +198,17 @@ export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
 }
 
 // What the table waits for: a declaration a player has made, the one a
-// Vengeful player owes, and the new target of an Executioner. A form that only
+// Vengeful player owes, the new target of an Executioner, and whose curse a
+// Red Tulip breaks. A form that only
 // records what might still be declared is not one.
 const waitsForStoryteller = (c: Control) =>
-  ['ruleClaim', 'hagDeclare', 'newTarget', 'eclipseFalls'].includes(c.action);
+  [
+    'ruleClaim',
+    'hagDeclare',
+    'newTarget',
+    'eclipseFalls',
+    'tulipHolder',
+  ].includes(c.action);
 
 type Add = (
   action: string,

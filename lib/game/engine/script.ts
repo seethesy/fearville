@@ -125,11 +125,13 @@ export interface ScriptRules {
   tasks(g: Game): Task[];
   choice(g: Game, t: Task): ChoiceSpec | null;
   beginNight?(g: Game, now: number): void;
-  /** What the Storyteller still has to settle before the coming night. */
   /** Why a night asks nothing of a player who would act by their role; with
    * no player, what the Storyteller is told about it. */
   nightNote?(g: Game, p: Player | null): string;
+  /** What the Storyteller still has to settle before the coming night. */
   nightWaits?(g: Game): string;
+  /** The same before the next dawn, whether or not the night is played. */
+  dawnWaits?(g: Game): string;
   /** Whether a night task of the script's own needs nothing from the
    * Storyteller; undefined leaves it to the shared rules. */
   settled?(
@@ -166,8 +168,9 @@ export interface ScriptRules {
   dawn?(g: Game, now: number): DawnNews | void;
   /** A player has left the table for good, during the game. */
   left?(g: Game, p: Player, now: number): void;
-  /** What has to happen before Discovery is over, however it ends. */
-  endDiscovery?(g: Game, now: number): void;
+  /** What has to happen before Discovery is over, however it ends. Returns why
+   * it can't be over yet, or ''. */
+  endDiscovery?(g: Game, now: number): string;
   reviewSeconds?(g: Game): number;
   tally?(g: Game, b: Nomination, at: number, corrected?: string): void;
   /** The one answer a role replaces when this vote is counted, as things

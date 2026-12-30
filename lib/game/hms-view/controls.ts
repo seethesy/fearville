@@ -4,7 +4,18 @@ import { actsAs, stActor, team } from '../rules/shared.ts';
 import { holdsClaim } from '../rules/claims.ts';
 import { declarationControls } from '../rules/fields.ts';
 import { eclipsedToday } from '../hms/solar-eclipse.ts';
+import { choosing, undecided } from '../hms/red-tulip.ts';
+import { curseLabel } from '../rules/curses.ts';
+import { nameOf } from '../engine/shared.ts';
 import { check, select, none } from './fields.ts';
+const curseField = (curses: string[]) =>
+  select(
+    'curse',
+    'Curse to break',
+    curses.map((id) => ({ value: id, label: curseLabel(id) })),
+    '',
+    true,
+  );
 export function hmsControls(
   g: Game,
   a: Actor,
@@ -35,6 +46,33 @@ export function hmsControls(
   ];
   if (a.host) {
     if (running) {
+      const tulip = choosing(g);
+      if (tulip)
+        add(
+          'redTulip',
+          `Break a curse for ${nameOf(g, tulip.player)}`,
+          `The Horror killed ${nameOf(g, tulip.player)} (Red Tulip). Their page asks which curse to break, until the next dawn. Enter it here if they tell you.${tulip.fails ? ' They are impaired: nothing breaks.' : ''}`,
+          [
+            { key: 'player', label: '', type: 'hidden', value: tulip.player },
+            curseField(tulip.curses),
+          ],
+        );
+      const waits = undecided(g);
+      if (waits?.among.length)
+        add(
+          'tulipHolder',
+          `Choose whose ${curseLabel(waits.curse)} breaks`,
+          `The Red Tulip chose ${curseLabel(waits.curse)}. Whoever you pick is no longer cursed with it. Nobody is told.`,
+          [
+            select(
+              'holder',
+              `Living Villager who is ${curseLabel(waits.curse)}`,
+              ps.filter((o) => waits.among.some((p) => p.id === o.value)),
+              '',
+              true,
+            ),
+          ],
+        );
       const eclipsed = eclipsedToday(g);
       if (eclipsed)
         add(
@@ -86,6 +124,14 @@ export function hmsControls(
   }
   const me = g.players.find((p) => p.id === a.id);
   if (!me || !running) return;
+  const tulip = choosing(g, me.id);
+  if (tulip)
+    add(
+      'redTulip',
+      'Break a curse',
+      'The Horror killed you. These curses are in play. Choose one to break before the next dawn.',
+      [curseField(tulip.curses)],
+    );
   if (me.role === 'astrophage' && me.alive && !me.used && day && living > 4)
     add(
       'astrophage',

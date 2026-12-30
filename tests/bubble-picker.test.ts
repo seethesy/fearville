@@ -177,6 +177,30 @@ void test('role picks are grouped by team, with None first', () => {
   assert.equal(r.groups[5].bubbles[0].tone, 'curse');
 });
 
+void test('a list of nothing but curses means the curse where a role shares its id', () => {
+  const { groups } = buildBubbles({
+    options: [
+      { value: 'drunk', label: 'Drunk' },
+      { value: 'sinful', label: 'Sinful' },
+    ],
+    value: 'drunk',
+    players,
+    storyteller: true,
+  });
+  assert.deepEqual(
+    groups.map((g) => [g.title, g.bubbles.map((b) => [b.curseId, b.tone])]),
+    [
+      [
+        '',
+        [
+          ['drunk', 'curse'],
+          ['sinful', 'curse'],
+        ],
+      ],
+    ],
+  );
+});
+
 void test('keyboard: arrows wrap, Home and End jump, other keys are left alone', () => {
   assert.equal(nextIndex(4, 0, 'ArrowRight'), 1);
   assert.equal(nextIndex(4, 3, 'ArrowDown'), 0);

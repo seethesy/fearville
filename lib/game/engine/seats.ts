@@ -294,7 +294,10 @@ export function executeSeatCommand(
       now,
       'correction',
     );
-    log(g, `Restored state before: ${entry.text}`, now, true);
+    // What was decided can be somebody's secret, so the town hears only that
+    // the Storyteller went back.
+    log(g, 'The Storyteller corrected an earlier decision.', now, true);
+    log(g, `Restored state before: ${entry.text}`, now);
     return (
       'Restore the entire game state before “' +
       entry.text +

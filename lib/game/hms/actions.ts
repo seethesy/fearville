@@ -25,6 +25,7 @@ import {
 import { enqueueDeath, requireNoPendingDeath } from '../rules/night.ts';
 import { declare } from '../rules/vengeful.ts';
 import { judgeTogether } from './death.ts';
+import { chooseCurse, chooseHolder } from './red-tulip.ts';
 import { eclipseFalls, eclipsedToday } from './solar-eclipse.ts';
 import { isDay } from '../rules/identity.ts';
 
@@ -134,6 +135,10 @@ export function celestialAction(
       );
       return eclipseFalls(g, c, now);
     }
+    case 'redTulip':
+      return chooseCurse(g, actor, c, now);
+    case 'tulipHolder':
+      return chooseHolder(g, c, now);
     case 'amaterasu':
       return skipTonight(g, actor, c, now);
     case 'polestar':

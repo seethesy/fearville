@@ -16,6 +16,7 @@ import {
   isWorkingCelestial,
   keptByCelestial,
 } from './celestial.ts';
+import { missingList, tulipDeath, tulipDied } from './red-tulip.ts';
 import { keptByLover, loverLost, LOVER_LIVES } from './star-crossed.ts';
 export function prevent(g: Game, d: DeathItem) {
   const v = person(g, d.player);
@@ -65,6 +66,8 @@ export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {
       'Choose the living player the Red Giant fears.',
     );
   }
+  if (tulipDeath(g, v, d) === 'fails')
+    requireThat(!missingList(c), missingList(c));
   const drunk = clean(c.celestialDrunk);
   if (d.cause === 'execution' && isWorkingCelestial(g, v)) {
     const options = celestialDrunkOptions(g, v);
@@ -162,6 +165,7 @@ export function afterKill(
     );
   }
   loverLost(g, v, now);
+  tulipDied(g, v, d, c, now);
   if (v.role === 'moonshiner')
     log(g, 'The Moonshiner died: you may sober up the Fools at any time.', now);
   vengefulDied(g, v, d, now);

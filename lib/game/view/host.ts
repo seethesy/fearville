@@ -35,7 +35,7 @@ import { bluffsNeeded, fracturedRoles } from '../rules/setup.ts';
 import { resultLine, sentLine } from './night-lines.ts';
 import { CHARGED, detectiveInPlay, nextRole } from '../rules/identity.ts';
 import { withVerdict } from '../eligibility.ts';
-import { missingTarget } from '../rules/target.ts';
+import { missingForDawn } from '../rules/nightfall.ts';
 import { clockControls } from './clock.ts';
 import { rulingControls } from './ruling.ts';
 import {
@@ -488,7 +488,7 @@ export function hostPhaseControls(
             winHints(g).join(' '),
           [],
         );
-      const missing = missingTarget(g);
+      const missing = missingForDawn(g);
       if (missing && !t) result[result.length - 1].reason = missing;
     }
 

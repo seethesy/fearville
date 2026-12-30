@@ -217,6 +217,18 @@ export type Visit = {
 };
 /** Three questions for one night. */
 export type OracleNight = { night: number; questions: OracleQuestion[] };
+/** A Red Tulip a Horror's ability killed. */
+export type Tulip = {
+  player: string;
+  /** `killed`: they hear of it at dawn. `asked`: they have a curse to choose.
+   * `chosen`: the Storyteller says whose curse that is. */
+  state: 'killed' | 'asked' | 'chosen' | 'done';
+  /** The curses their page lists. */
+  curses: string[];
+  /** Their ability fails: whatever they choose breaks nothing. */
+  fails?: true;
+  chosen?: string;
+};
 export type HmsState = {
   /** How many played when the game began. Tables saved by an older version
    * have none, and keep the rules they started with. */
@@ -273,6 +285,8 @@ export type HmsState = {
   /** Who died in a Dying Star's supernova that day, and the votes that had
    * closed by then. */
   supernova?: { day: number; dead: string[]; voted: string[] };
+  /** What each Red Tulip's ability came to. One who stands here has used it. */
+  tulips?: Tulip[];
   /** The Amaterasu skips this night. Only they and the Storyteller know. */
   skipNight?: number;
   prophetReveal?: string[]; // old saved tables only

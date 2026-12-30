@@ -133,7 +133,7 @@ export function settleDeath(
   return told;
 }
 /** Whether a waiting death has anything for the Storyteller to choose. */
-function asksForPicks(g: Game, d: DeathItem) {
+export function asksForPicks(g: Game, d: DeathItem) {
   if (preventedBy(g, d)) return false;
   const dying = new Set(hms(g).deathQueue.map((q) => 'link_' + q.player));
   const options = g.players.map((p) => ({ value: p.id, label: p.name }));

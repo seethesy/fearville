@@ -10,6 +10,7 @@ import { hmsAction } from '../rules/actions.ts';
 import { fateweaverFor, preventedBy } from '../rules/death.ts';
 import { enqueueDeath, pendingDeath } from '../rules/night.ts';
 import { select } from '../rules/fields.ts';
+import { dawnWaits } from '../rules/nightfall.ts';
 import { awaitingTarget, newTargets, targetField } from '../rules/target.ts';
 import {
   role,
@@ -20,7 +21,7 @@ import {
   type Player,
 } from '../types.ts';
 import { automaticWinner, tasks } from './lifecycle.ts';
-import { phaseCommand } from './phases.ts';
+import { dawnBreaks, phaseCommand } from './phases.ts';
 import { rulesFor } from './script.ts';
 import { clean, healthy, nameOf, person, requireThat } from './shared.ts';
 
@@ -308,11 +309,11 @@ export function dawnPlan(
   const run = (c: Command) => stepCommand(sim, c, now);
   const events = settleDeaths(sim, choices, run);
   const targets = settleTargets(sim, choices, run);
-  // One still missing holds the announcement up, not the plan.
-  delete sim.hms?.targetsOwed;
   const open = targets.find((t) => !t.ask.value);
   const dead = sim.players.filter((p) => !p.alive);
-  run({ action: 'dawn' });
+  // Something still missing holds the announcement up, not the plan.
+  const waits = dawnWaits(sim);
+  dawnBreaks(sim, now);
   return {
     events,
     ...(targets.length && { targets }),
@@ -324,7 +325,7 @@ export function dawnPlan(
     shields: shieldsOf(g),
     missing:
       events.find((e) => e.missing)?.missing ??
-      (open ? `Choose ${nameOf(g, open.player)}’s new target.` : null),
+      (open ? `Choose ${nameOf(g, open.player)}’s new target.` : waits || null),
     winner: automaticWinner(sim),
   };
 }

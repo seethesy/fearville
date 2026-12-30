@@ -48,6 +48,10 @@ export const usedField = (
     choice && !choice.pass ? 'yes' : 'no',
   );
 export const none = [{ value: '', label: 'None' }];
+export const yesNo = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+];
 export const roleList = (filter: (id: string) => boolean = () => true) =>
   HMS_ROLES.filter((r) => filter(r.id)).map((r) => ({
     value: r.id,

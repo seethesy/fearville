@@ -9,7 +9,7 @@ import {
 import { hms } from '../rules/shared.ts';
 import { hmsResolve } from '../rules/resolve.ts';
 import { hmsDawn } from '../rules/dawn.ts';
-import { missingTarget } from '../rules/target.ts';
+import { missingForDawn } from '../rules/nightfall.ts';
 import { requireNoPendingDeath } from '../rules/night.ts';
 import { riteReady, resolveRite } from '../../rite/engine.ts';
 import { requireThat, enforce, log, person, nameOf } from './shared.ts';
@@ -31,12 +31,21 @@ export function dawn(g: Game, c: Command, now: number): string {
     'Night tasks remain.',
     c,
   );
-  const missing = missingTarget(g);
+  const missing = missingForDawn(g);
   requireThat(!missing, missing);
+  dawnBreaks(g, now);
+  return 'Announce night deaths and begin Discovery. ' + winHints(g).join(' ');
+}
+/** The morning itself, once nothing holds it up. */
+export function dawnBreaks(g: Game, now: number) {
   const news = hmsDawn(g, now);
   resolveRite(g, now);
   openDay(g, now, news || undefined);
-  return 'Announce night deaths and begin Discovery. ' + winHints(g).join(' ');
+}
+/** Discovery is over: what still had to happen in it has, or this throws. */
+export function endDiscovery(g: Game, now: number) {
+  const waits = rulesFor(g).endDiscovery?.(g, now);
+  requireThat(!waits, waits || '');
 }
 export function phaseCommand(
   g: Game,
@@ -57,7 +66,7 @@ export function phaseCommand(
         ),
         'No timed phase to advance.',
       );
-      if (g.phase === 'discovery') rulesFor(g).endDiscovery?.(g, now);
+      if (g.phase === 'discovery') endDiscovery(g, now);
       if (g.phase === 'voting') tally(g, now);
       else
         setPhase(

@@ -1,6 +1,7 @@
 'use client';
 import { NightRite } from '@/components/rite/night-rite';
 import { TabsContent } from '@/components/ui/tabs';
+import { BreakCurse, breaksCurse } from './break-curse.tsx';
 import { type TableContext } from './display.tsx';
 import { PlayerLobby } from './lobby.tsx';
 import { HostLobby } from './host-lobby.tsx';
@@ -128,7 +129,9 @@ export function TableFlow({
       </TabsContent>
     );
   // A player's night: the Tonight card, their vigil and their character.
-  if (!game.host && game.phase === 'night')
+  if (!game.host && game.phase === 'night') {
+    const curse = core.find(breaksCurse);
+    const rest = core.filter((c) => c !== curse);
     return (
       <TabsContent value="flow">
         <PlayerNight
@@ -143,15 +146,25 @@ export function TableFlow({
             </p>
           ))}
           actions={
-            core.length > 0 && (
-              <div className="actions" data-tutorial="flow-actions">
-                {core.map((c, i) => button(c, i === 0 && !c.danger))}
-              </div>
-            )
+            <>
+              {curse && (
+                <BreakCurse
+                  control={curse}
+                  {...{ submit, controlPending }}
+                  online={socket.connected}
+                />
+              )}
+              {rest.length > 0 && (
+                <div className="actions" data-tutorial="flow-actions">
+                  {rest.map((c, i) => button(c, i === 0 && !c.danger))}
+                </div>
+              )}
+            </>
           }
         />
       </TabsContent>
     );
+  }
   if (!game.host)
     return (
       <PlayerGame

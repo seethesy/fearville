@@ -93,6 +93,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   eclipse:       { card: 'protect' },                        // save a player
   polestar:      { other: 'declaration' },                   // declare a player who can't be executed
   amaterasu:     { other: 'curse-or-control' },              // + secretly skip tonight
+  redtulip:      { other: 'triggered' },                     // + killed by the Horror: break a curse
   necromancer:   { card: 'protect' },                        // + a dead Haunt returns to life
   nightmare:     { card: 'learn', later: 'curse-or-control' },// + learn a role; later redirect a visit
   asterism:      { other: 'start-knowledge' },               // + three players, exactly one Evil

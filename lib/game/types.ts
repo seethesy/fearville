@@ -87,6 +87,7 @@ export {
   type Visit,
   type DeclarationKind,
   type HmsState,
+  type Tulip,
   type Notebook,
   type PlayerNote,
   type NoteMarks,

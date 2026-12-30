@@ -206,7 +206,8 @@ for (const [script, n] of [
         assert.ok(role(p.role), `${label}: ${p.role} is a known role`);
       }
       const phase = () => g.phase as string;
-      for (let round = 0; round < 25 && phase() !== 'ended'; round++) {
+      // While a Celestial lives, days pass in which nobody Good can die.
+      for (let round = 0; round < 60 && phase() !== 'ended'; round++) {
         if (phase() === 'night') night(g, pick);
         if (phase() !== 'ended') day(g, pick);
       }

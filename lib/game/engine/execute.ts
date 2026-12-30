@@ -179,6 +179,7 @@ export function executeCommand(
     'revoke',
     'resolveDeath',
     'newTarget',
+    'tulipHolder',
     'approveQuestions',
     'soberFools',
     'execute',
@@ -219,7 +220,7 @@ export function executeCommand(
     if (g.phase === 'discovery') rulesFor(g).endDiscovery?.(g, now);
     // The night waits for what the Storyteller still has to pick. The
     // day is over all the same: nothing is left to rule on in its review.
-    if (missingForNight(g)) {
+    if (pendingDeath(g) || missingForNight(g)) {
       setPhase(g, 'dayReview', now);
       if (!g.execution) g.noExecution = { day: g.day };
       return 'The day ends early. Settle what tonight needs to begin the night.';

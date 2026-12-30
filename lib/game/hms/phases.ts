@@ -15,6 +15,7 @@ import { hms, roleName, team } from '../rules/shared.ts';
 import { closeBlackHoles } from './black-hole.ts';
 import { tellEvilOfCelestial } from './celestial.ts';
 import { openQuestions } from './oracle.ts';
+import { askAtDawn, lapseTulips } from './red-tulip.ts';
 import { forgetEclipsed } from './solar-eclipse.ts';
 import { lossesAtDawn } from './star-crossed.ts';
 import { enqueueDeath } from '../rules/night.ts';
@@ -42,6 +43,7 @@ export function celestialNight(g: Game, now: number) {
 export function celestialDawn(g: Game, now: number) {
   const s = hms(g);
   closeBlackHoles(g);
+  lapseTulips(g, now);
   forgetEclipsed(g);
   for (const ch of s.dawnChanges) {
     const p = person(g, ch.player);
@@ -161,6 +163,7 @@ export function celestialDawn(g: Game, now: number) {
     );
     delete s.channel;
   }
+  askAtDawn(g, now);
   return news.length ? { comets: news } : undefined;
 }
 /**

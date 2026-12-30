@@ -8,7 +8,7 @@ import {
 import { curseNotes } from '../rules/fields.ts';
 import type { ScriptRules } from '../engine/script.ts';
 import { hofSetupChecks, hofStartState } from '../rules/setup.ts';
-import { requireNoPendingDeath } from '../rules/night.ts';
+import { pendingDeath } from '../rules/night.ts';
 import { automaticWinner } from '../rules/winner.ts';
 import { celestialAction } from './actions.ts';
 import { celestialClaims } from './claims.ts';
@@ -27,6 +27,7 @@ import { mediumReaches } from './medium.ts';
 import { prevent, validateTriggers, afterKill } from './death.ts';
 import { celestialSettled } from './settled.ts';
 import { loverLost } from './star-crossed.ts';
+import { holderWaits } from './red-tulip.ts';
 import { eclipseFalls, eclipsedToday } from './solar-eclipse.ts';
 import { hmsControls } from '../hms-view/controls.ts';
 
@@ -58,13 +59,17 @@ export const celestials: ScriptRules = {
   left: loverLost,
   settled: celestialSettled,
   nightNote: horrorWaitNote,
-  nightWaits: questionsWaiting,
+  nightWaits: (g) => questionsWaiting(g) || holderWaits(g),
+  dawnWaits: holderWaits,
   questionSheets,
   dawn: celestialDawn,
   endDiscovery(g, now) {
-    if (!eclipsedToday(g)) return;
+    const doomed = eclipsedToday(g);
+    if (!doomed) return '';
     eclipseFalls(g, { action: 'advance' }, now);
-    requireNoPendingDeath(g);
+    return pendingDeath(g)
+      ? `Choose “${doomed.name} dies now” first. Their death leaves you something to pick.`
+      : '';
   },
   roles: HMS_ROLES,
   deathMarks: true,

@@ -1,5 +1,6 @@
 // Storyteller and player controls for Divine Celestials.
 import {
+  CURSES,
   type Game,
   type DeathItem,
   type Player,
@@ -12,8 +13,9 @@ import { hms } from '../rules/shared.ts';
 import { fateweaverFor } from '../rules/death.ts';
 import { redGiantOptions } from '../hms/death.ts';
 import { celestialDrunkOptions, isWorkingCelestial } from '../hms/celestial.ts';
+import { listKey, tulipDeath } from '../hms/red-tulip.ts';
 
-import { select, none, check, roleList } from './fields.ts';
+import { select, none, check, roleList, yesNo } from './fields.ts';
 export function celestialDeathFields(
   g: Game,
   d: DeathItem,
@@ -83,6 +85,21 @@ export function celestialDeathFields(
         healthy(v) && redGiantOptions(g, v).length > 0,
       ),
     );
+  if (tulipDeath(g, v, d) === 'fails') {
+    for (const curse of CURSES)
+      fields.push(
+        select(
+          listKey(curse.id),
+          `Red Tulip: does their list show ${curse.name}?`,
+          yesNo,
+          '',
+          true,
+        ),
+      );
+    notes.push(
+      'The Red Tulip is impaired. Choose the curses their page lists: whichever they pick, nothing breaks. With none, they are told that no living Villager is cursed.',
+    );
+  }
   if (weaver)
     notes.push(
       `${weaver.name} is the Fateweaver next to them and may redirect this death once.`,
@@ -97,6 +114,10 @@ export function celestialDeathNotes(
 ) {
   if (v.role === 'nightmare' && d.cause === 'execution')
     notes.push('An executed Nightmare haunts a player from the next night.');
+  if (tulipDeath(g, v, d) === 'works')
+    notes.push(
+      `${v.name} (Red Tulip) will be told which curses are in play and choose one to break.`,
+    );
   for (const p of g.players)
     if (p.role === 'starcrossed' && p.charge === v.id && p.alive)
       notes.push(

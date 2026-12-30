@@ -18,6 +18,7 @@ import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate, voteThreshold } from './voting.ts';
 import { noExecution, settleDay } from './ruling.ts';
 import { announceWinner } from './ending.ts';
+import { endDiscovery } from './phases.ts';
 import { winnerSentence } from '../winner.ts';
 import { NIGHT_SKIPPED } from '../dawn-news.ts';
 const nightBegun = (g: Game) =>
@@ -179,7 +180,7 @@ export function voteCommand(
         'Choose a supported phase.',
       );
       if (g.phase === 'discovery' && c.phase !== 'discovery')
-        rulesFor(g).endDiscovery?.(g, now);
+        endDiscovery(g, now);
       if (g.active) g.active = null;
       // Back into the day: whether there is an execution is open again.
       if (c.phase !== 'night') delete g.noExecution;

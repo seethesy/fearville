@@ -539,6 +539,42 @@ function shinigamiView() {
   g.nightChoiceDeadline = now + 60_000;
   return view(g, { id: g.players[0].id, host: false }, 1, now);
 }
+/** A Red Tulip in seat 1 whom the Horror killed by day, with every curse in
+ * play: that day and the night after it before they have chosen, and once they
+ * have. */
+function redTulipViews() {
+  const { g } = night('celestialsPlus', 'halo', 2);
+  for (const [i, curse] of (
+    ['drunk', 'vengeful', 'sinful', 'fractured', 'amnesiac'] as const
+  ).entries()) {
+    const p = g.players[i + 1];
+    p.role = p.shown = 'astronaut';
+    p.curse = curse;
+  }
+  const now = Date.now();
+  const [tulip] = g.players;
+  tulip.role = tulip.shown = 'redtulip';
+  g.phase = 'discovery';
+  g.day = 2;
+  enqueueDeath(g, tulip.id, 'reaped', { by: 'grimreaper', ready: true });
+  execute(
+    g,
+    host,
+    { action: 'resolveDeath', death: g.hms!.deathQueue[0].id },
+    now,
+  );
+  const seat = () => view(g, { id: tulip.id, host: false }, 1, now);
+  const byDay = seat();
+  g.phase = 'night';
+  const atNight = seat();
+  execute(
+    g,
+    { id: tulip.id, host: false },
+    { action: 'redTulip', curse: 'drunk' },
+    now,
+  );
+  return { night: atNight, day: byDay, after: seat() };
+}
 const NAMED = ['halo', 'comet', 'medium'].map((role) => ({ player: '', role }));
 
 const tables = () => ({
@@ -554,6 +590,7 @@ const tables = () => ({
     comet: cometViews(),
     dreameater: dreameaterViews(),
     shinigami: shinigamiView(),
+    redTulip: redTulipViews(),
   },
   jester: jesterViews(),
   exorcist: secondNight('exorcist'),

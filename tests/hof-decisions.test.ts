@@ -29,6 +29,8 @@ const CELESTIALS_ACTIONS = [
   'polestar',
   'dyingStar',
   'eclipseFalls',
+  'redTulip',
+  'tulipHolder',
   'fateweaverPref',
   'approveQuestions',
 ];

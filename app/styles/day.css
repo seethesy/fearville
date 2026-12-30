@@ -99,6 +99,17 @@
   width: 100%;
 }
 
+/* A dead Red Tulip's choice, by day and by night (break-curse.tsx). */
+.panel.break-curse {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+}
+.break-curse :is(h2, p, .bubble-field) {
+  margin: 0;
+}
+
 /* The sheets of the day: one player, and a declaration. */
 .town-player {
   display: grid;
