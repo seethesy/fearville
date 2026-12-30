@@ -155,6 +155,7 @@ export function targetLifeVerdict(ability: string, p: Player): Verdict {
 /** Whether a night task may choose nobody: its player keeps the ability. */
 export const mayPass = (g: Game, r: string) =>
   (r === 'nightmare' && !!hms(g).nightmare?.bound) ||
+  (r === 'grimreaper' && freeMarks(g).length > 0) ||
   [
     'gravedigger',
     'priest',
@@ -401,14 +402,17 @@ export const stargazerVisitors = (g: Game, p: Player) =>
   stargazerVisitorIds(g, p)?.map((id) =>
     id === ST ? 'an unseen visitor' : person(g, id).name,
   ) ?? null;
-// Grim Reaper marks held: living marked players plus tonight's
-// marks, which take effect at dawn.
-export function heldMarks(g: Game) {
-  const pending = hms(g).pendingMarks ?? [];
-  return g.players.filter(
-    (p) => p.alive && !p.departed && (p.marked || pending.includes(p.id)),
-  ).length;
-}
+/** Whom the Shinigami may mark without a visit: everyone living who came back
+ * to life during this game and is not marked. */
+export const freeMarks = (g: Game) =>
+  g.players.filter(
+    (p) =>
+      p.alive &&
+      !p.departed &&
+      !p.marked &&
+      p.role !== 'grimreaper' &&
+      !!g.hms?.revived?.includes(p.id),
+  );
 // Where the Nightmare sends the haunted player's visit tonight.
 export function nightmareRedirect(g: Game) {
   const s = hms(g);

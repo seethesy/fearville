@@ -105,13 +105,17 @@ export function celestialAction(
         'Confirm that you want to kill every marked player.',
       );
       // A secret day action; every mark clears and the deaths are
-      // announced without naming the Reaper.
+      // announced without naming the Shinigami.
       requireThat(day, 'You can only reap during the day.');
       const marked = g.players.filter((q) => q.marked && q.alive);
       requireThat(marked.length, 'No living player is marked.');
       for (const q of g.players) q.marked = false;
       for (const q of marked)
-        enqueueDeath(g, q.id, 'reaped', { ready: true, impaired: !ok(p) });
+        enqueueDeath(g, q.id, 'reaped', {
+          ready: true,
+          impaired: !ok(p),
+          quiet: true,
+        });
       log(g, `${p.name} reaps: ${marked.map((q) => q.name).join(', ')}.`, now);
       return actor.host
         ? `Reaping ${marked.map((q) => q.name).join(', ')}. Resolve the deaths now.`

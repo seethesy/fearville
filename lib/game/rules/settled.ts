@@ -103,6 +103,7 @@ export function choiceFields(g: Game, t: Task): NightFields {
         : { target, target2, ...(target3 && { target3 }) }),
     ...(c.flag !== undefined && { hidden: c.flag }),
     ...(c.pick !== undefined && { [PICKED[t.role] ?? 'curse']: c.pick }),
+    ...Object.fromEntries((c.also ?? []).map((id) => ['also_' + id, true])),
     ...Object.fromEntries(
       (c.guesses ?? []).flatMap((x, i) => [
         ...(x.player ? [[`g${i + 1}player`, x.player]] : []),

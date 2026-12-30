@@ -21,7 +21,6 @@ export {
   duskNeighbors,
   evilDistance,
   nightmareRedirect,
-  heldMarks,
   polestarShielded,
   usageHolder,
   werewolfCap,

@@ -115,7 +115,7 @@ for (const [label, viewport] of [
         picker.getByRole('button', { name: 'Halo', exact: true }),
       ).toHaveAccessibleDescription('Strength 4 of 5');
       await expect(
-        picker.getByRole('button', { name: 'Grim Reaper', exact: true }),
+        picker.getByRole('button', { name: 'Shinigami', exact: true }),
       ).toHaveAccessibleDescription('Strength 4 of 5');
       const card = picker.getByRole('region', {
         name: 'Balance (Storyteller only)',

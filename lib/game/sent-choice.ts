@@ -11,6 +11,7 @@ export type SentChoice = {
   text?: string;
   flag?: boolean;
   pick?: string;
+  also?: string[];
   guesses?: { player: string; role: string }[];
 };
 
@@ -19,6 +20,7 @@ export function chosenPlayers(choice: SentChoice): string[] {
   if (choice.pass) return [];
   const picked = [choice.target, choice.target2, choice.target3];
   for (const g of choice.guesses ?? []) picked.push(g.player);
+  picked.push(...(choice.also ?? []));
   return [...new Set(picked.filter((id): id is string => !!id))];
 }
 

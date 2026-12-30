@@ -47,6 +47,9 @@ export type ChoiceSpec = {
     open?: true;
   };
   eligible: (q: Player) => boolean;
+  // More players to name beside the visit, any number and none visited. With
+  // it the visit may be left out.
+  also?: { label: string; eligible: (q: Player) => boolean };
   // What everybody who can't be chosen is marked with, in place of a reason of
   // their own: telling the cases apart would say something the player must not
   // be told.
@@ -226,6 +229,22 @@ function guessesFrom(g: Game, spec: ChoiceSpec, sent: unknown): Guesses {
   );
   return guesses;
 }
+/** The players named beside the visit; the one visited needs no naming. */
+function alsoFrom(
+  g: Game,
+  { eligible }: NonNullable<ChoiceSpec['also']>,
+  sent: unknown,
+  visited: string,
+) {
+  const ids = (Array.isArray(sent) ? sent.slice(0, MAX_PLAYERS) : []).map(
+    (id: unknown) => clean(id),
+  );
+  requireThat(
+    ids.every((id) => g.players.some((p) => p.id === id && eligible(p))),
+    'Choose an eligible player.',
+  );
+  return [...new Set(ids)].filter((id) => id !== visited);
+}
 export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
   const spec = choiceSpec(g, t);
   requireThat(spec, 'This night choice is no longer available.');
@@ -237,7 +256,7 @@ export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
   const ids = [c.target, c.target2, c.target3]
     .slice(0, spec.count)
     .map((v) => clean(v))
-    .filter((v, i) => v || !spec.min || i < spec.min);
+    .filter((v, i) => v || i < (spec.min ?? spec.count));
   if (spec.count) {
     requireThat(
       new Set(ids).size === ids.length &&
@@ -250,10 +269,17 @@ export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
         : `Choose ${spec.count} different eligible players.`,
     );
     [choice.target, choice.target2, choice.target3 = ''] = [
-      ids[0],
+      ids[0] ?? '',
       ids[1] ?? '',
       ids[2] ?? '',
     ];
+  }
+  if (spec.also) {
+    choice.also = alsoFrom(g, spec.also, c.also, choice.target);
+    requireThat(
+      choice.target || choice.also.length,
+      'Choose at least one player.',
+    );
   }
   if (spec.flag) choice.flag = c.flag === true;
   if (spec.pick) {

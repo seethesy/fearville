@@ -56,7 +56,7 @@ export function seatStatuses(g: Game, p: Player): SeatStatus[] {
   add(p.feared || p.poisoned, 'Feared');
   add(p.protected, 'Protected');
   add(p.drunk && p.role !== 'drunk' && p.curse !== 'drunk', 'Drunk');
-  add(p.marked, 'Marked');
+  add(p.marked, g.hms?.freeMarks?.includes(p.id) ? 'Marked (free)' : 'Marked');
   add(g.hms?.nightmare?.bound === p.id, 'Haunted');
   if (p.extraLife)
     add(true, p.extraLife === 1 ? 'Extra life' : `${p.extraLife} extra lives`);
@@ -234,7 +234,7 @@ export function hostSeatControls(
                   'Drunk for the rest of the game (set automatically at start)',
                   !!p.drunk,
                 ),
-                check('marked', 'Marked by the Grim Reaper', !!p.marked),
+                check('marked', 'Marked by the Shinigami', !!p.marked),
                 num('extraLife', 'Extra lives', p.extraLife ?? 0, 0, 3),
               ]
             : []),

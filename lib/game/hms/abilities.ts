@@ -38,12 +38,13 @@ import {
   team,
   TARGETING,
   astrologistOptions,
-  heldMarks,
   livingNeighbors,
   registersEvil,
+  freeMarks,
 } from '../rules/shared.ts';
 import { enqueueDeath, visit } from '../rules/night.ts';
 import { requireSettled, settledAnswer } from '../rules/answers.ts';
+import { listed } from '../listed.ts';
 import { ALLEGIANCES, type Allegiance } from '../comet.ts';
 import { resolveBlackHole } from './black-hole.ts';
 import { suggestions } from './suggestions.ts';
@@ -627,13 +628,35 @@ function resolveMiasma(g: Game, context: ResolveAbilityContext): string {
   send(`You infect ${told[0].name}.`, [playersPart([told[0]], 'You infect')]);
   return `Miasma infects ${H[0].name}.${fine ? '' : ' Impaired: no plague.'}`;
 }
-// At most 3 marks; tonight's mark takes effect at dawn.
-function resolveGrimReaper(g: Game, context: ResolveAbilityContext): string {
-  const { s, fine, send, H, told } = context;
-  requireThat(heldMarks(g) < 3, 'The Grim Reaper already holds 3 marks.');
-  if (fine) (s.pendingMarks ??= []).push(H[0].id);
-  send(`You mark ${told[0].name}.`, [playersPart([told[0]], 'You mark')]);
-  return `Grim Reaper marks ${H[0].name} from dawn.${fine ? '' : ' Impaired: no mark.'}`;
+// Tonight's marks take effect at dawn. Marking a revived player is no visit.
+function resolveShinigami(
+  g: Game,
+  c: Command,
+  context: ResolveAbilityContext,
+): string {
+  const { s, fine, send, pass } = context;
+  const [visited, told] = pass ? [[], []] : [context.H, context.told];
+  const free = freeMarks(g).filter(
+    (q) => c['also_' + q.id] === true && !visited.includes(q),
+  );
+  requireThat(
+    visited.length || free.length,
+    'Choose at least one player to mark.',
+  );
+  if (fine) {
+    (s.pendingMarks ??= []).push(...[...visited, ...free].map((q) => q.id));
+    (s.freeMarks ??= []).push(...free.map((q) => q.id));
+  }
+  if (free.length)
+    context.came?.({ also: free.map((q) => q.id), passed: undefined });
+  const named = [...told, ...free];
+  send(`You mark ${listed(named.map((q) => q.name))}.`, [
+    playersPart(named, 'You mark'),
+  ]);
+  return `Shinigami marks ${[
+    ...visited.map((q) => q.name),
+    ...free.map((q) => `${q.name} (free)`),
+  ].join(', ')} from dawn.${fine ? '' : ' Impaired: no mark.'}`;
 }
 // One kill a night from Night 2; a second kill once per game, spent on
 // submission even when feared.
@@ -849,7 +872,7 @@ export function resolveAbility(
     case 'miasma':
       return resolveMiasma(g, context);
     case 'grimreaper':
-      return resolveGrimReaper(g, context);
+      return resolveShinigami(g, c, context);
     case 'supernova':
       return resolveSupernova(g, context);
     case 'werewolf':

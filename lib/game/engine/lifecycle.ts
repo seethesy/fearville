@@ -155,6 +155,12 @@ export function nightChoiceTask(g: Game, player?: string) {
     pick: spec.pick,
     once: spec.once,
     barred: spec.barred,
+    also: spec.also && {
+      label: spec.also.label,
+      players: g.players
+        .filter((p) => !p.departed && spec.also!.eligible(p))
+        .map((p) => p.id),
+    },
     options: g.players
       .filter((p) => !p.departed)
       .sort((a, b) => a.seat - b.seat)

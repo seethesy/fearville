@@ -66,7 +66,7 @@ export function hmsControls(
       )
         add(
           'reap',
-          'Reap marked players (Storyteller’s Grim Reaper)',
+          'Reap marked players (Storyteller’s Shinigami)',
           'Every marked player dies now.',
           confirm('Kill every marked player'),
           true,

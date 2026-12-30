@@ -214,9 +214,9 @@ export const HMS_ROLES: RoleDef[] = [
   ],
   [
     'grimreaper',
-    'Grim Reaper',
+    'Shinigami',
     'demon',
-    'Each night, visit a player to mark them. Marks take effect at dawn. During the day, you may secretly reap: every marked player dies and all marks clear. You can hold at most three marks.',
+    'Every night, visit a player to mark them. During the day, you may secretly reap: every marked player dies. You may also mark any revived player without using your visit.',
   ],
   [
     'werewolf',
@@ -647,6 +647,7 @@ export const curseDef = (id: string | undefined) =>
 export const role = (id: string) => ALL_ROLES.find((r) => r.id === id);
 /** Other names that saved recaps and messages hold for a role, and its id. */
 const SAVED_NAMES: Record<string, string> = {
+  'Grim Reaper': 'grimreaper',
   Apothecary: 'apothecary',
   Gargoyle: 'sphinx',
   Hexer: 'hexer',

@@ -408,7 +408,7 @@ void test('the Stargazer learns every non-hidden visitor to the watched player f
   resolve(g);
   assert.match(lastMessage(g, 1), /P3 was visited tonight by: P7, P8\./);
 });
-void test('Grim Reaper marks and reaps on confirmation; the Astrophage ends the day', () => {
+void test('Shinigami marks and reaps on confirmation; the Astrophage ends the day', () => {
   const g = game([
     'astronaut',
     'insomniac',
@@ -925,7 +925,7 @@ void test('the kept Haunts and Horrors have their own tips', () => {
       /Review your character/,
     );
 });
-void test('the Grim Reaper holds at most 3 marks; a reap kills them all, clears marks and names nobody', () => {
+void test('a reap kills every marked player, clears the marks and names nobody', () => {
   const g = game([
     'astronaut',
     'insomniac',
@@ -945,13 +945,13 @@ void test('the Grim Reaper holds at most 3 marks; a reap kills them all, clears 
     assert.equal(P(g, seat).marked, true);
     toNight(g);
   }
-  assert.ok(!tasks(g).some((t) => t.role === 'grimreaper'), 'no 4th mark');
+  choose(g, 8, { target: P(g, 4).id });
   finishNight(g);
   const reaper = { id: P(g, 8).id, host: false };
   const before = g.log.length;
   execute(g, reaper, { action: 'reap', confirm: true }, later());
   while (pendingDeath(g)) deaths(g);
-  for (const seat of [1, 2, 3]) assert.equal(P(g, seat).alive, false);
+  for (const seat of [1, 2, 3, 4]) assert.equal(P(g, seat).alive, false);
   assert.ok(g.players.every((p) => !p.marked));
   const announced = [
     ...g.log.slice(before).filter((l) => l.public),
@@ -959,7 +959,8 @@ void test('the Grim Reaper holds at most 3 marks; a reap kills them all, clears 
   ]
     .map((x) => x.text)
     .join(' ');
-  assert.doesNotMatch(announced, /P8|Grim Reaper/);
+  assert.doesNotMatch(announced, /P8|Shinigami|reap/);
+  assert.match(announced, /P4 died\. .*P1 dies\./);
   // Reaping is a day action.
   toNight(g);
   assert.throws(
@@ -1399,7 +1400,7 @@ const EVIL_TEXT: Record<string, string> = {
   astrophage:
     'Once per game, during the day, you may secretly end the day. Nominations stop at once. You cannot do this with four or fewer living players.',
   grimreaper:
-    'Each night, visit a player to mark them. Marks take effect at dawn. During the day, you may secretly reap: every marked player dies and all marks clear. You can hold at most three marks.',
+    'Every night, visit a player to mark them. During the day, you may secretly reap: every marked player dies. You may also mark any revived player without using your visit.',
   werewolf:
     'Every full moon night, visit up to two players to kill them in games of 8–10 players, or up to three in games of 11 or more. Full moons occur on Nights 3, 6, 9 and so on.',
   dreameater:
@@ -1478,7 +1479,7 @@ void test('an Eclipse-saved plague victim survives and their Good neighbors are 
   assert.equal(P(g, 2).alive, true);
   assert.ok(!g.dawnAnnouncement!.names.includes('P2'));
 });
-void test('a feared Grim Reaper’s reap kills nobody and still clears the marks', () => {
+void test('a feared Shinigami’s reap kills nobody and still clears the marks', () => {
   const g = game([
     'astronaut',
     'insomniac',
@@ -1749,7 +1750,7 @@ void test('the night orders match the Standard and Plus script', () => {
   assert.equal(order(g)[0], 'fractured:1');
 });
 // Edge cases the full-game runs found.
-void test('the Grim Reaper gets no task when every other living player is marked', () => {
+void test('the Shinigami gets no task when every other living player is marked', () => {
   const g = game([
     'astronaut',
     'insomniac',

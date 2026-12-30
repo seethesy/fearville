@@ -202,7 +202,8 @@
       "End the day just before a vote you know would go badly for Evil."
     ],
     "grimreaper": [
-      "Hold your marks until a reap would hurt most. Three at once can turn the game."
+      "You have no limit on marks, so wait for the day a reap would end the game.",
+      "Marks are lost if you are executed first."
     ],
     "werewolf": [
       "Nights 3, 6 and 9 are yours: two kills at 8–10 players, three at 11 or more. Use the quiet nights to look harmless."

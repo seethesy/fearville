@@ -20,6 +20,7 @@ export function resultLine(g: Game, key: string): string | undefined {
   return (
     [
       names(g, r.to ?? []),
+      r.also && `free: ${names(g, r.also)}`,
       r.answer && `“${r.answer}”${r.untrue ? ' (false)' : ''}`,
       !r.answer && r.untrue && 'false',
     ]
@@ -41,6 +42,7 @@ export function sentLine(g: Game, t: Task): string | undefined {
   return (
     [
       names(g, [c.target, c.target2, c.target3]),
+      c.also?.length && `free: ${names(g, c.also)}`,
       pick,
       ...(c.guesses ?? []).map((x) => guessLine(g, x)),
       c.text && `“${c.text}”`,

@@ -6,6 +6,7 @@ import {
   targetCount,
   livingNeighbors,
   actsAs,
+  freeMarks,
   werewolfCap,
 } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
@@ -158,6 +159,14 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         ...base,
         label: 'Choose a player to mark for death.',
         eligible: (q) => living(q) && notMe(q) && !q.marked,
+        ...(freeMarks(g).length && {
+          min: 0,
+          also: {
+            label:
+              'Mark revived players too, without a visit. You may leave this empty.',
+            eligible: (q) => freeMarks(g).includes(q),
+          },
+        }),
       };
     case 'werewolf':
       if (!base.count) return null;

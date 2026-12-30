@@ -66,7 +66,8 @@ export function NightChoiceSent({
   const nameOf = (r: string) => roleName(r, roleDef(r)?.name ?? r);
   const guess = (id: string) => {
     const r = choice.guesses?.find((g) => g.player === id)?.role;
-    return r ? nameOf(r) : '';
+    if (r) return nameOf(r);
+    return choice.also?.includes(id) ? 'No visit' : '';
   };
   const players = ids.map((id) => {
     const option = prompt.options.find((p) => p.id === id);

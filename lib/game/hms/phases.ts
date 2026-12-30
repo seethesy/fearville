@@ -124,12 +124,16 @@ export function celestialDawn(g: Game, now: number) {
     );
   }
   s.dawnChanges = [];
-  // Grim Reaper marks take effect at dawn; marks on the dead fall away.
+  // The Shinigami's marks take effect at dawn; marks on the dead fall away.
   for (const id of s.pendingMarks ?? []) {
     const q = g.players.find((x) => x.id === id);
     if (q?.alive) q.marked = true;
   }
   delete s.pendingMarks;
+  s.freeMarks = s.freeMarks?.filter(
+    (id) => g.players.find((p) => p.id === id)?.marked,
+  );
+  if (!s.freeMarks?.length) delete s.freeMarks;
   const news = cometNews(g, now);
   // An Ill Omen's curse takes hold at dawn, if the Villager is
   // still uncursed.

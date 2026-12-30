@@ -138,6 +138,13 @@ export function TableNightChoice({
   // A list to pick one value from (Voodoo Doctor: the curse).
   const pickList = prompt.pick ?? null;
   const [pick, setPick] = useState(prompt.choice?.pick ?? '');
+  // Players named beside the visit; the one visited is named already.
+  const beside = prompt.also;
+  const besides = prompt.options.filter(
+    (p) => beside?.players.includes(p.id) && !picked.includes(p.id),
+  );
+  const [named, setNamed] = useState<string[]>(prompt.choice?.also ?? []);
+  const also = named.filter((id) => !picked.includes(id));
   const [guessRows, setGuessRows] = useState<Guess[]>(() => guessesOf(prompt));
   const filledGuesses = filled(prompt, guessRows);
   const roleName = useRoleName();
@@ -146,6 +153,7 @@ export function TableNightChoice({
   const ready =
     picked.length >= fewest &&
     picked.length <= prompt.count &&
+    (!beside || picked.length + also.length > 0) &&
     (!prompt.fearOptions ||
       !fearChoices.length ||
       fearChoices.includes(fearTarget)) &&
@@ -176,6 +184,7 @@ export function TableNightChoice({
           ...(prompt.text ? { text: question.trim() } : {}),
           ...(prompt.flag ? { flag } : {}),
           ...(pickList ? { pick } : {}),
+          ...(beside ? { also } : {}),
           ...(prompt.guesses ? { guesses: filledGuesses } : {}),
         };
     try {
@@ -197,6 +206,7 @@ export function TableNightChoice({
                 ...(prompt.text ? { text: question.trim() } : {}),
                 ...(prompt.flag ? { flag } : {}),
                 ...(pickList ? { pick } : {}),
+                ...(beside ? { also } : {}),
                 ...(prompt.guesses ? { guesses: filledGuesses } : {}),
               }),
         }),
@@ -221,6 +231,7 @@ export function TableNightChoice({
     (!prompt.text || question.trim() === prompt.choice.text) &&
     (!prompt.flag || flag === !!prompt.choice.flag) &&
     (!pickList || pick === (prompt.choice.pick ?? '')) &&
+    (!beside || also.join() === (prompt.choice.also ?? []).join()) &&
     (!prompt.guesses ||
       JSON.stringify(filledGuesses) === JSON.stringify(prompt.choice.guesses));
   if (expired) return null;
@@ -228,7 +239,7 @@ export function TableNightChoice({
     prompt.options.find((p) => p.id === id)?.name ?? '';
   // What the button says: the choice itself once it is made, and until then
   // what is still missing.
-  const more = fewest - picked.length;
+  const more = (beside && !also.length ? 1 : fewest) - picked.length;
   const missing =
     more > 0
       ? `Choose ${more === 1 ? (picked.length ? 'one more player' : 'a player') : `${more} players`}`
@@ -241,14 +252,15 @@ export function TableNightChoice({
               ? `Choose ${prompt.guessRoles?.count} roles`
               : 'Complete your guess'
             : 'Choose a player to fear';
-  const named =
-    picked.length > 2
-      ? `${picked.length} players`
-      : picked.map(nameFor).filter(Boolean).join(' and ');
+  const chosen = [...picked, ...also];
+  const who =
+    chosen.length > 2
+      ? `${chosen.length} players`
+      : chosen.map(nameFor).filter(Boolean).join(' and ');
   const chosenPick = pickList?.options.find((o) => o.value === pick)?.label;
   const confirm = pickList?.open
     ? 'Confirm'
-    : ['Confirm', [named, chosenPick].filter(Boolean).join(', ')]
+    : ['Confirm', [who, chosenPick].filter(Boolean).join(', ')]
         .filter(Boolean)
         .join(' ');
   const passed = !!prompt.choice?.pass && !picked.length;
@@ -319,6 +331,26 @@ export function TableNightChoice({
             setError('');
           }}
         />
+      )}
+      {beside && besides.length > 0 && (
+        <section className="night-extra">
+          <h3>{beside.label}</h3>
+          <ChoiceTiles
+            game={game}
+            label="Players to mark without a visit"
+            options={besides.map((p) => ({ ...p, eligible: true }))}
+            chosen={also}
+            onChoose={(id) => {
+              if (busy) return;
+              setNamed(
+                also.includes(id)
+                  ? also.filter((x) => x !== id)
+                  : [...also, id],
+              );
+              setError('');
+            }}
+          />
+        </section>
       )}
       {prompt.fearOptions && picked[0] && fearChoices.length > 0 && (
         <section className="night-extra">
@@ -412,7 +444,7 @@ export function TableNightChoice({
         <OnceQuestion
           open={asking}
           once={prompt.once}
-          who={named}
+          who={who}
           pick={
             chosenPick ??
             listed(

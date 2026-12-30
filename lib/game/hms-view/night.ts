@@ -4,6 +4,7 @@ import {
   type Game,
   type Player,
   type Field,
+  type NightChoice,
   type Option,
 } from '../types.ts';
 import { nameOf } from '../engine/shared.ts';
@@ -14,6 +15,7 @@ import {
   team,
   livingNeighbors,
   isMoon,
+  freeMarks,
   werewolfCap,
   actsAs,
   registersEvil,
@@ -28,7 +30,7 @@ import {
 } from '../hms/suggestions.ts';
 
 import { fracturedFields, curseVisitFields } from '../rules/fields.ts';
-import { select, none, roleList, text, usedField } from './fields.ts';
+import { check, select, none, roleList, text, usedField } from './fields.ts';
 import { oracleFields } from './oracle.ts';
 import { prophetFields } from './prophet.ts';
 // One Villager role a night. The true answer stands ready for a player whose
@@ -98,6 +100,32 @@ function countedNeighbors(
     `Living neighbors of ${q.name}: ${namesOr(near)}. Evil: ${namesOr(evil)}.`,
   ];
 }
+/** The Shinigami's marks so far, and a switch for each revived player they may
+ * mark without a visit. */
+function markFields(
+  g: Game,
+  choice: NightChoice | undefined,
+  fields: Field[],
+  notes: string[],
+) {
+  for (const q of freeMarks(g))
+    fields.push(
+      check(
+        'also_' + q.id,
+        `Also mark ${q.name}, who was revived. This is no visit.`,
+        !!choice?.also?.includes(q.id),
+      ),
+    );
+  const marked = g.players.filter((q) => q.marked && q.alive);
+  if (marked.length)
+    notes.push(
+      `Marked already: ${marked
+        .map((q) =>
+          hms(g).freeMarks?.includes(q.id) ? `${q.name} (free)` : q.name,
+        )
+        .join(', ')}.`,
+    );
+}
 export function celestialFields(
   g: Game,
   t: Task,
@@ -166,6 +194,9 @@ export function celestialFields(
       );
       break;
     }
+    case 'grimreaper':
+      markFields(g, choice, fields, notes);
+      break;
     case 'supernova':
       notes.push(
         p?.used

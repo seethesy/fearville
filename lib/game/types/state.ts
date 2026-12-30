@@ -67,7 +67,7 @@ export type Player = {
   uses?: number; // saved data only: Quasar checks used before it was once a game
   // A Gravedigger's adopted ability and the player it came from.
   copy?: { role: string; from: string };
-  marked?: boolean; // Grim Reaper mark
+  marked?: boolean; // the Shinigami's mark
   pref?: string; // Fateweaver's preferred redirect
   // Horrors of Fearville status.
   feared?: boolean; // ability malfunctions tonight (like poison)
@@ -168,6 +168,9 @@ export type NightChoice = {
   flag?: boolean; // optional yes/no (Wraith: stay hidden)
   fearTarget?: string; // Saved data only. The Monster chooses only the victim.
   pick?: string; // value from the spec's pick list (Voodoo Doctor: the curse)
+  /** Players named beside the visit, any number of them (the Shinigami's free
+   * marks). */
+  also?: string[];
 };
 export type DeathItem = {
   id: string;
@@ -178,6 +181,7 @@ export type DeathItem = {
   night: boolean;
   impaired?: boolean; // the killing ability was drunk or poisoned
   redirected?: boolean; // already moved by a Fateweaver
+  quiet?: true; // the town hears who died and never why
   by?: string; // killing character (Horrors of Fearville)
   monsterFear?: string; // Saved data only. resolveDeath validates a fresh Storyteller pick.
   bodyguard?: { player: string; decision?: boolean }; // offer after a confirmed fatal outcome
@@ -239,7 +243,9 @@ export type HmsState = {
   nightmare?: { player: string; bound: string; used: boolean; night?: number };
   nightmareRedirectTarget?: string;
   nightmareRedirectNight?: number;
-  pendingMarks?: string[]; // Grim Reaper marks that take effect at dawn
+  pendingMarks?: string[]; // the Shinigami's marks that take effect at dawn
+  // Marks that took no visit: a revived player's, while they are marked.
+  freeMarks?: string[];
   /** What the Comets found tonight, announced to everyone at dawn. */
   comet?: { player: string; evil: boolean; alignment?: Allegiance }[];
   eclipse?: { target: string; night: number }; // tonight's Eclipse shield
@@ -761,6 +767,8 @@ export type NightResult = {
   answer?: string;
   /** The player was told something that is not true. */
   untrue?: boolean;
+  /** Players it reached without a visit. */
+  also?: string[];
   passed?: boolean;
   skipped?: boolean;
   /** The app finished it: nothing about it was the Storyteller's to decide. */

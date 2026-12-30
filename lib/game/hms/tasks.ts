@@ -22,7 +22,6 @@ import {
   livingNeighbors,
   stActor,
   seats,
-  heldMarks,
 } from '../rules/shared.ts';
 import { mayPull } from './black-hole.ts';
 import { spent } from './quasar.ts';
@@ -37,15 +36,11 @@ export function canAct(g: Game, p: Player, r: string) {
     return false;
   // The Werewolf acts only on full moons (nights 3, 6, 9...).
   if (r === 'werewolf') return p.alive && g.night % 3 === 0;
-  // A Grim Reaper holding 3 marks can't mark again, nor when
-  // every other living player is already marked.
+  // With every other living player marked there is nobody left to visit.
   if (
     r === 'grimreaper' &&
     !g.done.includes(r + ':' + p.id) &&
-    (heldMarks(g) >= 3 ||
-      !g.players.some(
-        (q) => q.alive && !q.departed && q.id !== p.id && !q.marked,
-      ))
+    !g.players.some((q) => q.alive && !q.departed && q.id !== p.id && !q.marked)
   )
     return false;
   // One prophecy, one Quasar, one Comet.

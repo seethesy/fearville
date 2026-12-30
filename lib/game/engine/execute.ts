@@ -347,6 +347,10 @@ function executeLogged(
   for (const guess of Array.isArray(c.guesses) ? c.guesses : []) {
     if (typeof guess?.player === 'string') involved.add(guess.player);
   }
+  for (const id of Array.isArray(c.also) ? c.also : [])
+    if (typeof id === 'string') involved.add(id);
+  for (const [key, on] of Object.entries(c))
+    if (key.startsWith('also_') && on === true) involved.add(key.slice(5));
   const changes = playerChanges(g, before, involved);
   let text = summary;
   if (c.action === 'nightChoice') {

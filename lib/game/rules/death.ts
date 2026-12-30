@@ -193,8 +193,9 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
   if (weaver) weaver.used = true;
   remove();
   kill(g, v, d, c, now);
-  // A declaration ends in one public line that gives no reason.
-  if (d.claim) message(g, 'all', `${v.name} dies.`, now);
+  // A declaration, and a secret ability by day, end in one public line that
+  // gives no reason.
+  if (d.claim || d.quiet) message(g, 'all', `${v.name} dies.`, now);
   // The Vigilante's declared target died of the declaration itself.
   const declared = s.declaredKill;
   if (declared?.target === v.id && !d.redirected && !d.night)
@@ -218,8 +219,9 @@ export function kill(
     v.executed = true;
     (hms(g).executed ??= []).push(v.id);
   }
-  // Who took whose place at a declared kill is the Storyteller's to know.
-  const hushed = d.redirected && (d.claim || d.by === 'vengeful');
+  // Who took whose place at a declared kill is the Storyteller's to know, and
+  // so is what a secret day ability did.
+  const hushed = d.quiet || (d.redirected && (d.claim || d.by === 'vengeful'));
   if (hushed) log(g, `${v.name} died.`, now, true);
   log(g, `${v.name} died (${d.cause}).`, now, g.phase !== 'night' && !hushed);
   rulesFor(g).afterKill(g, v, d, c, now);

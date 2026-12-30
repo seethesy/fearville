@@ -84,6 +84,7 @@ const ONLY_WITH: Record<string, (v: Values, fields: Field[]) => boolean> = {
   fracturedRole: (v) => v.curse === 'fractured',
   learnplayer: (v) => !!v.learn && v.learn !== 'none',
 };
+const BESIDE = /^also_/;
 const GUESSED_ROLE = /^g(\d+)role$/;
 /** A role guessed for a player waits for the player; roles named alone wait
  * for the ability to be used. */
@@ -184,19 +185,19 @@ export function nightForm(
       values[f.key] = '';
     return field;
   };
-  const fields = passed
-    ? []
-    : control.fields
-        .filter(
-          (f) =>
-            f.type !== 'hidden' &&
-            f.key !== 'override' &&
-            !(f.key === 'info' && spec && spec.kind !== 'fields') &&
-            !pickFields.includes(f) &&
-            !own.includes(f.key),
-        )
-        .map(settle)
-        .filter(shown);
+  const fields = control.fields
+    .filter(
+      (f) =>
+        // Whom the ability reaches without a visit stands with no visit too.
+        (!passed || BESIDE.test(f.key)) &&
+        f.type !== 'hidden' &&
+        f.key !== 'override' &&
+        !(f.key === 'info' && spec && spec.kind !== 'fields') &&
+        !pickFields.includes(f) &&
+        !own.includes(f.key),
+    )
+    .map(settle)
+    .filter(shown);
   const told = control.fields
     .filter((f) => own.includes(f.key))
     .map(settle)
