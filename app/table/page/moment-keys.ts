@@ -1,3 +1,4 @@
+import type { CometNews } from '@/lib/game/comet';
 import type { GameView } from '@/lib/game/view';
 import { MOTION } from '../../../lib/motion.ts';
 
@@ -128,6 +129,32 @@ export function deathMoment(game: MomentGame): DeathMoment | null {
       const id = dawn.playerIds?.[i] ?? name;
       const player = game.players.find((p) => p.id === id);
       return { id, name, avatar: player?.avatar, backdrop: player?.backdrop };
+    }),
+  };
+}
+
+/** What the Comets found out, in the order announced at one dawn. */
+export type CometMoment = {
+  key: string;
+  /** The night that ended. */
+  number: number;
+  results: (CometNews & { avatar?: string; backdrop?: string })[];
+};
+
+/**
+ * The Comet's results the table heard this dawn, all day long: one event, so
+ * they play once, one after another. The portrait never shows a death, which
+ * the announcement before it told.
+ */
+export function cometMoment(game: MomentGame): CometMoment | null {
+  const dawn = game.dawnAnnouncement;
+  if (!dawn?.comets?.length || !DAY_PHASES.includes(game.phase)) return null;
+  return {
+    key: `comet:${dawn.id}`,
+    number: dawn.night,
+    results: dawn.comets.map((found) => {
+      const player = game.players.find((p) => p.id === found.player);
+      return { ...found, avatar: player?.avatar, backdrop: player?.backdrop };
     }),
   };
 }

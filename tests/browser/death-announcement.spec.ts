@@ -382,3 +382,66 @@ test('an Amnesiac’s kill by day names only the acting player', async ({
   );
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
+
+// What a Comet found out follows the deaths. The view is patched with the
+// public record; tests/celestials-dawn.test.ts covers what the server says.
+for (const [label, viewport] of [
+  ['the narrowest phone', { width: 320, height: 640 }],
+  ['desktop', DESKTOP],
+] as const)
+  test.describe(`the Comet at ${label}`, () => {
+    test.use({ viewport });
+
+    test('the Comet’s result plays after the death, once, and ends with a tap', async ({
+      page,
+    }) => {
+      const name = 'Maximilian of the Northern Gate';
+      let dawned = false;
+      await patchViews(page, (view) => {
+        if (!dawned) return;
+        const [found] = view.players as {
+          id: string;
+          name: string;
+          publicAlive: boolean;
+        }[];
+        found.name = name;
+        found.publicAlive = false;
+        view.dawnAnnouncement = {
+          id: 'comet-dawn',
+          night: 1,
+          names: [name],
+          playerIds: [found.id],
+          comets: [{ player: found.id, name, alignment: 'evil' }],
+        };
+      });
+      await skipTutorials(page);
+      await openFixture(page, 'discussion');
+      await viewAs(page, 'Player 2');
+      const comet = page.getByTestId('comet-announcement');
+      dawned = true;
+      await refetch(page);
+      await expect(announcement(page)).toBeVisible();
+      await expect(comet).toHaveCount(0);
+      await passTime(page, 4_800);
+      await expect(announcement(page)).toHaveCount(0);
+      await expect(comet.getByRole('status')).toHaveText(
+        `The Comet has identified ${name} as Evil.`,
+      );
+      // The death was told before: this portrait has no strokes.
+      await expect(comet.locator('.is-dead')).toHaveCount(0);
+      expect(
+        await comet.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      await comet.click();
+      await expect(comet).toHaveCount(0);
+      const dawn = page.getByRole('dialog', { name: 'Dawn · Night 1' });
+      await expect(dawn).toContainText(
+        `The Comet has identified ${name} as Evil.`,
+      );
+      await page.reload();
+      await viewAs(page, 'Player 2');
+      await passTime(page, 1_000);
+      await expect(comet).toHaveCount(0);
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+  });

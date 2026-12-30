@@ -477,6 +477,30 @@ function oracleViews() {
   execute(g, host, { action: 'noExecution' }, now);
   return { lobby, approved, night, other, day: teller() };
 }
+/** A player's phone before and after a dawn that tells of one death and of two
+ * Comets, one of whom visited the player who died. */
+function cometViews() {
+  const { g } = night('celestialsPlus', 'halo', 2);
+  const [, dead, other] = g.players;
+  dead.name = 'Maximilian of the Northern Gate';
+  const look = () =>
+    view(g, { id: g.players[0].id, host: false }, 1, Date.now());
+  const before = look();
+  dead.alive = dead.publicAlive = false;
+  g.phase = 'discovery';
+  g.day = 2;
+  g.dawnAnnouncement = {
+    id: 'dawn',
+    night: 2,
+    names: [dead.name],
+    playerIds: [dead.id],
+    comets: [
+      { player: dead.id, name: dead.name, alignment: 'evil' },
+      { player: other.id, name: other.name, alignment: 'neutral' },
+    ],
+  };
+  return { night: before, day: look() };
+}
 const NAMED = ['halo', 'comet', 'medium'].map((role) => ({ player: '', role }));
 
 const tables = () => ({
@@ -489,6 +513,7 @@ const tables = () => ({
     ),
     quasar: quasarViews(),
     oracle: oracleViews(),
+    comet: cometViews(),
   },
   jester: jesterViews(),
   exorcist: secondNight('exorcist'),
