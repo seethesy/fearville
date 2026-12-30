@@ -42,6 +42,7 @@ import { TableMoments } from './moments.tsx';
 import { AppearancePage, RulesPage, TableSettings } from './player-pages.tsx';
 import { TableSounds } from './sounds.tsx';
 import { TimeUpAlarm } from './time-up-alarm.tsx';
+import { WhereNotice } from './where-notice.tsx';
 import { useTonight } from './night.tsx';
 import { TablePuzzle, useTablePuzzle } from './table-puzzle.tsx';
 import { ChoiceReminder } from './choice-reminder.tsx';
@@ -296,6 +297,7 @@ export function TableScreen({
                 at={now + offset}
               />
               <TimeUpAlarm {...{ game, offset }} />
+              <WhereNotice key={'where:' + game.code + game.me} game={game} />
               <ChoiceReminder
                 key={'choice:' + game.code + game.me}
                 choice={tonight.waitingFor}
@@ -413,6 +415,7 @@ export function TableScreen({
                     controlPending,
                     socket,
                     openSetupStep,
+                    refresh,
                   }}
                 />
               )}

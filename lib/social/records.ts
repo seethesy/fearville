@@ -2,6 +2,7 @@
 // the result it ends with and what later changes that result. Each takes
 // the database it runs on, so the same SQL runs on any D1.
 import { recapOf } from '../game/lobby.ts';
+import { startsRated } from '../game/rated.ts';
 import { role, type Game } from '../game/types.ts';
 import { alignmentOf, deriveResult, gameID } from './derive.ts';
 import {
@@ -13,18 +14,23 @@ import {
 } from './progression.ts';
 
 // Called only after the engine accepts starting a game, before its CAS save.
-// Every non-sandbox game a person runs is rated and nothing here blocks a
-// start. Seats that cannot be rated play normally and get no Elo change.
-// A game the AI Storyteller runs is casual: its seats are snapshotted the
-// same way, so each keeps its XP and record, but no rating can change and
-// no account is its Storyteller.
-export async function prepareProgression(db: D1Database, g: Game) {
+// A game is rated unless its lobby turned that off, or a person runs it while
+// the admin's switch leaves rated games to the AI Storyteller (`needsAi`).
+// Nothing here blocks a start. Seats that cannot be rated play normally and
+// get no Elo change. An unrated game's seats are snapshotted the same way, so
+// each keeps its XP and record, but no rating can change. No account is the
+// Storyteller of a game the AI Storyteller runs.
+export async function prepareProgression(
+  db: D1Database,
+  g: Game,
+  needsAi: boolean,
+) {
   if (g.sandbox) {
     g.ranked = false;
     delete g.progression;
     return;
   }
-  const ranked = !g.automatic;
+  const ranked = startsRated(g, needsAi);
   g.ranked = ranked;
   const rows = await db
     .prepare(
@@ -39,9 +45,9 @@ export async function prepareProgression(db: D1Database, g: Game) {
       rankedGames: number;
       lockedCode: string | null;
     }>();
-  const hostAccount = ranked
-    ? (rows.results.find((r) => r.host)?.account ?? null)
-    : null;
+  const hostAccount = g.automatic
+    ? null
+    : (rows.results.find((r) => r.host)?.account ?? null);
   const seated = g.players.map(
     (p) => rows.results.find((r) => !r.host && r.player === p.id) ?? null,
   );

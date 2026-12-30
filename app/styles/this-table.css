@@ -1,0 +1,39 @@
+/* How a table plays (components/this-table.tsx): the choices in the Host a
+   Table popup, the Storyteller's lobby and Controls, and what a player's
+   lobby says of them. */
+.table-choices {
+  display: grid;
+  gap: 10px;
+}
+.table-choices .setting-row {
+  padding: 0 6px;
+}
+.table-choices .check-setting,
+.table-choices .error {
+  margin: 0;
+}
+.this-table h2 {
+  margin-bottom: 12px;
+}
+.table-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin: 2px 0 6px;
+  padding: 0;
+  color: var(--bright);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  list-style: none;
+}
+.table-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.table-facts svg {
+  width: 17px;
+  height: 17px;
+  color: var(--amber-line);
+}

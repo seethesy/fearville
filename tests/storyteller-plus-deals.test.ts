@@ -77,11 +77,10 @@ void test('all fifteen Plus presets and each larger set finish a real round and 
 });
 
 void test('unsupported Plus configurations, removed seats and unauthorized starts leave the lobby untouched', async () => {
-  for (const n of [7, 8, 9, 10, 20, 21]) {
+  for (const n of [7, 8, 10, 20, 21]) {
     const p = pilot({ plus: true, seats: n });
     const g = p.table.game;
     if (n === 8) setAutomaticRite(g, true);
-    if (n === 9) g.ranked = true;
     if (n === 10) delete g.automatic!.plus;
     if (n === 20) g.players[19].departed = true;
     const before = structuredClone(g);

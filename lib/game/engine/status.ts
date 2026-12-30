@@ -28,6 +28,7 @@ import { CHARGED } from '../rules/identity.ts';
 import { tellTarget } from '../rules/target.ts';
 import { messageCard } from '../message-card.ts';
 import { riteSetupCheck } from '../../rite/engine.ts';
+import { chooseRated } from '../rated.ts';
 import { unseatedText } from '../seat-order.ts';
 import {
   requireThat,
@@ -248,17 +249,8 @@ export function statusCommand(
       return `Update ${p.name} at seat ${p.seat}. Actual: ${role(p.role)?.name}; shown: ${role(p.shown)?.name}.${retold}`;
     }
 
-    case 'setRanked': {
-      requireThat(actor.host, 'Only the Storyteller can choose ranked mode.');
-      requireThat(
-        g.phase === 'lobby',
-        'Choose ranked mode before the game starts.',
-      );
-      requireThat(typeof c.ranked === 'boolean', 'Choose casual or ranked.');
-      requireThat(!g.sandbox || !c.ranked, 'Sandbox games cannot be ranked.');
-      g.ranked = c.ranked;
-      return g.ranked ? 'Set this game to ranked.' : 'Set this game to casual.';
-    }
+    case 'setRanked':
+      return chooseRated(g, actor.host, c);
 
     case 'start': {
       riteSetupCheck(g);

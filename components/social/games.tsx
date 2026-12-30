@@ -71,7 +71,7 @@ function GameFacts({ game: g }: { game: RecentGame }) {
         )}
       </li>
       <li>
-        {scriptOf(g)} · {g.ranked ? 'Ranked' : 'Casual'} ·{' '}
+        {scriptOf(g)} · {g.ranked ? 'Rated' : 'Not rated'} ·{' '}
         {countOf(g.players, 'player')}
       </li>
       <li>

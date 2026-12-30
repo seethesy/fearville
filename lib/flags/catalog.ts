@@ -100,6 +100,15 @@ export const SWITCHES: SwitchDef[] = [
     group: 'AI Storyteller',
     initial: 'off',
   },
+  // Off until someone turns it on. Off: any game may be rated. On: only a game
+  // the AI Storyteller runs may be, and a new game a person runs is not. It
+  // counts as a game starts; a running game keeps the value it started with.
+  {
+    key: 'ai.rated',
+    label: 'Rated games need the AI Storyteller',
+    group: 'AI Storyteller',
+    initial: 'off',
+  },
   // Off: the AI Storyteller scores nothing. New games are dealt and played
   // with neutral picks among the legal options, and a game already running
   // changes to them for the rest of that game.
@@ -194,6 +203,8 @@ export const scriptEnabled = (f: Flags, s: string) => enabled(f, 'script.' + s);
 export const onlineEnabled = (f: Flags) => enabled(f, 'online');
 /** New tables the AI Storyteller runs, and new games at them, are open. */
 export const automaticEnabled = (f: Flags) => enabled(f, 'ai');
+/** A new game a person runs is never rated. */
+export const ratedNeedsAi = (f: Flags) => enabled(f, 'ai.rated');
 /** The AI Storyteller may score its deals and clues, not only pick neutrally. */
 export const scoringEnabled = (f: Flags) =>
   automaticEnabled(f) && enabled(f, 'ai.scoring');

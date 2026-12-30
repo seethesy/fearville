@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, newPlayer } from '../lib/game/types.ts';
 import { execute } from '../lib/game/engine.ts';
+import { newAutomaticGame } from '../lib/game/storyteller/table.ts';
 import {
   deriveResult,
   gameID,
@@ -75,7 +76,7 @@ void test('a finished game records final alignment, roles, and the winner', () =
   );
 });
 
-void test('a game the AI Storyteller ran records the same seats as a casual game a person ran, with no Storyteller', () => {
+void test('a game the AI Storyteller ran records the same seats as a game a person ran, with no Storyteller', () => {
   const roles = ['mortician', 'hoflibrarian', 'teacher', 'basilisk', 'monster'];
   const end = (g: ReturnType<typeof game>) => {
     execute(g, host, { action: 'start' }, 100);
@@ -99,11 +100,12 @@ void test('a game the AI Storyteller ran records the same seats as a casual game
   assert.deepEqual([automatic, hostXp, hostName], [true, 0, 'AI Storyteller']);
   assert.deepEqual([byPerson, earned], [false, HOST_XP]);
   assert.equal(HOST_XP, 300);
-  // It is casual whatever a snapshot beside it claims.
-  ai.progression = { ranked: true, hostAccount: 'somebody', seats: [] };
-  human.progression = { ranked: true, hostAccount: 'somebody', seats: [] };
-  assert.equal(deriveResult(ai, 50, 200)!.ranked, false);
-  assert.equal(deriveResult(human, 50, 200)!.ranked, true);
+  // Either is rated exactly when it started as a rated game.
+  for (const ranked of [true, false])
+    for (const g of [ai, human]) {
+      g.progression = { ranked, hostAccount: null, seats: [] };
+      assert.equal(deriveResult(g, 50, 200)!.ranked, ranked);
+    }
 });
 
 void test('winner labels with rulings still map to a team', () => {
@@ -182,6 +184,26 @@ function town(ids: string[], friends: [string, string, string][] = []) {
   return sqlite;
 }
 const AVATAR = 'scarf:sea';
+
+void test('an invitation to a table the AI Storyteller runs says whether its next game is rated', async () => {
+  const sqlite = town(['me', 'friend'], [['friend', 'me', 'accepted']]);
+  const { game } = newAutomaticGame('ABCDEF', 'Friend', 'friend');
+  sqlite
+    .prepare(
+      'INSERT INTO sessions(code,state,version,created) VALUES (?,?,1,0)',
+    )
+    .run('ABCDEF', JSON.stringify(game));
+  sqlite.exec(
+    "INSERT INTO session_invites(id,code,sender,recipient,status,created,expires) VALUES ('in','ABCDEF','friend','me','pending',0,2000)",
+  );
+  const casual = async () =>
+    (await incomingInvites('me', 1000))[0].automatic?.casual;
+  assert.equal(await casual(), false);
+  sqlite
+    .prepare('UPDATE sessions SET state=?')
+    .run(JSON.stringify({ ...game, unrated: true }));
+  assert.equal(await casual(), true);
+});
 
 void test('other players see the display name, or the username, and never the account name', async () => {
   const sqlite = town(

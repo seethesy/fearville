@@ -16,7 +16,16 @@ export function AiTableFacts({ notice }: { notice: AiTableNotice }) {
         sees another player’s character.
       </li>
       <li>
-        <strong>Casual game.</strong> It changes nobody’s rating.
+        {notice.casual ? (
+          <>
+            <strong>Not rated.</strong> It changes nobody’s Elo.
+          </>
+        ) : (
+          <>
+            <strong>Rated.</strong> It changes the Elo of everyone who plays
+            with an account.
+          </>
+        )}
       </li>
       <li>
         <strong>

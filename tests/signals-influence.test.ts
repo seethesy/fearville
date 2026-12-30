@@ -204,7 +204,7 @@ void test('a table where few or none type is played by its mechanics', () => {
   assert.deepEqual(one.events, alone.events);
 });
 
-void test('only a casual game under an agreement that says so may use it', () => {
+void test('only an unrated game under an agreement that says so may use it', () => {
   assert.equal(INFLUENCE_RELEASED, false);
   assert.notEqual(INFLUENCE_TERMS, LISTENING_TERMS);
   const allowed = () => {
