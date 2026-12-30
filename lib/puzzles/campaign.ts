@@ -11,6 +11,7 @@ import { CAMPAIGN_LEVEL, type RoomGame } from './games.ts';
 import { type AnyPuzzle, type RoomPuzzle } from './room-deals.ts';
 import { SEAL_STAGES } from './seal/stages.ts';
 import { SOULS_STAGES } from './souls/stages.ts';
+import { SPELL_STAGES, stageDeal } from './spell/stages.ts';
 
 /** How many levels a game's campaign has; 0 for a game without one. */
 export function campaignLength(pattern: RoomGame) {
@@ -22,6 +23,8 @@ export function campaignLength(pattern: RoomGame) {
     case 'souls':
     case 'seal':
       return ROOM_STAGES[pattern].length;
+    case 'spell':
+      return SPELL_STAGES.length;
     default:
       return CAMPAIGN[pattern].length;
   }
@@ -44,6 +47,19 @@ function roomStage(
     campaignStage: stage,
     board: known.board,
     answer: known.answer,
+  };
+}
+/** Spellcaster's stages grow harder, and each is scored by its difficulty. */
+function spellStage(stage: number): RoomPuzzle {
+  const known = SPELL_STAGES[stage - 1];
+  if (!known) throw new UserError(NO_STAGE);
+  return {
+    pattern: 'spell',
+    level: known.level,
+    seed: `campaign-spell-${stage}`,
+    revision: 0,
+    campaignStage: stage,
+    ...stageDeal(known),
   };
 }
 
@@ -95,6 +111,7 @@ export function campaignPuzzle(pattern: RoomGame, stage: number): AnyPuzzle;
 export function campaignPuzzle(pattern: RoomGame, stage: number): AnyPuzzle {
   if (pattern === 'souls' || pattern === 'seal')
     return roomStage(pattern, stage);
+  if (pattern === 'spell') return spellStage(stage);
   const seed = `campaign-${pattern}-${stage}`,
     puzzle = stored(pattern, stage, seed);
   if (!puzzle) throw new UserError(NO_STAGE);

@@ -11,6 +11,7 @@ export const CAMPAIGN_GAMES = [
   'grid',
   'souls',
   'seal',
+  'spell',
 ] as const satisfies RoomGame[];
 
 /**
