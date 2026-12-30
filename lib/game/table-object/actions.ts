@@ -5,7 +5,12 @@ import { tick, snapshot, requireThat } from '../engine';
 import { executeAtTable, playNight } from '../engine/night-run.ts';
 import { decisionName } from '../engine/decision-names.ts';
 import { alreadyRead } from '../engine/reads.ts';
-import { beginListening, endSessions, isOnlineAction } from '../online.ts';
+import {
+  beginListening,
+  endSessions,
+  isOnlineAction,
+  SET_ONLINE,
+} from '../online.ts';
 import { commsContext, liveSessions } from './comms.ts';
 import {
   admitReading,
@@ -42,14 +47,17 @@ import { type TableContext } from './context.ts';
 import { readGeneration } from '../../rite/generation-store';
 import { ORGANIZER_ACTIONS, ORGANIZER_ONLY } from '../storyteller/table.ts';
 import { AUTOMATIC_RITE } from '../storyteller/rite.ts';
+import { RATED_NEEDS_AI } from '../rated.ts';
 import { matchSecret, startAutomatic, STARTED } from '../storyteller/start.ts';
 import type { DirectorState } from '../storyteller/director.ts';
 import {
   automaticEnabled,
+  onlineEnabled,
+  ratedNeedsAi,
   readingEnabled,
   scoringEnabled,
 } from '../../flags/catalog';
-import { AUTOMATIC_OFF } from '../../flags/game';
+import { AUTOMATIC_OFF, ONLINE_STAYS_OFF } from '../../flags/game';
 import { organizerCredential } from './seats.ts';
 export function actionMethod(
   this: TableContext,
@@ -215,6 +223,10 @@ export function actionMethod(
           typeof c.script !== 'string' || scriptEnabled(flags, c.script),
           'That script is unavailable right now. Choose another script.',
         );
+      if (c.action === SET_ONLINE && c.online === true)
+        requireThat(onlineEnabled(flags), ONLINE_STAYS_OFF);
+      if (c.action === 'setRanked' && c.ranked === true && !g.automatic)
+        requireThat(!ratedNeedsAi(flags), RATED_NEEDS_AI);
       if (c.action === 'configureRite')
         c.config = riteConfigAllowed(c.config, flags);
       // The server's Night Rite keeps only the puzzles the switches allow.
@@ -275,7 +287,8 @@ export function actionMethod(
         );
       if (c.action === 'configureRite' && g.rite)
         g.rite.generation = await readGeneration();
-      if (c.action === 'start' || starting) await prepareProgression(g);
+      if (c.action === 'start' || starting)
+        await prepareProgression(g, ratedNeedsAi(flags));
       if (preview)
         return {
           summary,

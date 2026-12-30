@@ -51,6 +51,7 @@ import { rulingFields, skipHint } from './ruling.ts';
 import { executedJester } from '../hof/jester.ts';
 import { voteFields } from './votes.ts';
 import { onlineView } from '../online.ts';
+import { shownRated } from '../rated.ts';
 import {
   automaticLobbyIssue,
   organizerName,
@@ -84,7 +85,7 @@ function automaticView(
 /**
  * What every seat is told about a table the server runs, or null at a table
  * people run: who its organizer is, the fewest and most players a game is
- * played with, that it changes nobody's rating and, in the lobby, what is still missing
+ * played with, whether it is rated and, in the lobby, what is still missing
  * before a game can start. All of it is the same for every seat except
  * `organizer`, which marks the organizer's own view.
  */
@@ -96,7 +97,7 @@ function storytellerView(g: Game, a: Actor) {
     organizerName: organizerName(g),
     seats: AUTOMATIC_MAX_SEATS,
     minSeats: AUTOMATIC_MIN_SEATS,
-    casual: true,
+    casual: !shownRated(g),
     /** The next game, or this one, plays the Night Rite. */
     rite: !!g.rite?.config.enabled,
     startIssue: g.phase === 'lobby' ? automaticLobbyIssue(g) : null,
@@ -296,7 +297,7 @@ export function view(
         : (g.timers[g.phase] ?? 0),
     winner: g.winner,
     gameStartedAt: g.gameStartedAt,
-    ranked: !!g.ranked,
+    ranked: shownRated(g),
     ratingPreview: ratingPreview(g, a),
     notebook: ownNotebook(g, a),
     execution: g.execution,

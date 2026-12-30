@@ -749,7 +749,7 @@ const ACTIONS =
     ' ',
   );
 const ONLINE =
-  'enterOwnHouse enterOwnHouse enterHouse leaveHouse returnToHouse lockHouse inviteToHouse answerInvite knockAtHouse answerKnock sendToSquare recallToSquare reopenHouses closeHouse restrictChat unrestrictChat agreeListening'.split(
+  'enterOwnHouse enterOwnHouse enterHouse leaveHouse returnToHouse lockHouse inviteToHouse answerInvite knockAtHouse answerKnock sendToSquare recallToSquare reopenHouses closeHouse restrictChat unrestrictChat agreeListening setOnline'.split(
     ' ',
   );
 
@@ -773,6 +773,7 @@ const ARGUMENTS = {
   seat: (g, random) => Math.floor(random() * (g.players.length + 2)),
   status: word('feared drunk protected marked haunted redirected'),
   active: coin,
+  online: coin,
   night: (g) => g.night,
   task: (g, random) => one(random, engine.tasks(g))?.key,
   round: (g) => g.nightChoiceRound,

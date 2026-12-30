@@ -357,6 +357,10 @@ void test('a Guardian who takes the target’s place dies, and the table hears o
       /Guardian|place/,
     );
   assert.doesNotMatch(JSON.stringify(recapOf(g, NOW).decisions), /Guardian/);
+  assert.ok(
+    recapOf(g, NOW).decisions.every((d) => d.text),
+    'the recap has no empty line',
+  );
 });
 
 void test('computer players read no more than the public line gives', () => {

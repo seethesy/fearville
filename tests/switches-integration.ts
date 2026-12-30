@@ -135,6 +135,7 @@ void test('Feature switches', async (t) => {
               'puzzle.seal',
               'puzzle.spell',
               'ai',
+              'ai.rated',
               'ai.text',
               'ai.text.influence',
             ],
@@ -319,6 +320,56 @@ void test('Feature switches', async (t) => {
       },
     );
 
+    await step(
+      'with Online Play off no table goes online, and one that is stays so until its Storyteller switches',
+      async () => {
+        const create = (online: boolean) =>
+          req('/api/session', 'alice', {
+            action: 'create',
+            name: 'Switcher',
+            online,
+          });
+        const setOnline = async (cookie: string | undefined, online: boolean) =>
+          req(
+            '/api/game',
+            undefined,
+            {
+              action: 'setOnline',
+              online,
+              version: (await req('/api/game', undefined, undefined, cookie))
+                .version,
+            },
+            cookie,
+          );
+        const table = await create(true);
+        assert.equal(table.status, 200, JSON.stringify(table));
+        assert.equal((await flip('online', 'off')).status, 200);
+        const refused = await create(true);
+        assert.equal(refused.status, 400);
+        assert.match(refused.error, /Online Play is unavailable/);
+        assert.equal((await create(false)).status, 200);
+
+        const { online } = await req(
+          '/api/game',
+          undefined,
+          undefined,
+          table.cookie,
+        );
+        assert.ok(online);
+        const inPerson = await setOnline(table.cookie, false);
+        assert.equal(inPerson.status, 200, JSON.stringify(inPerson));
+        assert.equal(inPerson.game.online, null);
+        const stays = await setOnline(table.cookie, true);
+        assert.equal(stays.status, 400);
+        assert.match(stays.error, /The table stays in person/);
+
+        assert.equal((await flip('online', 'on')).status, 200);
+        const again = await setOnline(table.cookie, true);
+        assert.equal(again.status, 200, JSON.stringify(again));
+        assert.equal(again.game.online?.transcript, online.transcript);
+      },
+    );
+
     await step('killing Online Play reaches a table in its lobby', async () => {
       // Killing Online Play reaches a table that is still in its lobby, where
       // no timer runs. One table learns of it when its Square is next read
@@ -349,7 +400,7 @@ void test('Feature switches', async (t) => {
       assert.equal((await readSquare(squares[0])).status, 200);
       await db
         .prepare(
-          "INSERT INTO feature_flags(key,environment,value,updated_by,updated_at) VALUES ('online','local','\"kill\"','admin',0)",
+          "INSERT INTO feature_flags(key,environment,value,updated_by,updated_at) VALUES ('online','local','\"kill\"','admin',0) ON CONFLICT DO UPDATE SET value=excluded.value",
         )
         .run();
       // Any console change drops the cached switches; this one tells no table.

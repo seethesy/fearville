@@ -137,15 +137,18 @@ export function applyStep(g: Game, step: Step, now: number): string {
     default:
       throw Error('Unknown server step.');
   }
-  (g.decisions ??= []).push({
-    id: uuid(),
-    at: now,
-    actor: AUTOMATIC_ACTOR,
-    text: kept ?? summary,
-    playerIds: involved,
-    day,
-    night,
-  });
+  const text = kept ?? summary;
+  // The recap has no line for a step only the private log tells of.
+  if (text)
+    (g.decisions ??= []).push({
+      id: uuid(),
+      at: now,
+      actor: AUTOMATIC_ACTOR,
+      text,
+      playerIds: involved,
+      day,
+      night,
+    });
   settleOnline(g, now);
   return summary;
 }

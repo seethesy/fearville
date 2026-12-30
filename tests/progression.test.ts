@@ -5,7 +5,6 @@ import {
   expectedWin,
   volatility,
   eloChange,
-  shownRating,
   ratingChanges,
   snapshotRatings,
   mvpShares,
@@ -104,13 +103,6 @@ void test('a Jester’s win doubles their gain and takes a quarter of each other
   assert.equal(eloChange({ win: 0, loss: 0 }, 'jester', false), 0);
   assert.ok(Object.is(eloChange({ win: 1, loss: -1 }, 'jester', false), 0));
 });
-void test('the Jester’s own Win figure is doubled, and only once their card is turned over', () => {
-  const preview = { rating: 1000, win: 125, loss: -125 };
-  assert.equal(shownRating(preview, 'jester', true).win, 250);
-  assert.equal(shownRating(preview, 'jester', false).win, 125);
-  assert.equal(shownRating(preview, 'executioner', true).win, 125);
-  assert.equal(shownRating(preview, 'jester', true).loss, -125);
-});
 void test('unrated seats and one-alignment tables change nobody', () => {
   const blocked = snapshotRatings(
     [
@@ -204,7 +196,7 @@ void test('MVP pool includes each host vote and preserves fractional shares', ()
     100,
   );
 });
-void test('a game with no Storyteller counts the seats’ MVP votes exactly as a casual game does, and no host votes', () => {
+void test('a game with no Storyteller counts the seats’ MVP votes exactly as a game with one does, and no host votes', () => {
   const players = ['a', 'b', 'c', 'd'];
   const seats = { a: ['b'], b: ['a'], c: ['a'] };
   // With no Storyteller's votes cast, the two kinds of game agree.
@@ -244,7 +236,7 @@ void test('privacy allows self, honors each visibility and never bypasses blocks
   assert.equal(canView('friends', 'none'), false);
   assert.equal(canView('private', 'friends'), false);
 });
-void test('ranked controls are host-only and previews never expose other seats or hidden calibration', () => {
+void test('the Rated switch is the Storyteller’s and previews never expose other seats or hidden calibration', () => {
   const g = newGame('RANKED', 'Host');
   g.players = [
     'mortician',
@@ -338,8 +330,8 @@ void test('the game-end reward shows Elo only for rated seats and Travelers by t
     null,
   );
 });
-void test('a casual game the AI Storyteller ran shows each seat the reward a casual game a person ran shows it, and no Storyteller’s reward', () => {
-  const g = newGame('CASUAL', 'Host');
+void test('an unrated game the AI Storyteller ran shows each seat the reward an unrated game a person ran shows it, and no Storyteller’s reward', () => {
+  const g = newGame('UNRATE', 'Host');
   g.players = ['mortician', 'teacher', 'judge', 'basilisk', 'monster'].map(
     (role, i) => ({ ...newPlayer(`Seat ${i}`, i + 1), role, shown: role }),
   );

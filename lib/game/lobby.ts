@@ -8,12 +8,14 @@ import {
 } from './types.ts';
 import { assignAvatars, hostBackdrop, hostPicture } from './avatars.ts';
 import { askListening } from './online/listening.ts';
+import { squareTranscript } from './online/setting.ts';
 
 export function recapOf(g: Game, ended: number): SessionRecap {
   const endedAt =
     g.gameEndedAt ??
     g.log.findLast((l) => l.text.startsWith('Game ended'))?.at ??
     ended;
+  const square = squareTranscript(g);
   return {
     progression: g.progression,
     ranked: !!g.ranked,
@@ -49,7 +51,7 @@ export function recapOf(g: Game, ended: number): SessionRecap {
     ...(g.hms?.travelerWins?.length
       ? { travelerWins: [...g.hms.travelerWins] }
       : {}),
-    ...(g.online ? { square: g.online.transcript } : {}),
+    ...(square ? { square } : {}),
     ...(g.automatic ? { storyteller: 'ai' as const } : {}),
     ...(g.automatic && g.phase === 'ended' && g.storyNotes?.length
       ? { storyNotes: structuredClone(g.storyNotes) }
@@ -86,8 +88,8 @@ export function returnToLobby(g: Game, now: number) {
   if (g.automatic) fresh.automatic = { ...g.automatic };
   fresh.sandbox = g.sandbox;
   fresh.script = g.script;
-  fresh.ranked = g.ranked;
-  // Online Play stays on for the table; the next game's Village Square
+  if (g.unrated) fresh.unrated = true;
+  // The table stays online or in person; the next game's Village Square
   // starts a transcript of its own, with no restrictions carried over. An
   // offer to have public claims read stays, and every player is asked anew.
   if (g.online)

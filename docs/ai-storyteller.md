@@ -35,7 +35,7 @@ made for the server to run ([The table and its organizer](#the-table-and-its-org
 | `lib/game/storyteller/start.ts`           | The organizer's start: the lobby check, the match secret, the deal and the hand-over, all or nothing      |
 | `lib/game/storyteller/rite.ts`            | The one Night Rite the server plays, the organizer's switch for it and the vigils drawn from the secret   |
 | `lib/game/table-object/director.ts`       | Runs the server's turns in the table's queue, one commit per step                                         |
-| `lib/social/records.ts`                   | What a starting and a finished game write to D1; a game the server ran is casual with no Storyteller      |
+| `lib/social/records.ts`                   | What a starting and a finished game write to D1; a game the server ran has no Storyteller                 |
 | `lib/game/storyteller/fixture.ts`         | Lobbies of five to ten made-up seats and the eight-seat Lanterns example, for offline use and tests       |
 | `lib/game/storyteller/lab.ts`             | Named replays of the example and the comparison report built from them                                    |
 | `lib/game/storyteller/coverage.ts`        | The coverage report built from rehearsing every listed setup: results, roles, events, concentration       |
@@ -375,17 +375,19 @@ it is run by a person and nothing here applies to it.
   that seat and the seat's `account_seats` row in the same batch; no
   Storyteller's credential is ever written for the table.
 - **What it is.** Horrors of Fearville Standard, five to ten seats
-  (`AUTOMATIC_MIN_SEATS`, `AUTOMATIC_MAX_SEATS`, `seatLimit`), never
-  ranked, never a Sandbox, no Night Rite but the server's own
-  ([The Night Rite](#the-night-rite)) and no custom role counts. The
+  (`AUTOMATIC_MIN_SEATS`, `AUTOMATIC_MAX_SEATS`, `seatLimit`), never a
+  Sandbox, no Night Rite but the server's own
+  ([The Night Rite](#the-night-rite)) and no custom role counts. Its games
+  are rated until the organizer turns **Rated** off (`setRanked`, in the
+  lobby), whatever the admin's `ai.rated` switch says. The
   lobby admits ten people and no more. Online Play is the maker's choice, as at
   any table. `automaticLobbyIssue` says in public words what a lobby still
   needs before a game can start, and every seat's view carries it
   (`storyteller.startIssue`).
 - **Joining.** Nobody takes a seat without being shown what the table is.
   A join by code is answered with 409 and the table's notice
-  (`tableNotice`: AI Storyteller, casual, five to ten players, Online
-  Play or in person); the seat is taken by the request that repeats the
+  (`tableNotice`: AI Storyteller, rated or not (`casual`), five to ten
+  players, Online Play or in person); the seat is taken by the request that repeats the
   join with `storyteller: 'ai'`. An invitation lists the same notice
   (`IncomingInvite.automatic`) and is accepted the same way. A returning
   seat is never asked again. `components/ai-table-facts.tsx` words the
@@ -544,13 +546,13 @@ refused there.
   [Switches and recovery](#switches-and-recovery)) both weights are zero:
   every legal arrangement ties and the secret alone picks one. The pins
   and the setup rules are the same.
-- **All or nothing.** The chosen copy becomes a casual game
-  (`ranked: false`), is handed to automatic play (`enableAutomatic`) and
+- **All or nothing.** The chosen copy takes the lobby's choice of a rated
+  game (`ranked`), is handed to automatic play (`enableAutomatic`) and
   replaces the lobby in the same commit that writes the server's state.
   Until then the lobby is untouched: no role, pick or private message
   exists anywhere a seat could read it. Each seat is then told its own
   character by the usual private message. The game's progression snapshot
-  is taken as for any start, casual and with no Storyteller's account
+  is taken as for any start, with no Storyteller's account
   ([A finished game](#a-finished-game)).
 - **Once.** A second `startAutomatic` finds a game already started and is
   refused, so a deal is never redrawn or sent again.
@@ -592,7 +594,7 @@ separate list (`PLUS_SETUPS`) with the fifteen Plus presets at eight to
 twelve seats and a Courthouse set for each larger count through twenty.
 Each uses the counts for its size and the same bounded search. A Guardian's
 ward is fixed independently of an Executioner's target. No custom counts,
-Night Rite, Sandbox or ranked games are admitted.
+Night Rite or Sandbox games are admitted.
 
 Rebuild the task list after every effect. A Medium's choice wakes the
 dead player at once and opens their choice inside the night's own window
@@ -631,7 +633,7 @@ beside the game last from the deal to the game's end and no longer.
 game of a listed setup ([The positive list](#the-positive-list)) on its
 first night at a table made for the server to run, with its curses, second
 role, Sinful Villager, target and masks as the deal rules say, never a
-ranked or Sandbox table, nor one with a Night Rite other than
+Sandbox table, nor one with a Night Rite other than
 [the listed one](#the-night-rite). A saved game that matches no listed
 setup stays a human table.
 
@@ -642,8 +644,8 @@ setup stays a human table.
   The server reads a submitted choice field for field.
 - **The organizer** is one of the players
   ([The table and its organizer](#the-table-and-its-organizer)) and adds
-  only `ORGANIZER_ACTIONS` (`storyteller/table.ts`): `automaticRite` and,
-  with Online Play, `automaticListening`
+  only `ORGANIZER_ACTIONS` (`storyteller/table.ts`): `automaticRite`,
+  `setRanked` and, with Online Play, `automaticListening`
   ([public-claims.md](public-claims.md#the-agreement)) and `startAutomatic`
   in the lobby ([The deal](#the-deal)), `returnLobby` after a finished game,
   `directorRetry` after a stop the server may try again and `cancelRound`
@@ -896,16 +898,15 @@ decides after the timer, and `reopenChoice` is refused.
 ### A finished game
 
 A game the server ran ends like any other: the winner, the full reveal,
-the recap and one MVP vote for every seat. What it writes is a casual
-game with no Storyteller (`lib/social/records.ts`, `deriveResult`).
+the recap and one MVP vote for every seat. What it writes is a game with
+no Storyteller (`lib/social/records.ts`, `deriveResult`).
 
 - **Every seat gets a player's outcome.** The start takes the usual
-  progression snapshot (`prepareProgression`) with `ranked: false`: each
-  seat's account, so its XP and record are kept, and ratings that cannot
-  move. The finished game's `game_players` rows are, column for column,
-  those of a casual game a person ran with the same seats and votes: base
-  XP, MVP share, the seat's account, role and outcome, and an Elo change
-  of zero. A guest's row joins their account when they save the seat
+  progression snapshot (`prepareProgression`): each seat's account, so its
+  XP and record are kept, and what it can win or lose. The finished game's
+  `game_players` rows are, column for column, those of a game a person ran
+  with the same seats, votes and choice of **Rated**: base XP, MVP share,
+  the seat's account, role and outcome, and the Elo change. A guest's row joins their account when they save the seat
   (`linkSeatRecords`), once.
 - **The organizer is one of them.** One row, one MVP vote for another
   player and no other reward.
@@ -915,8 +916,12 @@ game with no Storyteller (`lib/social/records.ts`, `deriveResult`).
   `games.recap`: recap screens show no Storyteller rating for it,
   `rateStoryteller` refuses it (`NO_STORYTELLER_TO_RATE`) and no account
   can be linked as its Storyteller afterwards.
-- **Never ranked.** `ranked` is 0 whatever the game carries, no rated-game
-  lock (`ranked_seats`) is taken and no Elo changes.
+- **Rated as its lobby said.** A rated game follows
+  [the same Elo rules](social-system.md#ranked-elo) as one a person runs,
+  its accounts' rated-game locks (`ranked_seats`) included. With **Rated**
+  off `ranked` is 0, no lock is taken and no Elo changes. An
+  [AI game](ai-games.md) is never rated. In a rated game nothing players
+  say can weigh in a clue, whatever the switches allow (`mayInfluence`).
 - **Once.** The result is keyed by the table's code and the game's start,
   so a repeated sync, a late MVP vote, the return to the lobby and another
   round update the same rows or write new ones for the new game; nothing
@@ -1018,7 +1023,7 @@ director code. They may ask for what a real table cannot:
 | `tests/storyteller-choices.test.ts`                            | A missing choice: the stop, private windows, late and foreign replies, more time, the organizer's flag                                                                                                                                                           |
 | `tests/storyteller-game.test.ts`                               | Whole games to a Good and an Evil ending, replay by hand, neutral rules, noisy delivery, stops, the bound                                                                                                                                                        |
 | `tests/storyteller-failed.test.ts`, `storyteller-harm.test.ts` | What helps Evil: each failed ability's answer and who comes to harm, claims, seeing through it, Evil far ahead, neutral and earlier policies                                                                                                                     |
-| `tests/storyteller-pilot.test.ts`                              | Eight devices and no Storyteller to a result in D1, the matched casual game, no double results, recovery                                                                                                                                                         |
+| `tests/storyteller-pilot.test.ts`                              | Eight devices and no Storyteller to a result in D1, the matched game of a person, rated and not, no double results, recovery                                                                                                                                                         |
 | `tests/storyteller-standard.test.ts`                           | Every listed setup to a result both ways; Doctor, Hunter, Banshee, Basilisk, Judge, Tracker, Mortician, Amnesiac, Fractured, Vengeful, Sinful; tables outside the list                                                                                           |
 | `tests/standard-roles.test.ts`                                 | The Vigilante, Pastor and Succubus at Standard AI tables to their end, a declared kill included; a running Standard game that holds a Hunter, Tracker and Nightstalker                                                                                           |
 | `tests/storyteller-setups.test.ts`                             | The positive list: complete, Balanced, no two sets of either version the same, every Standard role and curse covered, nothing Plus-only; the coverage, opportunity and lookahead reports are current and the lookahead replays the clues given                   |
@@ -1029,8 +1034,10 @@ director code. They may ask for what a real table cannot:
 
 `tests/automatic-table-integration.ts` runs the compiled Worker: the
 switches, a table with no Storyteller's session, eight devices over HTTP
-and sockets (one of the sizes the list allows), the organizer's start and the casual game it saves. It plays
-no whole game, because the night and day clocks run in real time.
+and sockets (one of the sizes the list allows), the organizer's start and the game it saves. It plays no whole game,
+because the night and day clocks run in real time: it writes the end of one
+into its saved copy to read what a rated and an unrated game do to Elo, beside
+a person's games with the `ai.rated` switch on and off.
 
 `tests/concurrency.test.ts`, `tests/saved-state.test.ts`,
 `tests/game-parts.test.ts` and `tests/hidden-info-leak.test.ts` each hold

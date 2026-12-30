@@ -152,7 +152,15 @@ test('the Storyteller declares for a player who does not hold the role, with no 
   expect(submit).not.toHaveBeenCalled();
   await button('Nothing happens').click();
   expect(sent()[0].action).toBe('recordClaim');
-  expect(sent()[1]).toEqual({
+  const values = sent()[1];
+  // Everything the control asks for goes with it, such as the state it was
+  // drawn for, so that a vote or a message meanwhile does not refuse it.
+  const { fields } = views().desk.controls.find(
+    (c) => c.action === 'recordClaim',
+  )!;
+  expect(values.phaseToken).toBeTruthy();
+  expect(values).toEqual({
+    ...Object.fromEntries(fields.map((f) => [f.key, f.value ?? ''])),
     player: seat(3),
     role: 'vigilante',
     target: seat(5),
@@ -198,6 +206,49 @@ test('a declaration made already says so as the player’s page does, and takes 
 test('while a declaration waits the Storyteller cannot open the form', async () => {
   await teller(views().lie);
   await expect.element(button('Declare for a player')).not.toBeInTheDocument();
+});
+
+test('with nothing wanted but a form that has to wait, the section is left out', async () => {
+  const day = views().desk;
+  const blocked = {
+    ...day,
+    controls: day.controls.map((c) =>
+      c.action === 'recordClaim' ? { ...c, reason: 'Settle the death.' } : c,
+    ),
+  };
+  await teller(blocked);
+  await expect
+    .element(page.getByRole('heading', { name: 'For you now' }))
+    .not.toBeInTheDocument();
+  await teller(day);
+  await expect
+    .element(page.getByRole('heading', { name: 'For you now' }))
+    .toBeVisible();
+  await expect.element(button('Declare for a player')).toBeVisible();
+});
+
+test('a form that is open when a death comes first stays open and says so', async () => {
+  const day = views().desk;
+  const props = (reason?: string) => ({
+    game: day,
+    open: vi.fn(),
+    controls: day.controls
+      .filter((c) => c.action === 'recordClaim')
+      .map((c) => ({ ...c, reason })),
+    hints: [],
+    setChatPlayer: () => {},
+    setActiveTab: () => {},
+    submit: vi.fn() as never,
+    controlPending: () => 'idle' as const,
+    socket: { connected: true } as never,
+    refresh: vi.fn() as never,
+  });
+  const screen = await render(<DayNeeds {...props()} />);
+  await button('Declare for a player').click();
+  await button('P3').click();
+  await screen.rerender(<DayNeeds {...props('Settle the death.')} />);
+  await expect.element(page.getByText('Settle the death.')).toBeVisible();
+  await expect.element(page.getByRole('dialog')).toBeVisible();
 });
 
 test('a target killed by day is replaced on the day page', async () => {

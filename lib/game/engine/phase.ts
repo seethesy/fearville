@@ -5,7 +5,8 @@ import { releaseResults } from '../rules/night-results.ts';
 /**
  * The fields a snapshot leaves out, so a restore leaves them as they are:
  * the running record of the table, what players wrote for themselves,
- * finished games, and who is in which conversation.
+ * finished games, whether the table is online and who is in which
+ * conversation.
  */
 export const UNSAVED: ReadonlySet<string> = new Set<keyof Game>([
   'history',
@@ -15,6 +16,7 @@ export const UNSAVED: ReadonlySet<string> = new Set<keyof Game>([
   'notebooks',
   'recaps',
   'online',
+  'squareKept',
 ]);
 // The role set and the Night Rite's settings save at every tap: a run of them
 // in the lobby is one decision, and undoing it takes back the whole run.

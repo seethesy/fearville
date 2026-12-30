@@ -1,14 +1,16 @@
 // A table the AI Storyteller runs, through the compiled Worker: the switch
 // that opens the pilot, a table with no Storyteller's session, eight
 // devices joining over HTTP and listening on sockets, the organizer's
-// start, the casual game it leaves in D1, and the switches that take the
-// scoring out of a running game or close the pilot without handing anybody
-// a Storyteller's access. A whole game is not played here: its night and
-// day clocks run in real time (tests/storyteller-pilot.test.ts plays it).
+// start, the game it leaves in D1, the switches that take the scoring out of
+// a running game or close the pilot without handing anybody a Storyteller's
+// access, and what each game does to Elo while the admin's switch leaves
+// rated games to the AI Storyteller. A whole game is not played here: its
+// night and day clocks run in real time (tests/storyteller-pilot.test.ts
+// plays it), so the end of one is written into its saved copy.
 // Isolated, ephemeral D1; fixtures are inserted directly.
 import test from 'node:test';
 import { steps } from './cases.ts';
-import type { Body, Frame, Json, Reply } from './api.ts';
+import type { Body, Command, Frame, Json, Reply } from './api.ts';
 import { Miniflare } from 'miniflare';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,6 +18,8 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { waitFor } from './wait-for.ts';
+import { dealRoles, startPicks } from './start-picks.ts';
+import { RATED_NEEDS_AI } from '../lib/game/rated.ts';
 import { POLICY_VERSION } from '../lib/game/storyteller/score.ts';
 
 const root = path.resolve('dist/server');
@@ -105,6 +109,16 @@ const flip = (key: string, value: string) =>
   });
 const act = (token: string, body?: Body) => req('/api/game', { token, body });
 const look = (token: string) => req('/api/game', { token });
+/** A command that has to work, sent on the version its seat sees. */
+async function done(token: string, command: Command) {
+  const reply = await act(token, {
+    ...command,
+    version: (await look(token)).version,
+  });
+  assert.equal(reply.status, 200, JSON.stringify(reply));
+}
+const elo = async (account: string): Promise<number> =>
+  (await req('/api/social', { account })).stats.elo;
 const stored = async (code: string, path: string) =>
   (
     await db
@@ -150,6 +164,14 @@ async function listen(code: string, token: string) {
       }),
   };
 }
+/** What a device is told about one of these tables before it joins. */
+const notice = (casual: boolean) => ({
+  storyteller: 'ai',
+  casual,
+  seats: 10,
+  minSeats: 5,
+  online: false,
+});
 // A full table: the organizer's account makes it and seven more devices
 // join it, the first three signed in and the rest as guests. Everybody
 // takes a seat. Returns the code and the eight seat credentials.
@@ -166,13 +188,7 @@ async function fullTable(organizer: string, members: string[]) {
     // A device that does not say it knows what the table is joins nothing.
     const unaware = await req('/api/session', { account, body: join });
     assert.equal(unaware.status, 409, JSON.stringify(unaware));
-    assert.deepEqual(unaware.notice, {
-      storyteller: 'ai',
-      casual: true,
-      seats: 10,
-      minSeats: 5,
-      online: false,
-    });
+    assert.deepEqual(unaware.notice, notice(false));
     const joined = await req('/api/session', {
       account,
       body: { ...join, storyteller: 'ai' },
@@ -185,6 +201,50 @@ async function fullTable(organizer: string, members: string[]) {
     assert.equal(seated.status, 200, JSON.stringify(seated));
   }
   return { code: made.code, tokens };
+}
+// A table a person runs: five sit down, the first ones signed in, and every
+// seat has its role.
+async function personTable(host: string, members: string[]) {
+  const made = await req('/api/session', {
+    account: host,
+    body: { action: 'create', name: host },
+  });
+  assert.equal(made.status, 200, JSON.stringify(made));
+  const seats = [];
+  for (let i = 0; i < 5; i++) {
+    const joined = await req('/api/session', {
+      account: members[i],
+      body: { action: 'join', code: made.code, name: 'Player ' + (i + 1) },
+    });
+    assert.equal(joined.status, 200, JSON.stringify(joined));
+    await done(joined.token, { action: 'claimSeat', seat: i + 1 });
+    seats.push(joined.token);
+  }
+  return { code: made.code, host: made.token, seats };
+}
+/** Deals a person's table its roles and starts its game. */
+async function startGame(host: string) {
+  await dealRoles(await look(host), (command) => done(host, command));
+  await done(host, { action: 'start', ...startPicks(await look(host)) });
+}
+/**
+ * Ends a game the AI Storyteller runs in its saved copy, as Good's. The vote
+ * that follows is the commit that records the result.
+ */
+async function finish({ code, tokens }: { code: string; tokens: string[] }) {
+  await db
+    .prepare(
+      "UPDATE sessions SET version=version+1,state=json_set(state,'$.phase','ended','$.winner','Good wins','$.gameEndedAt',?) WHERE code=?",
+    )
+    .bind(Date.now(), code)
+    .run();
+  const ended = await look(tokens[1]);
+  assert.equal(ended.phase, 'ended');
+  await done(tokens[1], {
+    action: 'mvpVote',
+    recap: ended.recaps.at(-1)!.id,
+    player: ended.players[0].id,
+  });
 }
 const hostRows = async (code: string) =>
   (await db
@@ -294,6 +354,33 @@ void test('Tables run by the AI Storyteller', async (t) => {
     );
 
     await step(
+      'only the organizer says whether the game is rated',
+      async () => {
+        // Rated until its organizer says otherwise. The choice reaches every
+        // seat and whoever asks what the table is before joining.
+        const setRanked = async (token: string, ranked: boolean) =>
+          act(token, {
+            action: 'setRanked',
+            ranked,
+            version: (await look(token)).version,
+          });
+        assert.equal((await look(first.tokens[1])).storyteller!.casual, false);
+        const notTheirs = await setRanked(first.tokens[1], false);
+        assert.equal(notTheirs.status, 400, JSON.stringify(notTheirs));
+        const off = await setRanked(first.tokens[0], false);
+        assert.equal(off.status, 200, JSON.stringify(off));
+        const seen = await look(first.tokens[1]);
+        assert.equal(seen.ranked, false);
+        assert.equal(seen.storyteller!.casual, true);
+        const asked = await req('/api/session', {
+          body: { action: 'join', code: first.code, name: 'Newcomer' },
+        });
+        assert.equal(asked.status, 409, JSON.stringify(asked));
+        assert.deepEqual(asked.notice, notice(true));
+      },
+    );
+
+    await step(
       'only the organizer starts the game, while the pilot is open',
       async () => {
         const notMine = await act(first.tokens[1], {
@@ -359,10 +446,10 @@ void test('Tables run by the AI Storyteller', async (t) => {
       },
     );
 
-    await step('the saved game is casual and has no Storyteller', async () => {
-      // The saved game is casual and has no Storyteller: no rating is at
-      // stake, no rated-game lock is held and still nobody holds a
-      // Storyteller's credential. It is played on neutral picks.
+    await step('the saved game is unrated and has no Storyteller', async () => {
+      // No rating is at stake in the saved game, no rated-game lock is held
+      // and still nobody holds a Storyteller's credential. It is played on
+      // neutral picks.
       await waitFor(
         async () => (await stored(first.code, '$.phase')) === 'night',
         {
@@ -406,7 +493,10 @@ void test('Tables run by the AI Storyteller', async (t) => {
       async () => {
         // A second table starts with scored choices on. Switched off while it
         // is running, the game changes to neutral picks at its next wake.
+        // It is rated: the admin's switch leaves rated games to the AI
+        // Storyteller.
         assert.equal((await flip('ai.scoring', 'on')).status, 200);
+        assert.equal((await flip('ai.rated', 'on')).status, 200);
         const second = await fullTable('omar', ['eve', 'fay', 'gus']);
         const begun = await act(second.tokens[0], {
           action: 'startAutomatic',
@@ -420,6 +510,15 @@ void test('Tables run by the AI Storyteller', async (t) => {
         assert.equal(
           await stored(second.code, '$.director.policy'),
           POLICY_VERSION,
+        );
+        assert.equal(await stored(second.code, '$.progression.ranked'), 1);
+        assert.deepEqual(
+          (
+            await db
+              .prepare('SELECT account FROM ranked_seats ORDER BY account')
+              .all<{ account: string }>()
+          ).results.map((row) => row.account),
+          ['eve', 'fay', 'gus', 'omar'],
         );
         assert.equal((await flip('ai.scoring', 'off')).status, 200);
         // The seat with a choice tonight answers it: the table wakes.
@@ -482,6 +581,91 @@ void test('Tables run by the AI Storyteller', async (t) => {
         0,
       );
     });
+
+    await step(
+      'a finished game changes Elo only when it was rated, and once',
+      async () => {
+        const stakes = [];
+        for (const token of second.tokens.slice(0, 4))
+          stakes.push((await look(token)).ratingPreview!);
+        await finish(first);
+        await finish(second);
+        const ratings = async (ids: string[]) => {
+          const all = [];
+          for (const id of ids) all.push(await elo(id));
+          return all;
+        };
+        assert.deepEqual(
+          await ratings(['olga', 'ben', 'cy', 'dee']),
+          [1000, 1000, 1000, 1000],
+        );
+        const after = await ratings(['omar', 'eve', 'fay', 'gus']);
+        for (const [i, { win, loss }] of stakes.entries()) {
+          assert.ok(win > 0 && loss < 0);
+          assert.ok([1000 + win, 1000 + loss].includes(after[i]), after.join());
+        }
+        // Another vote writes the result again and moves nothing.
+        const ended = await look(second.tokens[2]);
+        await done(second.tokens[2], {
+          action: 'mvpVote',
+          recap: ended.recaps.at(-1)!.id,
+          player: ended.players[0].id,
+        });
+        assert.deepEqual(await ratings(['omar', 'eve', 'fay', 'gus']), after);
+        assert.deepEqual(
+          (
+            await db
+              .prepare(
+                'SELECT code,ranked,host_account AS host FROM games ORDER BY ranked',
+              )
+              .all()
+          ).results,
+          [
+            { code: first.code, ranked: 0, host: null },
+            { code: second.code, ranked: 1, host: null },
+          ],
+        );
+        assert.equal(
+          (await db.prepare('SELECT COUNT(*) AS n FROM ranked_seats').first())!
+            .n,
+          0,
+        );
+      },
+    );
+
+    await step(
+      "a person's game is rated only while the admin's switch is off as it starts",
+      async () => {
+        const table = await personTable('olga', ['ben', 'cy', 'dee']);
+        const refused = await act(table.host, {
+          action: 'setRanked',
+          ranked: true,
+          version: (await look(table.host)).version,
+        });
+        assert.equal(refused.status, 400, JSON.stringify(refused));
+        assert.equal(refused.error, RATED_NEEDS_AI);
+        // The lobby's untouched choice does not make the game rated.
+        await startGame(table.host);
+        for (const token of [table.host, ...table.seats])
+          assert.equal((await look(token)).ranked, false);
+        assert.equal((await flip('ai.rated', 'off')).status, 200);
+        await done(table.host, { action: 'end', winner: 'good' });
+        assert.equal(await elo('ben'), 1000);
+
+        // The next game at the table, with the switch off, is rated and stays
+        // so when the switch is turned on while it runs.
+        await done(table.host, { action: 'returnLobby' });
+        await startGame(table.host);
+        const stake = (await look(table.seats[0])).ratingPreview!;
+        assert.ok(stake.win > 0 && stake.loss < 0);
+        assert.equal((await flip('ai.rated', 'on')).status, 200);
+        assert.equal((await look(table.seats[0])).ranked, true);
+        await done(table.host, { action: 'end', winner: 'good' });
+        assert.ok(
+          [1000 + stake.win, 1000 + stake.loss].includes(await elo('ben')),
+        );
+      },
+    );
   } finally {
     for (const socket of sockets) socket.close();
     await worker.dispose();

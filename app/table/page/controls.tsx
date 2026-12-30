@@ -11,6 +11,7 @@ import {
   Undo2,
   VenetianMask,
 } from 'lucide-react';
+import { ThisTable } from '@/components/this-table';
 import { TabsContent } from '@/components/ui/tabs';
 import { Confirm } from './confirm.tsx';
 import { DecisionHistory } from './history.tsx';
@@ -37,7 +38,7 @@ const ICONS: Record<ControlKey, ReactNode> = {
 /**
  * The Storyteller's Controls tab: Undo last decision, Decision history,
  * Advance phase and Announce winners, then Script setup, Night Rite and
- * Timers. Each row opens its sheet or its question; Script setup and Night
+ * Timers, and how the table plays. Each row opens its sheet or its question; Script setup and Night
  * Rite open their steps of the lobby's Setup tab. A row that cannot be used
  * now stays reachable by keyboard and says why.
  */
@@ -48,9 +49,16 @@ export function StorytellerControls({
   controlPending,
   socket,
   openSetupStep,
+  refresh,
 }: Pick<
   TableContext,
-  'game' | 'open' | 'submit' | 'controlPending' | 'socket' | 'openSetupStep'
+  | 'game'
+  | 'open'
+  | 'submit'
+  | 'controlPending'
+  | 'socket'
+  | 'openSetupStep'
+  | 'refresh'
 >) {
   const [asking, setAsking] = useState(false);
   const [history, setHistory] = useState(false);
@@ -126,6 +134,8 @@ export function StorytellerControls({
         <section className="control-card" aria-label="Setup and timers">
           {setup.map(row)}
         </section>
+        {/* In the lobby it stands beside the way to the first night. */}
+        {game.phase !== 'lobby' && <ThisTable {...{ game, refresh }} />}
       </div>
       <Confirm
         open={asking && !!undo}

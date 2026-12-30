@@ -64,20 +64,6 @@ export function eloChange(
   if (winner !== 'jester') return won ? win : loss;
   return won ? JESTER_GAIN * win : Math.round(JESTER_LOSS * loss) || 0;
 }
-/**
- * The viewer's own gain and loss as their page shows them. A Jester's gain is
- * doubled only once they have turned over their card, which it would give
- * away. Nobody else is told that a Jester changes what they lose.
- */
-export function shownRating<T extends { win: number }>(
-  preview: T,
-  ownRole: string | undefined,
-  cardTurned: boolean,
-): T {
-  return cardTurned && ownRole === 'jester'
-    ? { ...preview, win: JESTER_GAIN * preview.win }
-    : preview;
-}
 /** True when a snapshot seat can gain or lose Elo. */
 export const isRated = (p: RatingSeat) => !!p.account && p.rated !== false;
 

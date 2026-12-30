@@ -83,6 +83,7 @@ export {
   type HouseRequest,
   type HouseCooldown,
   type OnlineState,
+  type KeptSquare,
   type Listening,
   type Game,
   type AutomaticTable,

@@ -8,6 +8,19 @@ import type { WhatsNewEntry } from './types.ts';
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: '2026-12-30',
+    id: '2026-12-30-b',
+    points: [
+      'Advanced Rules, one tap from Rules: what to read to new players, and the exact ruling for the unusual cases of every Horrors of Fearville role and every curse.',
+      'Harboured Secrets is coming. Tap the anchor on the Rules page to see its 18 roles and its curse, Lost.',
+      'When a Vengeful player’s target does not die, everyone sees only that no one died. It no longer proves that the target is Evil or Neutral.',
+      'Choose in person or online when you host a table, and turn Rated off for a game that changes nobody’s Elo. Every player’s lobby shows both.',
+      'An eye on each curse’s icon says whether the player is told about it: open for a known curse, crossed out for a hidden one.',
+      'On the Rules page, Plus roles are at the end of their own team. Tap revive or break in a role’s text to see exactly what it means.',
+      'For Storytellers: switch the table between in person and online at any time, make a declaration for any player, and decide whether a Sinful player looks like a Haunt or a Horror.',
+    ],
+  },
+  {
+    date: '2026-12-30',
     id: '2026-12-30',
     points: [
       'Executioner: if your target dies in the night or leaves the table, the Storyteller gives you a new one, and you are told in private.',

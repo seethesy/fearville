@@ -508,8 +508,8 @@ export type Listening = {
   terms?: string;
 };
 /**
- * Online Play: who can talk where. Set when the Storyteller creates the
- * table; a table without it is played in person and has no channels.
+ * Online Play: who can talk where. A table without it is played in person
+ * and has no channels; the Storyteller switches between the two.
  * It holds who is where, never what was said.
  */
 export type OnlineState = {
@@ -544,6 +544,8 @@ export type OnlineState = {
   /** A table the server runs: the players' say in what the server reads. */
   listening?: Listening;
 };
+/** This game's Village Square while its table is in person. */
+export type KeptSquare = Pick<OnlineState, 'transcript' | 'restricted'>;
 export type RoleSet = {
   /** The preset it came from (lib/game/hof/presets.ts); unset once edited. */
   preset?: string;
@@ -634,7 +636,15 @@ export type Game = {
   roleSet?: RoleSet;
   rite?: import('../../rite/types.ts').RiteState;
   online?: OnlineState;
+  /**
+   * Set when the table went from online to in person during this game or its
+   * lobby: what a switch back needs. Never in a view.
+   */
+  squareKept?: KeptSquare;
+  /** This game changes ratings: settled as it starts (`lib/social/records.ts`). */
   ranked?: boolean;
+  /** Rated was turned off for the next game here (`lib/game/rated.ts`). */
+  unrated?: true;
   progression?: import('../../social/progression.ts').ProgressionSnapshot;
   deferredNightTasks?: string[];
   sandbox?: boolean;

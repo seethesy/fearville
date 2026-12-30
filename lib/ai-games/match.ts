@@ -30,6 +30,8 @@ export function startMatch(settings: GameSettings): Match {
     id: seatId(i + 1),
     avatar: s.avatar,
   }));
+  // No account plays here, so no game of these is ever rated.
+  game.unrated = true;
   game.automatic = {
     organizer: seatId(1),
     account: '',

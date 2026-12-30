@@ -142,6 +142,8 @@ export async function POST(r: Request) {
     // table made without it, and the sandbox, play in person.
     const online = body.action === 'create' && body.online === true;
     if (online) requireThat(onlineEnabled(flags), ONLINE_OFF);
+    // A new table's games are rated unless its maker says otherwise.
+    const unrated = body.action === 'create' && body.ranked === false;
     // A table the AI Storyteller runs is made only when the request asks
     // for one in so many words: anything else makes a table its maker runs.
     const automatic = body.action === 'create' && body.storyteller === 'ai';
@@ -254,6 +256,7 @@ export async function POST(r: Request) {
           game.script = open as typeof game.script;
         }
         if (online) game.online = newOnline();
+        if (unrated) game.unrated = true;
         await db.batch([
           ...createStatements(db, game, Date.now()),
           db

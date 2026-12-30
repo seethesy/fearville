@@ -1,9 +1,10 @@
 'use client';
+import { useState } from 'react';
 import { ChevronRight, MessageSquare } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
 import { useMessagePreferences } from '@/components/message-preferences';
 import type { Control } from '@/lib/game/types';
-import { DeclareFor } from './declare-for.tsx';
+import { DeclareSheet } from './declare-for.tsx';
 import { type TableContext } from './display.tsx';
 import { NewTarget } from './new-target.tsx';
 import { NightQuestions } from './oracle-questions.tsx';
@@ -42,6 +43,7 @@ export function DayNeeds({
   hints: string[];
 }) {
   const { prefs } = useMessagePreferences(game.code, game.me);
+  const [declaring, setDeclaring] = useState(false);
   const unread = game.players
     .map((p) => ({
       ...p,
@@ -55,83 +57,98 @@ export function DayNeeds({
   const waiting = controls.filter(
     (c) => c.waiting && c !== rule && !targets.includes(c),
   );
-  const abilities = controls.filter((c) => !c.waiting);
-  if (
-    !controls.length &&
+  const declare = controls.find((c) => c.action === 'recordClaim');
+  // While something else has to be settled first the form is not offered; one
+  // that is open says so.
+  const offered = declare && !declare.reason;
+  const abilities = controls.filter((c) => !c.waiting && c !== declare);
+  const form = declaring && declare && (
+    <DeclareSheet
+      control={declare}
+      {...{ game, submit, controlPending, socket }}
+      onClosed={() => setDeclaring(false)}
+    />
+  );
+  const nothing =
+    !offered &&
+    !controls.some((c) => c !== declare) &&
     !unread.length &&
     !hints.length &&
-    !game.oracleSheets?.length
-  )
-    return null;
+    !game.oracleSheets?.length;
+  if (nothing) return form || null;
   return (
-    <section className="panel day-needs" aria-labelledby="day-needs-title">
-      <h2 id="day-needs-title">For you now</h2>
-      {rule && (
-        <WaitingClaim
-          key={game.waitingClaim?.id}
-          control={rule}
-          {...{ game, open, submit, controlPending, socket }}
-        />
-      )}
-      {targets.map((c) => (
-        <NewTarget
-          key={controlValues(c).player as string}
-          control={c}
-          {...{ game, submit, controlPending, socket }}
-        />
-      ))}
-      <NightQuestions {...{ game, refresh, socket }} />
-      {(waiting.length > 0 || unread.length > 0) && (
-        <ul className="need-rows">
-          {waiting.map((c) => (
-            <li key={c.action}>
+    <>
+      <section className="panel day-needs" aria-labelledby="day-needs-title">
+        <h2 id="day-needs-title">For you now</h2>
+        {rule && (
+          <WaitingClaim
+            key={game.waitingClaim?.id}
+            control={rule}
+            {...{ game, open, submit, controlPending, socket }}
+          />
+        )}
+        {targets.map((c) => (
+          <NewTarget
+            key={controlValues(c).player as string}
+            control={c}
+            {...{ game, submit, controlPending, socket }}
+          />
+        ))}
+        <NightQuestions {...{ game, refresh, socket }} />
+        {(waiting.length > 0 || unread.length > 0) && (
+          <ul className="need-rows">
+            {waiting.map((c) => (
+              <li key={c.action}>
+                <button
+                  type="button"
+                  className="need-row is-lit"
+                  onClick={() => open(c)}
+                >
+                  <strong>{c.title}</strong>
+                  <ChevronRight aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+            {unread.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className="need-row"
+                  onClick={() => {
+                    setChatPlayer(p.id);
+                    setActiveTab('messages');
+                  }}
+                >
+                  <MessageSquare aria-hidden="true" />
+                  <strong>
+                    {p.unread === 1
+                      ? `Message from ${p.name}`
+                      : `${p.unread} messages from ${p.name}`}
+                  </strong>
+                  <ChevronRight aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {hints.map((h) => (
+          <p className="day-hint" key={h}>
+            {h}
+          </p>
+        ))}
+        {(offered || abilities.length > 0) && (
+          <div className="day-abilities">
+            {offered && (
               <button
                 type="button"
-                className="need-row is-lit"
-                onClick={() => open(c)}
+                className="secondary"
+                aria-haspopup="dialog"
+                onClick={() => setDeclaring(true)}
               >
-                <strong>{c.title}</strong>
-                <ChevronRight aria-hidden="true" />
+                {declare.title}
               </button>
-            </li>
-          ))}
-          {unread.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                className="need-row"
-                onClick={() => {
-                  setChatPlayer(p.id);
-                  setActiveTab('messages');
-                }}
-              >
-                <MessageSquare aria-hidden="true" />
-                <strong>
-                  {p.unread === 1
-                    ? `Message from ${p.name}`
-                    : `${p.unread} messages from ${p.name}`}
-                </strong>
-                <ChevronRight aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {hints.map((h) => (
-        <p className="day-hint" key={h}>
-          {h}
-        </p>
-      ))}
-      {abilities.length > 0 && (
-        <div className="day-abilities">
-          {abilities.map((c) =>
-            c.action === 'recordClaim' ? (
-              <DeclareFor
-                key={c.action}
-                control={c}
-                {...{ game, submit, controlPending, socket }}
-              />
-            ) : (
+            )}
+            {abilities.map((c) => (
               <button
                 type="button"
                 className="secondary"
@@ -140,11 +157,12 @@ export function DayNeeds({
               >
                 {c.title}
               </button>
-            ),
-          )}
-        </div>
-      )}
-    </section>
+            ))}
+          </div>
+        )}
+      </section>
+      {form}
+    </>
   );
 }
 
