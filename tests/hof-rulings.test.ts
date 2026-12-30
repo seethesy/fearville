@@ -280,3 +280,29 @@ void test('the Basilisk’s fear comes too late for the Medium, who can wake a H
   assert.ok(P(g, 1).feared);
   assert.match(lastTo(g, 9), /The Medium has woken you/);
 });
+
+void test('a Villager who learns again because of a Night Rite does so before the Exorcist, the Basilisk and the Voodoo Doctor', () => {
+  const g = game([
+    'hoflibrarian',
+    'exorcist',
+    'basilisk',
+    'monster',
+    'hexer',
+    'watchman',
+    'judge',
+    'judge',
+  ]);
+  const order = () => tasks(g).map((t) => t.role);
+  const early = ['exorcist', 'basilisk', 'hexer'];
+  runNight(g);
+  execute(g, host, { action: 'dawn' }, later());
+  toNight(g);
+  assert.ok(!order().includes('hoflibrarian'));
+  g.rite = { ...g.rite, infoNight: g.night } as Game['rite'];
+  const all = order();
+  for (const r of early) {
+    assert.ok(all.includes(r), r);
+    assert.ok(all.indexOf('hoflibrarian') < all.indexOf(r), r);
+    assert.ok(all.indexOf(r) < all.indexOf('watchman'), r);
+  }
+});

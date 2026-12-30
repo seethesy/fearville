@@ -7,7 +7,7 @@ const ANYONE_ELSE = 'Another living player. This is a visit.';
 const TWO_PLAYERS =
   'Two different players, living or dead, but never yourself. You visit both.';
 const LEARN_AGAIN =
-  'If your table completes a Night Rite, you learn again on the next night.';
+  'If your table completes a Night Rite, you learn again on the next night, before anybody else acts.';
 
 export const HOF_RULINGS: Record<string, RoleRulings> = {
   doctor: {
@@ -243,7 +243,7 @@ export const HOF_RULINGS: Record<string, RoleRulings> = {
     does: 'If they are cursed, the curse is broken and you learn which one it was. If not, you learn that they had no curse.',
     rulings: [
       'You act after the Voodoo Doctor, so you can break a curse made tonight.',
-      'You act before every ability that learns something. A Villager you free from Drunk can use theirs tonight.',
+      'You act before every ability that learns something, except one that a Night Rite gave back. A Villager you free from Drunk can use theirs tonight.',
       'A player with a known curse is told that it is broken. A player with a hidden curse is not.',
       'A Fractured player keeps the role they were dealt. An Amnesiac learns which role they have.',
       'You can free the Sinful Villager made for the Detective.',
@@ -318,6 +318,7 @@ export const HOF_RULINGS: Record<string, RoleRulings> = {
     does: 'They are feared until dawn, and their ability fails tonight.',
     rulings: [
       'A feared player is not told. They still choose and still visit.',
+      'A Villager who learns again because of a Night Rite does so before you act, so your fear comes too late for that.',
       'If you fear the Doctor, nobody is saved. If you fear the Horror, nobody dies.',
       'If you fear a Pastor, their neighbors can be killed.',
       'Your fear is over by day. It does not stop a declaration, a vote or an execution.',
@@ -359,7 +360,7 @@ export const HOF_RULINGS: Record<string, RoleRulings> = {
     rulings: [
       'You may choose any of the five curses.',
       'A player with a known curse is told at once. A hidden curse is told to nobody.',
-      'You act before every ability that learns something. A Villager you make Drunk may learn something false tonight.',
+      'You act before every ability that learns something, except one that a Night Rite gave back. A Villager you make Drunk may learn something false tonight.',
       'For Fractured, the Storyteller picks the second role.',
       'If you are feared, there is no curse. Your ability is still spent, and you are not told.',
       'If the Body Double visits the player you choose, your curse goes to the Body Double, unless they already have one.',
