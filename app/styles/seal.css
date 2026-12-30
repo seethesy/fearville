@@ -7,13 +7,17 @@
   text-align: center;
   color: var(--gold);
 }
-.seal-case {
+.seal-case::after {
+  opacity: 0.23;
+}
+.seal-frame {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  position: relative;
-  padding: clamp(6px, 3%, 15px);
-  background: var(--well);
-  border-radius: var(--shape-gold);
-  box-shadow: var(--frame-gold-line);
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
 }
 .seal-grid {
   padding: 0;
@@ -26,78 +30,42 @@
   touch-action: none;
   -webkit-touch-callout: none;
 }
-.seal-frame,
-.seal-rings {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 1;
-}
-.seal-frame path {
-  stroke: var(--gold-top);
-  stroke-width: 11;
-  filter: drop-shadow(0 0 9px var(--fire));
-  transition-property: stroke-dashoffset;
-  transition-timing-function: ease-in-out;
-}
-.seal-rings circle {
-  opacity: 0;
-  fill: none;
-  stroke: var(--gold);
-  stroke-width: 1.2;
-  transform-origin: center;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 2px var(--gold));
-}
-.seal-rings circle:nth-child(even) {
-  stroke: var(--bright);
-  stroke-width: 0.6;
-}
-.seal-uncoil circle:nth-child(even) {
-  stroke: var(--sigil-violet);
-}
 .seal-stone {
   position: relative;
   min-width: 0;
   min-height: 0;
   display: grid;
   place-items: center;
-  background: var(--frame-quiet);
-  border: 2px solid var(--frame-edge);
-  border-radius: 8%;
   color: var(--bright);
   padding: 0;
   cursor: pointer;
   container-type: size;
 }
-.seal-stone[data-status='Draft'] {
-  background: var(--raised);
-  border: 2px dashed var(--soft);
+
+.seal-zone {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
-.seal-stone[data-status='Ward'] {
-  background: var(--amber-deep);
-  border-color: var(--gold-line);
+.seal-stone[aria-pressed='true'] .seal-zone path {
+  filter: drop-shadow(0 0 3px var(--gold-top));
 }
-.seal-stone[aria-pressed='true'] {
-  background: var(--amber);
-  border-color: var(--gold-top);
-  box-shadow: inset 0 0 10px var(--amber-line);
+.seal-stone .seal-sigil {
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
 .seal-stone:focus-visible {
   outline: 3px solid var(--focus);
+  outline-offset: -3px;
   z-index: 1;
 }
-.seal-stone .seal-sigil {
-  width: 58%;
-  height: 58%;
-  stroke-width: 2.5;
-}
 .seal-stone:has(b, .seal-outline) .seal-sigil {
-  width: 47%;
-  height: 47%;
-  transform: translate(-28%, 20%);
+  width: 73%;
+  height: 73%;
+  transform: translate(-18%, 16%);
 }
 .seal-stone b,
 .seal-stone .seal-outline {
@@ -139,12 +107,11 @@
   color: var(--soft);
 }
 .seal-legend svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }
-.seal-tray span {
+.seal-tray > span {
   padding: 6px;
-  background: var(--night);
   border-radius: var(--shape-chip);
   color: var(--gold);
 }
@@ -165,37 +132,4 @@
 .seal-actions [aria-pressed='true'] {
   background: var(--frame-chosen);
   box-shadow: var(--frame-chosen-line);
-}
-.seal-flash {
-  opacity: 0;
-  position: absolute;
-  inset: 6%;
-  border-radius: 50%;
-  border: 2px solid var(--gold);
-  box-shadow: inset 0 0 8px var(--gold);
-  pointer-events: none;
-}
-.seal-flash[data-effect='stone'] {
-  border-right-color: transparent;
-  border-left-color: transparent;
-}
-.seal-flash[data-effect='stone']::before,
-.seal-flash[data-effect='step']::before {
-  content: '';
-  position: absolute;
-  top: -6%;
-  left: 45%;
-  width: 10%;
-  height: 10%;
-  border-radius: 50%;
-  background: var(--bright);
-}
-.seal-flash[data-effect='step'] {
-  border-top-color: transparent;
-  border-bottom-color: transparent;
-}
-.seal-flash[data-effect='gap'] {
-  border-color: var(--evil);
-  border-radius: 20%;
-  box-shadow: inset 0 0 10px var(--evil);
 }

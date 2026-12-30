@@ -122,6 +122,8 @@ The Puzzle Room’s Leaderboard (`components/puzzles/leaderboard.tsx`, `standing
 
 ### Lost Souls and Seal of Warding
 
+Both boards use the stone texture (`public/puzzle-room/stone.webp`), brass trim and corner studs. Lost Souls uses blue slate with diamonds on unused squares, glowing spirits and carved graves. Seal of Warding uses violet stone with recessed runes. The drawing and the effects in `components/rite/art/` use 100 units per square. The progress rim has a jewel per ward when the total is fixed.
+
 Use the same `--sigil-*` colors for each mark on the board and in its legend. Keep the glyph visible when a group is selected. Show ward membership on the stone background and boundary. The frame tracks formed wards as equal shares when the count is fixed, otherwise by sealed area. Show remaining copies above the stones, or the repeat icon for an unlimited bank.
 
 A soul’s parked path is dim and still. Light travels along a completed path toward its grave without sound. The active tip is a small pearl. Each square crossed or retraced sounds once, at least 44 ms apart. Both boards enter over 710 ms and play their own two-second ending before the result card. Reduced motion shows the settled board immediately. Restoring a board and viewing a solution are quiet.

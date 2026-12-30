@@ -1,6 +1,5 @@
 'use client';
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -28,7 +27,9 @@ import {
   type SoulsPlay,
 } from '@/lib/puzzles/souls/play';
 import { playCue } from './board-audio';
-import { SoulsArt } from './souls-stroke';
+import { SoulsArt, soulColor } from './souls-stroke';
+import { Studs, stonePosition } from '@/components/rite/art/stone-marks';
+import { useStoneEffects } from './use-stone-effects';
 
 type Props = {
   board: SoulsBoard;
@@ -89,18 +90,8 @@ export function SoulsPlayer({
   const { paths, drafts, active, warning } = state;
   const selected = drafts[active]?.[0];
 
-  const [finale, setFinale] = useState(false);
+  const { layer, show } = useStoneEffects(grid, !motion);
 
-  const animate = useCallback(
-    (frames: Keyframe[], duration: number, selector?: string) => {
-      if (!motion) return;
-      const element = selector
-        ? root.current?.querySelector(selector)
-        : root.current;
-      element?.animate(frames, { duration, easing: 'ease-out' });
-    },
-    [motion],
-  );
   function stop() {
     pointer.current = null;
     setDrawing(false);
@@ -115,29 +106,7 @@ export function SoulsPlayer({
       entered.current = true;
       if (entry && !silent && !document.hidden) {
         playCue('souls-switch');
-        if (motion) {
-          // Duskfall uncovers each column from the top, right to left.
-          const shades = root.current?.querySelectorAll('.souls-shade');
-          shades?.forEach((shade, column) => {
-            const delay =
-              shades.length === 1
-                ? 0
-                : 0.42 * (1 - column / (shades.length - 1));
-            shade.animate(
-              [
-                { opacity: 1, transform: 'translateY(0)', offset: 0 },
-                {
-                  opacity: 1,
-                  transform: 'translateY(0)',
-                  offset: delay,
-                  easing: 'ease-in-out',
-                },
-                { opacity: 1, transform: 'translateY(100%)', offset: 1 },
-              ],
-              { duration: 710 },
-            );
-          });
-        }
+        show('souls-switch');
       }
     }
     if (disabled || silent || restart) pointer.current = null;
@@ -146,15 +115,7 @@ export function SoulsPlayer({
     if (silent) return;
     if (restart) {
       playCue('souls-reset');
-      animate(
-        [
-          { transform: 'none' },
-          { transform: 'rotate(-12deg) scale(.68)', opacity: 0.2 },
-          { transform: 'none', opacity: 1 },
-        ],
-        540,
-        'svg',
-      );
+      show('souls-reset');
     } else if (before !== state) {
       // Live moves are sounded in the input handler. Only Undo comes
       // back through props with a different position. Echoes are quiet.
@@ -163,11 +124,7 @@ export function SoulsPlayer({
       );
       if (restored >= 0) {
         playCue('souls-link');
-        animate(
-          [{ opacity: 0.3 }, { opacity: 1 }],
-          1060,
-          '[data-route="' + restored + '"]',
-        );
+        show('souls-link', paths.routes[restored]!);
       } else {
         const i = drafts.findIndex(
           (path, j) => path.join() !== before.drafts[j].join(),
@@ -178,8 +135,10 @@ export function SoulsPlayer({
           (before.paths.routes[i] && !paths.routes[i]
             ? before.paths.routes[i]!.length
             : before.drafts[i].length);
-        if (!drafts[i].length) playCue('souls-cancel');
-        else
+        if (!drafts[i].length) {
+          playCue('souls-cancel');
+          show('souls-cancel', before.drafts[i], [soulColor(board, i)]);
+        } else
           for (let n = 0; n < Math.abs(delta); n++)
             playCue(delta > 0 ? 'souls-step' : 'souls-back');
       }
@@ -190,20 +149,17 @@ export function SoulsPlayer({
     silent,
     reset,
     entry,
-    animate,
+    show,
+    board,
     paths.routes,
     drafts,
     motion,
   ]);
 
-  function refuse(crossed = false) {
+  function refuse(cell?: Cell, crossed = false) {
     if (!silent) playCue(crossed ? 'souls-cross' : 'souls-gap');
-    animate(
-      [0, -4, 4, -3, 2, 0].map((x) => ({
-        transform: 'translateX(' + x + 'px)',
-      })),
-      380,
-    );
+    const at = cell ?? pointer.current?.last;
+    if (at) show(crossed ? 'souls-cross' : 'souls-gap', [at]);
     if (pointer.current) pointer.current.stopped = true;
   }
 
@@ -214,6 +170,7 @@ export function SoulsPlayer({
     const next = moveSouls(board, before, step);
     if (!next)
       return refuse(
+        cell,
         before.paths.routes.some((route) => route?.includes(cell)) ||
           before.drafts.some((route) => route.includes(cell)),
       );
@@ -222,7 +179,7 @@ export function SoulsPlayer({
     const pair = before.active;
     if (next.warning) {
       setNotice((n) => n + 1);
-      refuse();
+      refuse(cell);
     } else if (action === 'start') {
       const grave = board.pairs[next.active].grave === cell;
       if (
@@ -231,13 +188,10 @@ export function SoulsPlayer({
         !before.drafts[next.active].length
       )
         playCue(grave ? 'souls-grave' : 'souls-soul');
-      animate(
-        [
-          { opacity: 1, transform: 'rotate(0deg)' },
-          { opacity: 0, transform: 'rotate(300deg)' },
-        ],
-        grave ? 530 : 480,
-        '[data-orbit="' + cell + '"]',
+      show(
+        grave ? 'souls-grave' : 'souls-soul',
+        [cell],
+        [soulColor(board, next.active)],
       );
     } else if (action === 'draw') {
       const done = next.active === -1;
@@ -253,18 +207,22 @@ export function SoulsPlayer({
         if (!silent) playCue('souls-link');
         if (soulsSolved(next)) {
           if (!silent) playCue('souls-win');
-          setFinale(true);
-        }
+          show(
+            'souls-win',
+            board.pairs.map((p) => p.grave),
+            board.pairs.map((_, i) => soulColor(board, i)),
+          );
+        } else show('souls-link', next.paths.routes[pair]!);
       }
     } else if (action !== 'resume') {
       if (!silent) playCue('souls-cancel');
-      animate(
-        [
-          { opacity: 1, transform: 'scale(1)' },
-          { opacity: 0, transform: 'scale(.12)' },
-        ],
-        420,
-        '[data-mark="' + cell + '"]',
+      const index = endpoint(board, cell);
+      show(
+        'souls-cancel',
+        action === 'clear'
+          ? (before.paths.routes[index] ?? [cell])
+          : before.drafts[index],
+        [soulColor(board, index)],
       );
     }
   }
@@ -286,7 +244,7 @@ export function SoulsPlayer({
     ) {
       edit('start', cell);
     } else if (tip) edit('draw', cell);
-    else refuse();
+    else refuse(cell);
   }
 
   function travel(event: PointerEvent<HTMLDivElement>) {
@@ -326,67 +284,77 @@ export function SoulsPlayer({
         {paths.routes.filter(Boolean).length} / {board.pairs.length} souls
         guided
       </output>
-      <div
-        className="souls-board"
-        ref={root}
-        style={{
-          aspectRatio: grid.width + '/' + grid.height,
-          gridTemplateColumns: 'repeat(' + grid.width + ',1fr)',
-          gridTemplateRows: 'repeat(' + grid.height + ',1fr)',
-        }}
-        onPointerMove={travel}
-        onPointerUp={(e) => {
-          const drag = pointer.current;
-          if (!drag || e.pointerId !== drag.id) return;
-          travel(e);
-          if (!drag.moved && !drag.stopped) choose(drag.start);
-          stop();
-        }}
-        onPointerCancel={stop}
-        onLostPointerCapture={stop}
-      >
-        {grid.cells.map((cell) => {
-          const { x, y } = placeOf(cell);
-          const pair = board.pairs[endpoint(board, cell)];
-          const owner =
-            board.pairs[drafts.findIndex((path) => path.includes(cell))] ??
-            board.pairs[paths.routes.findIndex((path) => path?.includes(cell))];
-          const label = pair
-            ? pair.mark + (pair.soul === cell ? ' soul' : ' grave')
-            : owner
-              ? owner.mark + ' path'
-              : 'empty';
-          return (
-            <button
-              key={cell}
-              type="button"
-              aria-label={label + ', column ' + (x + 1) + ', row ' + (y + 1)}
-              disabled={disabled || quiet}
-              style={{ gridRow: y + 1, gridColumn: x + 1 }}
-              onPointerDown={(e) => {
-                if (pointer.current || e.button !== 0 || disabled || quiet)
-                  return;
-                pointer.current = {
-                  id: e.pointerId,
-                  start: cell,
-                  last: cell,
-                  moved: false,
-                  stopped: false,
-                };
-                e.currentTarget.parentElement!.setPointerCapture(e.pointerId);
-              }}
-              onClick={(e) => {
-                if (e.detail === 0) {
-                  setDrawing(true);
-                  choose(cell);
-                }
-              }}
-            />
-          );
-        })}
-        <SoulsArt
-          {...{ board, grid, state, motion, disabled, linked, drawing, finale }}
-        />
+      <div className="stone-frame">
+        <Studs />
+        <div
+          className="souls-board stone-grid"
+          ref={root}
+          style={{
+            aspectRatio: grid.width + '/' + grid.height,
+            gridTemplateColumns: 'repeat(' + grid.width + ',1fr)',
+            gridTemplateRows: 'repeat(' + grid.height + ',1fr)',
+          }}
+          onPointerMove={travel}
+          onPointerUp={(e) => {
+            const drag = pointer.current;
+            if (!drag || e.pointerId !== drag.id) return;
+            travel(e);
+            if (!drag.moved && !drag.stopped) choose(drag.start);
+            stop();
+          }}
+          onPointerCancel={stop}
+          onLostPointerCapture={stop}
+        >
+          {grid.cells.map((cell) => {
+            const { x, y } = placeOf(cell);
+            const pair = board.pairs[endpoint(board, cell)];
+            const owner =
+              board.pairs[drafts.findIndex((path) => path.includes(cell))] ??
+              board.pairs[
+                paths.routes.findIndex((path) => path?.includes(cell))
+              ];
+            const label = pair
+              ? pair.mark + (pair.soul === cell ? ' soul' : ' grave')
+              : owner
+                ? owner.mark + ' path'
+                : 'empty';
+            return (
+              <button
+                key={cell}
+                type="button"
+                aria-label={label + ', column ' + (x + 1) + ', row ' + (y + 1)}
+                disabled={disabled || quiet}
+                style={{
+                  backgroundPosition: stonePosition(x, y, grid.width),
+                  gridRow: y + 1,
+                  gridColumn: x + 1,
+                }}
+                onPointerDown={(e) => {
+                  if (pointer.current || e.button !== 0 || disabled || quiet)
+                    return;
+                  pointer.current = {
+                    id: e.pointerId,
+                    start: cell,
+                    last: cell,
+                    moved: false,
+                    stopped: false,
+                  };
+                  e.currentTarget.parentElement!.setPointerCapture(e.pointerId);
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0) {
+                    setDrawing(true);
+                    choose(cell);
+                  }
+                }}
+              />
+            );
+          })}
+          <SoulsArt
+            {...{ board, grid, state, motion, disabled, linked, drawing }}
+          />
+          <div className="stone-effects" ref={layer} aria-hidden="true" />
+        </div>
       </div>
       {warning && (
         <p className="error" role="alert" key={notice}>

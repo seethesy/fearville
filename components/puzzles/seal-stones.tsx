@@ -1,5 +1,5 @@
 import type { KeyboardEventHandler } from 'react';
-import { Moon, Star, Sun, Eye, Leaf, Repeat } from 'lucide-react';
+import { Repeat } from 'lucide-react';
 import type { SealBoard } from '@/lib/puzzles/boards/boards';
 import { cellAt, placeOf, type Cell } from '@/lib/puzzles/boards/mask';
 import {
@@ -9,24 +9,81 @@ import {
   type StoneGroup,
 } from '@/lib/puzzles/seal/play';
 import { rulesOf, type Seal } from '@/lib/puzzles/seal/rules';
-
-const marks = {
-  moon: [Moon, 'cyan'],
-  star: [Star, 'violet'],
-  sun: [Sun, 'gold'],
-  eye: [Eye, 'rose'],
-  leaf: [Leaf, 'green'],
-} as const;
+import { Sigil, stonePosition } from '@/components/rite/art/stone-marks';
+import { SEAL_SIGILS, SOUL_MARKS } from '@/lib/puzzles/boards/marks';
 
 function Mark({ name }: { name: string }) {
-  if (!Object.hasOwn(marks, name)) return <span>{name.slice(0, 1)}</span>;
-  const [Icon, color] = marks[name as keyof typeof marks];
+  const mark = SEAL_SIGILS.find((m) => m.sigil === name);
+  return mark ? (
+    <Sigil mark={name} color={mark.color} />
+  ) : (
+    <span>{name.slice(0, 1)}</span>
+  );
+}
+
+const wardColor = (index: number) =>
+  'var(--sigil-' + SOUL_MARKS[index % SOUL_MARKS.length].color + ')';
+
+// A unique shape keeps its tray color even if an earlier ward is lifted.
+// Reusable shapes need separate colors for different groups of stones.
+export function wardColors(seal: Seal, state: SealPlay) {
+  const shapes = seal.copies ? [...seal.copies.keys()] : [];
+  return state.groups.map((group, i) => {
+    if (group.formed && shapes.length) {
+      const shape = seal.shapeOf(group.cells);
+      if (seal.copies?.get(shape) === 1)
+        return wardColor(shapes.indexOf(shape));
+    }
+    return wardColor(i);
+  });
+}
+
+function Zone({
+  x,
+  y,
+  group,
+  tint,
+  focused,
+}: {
+  x: number;
+  y: number;
+  group: StoneGroup;
+  tint: string;
+  focused: boolean;
+}) {
+  const has = (x: number, y: number) => group.cells.includes(cellAt(x, y));
+  const edges = [
+    has(x - 1, y) ? '' : 'M4 0v100',
+    has(x + 1, y) ? '' : 'M96 0v100',
+    has(x, y - 1) ? '' : 'M0 4h100',
+    has(x, y + 1) ? '' : 'M0 96h100',
+  ].join(' ');
+  const color = group.formed
+    ? tint
+    : focused
+      ? 'var(--gold-top)'
+      : 'var(--soft)';
   return (
-    <Icon
-      className="seal-sigil"
-      aria-hidden
-      style={{ color: 'var(--sigil-' + color + ')' }}
-    />
+    <svg
+      className="seal-zone"
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+      color={color}
+    >
+      <rect
+        width="100"
+        height="100"
+        fill="currentColor"
+        opacity={focused ? 0.32 : 0.22}
+      />
+      <path
+        d={edges}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={focused ? 6 : 4.5}
+        strokeDasharray={group.formed ? undefined : '11 7'}
+      />
+    </svg>
   );
 }
 
@@ -156,10 +213,18 @@ export function SealTray({ seal, state }: { seal: Seal; state: SealPlay }) {
   return (
     <div className="seal-tray">
       {seal.board.shapes?.from === 'bank' ? 'Shape bank' : 'Ritual set'}
-      {[...seal.copies].map(([shape, count]) => {
+      {[...seal.copies].map(([shape, count], index) => {
         const left = count - used.filter((s) => s === shape).length;
         return (
-          <span key={shape} data-spent={!left}>
+          <span
+            key={shape}
+            data-spent={!left}
+            style={
+              !left && count === 1
+                ? { color: wardColor(index), borderColor: 'currentColor' }
+                : undefined
+            }
+          >
             <span className="sr-only">
               {outlineName(shape) +
                 (left === Infinity ? ', unlimited' : ', ' + left + ' left')}
@@ -195,6 +260,7 @@ export function Stone({
   cell,
   seal,
   group,
+  tint,
   focused,
   disabled,
   activate,
@@ -203,6 +269,7 @@ export function Stone({
   cell: Cell;
   seal: Seal;
   group?: StoneGroup;
+  tint: string;
   focused: boolean;
   disabled: boolean;
   activate: () => void;
@@ -212,8 +279,6 @@ export function Stone({
   const sigil = seal.board.sigils?.[seal.sigilAt.get(cell) ?? -1]?.sigil;
   const number = seal.sizeAt.get(cell);
   const shape = seal.shapeAt.get(cell);
-  const neighbor = (x: number, y: number) =>
-    group?.cells.includes(cellAt(x, y)) ? 'transparent' : undefined;
   const status = group?.formed ? 'Ward' : group ? 'Draft' : 'Free';
   return (
     <button
@@ -237,19 +302,16 @@ export function Stone({
       style={{
         gridColumn: x + 1,
         gridRow: y + 1,
-        borderTopColor: neighbor(x, y - 1),
-        borderBottomColor: neighbor(x, y + 1),
-        borderRightColor: neighbor(x + 1, y),
-        borderLeftColor: neighbor(x - 1, y),
+        backgroundPosition: stonePosition(x, y, seal.grid.width),
       }}
       onClick={(event) => {
         if (event.detail === 0) activate();
       }}
     >
+      {group && <Zone {...{ x, y, group, tint, focused }} />}
       {sigil && <Mark name={sigil} />}
       {number && <b className="figure">{number}</b>}
       {shape && <Outline shape={shape} />}
-      <span className="seal-flash" aria-hidden />
     </button>
   );
 }

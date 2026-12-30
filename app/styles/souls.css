@@ -14,19 +14,11 @@
   display: grid;
   touch-action: none;
   user-select: none;
-  background: var(--night);
-  box-shadow:
-    0 0 0 2px var(--gold-line),
-    0 0 0 5px var(--slate),
-    0 0 0 6px var(--edge);
-  margin: 6px;
 }
 .souls-board button {
   min-width: 0;
   min-height: 0;
   padding: 0;
-  background: radial-gradient(circle, var(--slate-top), var(--slate-end));
-  border: 1px solid var(--line);
   cursor: crosshair;
   border-radius: 0;
 }
@@ -42,87 +34,31 @@
   pointer-events: none;
   overflow: hidden;
 }
-.souls-board [data-mark],
-.souls-board [data-orbit] {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.souls-board [data-mark] {
-  filter: drop-shadow(0 0 5px currentColor);
-}
 .souls-trace,
-.souls-heart,
-.souls-stitch {
+.souls-heart {
   stroke-linejoin: round;
   stroke-linecap: round;
   fill: none;
   stroke: currentColor;
-  stroke-width: 12;
+  stroke-width: 14;
   filter: drop-shadow(0 0 7px currentColor);
 }
 .souls-heart {
   stroke-width: 4;
   stroke: var(--bright);
+  filter: none;
   opacity: 0.75;
 }
-.souls-stitch {
-  stroke: var(--gold);
-  stroke-width: 8;
-  stroke-dasharray: 0.1 1;
-  animation: souls-stitch 1060ms ease-out both;
-}
-@keyframes souls-stitch {
-  from {
-    stroke-dashoffset: 0.1;
-  }
-  to {
-    stroke-dashoffset: -1;
-    opacity: 0;
-  }
-}
+.souls-cut,
 .souls-pulse,
-.souls-pearl,
-.souls-rise {
-  filter: drop-shadow(0 0 10px currentColor);
-}
 .souls-pearl {
-  animation: souls-pearl 0.16s linear infinite alternate;
-}
-@keyframes souls-pearl {
-  from {
-    transform: translate(-1px, 0);
-  }
-  to {
-    transform: translate(1px, -1px);
-  }
-}
-.souls-rise {
-  animation: souls-rise 1500ms ease-out both;
-}
-@keyframes souls-rise {
-  from {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  10% {
-    opacity: 1;
-  }
-  45% {
-    transform: translate(24px, -110px);
-  }
-  to {
-    opacity: 0;
-    transform: translate(-10px, -500px);
-  }
+  filter: drop-shadow(0 0 10px currentColor);
 }
 .souls-actions {
   display: flex;
   gap: 8px;
   justify-content: center;
   flex-wrap: wrap;
-}
-.souls-player[data-motion='false'] .souls-pearl {
-  animation: none;
 }
 [data-arriving] > .souls-guided-path {
   visibility: hidden;

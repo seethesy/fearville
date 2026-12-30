@@ -2,6 +2,7 @@
 
 import {
   useLayoutEffect,
+  useCallback,
   useRef,
   useState,
   type KeyboardEvent,
@@ -26,10 +27,27 @@ import {
   wardList,
   type SealPlay,
 } from '@/lib/puzzles/seal/play';
-import { Barrier, pulse } from './seal-effects';
-import { SealLegend, SealTray, Stone } from './seal-stones';
+import { Barrier } from '@/components/rite/art/ward-frame';
+import { Studs } from '@/components/rite/art/stone-marks';
+import { useStoneEffects } from './use-stone-effects';
+import { playCue } from './board-audio';
+import { SealLegend, SealTray, Stone, wardColors } from './seal-stones';
 export { SealRules } from './seal-stones';
 
+type Pulse = (
+  effect:
+    | 'stone'
+    | 'step'
+    | 'back'
+    | 'cancel'
+    | 'gap'
+    | 'lift'
+    | 'link'
+    | 'win'
+    | 'reset'
+    | 'switch',
+  cells?: Cell[],
+) => void;
 type Props = {
   board: SealBoard;
   state: SealPlay;
@@ -52,7 +70,7 @@ type Stroke = {
 // A committed transition has one cause, including when Undo goes the other
 // way. Selection and additions during a drag already played under the finger.
 function announce(
-  root: HTMLElement,
+  pulse: Pulse,
   before: SealPlay,
   after: SealPlay,
   previewed: boolean,
@@ -62,7 +80,6 @@ function announce(
   );
   if (removed) {
     pulse(
-      root,
       removed.formed ? 'lift' : previewed ? 'cancel' : 'back',
       removed.cells,
     );
@@ -78,12 +95,12 @@ function announce(
   });
   if (!group) return;
   const old = before.groups.find((g) => g.id === group.id);
-  if (group.formed && !old?.formed) pulse(root, 'link', group.cells);
-  else if (old?.formed && !group.formed) pulse(root, 'lift', old.cells);
+  if (group.formed && !old?.formed) pulse('link', group.cells);
+  else if (old?.formed && !group.formed) pulse('lift', old.cells);
   else if (!previewed) {
     const lost = old?.cells.filter((cell) => !group.cells.includes(cell));
-    if (lost?.length) pulse(root, 'back', lost);
-    else pulse(root, 'step', group.cells);
+    if (lost?.length) pulse('back', lost);
+    else pulse('step', group.cells);
   }
 }
 
@@ -109,8 +126,18 @@ export function SealPlayer({
   );
   const shown = preview ?? state;
   const group = focusedGroup(shown);
+  const colors = wardColors(seal, shown);
   const progress = barrierProgress(board, state);
   const locked = disabled || quiet;
+  const { layer, show } = useStoneEffects(grid, reduced || quiet);
+  const pulse = useCallback<Pulse>(
+    (effect, cells) => {
+      if (document.hidden || quiet) return;
+      playCue(`seal-${effect}`);
+      show(`seal-${effect}`, cells);
+    },
+    [show, quiet],
+  );
   useLayoutEffect(() => {
     const old = previous.current;
     previous.current = { board, state, reset };
@@ -128,25 +155,18 @@ export function SealPlayer({
       setExtend(false);
     if (!root.current || quiet) return;
     if (!old) {
-      if (entry && !state.groups.length) pulse(root.current, 'switch');
+      if (entry && !state.groups.length) pulse('switch');
       return;
     }
     if (old.board !== board) return;
     if (old.reset !== reset) {
-      pulse(root.current, 'reset');
+      pulse('reset');
     } else if (old.state !== state) {
-      announce(root.current, old.state, state, local);
+      announce(pulse, old.state, state, local);
       if (sealSolved(board, state) && !sealSolved(board, old.state))
-        pulse(root.current, 'win');
+        pulse('win');
     }
-  }, [state, board, entry, reset, quiet, locked]);
-  useLayoutEffect(() => {
-    if (quiet || reduced)
-      root.current
-        ?.getAnimations({ subtree: true })
-        .forEach((animation) => animation.cancel());
-  }, [quiet, reduced]);
-
+  }, [state, board, entry, reset, quiet, locked, pulse]);
   function commit(steps: string[]) {
     if (!steps.length) return;
     edited.current = true;
@@ -161,17 +181,17 @@ export function SealPlayer({
         .neighbors(cell)
         .find((near) => group.cells.includes(near));
       if (!from) {
-        pulse(root.current, 'gap', [cell]);
+        pulse('gap', [cell]);
         return;
       }
       step = 'w' + from + '>' + cell;
     }
     const next = moveSeal(board, state, step);
     if (!next && !owner) {
-      pulse(root.current, 'gap', [cell]);
+      pulse('gap', [cell]);
       return;
     }
-    pulse(root.current, step.includes('>') ? 'step' : 'stone', [cell]);
+    pulse(step.includes('>') ? 'step' : 'stone', [cell]);
     const steps = next ? [step] : [];
     if (pointer < 0) {
       commit(steps);
@@ -218,7 +238,7 @@ export function SealPlayer({
       return;
     const reject = () => {
       drag.blocked = true;
-      pulse(root.current, 'gap', [drag.cell]);
+      pulse('gap', [drag.cell]);
     };
     if (!to) return reject();
     const { x, y } = placeOf(drag.cell);
@@ -234,7 +254,7 @@ export function SealPlayer({
         if (!moved) return reject();
         drag.current = moved;
         drag.steps.push(step);
-        pulse(root.current, 'step', [next]);
+        pulse('step', [next]);
         setPreview(moved);
         if (focusedGroup(moved)?.formed) break;
       }
@@ -272,17 +292,26 @@ export function SealPlayer({
       <SealLegend board={board} />
       <SealTray seal={seal} state={state} />
       <div
-        className="seal-case"
+        className="seal-case stone-frame"
         style={{ maxWidth: Math.min(500, (500 * grid.width) / grid.height) }}
       >
+        <Studs />
         <Barrier
+          shares={
+            board.sigils?.[0]?.cells.length ??
+            (board.shapes?.from === 'set'
+              ? board.shapes.list.length
+              : board.size
+                ? grid.cells.length / board.size
+                : 0)
+          }
           aspect={grid.width / grid.height}
           progress={progress}
           still={reduced || quiet}
           reset={!state.groups.length}
         />
         <fieldset
-          className="seal-grid"
+          className="seal-grid stone-grid"
           aria-label="Ward stones"
           style={{
             aspectRatio: grid.width + '/' + grid.height,
@@ -302,6 +331,7 @@ export function SealPlayer({
                 key={cell}
                 cell={cell}
                 group={owner}
+                tint={owner ? colors[shown.groups.indexOf(owner)] : ''}
                 focused={!!owner && owner === group}
                 seal={seal}
                 disabled={locked}
@@ -310,6 +340,7 @@ export function SealPlayer({
               />
             );
           })}
+          <div aria-hidden="true" ref={layer} className="stone-effects" />
         </fieldset>
       </div>
       <output>
