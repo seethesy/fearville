@@ -152,6 +152,8 @@ export type NightChoice = {
   target2: string;
   target3?: string;
   text?: string;
+  // Rows of a player and their role; the player is '' where roles are named
+  // alone (the Prophet).
   guesses?: { player: string; role: string }[];
   pass?: boolean;
   flag?: boolean; // optional yes/no (Wraith: stay hidden)
@@ -231,7 +233,7 @@ export type HmsState = {
   // Ill Omen curses placed at the next dawn
   omens?: { player: string; curse: string; second: string }[];
   polestar?: { player: string; target: string; day: number };
-  prophetReveal?: string[]; // retired; old saved tables only
+  prophetReveal?: string[]; // old saved tables only
   // An invoked Prophet's cost, two death attempts on Night 2.
   prophecy?: { night: number; players: string[] };
   // Fear that ends at the dawn after `night` (Black Hole, plague,

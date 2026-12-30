@@ -20,6 +20,7 @@ import { view } from '../lib/game/view.ts';
 import { pendingDeath, registersEvil } from '../lib/game/hms.ts';
 import { randomizeRoles, storytellerPicks } from './setup-picks.ts';
 import { settled } from './night-answer.ts';
+import { someGuesses } from './guesses.ts';
 import { nightOrWinner } from './end-day.ts';
 
 const host = { id: 'host', host: true };
@@ -80,10 +81,11 @@ function confirm(g: Game, fields: Field[], command: Record<string, unknown>) {
     const base = { ...defaults(fields, true), ...command };
     for (const o of (empty?.options ?? []).filter((x) => x.value))
       try {
+        const filled = { ...base, [empty!.key]: o.value } as Command;
         execute(
           g,
           host,
-          { ...base, [empty!.key]: o.value } as Command,
+          filled.action === 'night' ? settled(g, filled, clock) : filled,
           later(),
         );
         return;
@@ -127,7 +129,12 @@ function choose(g: Game, pick: () => number) {
     // With nobody to pick, the player leaves it to the Storyteller.
     if (ids.length < (choice.min ?? choice.count ?? 0) && !choice.optional)
       continue;
-    if (choice.guesses || ids.length < (choice.min ?? choice.count ?? 0))
+    const guesses = someGuesses(choice, pick);
+    if (guesses) command.guesses = guesses;
+    if (
+      (choice.guesses && !guesses) ||
+      ids.length < (choice.min ?? choice.count ?? 0)
+    )
       command.pass = true;
     if (choice.optional && pick() < 0.3) command.pass = true;
     execute(g, { id: p.id, host: false }, command as Command, later());

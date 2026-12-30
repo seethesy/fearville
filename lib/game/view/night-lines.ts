@@ -28,6 +28,11 @@ export function resultLine(g: Game, key: string): string | undefined {
   );
 }
 
+/** A guess in words: "Player 3 as Halo", or the role alone. */
+export const guessLine = (g: Game, x: { player: string; role: string }) =>
+  (x.player ? `${nameOf(g, x.player)} as ` : '') +
+  (role(x.role)?.name ?? x.role);
+
 /** What the task's player has chosen and sent, while the task waits. */
 export function sentLine(g: Game, t: Task): string | undefined {
   const c = g.nightChoices?.[t.key];
@@ -42,9 +47,7 @@ export function sentLine(g: Game, t: Task): string | undefined {
     [
       names(g, [c.target, c.target2, c.target3]),
       pick,
-      ...(c.guesses ?? []).map(
-        (x) => `${nameOf(g, x.player)} as ${role(x.role)?.name ?? x.role}`,
-      ),
+      ...(c.guesses ?? []).map((x) => guessLine(g, x)),
       c.text && `“${c.text}”`,
       c.flag && 'hidden',
     ]

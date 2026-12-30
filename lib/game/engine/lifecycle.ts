@@ -142,6 +142,7 @@ export function nightChoiceTask(g: Game, player?: string) {
     min: spec.min,
     text: spec.text,
     guesses: spec.guesses,
+    guessRoles: spec.guessRoles,
     members: spec.members,
     optional: spec.optional,
     label: spec.label,

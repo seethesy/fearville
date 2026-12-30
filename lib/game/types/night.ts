@@ -83,9 +83,9 @@ export const HMS_FIRST = [
   'stargazer',
   'astrologist',
   'astronaut',
-  'prophet',
   'guardianangel',
   'asterism', // the Plus Constellation
+  'prophet',
   'quasar',
   'comet',
   'halo',
@@ -107,6 +107,7 @@ export const HMS_OTHER = [
   'gravedigger',
   'priest',
   'necromancer',
+  'prophet',
   'quasar',
   'comet',
   'oracle',

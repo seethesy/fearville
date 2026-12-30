@@ -3,6 +3,9 @@ import type { GameView } from './view.ts';
 import { withVerdict } from './eligibility.ts';
 import { pickConflict } from './hof/picks.ts';
 
+/** The Prophet's three roles, on the Storyteller's form. */
+export const NAMED = ['g1role', 'g2role', 'g3role'];
+
 // Only the Storyteller receives actual roles. Keep calculated choice lists in
 // their view; never add role information to a player's payload.
 export function eligibleField(
@@ -18,13 +21,24 @@ export function eligibleField(
       const other = values[field.key === 'target' ? 'target2' : 'target'];
       options = options.filter((o) => !o.value || o.value !== other);
     }
-    // The Mayor's three roles are different.
-    const mayor = ['good1', 'good2', 'mask'];
-    if (mayor.includes(field.key))
+    // The Mayor's three roles are different, and so are the Prophet's.
+    for (const apart of [['good1', 'good2', 'mask'], NAMED])
+      if (
+        apart.includes(field.key) &&
+        apart.every((key) => control.fields.some((f) => f.key === key))
+      )
+        options = options.filter(
+          (o) =>
+            !o.value ||
+            !apart.some((key) => key !== field.key && values[key] === o.value),
+        );
+    // The Prophet learns of a role they named, or that there is none.
+    if (field.key === 'learn')
       options = options.filter(
         (o) =>
           !o.value ||
-          !mayor.some((key) => key !== field.key && values[key] === o.value),
+          o.value === 'none' ||
+          NAMED.some((key) => values[key] === o.value.split(':')[0]),
       );
   }
   if (

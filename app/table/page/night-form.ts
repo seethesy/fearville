@@ -77,11 +77,17 @@ export type NightForm = {
 
 const PICKS = ['target', 'target2', 'target3'];
 // Fields that mean something only beside another field's value.
-const ONLY_WITH: Record<string, [string, string]> = {
-  fracturedRole: ['curse', 'fractured'],
-  neighbor: ['invoke', 'yes'],
-  g1role: ['g1player', '*'],
+const ONLY_WITH: Record<string, (v: Values, fields: Field[]) => boolean> = {
+  fracturedRole: (v) => v.curse === 'fractured',
+  learnplayer: (v) => !!v.learn && v.learn !== 'none',
 };
+const GUESSED_ROLE = /^g(\d+)role$/;
+/** A role guessed for a player waits for the player; roles named alone wait
+ * for the ability to be used. */
+function guessedRole(n: string, v: Values, fields: Field[]) {
+  const player = `g${n}player`;
+  return fields.some((f) => f.key === player) ? !!v[player] : v.invoke !== 'no';
+}
 export const OVERRIDE = 'Turn on “Override the rules” to do it anyway.';
 
 /** The players a field offers, when that is all it offers. */
@@ -129,10 +135,10 @@ export function nightForm(
   const values: Values = { ...controlValues(control), ...draft.values };
   const override = values.override === true;
   const shown = (f: Field) => {
-    const [key, value] = ONLY_WITH[f.key] ?? [];
-    return (
-      !key || (value === '*' ? !!values[key] : String(values[key]) === value)
-    );
+    const guess = GUESSED_ROLE.exec(f.key);
+    return guess
+      ? guessedRole(guess[1], values, control.fields)
+      : (ONLY_WITH[f.key]?.(values, control.fields) ?? true);
   };
 
   // The players the ability chooses. The Storyteller's own pick goes when the
@@ -188,7 +194,10 @@ export function nightForm(
         )
         .map(settle)
         .filter(shown);
-  const told = control.fields.filter((f) => own.includes(f.key)).map(settle);
+  const told = control.fields
+    .filter((f) => own.includes(f.key))
+    .map(settle)
+    .filter(shown);
 
   const least = step.mayPickFewer ? 1 : pickFields.length;
   const enough = passed || picked.length >= least;
@@ -262,7 +271,8 @@ export function nightForm(
 // A field the command cannot do without.
 const needed = (f: Field) =>
   !!f.required ||
-  ['curse', 'fracturedRole', 'g1role', 'invoke'].includes(f.key);
+  GUESSED_ROLE.test(f.key) ||
+  ['curse', 'fracturedRole', 'invoke'].includes(f.key);
 
 /** The answer as the command carries it, or null while unsettled. */
 export function settledPick(a: AnswerForm): AnswerPick | null {

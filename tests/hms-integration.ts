@@ -12,6 +12,7 @@ import { closeNightChoices } from './wait-for.ts';
 // Requires the development server (see README).
 import assert from 'node:assert/strict';
 import { settledIn } from './night-answer.ts';
+import { someGuesses } from './guesses.ts';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 // `ip` gives a table's create and joins their own entry rate-limit bucket.
 type Table = {
@@ -411,7 +412,9 @@ void test('An eight-player Divine Celestials table', async (context) => {
         };
         if (c.pick) body.pick = c.pick.options[0]?.value;
         if (c.text) body.text = 'Who can I trust?';
-        if (c.guesses || short || (c.optional && pick() < 0.3))
+        const guesses = someGuesses(c, pick);
+        if (guesses) body.guesses = guesses;
+        if ((c.guesses && !guesses) || short || (c.optional && pick() < 0.3))
           body.pass = true;
         const r = await call('/api/game', token, body);
         assert.equal(r.status, 200, `${size}: ${JSON.stringify(r.data)}`);

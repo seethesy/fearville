@@ -759,8 +759,8 @@ void test('reward refreshes all alignments once, respects death restrictions and
   );
 });
 void test('both scripts queue refreshed first-night information only on the next night, with usual actor eligibility', () => {
-  // Divine Celestials refreshes only the Astronaut and Prophet: the
-  // Astrologist and Stargazer learn every night anyway.
+  // Divine Celestials refreshes only the Astronaut: the Astrologist and
+  // Stargazer learn every night anyway.
   for (const [script, roles, refreshed] of [
     [
       'horrors',
@@ -771,13 +771,13 @@ void test('both scripts queue refreshed first-night information only on the next
       'holyMoonStars',
       [
         'astronaut',
-        'prophet',
         'insomniac',
         'gravedigger',
         'priest',
         'necromancer',
+        'polestar',
       ],
-      2,
+      1,
     ],
   ] as const) {
     const g = game(),

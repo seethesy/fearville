@@ -82,11 +82,11 @@ function ownNightChoice(
     min: 'min' in choiceTask ? (choiceTask.min ?? null) : null,
     text: 'text' in choiceTask ? !!choiceTask.text : false,
     guesses: 'guesses' in choiceTask ? (choiceTask.guesses ?? null) : null,
-    // How many guess rows a free guesser may add (Dreameater: 1).
-    guessLimit:
-      'guessLimit' in choiceTask && typeof choiceTask.guessLimit === 'number'
-        ? choiceTask.guessLimit
-        : null,
+    // Kept for open pages that still read it: no choice limits its guesses
+    // on the player's own form.
+    guessLimit: null as number | null,
+    // For roles named alone: how many, and out of which.
+    ...(choiceTask.guessRoles && { guessRoles: choiceTask.guessRoles }),
     members:
       'members' in choiceTask
         ? (choiceTask.members ?? []).map((id) => ({

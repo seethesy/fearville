@@ -1,6 +1,7 @@
 import { UserError } from '../../http/response.ts';
 import { role, uuid, type Game, type Actor, type Command } from '../types.ts';
 import { nightChoicesReady } from '../rules/choices.ts';
+import { guessLine } from '../view/night-lines.ts';
 import { hmsAction } from '../rules/actions.ts';
 import { riteAction } from '../../rite/engine.ts';
 import { requireThat, nameOf, clean } from './shared.ts';
@@ -320,7 +321,7 @@ function executeLogged(
     const choice = g.nightChoices?.[clean(c.task)];
     if (choice?.text) text += `\nQuestion: ${choice.text}`;
     if (choice?.guesses?.length)
-      text += `\nGuesses: ${choice.guesses.map((guess) => `${nameOf(g, guess.player)}: ${role(guess.role)?.name ?? guess.role}`).join('; ')}.`;
+      text += `\nGuesses: ${choice.guesses.map((guess) => guessLine(g, guess)).join('; ')}.`;
   }
   if (
     ballot &&

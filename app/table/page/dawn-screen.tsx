@@ -4,12 +4,12 @@ import { ArrowLeft } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
 import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
 import type { DawnChoices, DawnEvent, DawnPlan } from '@/lib/game/dawn-plan';
+import { listed } from '@/lib/game/listed';
 import { role, type Control, type Field } from '@/lib/game/types';
 import {
   announceLabel,
   answered,
   dies,
-  listed,
   pressed,
   untouched,
 } from './dawn-form.ts';

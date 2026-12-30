@@ -6,7 +6,7 @@ import {
   type Field,
   type Option,
 } from '../types.ts';
-import { nameOf, healthy } from '../engine/shared.ts';
+import { nameOf } from '../engine/shared.ts';
 import {
   hms,
   actorOf,
@@ -28,7 +28,8 @@ import {
 } from '../hms/suggestions.ts';
 
 import { fracturedFields, curseVisitFields } from '../rules/fields.ts';
-import { select, none, roleList, text } from './fields.ts';
+import { select, none, roleList, text, usedField } from './fields.ts';
+import { prophetFields } from './prophet.ts';
 // One Villager role a night. The true answer stands ready for a player whose
 // ability works; a player who may be told something false gets no role
 // filled in.
@@ -155,19 +156,7 @@ export function celestialFields(
       break;
     }
     case 'nova': {
-      // The player's choice decides, as for the Prophet.
-      const invoked = !!choice && !choice.pass;
-      fields.push(
-        select(
-          'invoke',
-          'Nova used',
-          [
-            { value: 'yes', label: 'Used' },
-            { value: 'no', label: 'Not used' },
-          ],
-          invoked ? 'yes' : 'no',
-        ),
-      );
+      fields.push(usedField('Nova used', choice));
       const near = p && p.id !== ST ? livingNeighbors(g, p) : [];
       notes.push(
         `Saves ${near.map((q) => q.name).join(' and ') || 'nobody'} from tonight’s deaths. The use is spent even if impaired.`,
@@ -181,52 +170,9 @@ export function celestialFields(
           : 'One kill, or two once per game (the second is spent when chosen, even if impaired).',
       );
       break;
-    case 'prophet': {
-      // The player's choice decides; with no phone answer the
-      // Storyteller records it. The Storyteller picks the neighbor.
-      const invoked = !!choice && !choice.pass;
-      fields.push(
-        select(
-          'invoke',
-          'Prophecy invoked',
-          [
-            { value: 'yes', label: 'Invoked' },
-            { value: 'no', label: 'Not invoked' },
-          ],
-          invoked ? 'yes' : 'no',
-        ),
-      );
-      const near = p && p.id !== ST ? livingNeighbors(g, p) : [];
-      fields.push(
-        select(
-          'neighbor',
-          'Neighbor who also faces death on Night 2 (your choice)',
-          none.concat(ps.filter((o) => near.some((q) => q.id === o.value))),
-          '',
-        ),
-      );
-      const sug = suggestions(g, t, choice);
-      fields.push(
-        text(
-          'info',
-          'Information (blank uses the calculation)',
-          '',
-          'Calculated: ' + sug,
-        ),
-      );
-      notes.push(
-        choice
-          ? choice.pass
-            ? 'The Prophet chose not to invoke: they learn nothing and face no cost.'
-            : 'The Prophet invoked the prophecy.'
-          : 'The Prophet has not answered: record whether they invoke.',
-        `Calculated: ${sug}.`,
-        p && healthy(p)
-          ? 'If invoked, the Prophet and the neighbor you choose each face a night death on Night 2 (the Eclipse can save them).'
-          : 'The Prophet is impaired: you may give false information, and no cost is scheduled.',
-      );
+    case 'prophet':
+      if (p) prophetFields(g, p, choice, ps, fields, notes);
       break;
-    }
     // The use is spent on submission; the wrong kind of dead
     // player means nothing happens.
     case 'priest':

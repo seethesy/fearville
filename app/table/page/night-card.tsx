@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { CurseIcon, RoleIcon } from '@/components/role-icon';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { curseDef, role, type Control } from '@/lib/game/types';
-import { listed } from './dawn-form.ts';
+import { listed } from '../../../lib/game/listed.ts';
 import { type TableContext } from './display.tsx';
 import {
   concernsOf,

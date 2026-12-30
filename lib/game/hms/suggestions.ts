@@ -12,11 +12,9 @@ import { type Game, type NightChoice, type Player } from '../types.ts';
 import { nameOf } from '../engine/shared.ts';
 import {
   hms,
-  team,
   type Task,
   actorOf,
   evilDistance,
-  roleName,
   ST,
   duskNeighbors,
   astrologistOptions,
@@ -70,13 +68,6 @@ export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
       const d = evilDistance(g, p);
       return d === Infinity ? 'none' : String(d);
     }
-    case 'prophet':
-      return (
-        g.players
-          .filter((q) => ['minion', 'demon'].includes(team(q.role)))
-          .map((q) => roleName(q.role))
-          .join(', ') || 'none'
-      );
     case 'stargazer': {
       const names = stargazerVisitors(g, p);
       return names === null ? 'none' : names.join(', ') || 'nobody';

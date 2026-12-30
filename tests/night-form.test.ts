@@ -324,3 +324,49 @@ void test('the fields that only offer players are tiles', () => {
   assert.equal(form.told.length, 3);
   assert.ok(form.told.every((f) => playerOptions(f, state)));
 });
+
+void test('a Prophet’s three roles come from the phone, and only a lone right guess fills in', () => {
+  const seat1 = night('celestialsPlus', 'prophet', 2);
+  const { g } = seat1;
+  const names = (...roles: string[]) =>
+    send(seat1, { guesses: roles.map((role) => ({ player: '', role })) });
+  const keys = (form: NightForm) => form.fields.map((f) => f.key);
+  // Not used: neither the roles nor an answer are asked for.
+  assert.deepEqual(keys(formOf(g).form), ['invoke']);
+  assert.equal(formOf(g).form.answer, null);
+  names('halo', 'medium', 'insomniac');
+  const one = formOf(g).form;
+  assert.deepEqual(keys(one), ['invoke', 'g1role', 'g2role', 'g3role']);
+  assert.equal(one.missing, null);
+  assert.deepEqual(
+    one.told.map((f) => f.key),
+    ['learn'],
+  );
+  names('halo', 'medium', 'comet');
+  const two = formOf(g).form;
+  assert.match(two.missing!.text, /what to tell P1/);
+  const learn = two.told[0].options!.filter((o) => o.value);
+  assert.equal(learn.length, 2);
+  const picked = formOf(g, { values: { learn: learn[1].value } }).form;
+  assert.equal(picked.missing, null);
+  assert.match(
+    run(g, picked.payload as Command).messages.at(-1)!.text,
+    /^P\d is the (Halo|Comet)\.$/,
+  );
+});
+
+void test('an impaired Prophet is told a role and then a player', () => {
+  const seat1 = night('celestialsPlus', 'prophet', 2, 'feared');
+  const { g } = seat1;
+  send(seat1, {
+    guesses: ['halo', 'medium', 'comet'].map((role) => ({ player: '', role })),
+  });
+  const told = (values: NightDraft['values']) =>
+    formOf(g, { values }).form.told.map((f) => f.key);
+  assert.deepEqual(told({}), ['learn']);
+  assert.deepEqual(told({ learn: 'none' }), ['learn']);
+  assert.equal(formOf(g, { values: { learn: 'none' } }).form.missing, null);
+  assert.deepEqual(told({ learn: 'medium' }), ['learn', 'learnplayer']);
+  const { missing } = formOf(g, { values: { learn: 'medium' } }).form;
+  assert.equal(missing!.at, 'answer');
+});

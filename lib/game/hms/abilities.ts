@@ -11,7 +11,6 @@
 import {
   curseDef,
   role,
-  scriptRoles,
   uuid,
   type Game,
   type Player,
@@ -46,13 +45,14 @@ import {
 import { enqueueDeath, visit } from '../rules/night.ts';
 import { requireSettled, settledAnswer } from '../rules/answers.ts';
 import { suggestions } from './suggestions.ts';
+import { resolveProphet } from './prophet.ts';
+import { usedTonight } from './used.ts';
 import {
   answerPart,
   messageCard,
   namesAnswer,
   playersPart,
   roleAnswer,
-  rolesAnswer,
   seated,
   words,
 } from '../message-card.ts';
@@ -61,8 +61,7 @@ import {
 function grantableTonight(target: Player, r: string) {
   return (
     GRANTABLE.includes(r) &&
-    !(r === 'comet' && target.used) &&
-    !(r === 'nova' && target.used) &&
+    !(['comet', 'nova', 'prophet'].includes(r) && target.used) &&
     !(r === 'quasar' && (target.uses ?? 0) >= 2)
   );
 }
@@ -368,65 +367,6 @@ function resolveReading(
   send(text, [playersPart([told[0]]), answer], [given, [answerPart(given)]]);
   return text;
 }
-// An optional Night 1 invocation. The player's own answer decides; the
-// Storyteller records it only when there is none.
-function resolveProphet(
-  g: Game,
-  t: Task,
-  c: Command,
-  context: ResolveAbilityContext,
-): string {
-  const { s, p, fine, send, isST, once } = context;
-  const answer = clean(c.invoke);
-  const chose = context.choice ? !context.choice.pass : undefined;
-  const invoked = answer ? answer === 'yes' : !!chose;
-  enforce(
-    chose === undefined || invoked === chose,
-    chose
-      ? 'The Prophet invoked the prophecy.'
-      : 'The Prophet chose not to invoke the prophecy.',
-    c,
-  );
-  if (!invoked) {
-    context.came?.({ answer: 'Not invoked' });
-    sendWords(context, 'You keep your prophecy to yourself.', 'Not invoked');
-    return 'The Prophet did not invoke the prophecy.';
-  }
-  once();
-  const suggested = suggestions(g, t);
-  const given = settledAnswer(g, p, fine, c, {
-    truth: suggested,
-    differs: DIFFERS,
-  });
-  context.came?.({
-    answer: given === 'none' ? 'No characters' : given,
-    untrue: given !== suggested,
-  });
-  let cost = ' Impaired: no cost is scheduled.';
-  if (fine && !isST) {
-    const near = clean(c.neighbor);
-    const neighbors = livingNeighbors(g, p);
-    requireThat(
-      near ? neighbors.some((q) => q.id === near) : !neighbors.length,
-      'Choose one of the Prophet’s living neighbors.',
-    );
-    s.prophecy = {
-      night: g.night + 1,
-      players: [p.id, near].filter(Boolean),
-    };
-    cost = ` On Night ${g.night + 1}, ${[p.id, near]
-      .filter(Boolean)
-      .map((id) => nameOf(g, id))
-      .join(' and ')} face death.`;
-  }
-  const roles = scriptRoles(g.script);
-  send(
-    `Haunt and Horror characters in play: ${given}.`,
-    [rolesAnswer(given, roles, 'Haunt and Horror characters in play')],
-    [given, [rolesAnswer(given, roles)]],
-  );
-  return `The Prophet invokes the prophecy: ${given}.${cost}`;
-}
 // The Plus Constellation. The Storyteller picks three other players; exactly
 // one registers as Evil unless the player is impaired.
 function resolveAsterism(
@@ -460,22 +400,14 @@ function resolveAsterism(
   );
   return `Constellation learns ${names.join(', ')} (${evil} registering Evil).`;
 }
-// Like the Prophet, the player's answer decides. The use is spent even when
-// impaired.
+// The use is spent even when impaired.
 function resolveNova(
   g: Game,
   c: Command,
   context: ResolveAbilityContext,
 ): string {
   const { s, p, fine, once } = context;
-  const answer = clean(c.invoke);
-  const chose = context.choice ? !context.choice.pass : undefined;
-  const invoked = answer ? answer === 'yes' : !!chose;
-  enforce(
-    chose === undefined || invoked === chose,
-    chose ? 'The Nova used their light.' : 'The Nova passed.',
-    c,
-  );
+  const invoked = usedTonight(c, context, 'Nova');
   context.came?.({ answer: invoked ? 'Used' : 'Not used' });
   if (!invoked) {
     sendWords(context, 'You save your light for another night.');
@@ -906,7 +838,7 @@ export function resolveAbility(
     case 'comet':
       return resolveReading(g, t, c, context);
     case 'prophet':
-      return resolveProphet(g, t, c, context);
+      return resolveProphet(g, c, context);
     case 'asterism':
       return resolveAsterism(g, c, context);
     case 'nova':

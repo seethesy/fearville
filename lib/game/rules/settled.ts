@@ -4,6 +4,7 @@ import type { Game } from '../types.ts';
 import { choiceSpec } from './choices.ts';
 import { hexable } from './curses.ts';
 import { chosenTargets } from './night-fields.ts';
+import { holdersOf, namedRoles } from '../hms/prophet.ts';
 import {
   astrologistOptions,
   carpenterGap,
@@ -83,7 +84,6 @@ export function choiceFields(g: Game, t: Task): NightFields {
   if (!c) return {};
   const p = g.players.find((q) => q.id === t.player);
   const [target = '', target2 = '', target3 = ''] = chosenTargets(g, t);
-  const guess = c.guesses?.[0];
   return {
     choiceId: c.id,
     // An ability that picks nobody reads its answer from the choice itself.
@@ -97,7 +97,12 @@ export function choiceFields(g: Game, t: Task): NightFields {
     ...(c.pick !== undefined && {
       [t.role === 'nightmare' ? 'pick' : 'curse']: c.pick,
     }),
-    ...(guess && { g1player: guess.player, g1role: guess.role }),
+    ...Object.fromEntries(
+      (c.guesses ?? []).flatMap((x, i) => [
+        ...(x.player ? [[`g${i + 1}player`, x.player]] : []),
+        [`g${i + 1}role`, x.role],
+      ]),
+    ),
   };
 }
 
@@ -143,9 +148,14 @@ export function settledFields(g: Game, t: Task): NightFields | null {
         ? { ...fields, reveal1: options[0] ?? 'none' }
         : null;
     }
-    // Invoked, a neighbor of the Storyteller's choice faces death with them.
-    case 'prophet':
-      return null;
+    // With several right guesses, which one they learn is a decision; so is
+    // naming an Amnesiac's own role.
+    case 'prophet': {
+      const right = holdersOf(g, namedRoles(choice));
+      return healthy(p) && right.length < 2 && right[0]?.id !== p.id
+        ? fields
+        : null;
+    }
     // Sent to a living player, the Oracle has nothing to read.
     case 'oracle':
       return healthy(p) && !target?.alive ? fields : null;

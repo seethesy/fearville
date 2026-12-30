@@ -10,6 +10,7 @@ import {
 } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
 import { cursePick } from '../rules/curses.ts';
+import { prophetSpec } from './prophet.ts';
 export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
   const s = hms(g);
   const me = g.players.find((p) => p.id === t.player);
@@ -42,16 +43,8 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Choose a player to watch for the rest of the game.',
         eligible: (q) => living(q) && notMe(q),
       };
-    // Invoking is optional; Confirm invokes, Pass stays silent.
     case 'prophet':
-      return {
-        ...base,
-        optional: true,
-        label: lost
-          ? 'Confirm to use your ability, or pass.'
-          : 'Invoke your prophecy? Confirm to learn which Haunts and Horror are in play: you and one of your neighbors will then face death on Night 2. Pass to stay silent.',
-        eligible: () => false,
-      };
+      return prophetSpec(g, me, base, lost);
     case 'sunspot': {
       const near = livingNeighbors(g, me);
       return {

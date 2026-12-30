@@ -6,7 +6,13 @@ import { Hourglass } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
 import { BubblePicker } from '@/components/bubble-picker';
 import type { ChoiceClock } from '@/components/night-choice/fuse';
-import { NightGuesses, type Guess } from '@/components/night-choice/guesses';
+import {
+  filledGuesses as filled,
+  guessesOf,
+  guessesReady,
+  NightGuesses,
+  type Guess,
+} from '@/components/night-choice/guesses';
 import { ChoiceHead } from '@/components/night-choice/head';
 import { ChoiceTiles } from '@/components/night-choice/tiles';
 import {
@@ -14,6 +20,9 @@ import {
   spendsOnce,
 } from '@/components/night-choice/once-question';
 import { useSetting } from '@/components/hub/setting-switch';
+import { useRoleName } from '@/components/role-text';
+import { role } from '@/lib/game/types';
+import { listed } from '@/lib/game/listed';
 import type { GameView } from '@/lib/game/view';
 import type { SentChoice } from '@/lib/game/sent-choice';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -129,16 +138,9 @@ export function TableNightChoice({
   // A list to pick one value from (Voodoo Doctor: the curse).
   const pickList = prompt.pick ?? null;
   const [pick, setPick] = useState(prompt.choice?.pick ?? '');
-  const [guessRows, setGuessRows] = useState<Guess[]>(() =>
-    prompt.guesses === 'members'
-      ? prompt.members.map((m) => ({
-          player: m.id,
-          role:
-            prompt.choice?.guesses?.find((g) => g.player === m.id)?.role ?? '',
-        }))
-      : (prompt.choice?.guesses ?? [{ player: '', role: '' }]),
-  );
-  const filledGuesses = guessRows.filter((g) => g.player && g.role);
+  const [guessRows, setGuessRows] = useState<Guess[]>(() => guessesOf(prompt));
+  const filledGuesses = filled(prompt, guessRows);
+  const roleName = useRoleName();
   // The Werewolf may pick fewer than `count`.
   const fewest = prompt.min ?? prompt.count;
   const ready =
@@ -149,12 +151,7 @@ export function TableNightChoice({
       fearChoices.includes(fearTarget)) &&
     (!prompt.text || question.trim().length > 0) &&
     (!pickList || !!pick) &&
-    (!prompt.guesses ||
-      (prompt.guesses === 'members'
-        ? filledGuesses.length === prompt.members.length
-        : filledGuesses.length > 0 &&
-          new Set(filledGuesses.map((g) => g.player)).size ===
-            filledGuesses.length));
+    (!prompt.guesses || guessesReady(prompt, guessRows));
   const what =
     prompt.label ||
     `Choose ${prompt.count === 2 ? 'two different players' : 'a player'}.`;
@@ -240,7 +237,9 @@ export function TableNightChoice({
         : pickList && !pick
           ? pickList.label
           : prompt.guesses
-            ? 'Complete your guess'
+            ? prompt.guesses === 'roles'
+              ? `Choose ${prompt.guessRoles?.count} roles`
+              : 'Complete your guess'
             : 'Choose a player to fear';
   const named =
     picked.length > 2
@@ -410,7 +409,14 @@ export function TableNightChoice({
           open={asking}
           once={prompt.once}
           who={named}
-          pick={chosenPick ?? ''}
+          pick={
+            chosenPick ??
+            listed(
+              filledGuesses.map((g) =>
+                roleName(g.role, role(g.role)?.name ?? g.role),
+              ),
+            )
+          }
           {...{ clock, online }}
           onClose={() => setAsking(false)}
           onConfirm={() => void send(picked)}

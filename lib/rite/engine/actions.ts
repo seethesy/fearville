@@ -25,7 +25,7 @@ export const REFRESH_INFO = {
   horrors: ['hoflibrarian', 'teacher', 'carpenter', 'mayor'],
   // The Astrologist and Stargazer learn every night anyway. The Plus
   // Constellation (`asterism`) learns its three players again.
-  holyMoonStars: ['astronaut', 'prophet', 'asterism'],
+  holyMoonStars: ['astronaut', 'asterism'],
 };
 export function refreshedInfoRoles(g: Game) {
   return g.rite?.infoNight === g.night

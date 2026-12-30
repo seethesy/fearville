@@ -154,7 +154,8 @@
       "Watch someone likely to be targeted. Their visitors tell you who acts at night."
     ],
     "prophet": [
-      "Invoking tells you every Evil role, but you and a neighbor face death on Night 2. Pass if the town needs you alive longer."
+      "Name roles people have claimed: a hit proves one claim.",
+      "Three misses mean those claims are false."
     ],
     "insomniac": [
       "A neighbor who claims to sleep but visited someone has explaining to do.",

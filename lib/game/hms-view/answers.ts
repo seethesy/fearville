@@ -9,7 +9,6 @@ import {
   roleName,
   ST,
   stargazerVisitorIds,
-  team,
   type Task,
 } from '../rules/shared.ts';
 import {
@@ -18,7 +17,7 @@ import {
   type AnswerParts,
 } from '../rules/night-answer.ts';
 import { insomniacReport, suggestions } from '../hms/suggestions.ts';
-import { roleList } from './fields.ts';
+import { prophetAnswer } from './prophet.ts';
 
 const choice = (value: string, label = value): Option => ({ value, label });
 // A visit the Storyteller's own ability made is told as an unseen visitor.
@@ -84,19 +83,7 @@ export function celestialAnswer(
         tell: () => ({ values: [suggestions(g, t)] }),
       };
     case 'prophet':
-      return {
-        kind: 'names',
-        label: 'Haunts and Horror in play',
-        options: roleList((id) => ['minion', 'demon'].includes(team(id))),
-        nothing: 'none',
-        nothingLabel: 'No role',
-        when: { field: 'invoke', value: 'yes' },
-        tell: () => ({
-          values: g.players
-            .filter((q) => ['minion', 'demon'].includes(team(q.role)))
-            .map((q) => q.role),
-        }),
-      };
+      return prophetAnswer(g, t, p);
     case 'stargazer': {
       const watched = hms(g).stargazer[p.id];
       // The first night picks the player; nothing is told yet.

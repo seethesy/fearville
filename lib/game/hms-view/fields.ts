@@ -1,5 +1,11 @@
 // Storyteller and player controls for Divine Celestials.
-import { HMS_ROLES, type Game, type Field, type Option } from '../types.ts';
+import {
+  HMS_ROLES,
+  type Game,
+  type Field,
+  type NightChoice,
+  type Option,
+} from '../types.ts';
 import { team } from '../rules/shared.ts';
 export const select = (
   key: string,
@@ -26,6 +32,21 @@ export const text = (
   value,
   ...(hint ? { hint } : {}),
 });
+/** Whether an ability its player only confirms is used: their answer stands,
+ * and with none the Storyteller records it. */
+export const usedField = (
+  label: string,
+  choice: NightChoice | null | undefined,
+): Field =>
+  select(
+    'invoke',
+    label,
+    [
+      { value: 'yes', label: 'Used' },
+      { value: 'no', label: 'Not used' },
+    ],
+    choice && !choice.pass ? 'yes' : 'no',
+  );
 export const none = [{ value: '', label: 'None' }];
 export const roleList = (filter: (id: string) => boolean = () => true) =>
   HMS_ROLES.filter((r) => filter(r.id)).map((r) => ({

@@ -61,7 +61,7 @@ export const HMS_ROLES: RoleDef[] = [
     'prophet',
     'Prophet',
     'townsfolk',
-    'At the start of the game, you may invoke a prophecy. Learn which Haunts and Horror are in play. If you invoke it successfully, you and one of your neighbors will face death on Night 2.',
+    'Once per game, at night, name 3 Villager roles you think are in play. If you are right about any, learn who has one of them.',
   ],
   [
     'insomniac',

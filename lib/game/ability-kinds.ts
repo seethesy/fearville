@@ -78,7 +78,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   astrologist:   { other: 'learn' },                         // learn a Villager role in play
   astronaut:     { other: 'start-knowledge' },               // seats to the nearest Evil
   stargazer:     { card: 'start-knowledge', other: 'learn' },// visit one at the start, then learn their visitors
-  prophet:       { card: 'start-knowledge' },                // + invoke a prophecy at the start
+  prophet:       { card: 'learn' },                          // + name three roles, learn who has one
   insomniac:     { other: 'learn' },                         // learn who visited you
   medium:        { card: 'curse-or-control' },               // a dead Villager may act tonight
   gravedigger:   { card: 'learn' },                          // + adopt a dead Villager's ability

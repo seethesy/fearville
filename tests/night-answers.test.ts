@@ -60,6 +60,7 @@ const INFORMATION: [RoleScript, string, number][] = [
     'insomniac',
   ].map((r): [RoleScript, string, number] => ['celestialsPlus', r, 1]),
   ...[
+    'prophet',
     'quasar',
     'comet',
     'oracle',
@@ -95,7 +96,9 @@ function form(g: Game) {
   }
   delete c.override;
   if ('invoke' in c) c.invoke = 'yes';
-  if ('neighbor' in c) c.neighbor = g.players[1].id;
+  // The three roles a Prophet names: none of them is in play.
+  for (const [i, r] of ['insomniac', 'gravedigger', 'medium'].entries())
+    if (`g${i + 1}role` in c) c[`g${i + 1}role`] = r;
   return { c, answer, fields: control.fields };
 }
 const seatsOf = (g: Game, c: Command) =>

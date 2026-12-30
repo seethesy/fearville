@@ -24,6 +24,7 @@ import { awaitingTarget, newTargets } from '../lib/game/rules/target.ts';
 import { nightOrWinner } from './end-day.ts';
 import { removeMember } from '../lib/game/membership.ts';
 import { settled } from './night-answer.ts';
+import { someGuesses } from './guesses.ts';
 import {
   fillRequiredPicks,
   randomizeRoles,
@@ -130,6 +131,7 @@ function choices(g: Game, pick: () => number, now: number) {
       .slice(0, choice.count ?? 0);
     const short = ids.length < (choice.min ?? choice.count ?? 0);
     if (short && !choice.optional) continue;
+    const guesses = someGuesses(choice, pick);
     const command: Command = {
       action: 'nightChoice',
       task: choice.task,
@@ -143,7 +145,10 @@ function choices(g: Game, pick: () => number, now: number) {
         ]?.value,
       }),
       ...(choice.text && { text: 'Who can I trust?' }),
-      ...((choice.guesses || short || (choice.optional && pick() < 0.3)) && {
+      ...(guesses && { guesses }),
+      ...(((choice.guesses && !guesses) ||
+        short ||
+        (choice.optional && pick() < 0.3)) && {
         pass: true,
       }),
     };

@@ -216,6 +216,7 @@ export const TARGETING = [
 export const GRANTABLE = [
   'astrologist',
   'insomniac',
+  'prophet',
   'quasar',
   'oracle',
   'halo',

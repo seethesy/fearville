@@ -45,6 +45,7 @@ import { fixedIds } from './fixed-ids.ts';
 import type { DawnChoices } from '../lib/game/dawn-plan.ts';
 import { dawnPlan } from '../lib/game/engine/announce.ts';
 import { executeAtTable, playNight } from '../lib/game/engine/night-run.ts';
+import { someGuesses } from './guesses.ts';
 import { settledIn } from './night-answer.ts';
 import {
   allowed,
@@ -638,6 +639,7 @@ class Table {
       .sort(() => random() - 0.5)
       .slice(0, choice.count);
     const least = choice.min ?? choice.count;
+    const guesses = someGuesses(choice, random);
     return this.send(actor, {
       action: 'nightChoice',
       task: choice.task,
@@ -647,7 +649,8 @@ class Table {
       target3: targets[2] ?? '',
       ...(choice.pick && { pick: one(random, choice.pick.options)?.value }),
       ...(choice.text && { text: token('nightChoice', actor.id) }),
-      ...((choice.guesses ||
+      ...(guesses && { guesses }),
+      ...(((choice.guesses && !guesses) ||
         targets.length < least ||
         (choice.optional && random() < 0.3)) && { pass: true }),
     });

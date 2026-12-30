@@ -185,6 +185,10 @@ nightChoice.fearOptions: null
 nightChoice.final: boolean
 nightChoice.flag: null | string
 nightChoice.guessLimit: null
+nightChoice.guessRoles: object
+nightChoice.guessRoles.count: number
+nightChoice.guessRoles.roles: array
+nightChoice.guessRoles.roles[]: string
 nightChoice.guesses: null | string
 nightChoice.kind: null | string
 nightChoice.label: string

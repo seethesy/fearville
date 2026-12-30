@@ -2,6 +2,7 @@ import { rulesFor } from '../engine/script.ts';
 import {
   uuid,
   HMS_ROLES,
+  MAX_PLAYERS,
   type Game,
   type Player,
   type Command,
@@ -23,11 +24,15 @@ import { wakeChosen } from './waking.ts';
 export type ChoiceSpec = {
   count: number;
   text: boolean;
-  guesses: 'free' | 'members' | null;
+  // Rows of a player and a role: any players, or the `members`. 'roles' is
+  // roles alone, as `guessRoles` asks.
+  guesses: 'free' | 'members' | 'roles' | null;
   members: string[];
+  /** How many different roles to name, and out of which. */
+  guessRoles?: { count: number; roles: string[] };
   optional: boolean;
   min?: number; // fewer picks than `count` are allowed (Werewolf)
-  guessLimit?: number; // most guesses allowed (the Dreameater's one)
+  guessLimit?: number; // most guesses allowed
   label: string;
   // A use of an ability the player has once per game: what they are asked
   // before it is spent, with {who} and {pick} for the choice. `from` is the
@@ -175,6 +180,47 @@ export function nightChoiceTimeLeft(
     ? Math.ceil((deadline - g.nightChoicePausedAt!) / 1000)
     : null;
 }
+type Guesses = NonNullable<NightChoice['guesses']>;
+/** The guesses a choice was sent with, checked against what it asks for. */
+function guessesFrom(g: Game, spec: ChoiceSpec, sent: unknown): Guesses {
+  const guesses = (Array.isArray(sent) ? sent.slice(0, MAX_PLAYERS) : []).map(
+    (x: { player?: unknown; role?: unknown }) => ({
+      player: spec.guesses === 'roles' ? '' : clean(x?.player),
+      role: clean(x?.role),
+    }),
+  );
+  if (spec.guesses === 'roles') {
+    const { count, roles } = spec.guessRoles!;
+    requireThat(
+      guesses.every((x) => roles.includes(x.role)) &&
+        new Set(guesses.map((x) => x.role)).size === guesses.length &&
+        guesses.length === count,
+      `Choose ${count} different roles.`,
+    );
+    return guesses;
+  }
+  requireThat(
+    guesses.every(
+      (x) =>
+        HMS_ROLES.some((r) => r.id === x.role) &&
+        (spec.guesses === 'members'
+          ? spec.members.includes(x.player)
+          : g.players.some((p) => p.id === x.player && spec.eligible(p))),
+    ) && new Set(guesses.map((x) => x.player)).size === guesses.length,
+    'Guess one character per player.',
+  );
+  if (spec.guesses === 'members')
+    requireThat(
+      guesses.length === spec.members.length,
+      'Guess a character for every member.',
+    );
+  else requireThat(guesses.length > 0, 'Make at least one guess, or pass.');
+  requireThat(
+    !spec.guessLimit || guesses.length <= spec.guessLimit,
+    `Make at most ${spec.guessLimit} guess${spec.guessLimit === 1 ? '' : 'es'}.`,
+  );
+  return guesses;
+}
 export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
   const spec = choiceSpec(g, t);
   requireThat(spec, 'This night choice is no longer available.');
@@ -218,34 +264,7 @@ export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
     requireThat(text, 'Write your question.');
     choice.text = text;
   }
-  if (spec.guesses) {
-    const raw = Array.isArray(c.guesses) ? c.guesses.slice(0, 15) : [];
-    const guesses = raw.map((x: { player?: unknown; role?: unknown }) => ({
-      player: clean(x?.player),
-      role: clean(x?.role),
-    }));
-    requireThat(
-      guesses.every(
-        (x) =>
-          HMS_ROLES.some((r) => r.id === x.role) &&
-          (spec.guesses === 'members'
-            ? spec.members.includes(x.player)
-            : g.players.some((p) => p.id === x.player && spec.eligible(p))),
-      ) && new Set(guesses.map((x) => x.player)).size === guesses.length,
-      'Guess one character per player.',
-    );
-    if (spec.guesses === 'members')
-      requireThat(
-        guesses.length === spec.members.length,
-        'Guess a character for every member.',
-      );
-    else requireThat(guesses.length > 0, 'Make at least one guess, or pass.');
-    requireThat(
-      !spec.guessLimit || guesses.length <= spec.guessLimit,
-      `Make at most ${spec.guessLimit} guess${spec.guessLimit === 1 ? '' : 'es'}.`,
-    );
-    choice.guesses = guesses;
-  }
+  if (spec.guesses) choice.guesses = guessesFrom(g, spec, c.guesses);
   return choice;
 }
 

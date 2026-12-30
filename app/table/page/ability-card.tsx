@@ -19,11 +19,17 @@ import {
 } from './tonight.ts';
 
 /** What a choice that names no player made, in words. */
-function madeLines(prompt: Prompt, choice: SentChoice) {
+function madeLines(
+  prompt: Prompt,
+  choice: SentChoice,
+  nameOf: (id: string) => string,
+) {
   const lines: string[] = [];
   if (choice.pass) return ['You passed.'];
   const picked = prompt.pick?.options.find((o) => o.value === choice.pick);
   if (picked) lines.push(picked.label);
+  if (prompt.guesses === 'roles')
+    lines.push(...(choice.guesses ?? []).map((x) => nameOf(x.role)));
   if (choice.text) lines.push(`“${choice.text}”`);
   if (choice.flag && prompt.flag) lines.push(prompt.flag);
   if (!lines.length && !chosenPlayers(choice).length && !choice.guesses?.length)
@@ -57,9 +63,10 @@ export function NightChoiceSent({
     kind && <AbilityMark kind={kind} index={index} count={count} />;
   const roleName = useRoleName();
   const ids = chosenPlayers(choice);
+  const nameOf = (r: string) => roleName(r, roleDef(r)?.name ?? r);
   const guess = (id: string) => {
     const r = choice.guesses?.find((g) => g.player === id)?.role;
-    return r ? roleName(r, roleDef(r)?.name ?? r) : '';
+    return r ? nameOf(r) : '';
   };
   const players = ids.map((id) => {
     const option = prompt.options.find((p) => p.id === id);
@@ -72,7 +79,7 @@ export function NightChoiceSent({
       sub: guess(id),
     };
   });
-  const made = madeLines(prompt, choice);
+  const made = madeLines(prompt, choice, nameOf);
   const time = sentTimeline(players.length, markLength(kind));
   const automatic = !!game.automatic;
   return (

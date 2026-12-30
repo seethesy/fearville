@@ -349,7 +349,34 @@ function secondNight(role: string, amnesiac = false) {
   return { first: seat(0), hexer: seat(1) };
 }
 
+/** A Celestials night as this role in seat 1 and the Storyteller see it,
+ * with the choice the seat has sent. */
+function celestialNight(
+  role: string,
+  choice?: Omit<NonNullable<Game['nightChoices']>[string], 'id' | 'target2'>,
+  state: 'healthy' | 'feared' = 'healthy',
+) {
+  const { g, task } = night('celestialsPlus', role, 2, state);
+  const now = Date.now();
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  const seat = view(g, { id: g.players[0].id, host: false }, 1, now);
+  if (choice)
+    g.nightChoices = { [task.key]: { id: 'sent', target2: '', ...choice } };
+  g.nightChoiceDeadline = now - 1;
+  return { seat, teller: view(g, host, 1, now) };
+}
+const NAMED = ['halo', 'comet', 'medium'].map((role) => ({ player: '', role }));
+
 const tables = () => ({
+  celestials: {
+    prophet: celestialNight('prophet', { target: '', guesses: NAMED }),
+    drunkProphet: celestialNight(
+      'prophet',
+      { target: '', guesses: NAMED },
+      'feared',
+    ),
+  },
   jester: jesterViews(),
   exorcist: secondNight('exorcist'),
   amnesiacExorcist: secondNight('exorcist', true).first,
