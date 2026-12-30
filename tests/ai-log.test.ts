@@ -87,12 +87,14 @@ void test('the Markdown holds every event, choice and score of the JSON', () => 
     assert.equal(new Set(told).size, told.length);
     // In the Markdown one entry follows the other, and each has all it is of.
     const body = markdown.slice(markdown.indexOf('Horror masks:'));
-    const blocks = body.split(/\n(?=\*\*\d|## )/).slice(1);
+    const blocks = body.split(/\n(?=\*\*#\d|## )/).slice(1);
     assert.equal(blocks.length, entries.length + 1);
     const byNumber = new Map(json.events.map((e) => [e.n, e]));
     entries.forEach((entry, i) => {
       const block = blocks[i];
       assert.ok(block.includes(entry.did), block);
+      // Each can be named by its number.
+      assert.ok(entry.heading || block.startsWith(`**#${entry.n} · `), block);
       for (const n of [entry.n, ...(entry.with ?? [])])
         for (const piece of pieces(byNumber.get(n)!))
           assert.ok(

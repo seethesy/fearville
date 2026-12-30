@@ -1,254 +1,85 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Download, Eye, Trash2 } from 'lucide-react';
-import { one, plural } from '@/lib/ai-games/figures';
-import { PART_IDS, PARTS } from '@/lib/ai-games/enjoyment';
-import type {
-  Figures,
-  GameRow,
-  Line,
-  RunRow,
-  Split,
-} from '@/lib/ai-games/library';
-import { versionOf } from '@/lib/ai-games/log';
-import type { RunView } from '@/lib/ai-games/keeper';
-import { phaseText, relisted, type Listed } from '@/lib/ai-games/watch';
-import { ARCHETYPES, SKILLS } from '@/lib/game/cpu/types';
-import { STYLES } from '@/lib/game/storyteller/styles';
-import { ALL_ROLES, CURSES } from '@/lib/game/types';
-import type { WinningSide } from '@/lib/game/winner';
-import {
-  CurseTag,
-  PageTitle,
-  RoleTag,
-  Seg,
-  Stat,
-  VERSIONS,
-  WinRate,
-} from './controls';
+import { Download, Scale, Upload } from 'lucide-react';
+import { setOnly, writeFilters, type Filters } from '@/lib/ai-games/filters';
+import { one, percent, plural } from '@/lib/ai-games/figures';
+import type { GameRow, RecordPage } from '@/lib/ai-games/library';
+import { PLAIN, type Rates } from '@/lib/ai-games/rates';
+import { relisted, type Listed } from '@/lib/ai-games/watch';
+import { keepView, viewNow, type View } from './address';
+import { PageTitle, Stat } from './controls';
 import { ENJOYMENT, OLD_WAY, PartStats } from './enjoyment';
-import { downloadOf, hasLog, Outcome, styleName } from './game';
+import { FilterBar } from './filter-bar';
+import { GameList, Running, type Live } from './game-list';
+import { LoadMarks, MarkLines } from './marks';
 import { Remove } from './remove';
 import { ask, reason } from './request';
+import { SelectionBar, useTicked, type Ticked } from './selection';
+import { Take } from './take';
+import { WinRates } from './win-rates';
 
+const WINS = { good: 'Good', evil: 'Evil', jester: 'Jester' } as const;
 /** How often the page looks again while games are played, in milliseconds. */
 const LOOK = 15_000;
 
-type Live = Omit<RunRow, 'created'> & {
-  game: Pick<NonNullable<RunView['game']>, 'id' | 'phase' | 'cycle'> | null;
-};
-type Library = Omit<Listed, 'query'> & { figures: Figures; live: Live[] };
-type Filter = {
-  script: '' | 'horrors' | 'horrorsPlus';
-  winner: '' | WinningSide;
-};
-const queryOf = (filter: Filter, before?: number) =>
+type Library = RecordPage & Pick<Listed, 'more'> & { live: Live[] };
+const queryOf = (filters: Filters, before?: number) =>
   new URLSearchParams({
-    ...(filter.script && { script: filter.script }),
-    ...(filter.winner && { winner: filter.winner }),
+    ...writeFilters(filters),
     ...(before && { before: String(before) }),
   }).toString();
 const at = (path: string, query: string) => (query ? `${path}?${query}` : path);
 
-const SPLITS: {
-  id: Split;
-  name: string;
-  /** The keys in the order to show them. A key it lacks comes last. */
-  order: readonly string[];
-  show: (key: string) => React.ReactNode;
-  /** What a line counts: games, or the one or several players of a game that
-   * were so. */
-  of: 'game' | 'player' | 'players';
-}[] = [
-  {
-    id: 'roles',
-    name: 'Role',
-    order: ALL_ROLES.map((r) => r.id),
-    show: (key) => <RoleTag id={key} />,
-    of: 'player',
-  },
-  {
-    id: 'curses',
-    name: 'Curse',
-    order: CURSES.map((c) => c.id),
-    show: (key) => <CurseTag id={key} />,
-    of: 'player',
-  },
-  {
-    id: 'archetypes',
-    name: 'Archetype',
-    order: ARCHETYPES,
-    show: (key) => key,
-    of: 'players',
-  },
-  {
-    id: 'skills',
-    name: 'Skill',
-    order: SKILLS,
-    show: (key) => key,
-    of: 'players',
-  },
-  {
-    id: 'styles',
-    name: 'Style',
-    order: Object.keys(STYLES),
-    show: styleName,
-    of: 'game',
-  },
-  {
-    id: 'players',
-    name: 'Players',
-    order: Array.from({ length: 20 }, (_, i) => String(i + 1)),
-    show: (key) => key,
-    of: 'game',
-  },
-];
-function Splits({ figures }: { figures: Figures }) {
-  const [id, setId] = useState<Split>('roles');
-  const split = SPLITS.find((s) => s.id === id)!;
-  const place = (l: Line) => {
-    const i = split.order.indexOf(l.key);
-    return i < 0 ? split.order.length : i;
-  };
-  const lines = figures[id].toSorted((a, b) => place(a) - place(b));
-  return (
-    <section className="panel">
-      <h3>Win rates</h3>
-      <Seg label="By" options={SPLITS} value={id} onChange={setId} />
-      {lines.length ? (
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls
-        <div className="statistics-table-wrap" tabIndex={0}>
-          <table className="statistics-table">
-            <thead>
-              <tr>
-                <th scope="col">{split.name}</th>
-                <th scope="col">Games</th>
-                {split.of === 'players' && <th scope="col">Players</th>}
-                <th scope="col">
-                  {split.of === 'game' ? 'Good wins' : 'Wins'}
-                </th>
-                <th scope="col">{ENJOYMENT}</th>
-                {PART_IDS.map((p) => (
-                  <th key={p} scope="col">
-                    {PARTS[p].name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((l) => (
-                <tr key={l.key}>
-                  <th scope="row">{split.show(l.key)}</th>
-                  <td>{l.games}</td>
-                  {split.of === 'players' && <td>{l.seats}</td>}
-                  <td>
-                    <WinRate wins={l.wins} of={l.seats} games={l.games} />
-                  </td>
-                  <td>{one(l.enjoyment)}</td>
-                  {PART_IDS.map((p) => (
-                    <td key={p}>{one(l[p])}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="muted">No game with a winner yet.</p>
-      )}
-    </section>
-  );
+/** The set of the one game that is ticked, unless it is all there is to it. */
+function setOf(games: readonly GameRow[], ticked: Ticked, shown?: string) {
+  const [id] = ticked.keys();
+  const game = ticked.size === 1 && games.find((g) => g.id === id);
+  return game && (game.of ?? 1) > 1 && game.run !== shown ? game.run : null;
 }
-
-const Running = ({ run, onOpen }: { run: Live; onOpen: () => void }) => (
-  <button type="button" className="panel ai-live" onClick={onOpen}>
-    <span className="chip is-gold">
-      {run.state === 'paused' ? 'Paused' : 'Running'}
-    </span>
-    <strong>{run.game ? `Game ${run.game.id}` : 'Starting'}</strong>
-    <span>
-      {versionOf(run.script)} · {run.players} players
-      {run.game && ` · ${phaseText(run.game.phase, run.game.cycle)}`}
-    </span>
-    <span>
-      {run.place} of {run.games} · {run.speed}x
-    </span>
-  </button>
-);
-
-function GameList({
-  games,
-  onGame,
-  onRemove,
-}: {
-  games: readonly GameRow[];
-  onGame: (id: number) => void;
-  onRemove: (id: number) => void;
-}) {
-  return (
-    <ul className="ai-list">
-      {games.map((g) => (
-        <li key={g.id}>
-          <strong>{g.id}</strong>
-          <span>
-            {versionOf(g.script)} · {g.players} players
-          </span>
-          <span>{styleName(g.style)}</span>
-          <Outcome game={g} />
-          <span>{g.day === null ? '–' : plural(g.day, 'day')}</span>
-          <span title={ENJOYMENT}>{one(g.enjoyment)}</span>
-          <span className="ai-acts">
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={`View game ${g.id}`}
-              onClick={() => onGame(g.id)}
-            >
-              <Eye />
-            </button>
-            {hasLog(g) && (
-              <a
-                className="icon-button"
-                aria-label={`Download game ${g.id}`}
-                href={downloadOf(g.id)}
-                download
-              >
-                <Download />
-              </a>
-            )}
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={`Delete game ${g.id}`}
-              onClick={() => onRemove(g.id)}
-            >
-              <Trash2 />
-            </button>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
+/** The table of win rates with nothing left out. It stays split and sorted. */
+const cleared = (rates: Rates): Rates => ({
+  ...rates,
+  find: PLAIN.find,
+  fewest: PLAIN.fewest,
+});
 
 /** What all AI games came to, the ones being played, and the list. */
 export function AiRecord({
   onNew,
+  onCompare,
   onRun,
   onGame,
 }: {
   onNew: () => void;
+  onCompare: () => void;
   onRun: (id: string) => void;
   onGame: (id: number) => void;
 }) {
-  const [filter, setFilter] = useState<Filter>({ script: '', winner: '' });
-  const [library, setLibrary] = useState<Library | null>(null);
+  const [view, setView] = useState<View>(viewNow);
+  const [library, setLibrary] = useState<(Library & { query: string }) | null>(
+    null,
+  );
   const [list, setList] = useState<Listed | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
+  const [marking, setMarking] = useState(false);
+  /** The game that is downloaded, or the filters of all that are. */
+  const [taking, setTaking] = useState<GameRow | string | null>(null);
   const [round, setRound] = useState(0);
-  const query = queryOf(filter);
+  /** What became of the last thing done to many games. */
+  const [said, setSaid] = useState('');
+  const { filters, rates } = view;
+  const query = queryOf(filters);
+  const pick = useTicked(query, setError);
+  const change = (next: Partial<View>) => {
+    // What was selected was selected of the games that were shown.
+    if (next.filters) pick.clear();
+    const now = { ...view, ...next };
+    setView(now);
+    keepView(now);
+  };
+  const clear = () => change({ filters: {}, rates: cleared(rates) });
 
   useEffect(() => {
     let here = true;
@@ -259,7 +90,7 @@ export function AiRecord({
         const next = await ask<Library>(at('', query));
         if (!here) return;
         live = next.live.length > 0;
-        setLibrary(next);
+        setLibrary({ ...next, query });
         const { games, more } = next;
         setList((old) => relisted(old, { query, games, more }));
         setError('');
@@ -281,7 +112,7 @@ export function AiRecord({
     setBusy(true);
     try {
       const { games, more } = await ask<Library>(
-        at('', queryOf(filter, last?.id)),
+        at('', queryOf(filters, last?.id)),
       );
       setList(
         (old) =>
@@ -299,21 +130,50 @@ export function AiRecord({
   }
 
   const figures = library?.figures;
+  // Of all there are, whatever the filters: with none there is nothing to
+  // narrow.
+  const any = !!library?.versions.length;
+  // With the bots by name, for what goes on while newer ones may play.
+  const shown = {
+    ...filters,
+    bots: filters.bots ?? library?.versions[0]?.bots,
+  };
+  /** Looks at everything again, after games or their logs went. */
+  const again = (text: string) => {
+    setSaid(text);
+    pick.clear();
+    setList(null);
+    setRound((n) => n + 1);
+  };
   const decided = figures ? figures.good + figures.evil + figures.jester : 0;
   return (
     <>
       <div className="ai-top">
         <PageTitle>AI games</PageTitle>
-        {!!figures?.games && (
-          <a
-            className="secondary"
-            href={at('/api/admin/ai-games/download', query)}
-            download
-          >
-            <Download />
-            Download all
-          </a>
+        {any && (
+          <>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setTaking(queryOf(shown))}
+            >
+              <Download />
+              Download all
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setMarking(true)}
+            >
+              <Upload />
+              Load marks
+            </button>
+          </>
         )}
+        <button type="button" className="secondary" onClick={onCompare}>
+          <Scale />
+          Compare pairs
+        </button>
         <button type="button" className="primary button-small" onClick={onNew}>
           New AI game
         </button>
@@ -326,75 +186,79 @@ export function AiRecord({
       {library?.live.map((run) => (
         <Running key={run.id} run={run} onOpen={() => onRun(run.id)} />
       ))}
-      <div className="panel ai-row">
-        <Seg
-          label="Version"
-          options={[{ id: '', name: 'All' }, ...VERSIONS]}
-          value={filter.script}
-          onChange={(script) => setFilter({ ...filter, script })}
+      {library && any && (
+        <FilterBar
+          filters={filters}
+          versions={library.versions}
+          games={library.query === query ? library.figures.games : null}
+          extra={rates.find !== PLAIN.find || rates.fewest !== PLAIN.fewest}
+          onChange={(next) => change({ filters: next })}
+          onClear={clear}
         />
-        <Seg
-          label="Winner"
-          options={[
-            { id: '', name: 'All' },
-            { id: 'good', name: 'Good' },
-            { id: 'evil', name: 'Evil' },
-            { id: 'jester', name: 'Jester' },
-          ]}
-          value={filter.winner}
-          onChange={(winner) => setFilter({ ...filter, winner })}
-        />
-      </div>
-      {figures && list ? (
+      )}
+      {!figures || !list ? (
+        !error && <p className="muted">Loading…</p>
+      ) : figures.games ? (
         <>
-          <dl className="panel ai-stats">
-            <Stat name="Games" value={figures.games} />
-            <Stat
-              name="Good wins"
-              value={
-                <WinRate wins={figures.good} of={decided} games={decided} />
-              }
-            />
-            <Stat
-              name="Evil wins"
-              value={
-                <WinRate wins={figures.evil} of={decided} games={decided} />
-              }
-            />
-            <Stat
-              name="Jester wins"
-              value={
-                <WinRate wins={figures.jester} of={decided} games={decided} />
-              }
-            />
-            <Stat name="Days" value={one(figures.days)} />
-            <Stat name={ENJOYMENT} value={one(figures.enjoyment)} />
-            <Stat name="Rule checks failed" value={figures.checks.failed} />
-          </dl>
+          <section className="panel">
+            <dl className="ai-stats">
+              <Stat name="Games" value={figures.games} />
+              {(['good', 'evil', 'jester'] as const).map((w) => (
+                <Stat
+                  key={w}
+                  name={`${WINS[w]} wins`}
+                  value={percent(figures[w], decided)}
+                  games={decided}
+                />
+              ))}
+              <Stat name="Days" value={one(figures.days)} games={decided} />
+              <Stat
+                name={ENJOYMENT}
+                value={one(figures.enjoyment)}
+                games={figures.scored}
+              />
+              <Stat
+                name="Rule checks failed"
+                value={figures.checks.failed}
+                games={figures.games}
+              />
+            </dl>
+          </section>
           <section className="panel">
             <h3>{ENJOYMENT}</h3>
             <PartStats of={figures} />
-            {figures.old > 0 && (
-              <p className="hint">
-                {OLD_WAY}, and in no average here: {plural(figures.old, 'game')}
-                .
-              </p>
-            )}
+            <p className="hint">
+              On average, of {plural(figures.scored, 'game')}.
+              {figures.old > 0 &&
+                ` ${OLD_WAY}, and in no average here: ${plural(figures.old, 'game')}.`}
+            </p>
           </section>
-          <Splits figures={figures} />
+          <MarkLines lines={figures.marks} />
+          <WinRates
+            figures={figures}
+            rates={rates}
+            onChange={(next) => change({ rates: next })}
+          />
           <section className="panel">
-            <h3>Games</h3>
-            {list.games.length ? (
-              <GameList
-                games={list.games}
-                onGame={onGame}
-                onRemove={setRemoving}
-              />
-            ) : (
-              <p className="muted">
-                {query ? 'No game like this yet.' : 'No finished AI games yet.'}
-              </p>
-            )}
+            <div className="ai-head">
+              <h3>Games</h3>
+              <button
+                type="button"
+                className="secondary"
+                disabled={pick.busy}
+                onClick={() => void pick.all(query)}
+              >
+                Select all that match
+              </button>
+            </div>
+            <GameList
+              games={list.games}
+              ticked={pick.ticked}
+              onTick={pick.one}
+              onGame={onGame}
+              onTake={setTaking}
+              onRemove={setRemoving}
+            />
             {list.more && (
               <button
                 type="button"
@@ -408,7 +272,47 @@ export function AiRecord({
           </section>
         </>
       ) : (
-        !error && <p className="muted">Loading…</p>
+        <section className="panel ai-nothing">
+          <p className="muted">
+            {any
+              ? 'No game matches these filters.'
+              : 'No finished AI games yet.'}
+          </p>
+          {any && (
+            <button type="button" className="secondary" onClick={clear}>
+              Clear filters
+            </button>
+          )}
+        </section>
+      )}
+      <SelectionBar
+        ticked={pick.ticked}
+        said={said}
+        filters={shown}
+        set={list ? setOf(list.games, pick.ticked, filters.set) : null}
+        onSet={(set) => {
+          const next = setOnly(set);
+          change({ filters: next });
+          void pick.all(queryOf(next));
+        }}
+        onClear={pick.clear}
+        onDone={again}
+      />
+      {taking !== null && (
+        <Take
+          what={taking}
+          onClose={() => setTaking(null)}
+          onRemoved={(text) => {
+            setTaking(null);
+            again(text);
+          }}
+        />
+      )}
+      {marking && (
+        <LoadMarks
+          onClose={() => setMarking(false)}
+          onLoaded={() => setRound((n) => n + 1)}
+        />
       )}
       {removing !== null && (
         <Remove

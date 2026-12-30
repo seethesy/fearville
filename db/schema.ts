@@ -908,9 +908,9 @@ export const aiGames = sqliteTable(
     ended: integer('ended'),
     realMs: integer('real_ms'),
     tableMs: integer('table_ms'),
-    // The version of the bots that played it (lib/game/cpu/version.ts); null
-    // for version 1, from before it was kept.
-    bots: integer('bots'),
+    // The version of the bots that played it (lib/game/cpu/version.ts). A game
+    // from before it was kept is of version 1.
+    bots: integer('bots').default(1),
     // The version of the formula behind enjoyment, and the parts it was made
     // of (lib/ai-games/enjoyment.ts). Null for a score of the old way.
     formula: integer('formula'),
@@ -921,10 +921,14 @@ export const aiGames = sqliteTable(
     presence: real('presence'),
     mastery: real('mastery'),
     fairness: real('fairness'),
+    // When an admin removed its log, and the account that did.
+    logGone: integer('log_gone'),
+    logBy: text('log_by'),
   },
   (t) => [
     uniqueIndex('idx_ai_games_run').on(t.run, t.place),
     index('idx_ai_games_state').on(t.state, t.id),
+    index('idx_ai_games_bots').on(t.state, t.bots, t.id),
   ],
 );
 export const aiGameSeats = sqliteTable(
@@ -940,6 +944,9 @@ export const aiGameSeats = sqliteTable(
     side: text('side').notNull(),
     archetype: text('archetype').notNull(),
     skill: text('skill').notNull(),
+    // Null for a player of a game from before there were hunches, who goes by
+    // `randomness` alone.
+    hunches: integer('hunches'),
     randomness: integer('randomness').notNull(),
     alive: integer('alive').notNull(),
     // Such as "night 3", and killed or executed; '' for who lived.
@@ -949,6 +956,8 @@ export const aiGameSeats = sqliteTable(
     won: integer('won'),
     choices: integer('choices').notNull(),
     random: integer('random').notNull(),
+    // Choices that were hunches; null as `hunches` is.
+    hunched: integer('hunched'),
     told: integer('told').notNull(),
     toldTrue: integer('told_true').notNull(),
     votes: integer('votes').notNull(),
@@ -963,7 +972,53 @@ export const aiGameSeats = sqliteTable(
     mastery: real('mastery'),
     fairness: real('fairness'),
   },
-  (t) => [primaryKey({ columns: [t.game, t.seat] })],
+  (t) => [
+    primaryKey({ columns: [t.game, t.seat] }),
+    index('idx_ai_game_seats_role').on(t.role, t.game),
+    index('idx_ai_game_seats_archetype').on(t.archetype, t.game),
+    index('idx_ai_game_seats_skill').on(t.skill, t.game),
+  ],
+);
+// What a reader outside the app made of a game (lib/ai-games/marks.ts). They
+// stay when the log is removed.
+export const aiGameMarks = sqliteTable('ai_game_marks', {
+  game: integer('game')
+    .primaryKey()
+    .references(() => aiGames.id, { onDelete: 'cascade' }),
+  // The version of the questions they answer, and the model the file names.
+  questions: integer('questions').notNull(),
+  model: text('model').notNull(),
+  // 1 once every event they name was found in the log.
+  checked: integer('checked').notNull(),
+  loaded: integer('loaded').notNull(),
+  // The three readings as JSON. The rest is worked out from them, for sums.
+  readings: text('readings').notNull(),
+  suspense: real('suspense').notNull(),
+  surprise: real('surprise').notNull(),
+  agency: real('agency').notNull(),
+  social: real('social').notNull(),
+  presence: real('presence').notNull(),
+  mastery: real('mastery').notNull(),
+  fairness: real('fairness').notNull(),
+  spread: real('spread').notNull(),
+});
+// Which of two games an admin said looked more fun (lib/ai-games/pairs.ts).
+// It names no game by reference: an answer outlives the games it is about.
+export const aiGamePairs = sqliteTable(
+  'ai_game_pairs',
+  {
+    admin: text('admin').notNull(),
+    // The place of the pair among the ones this admin was asked, from 1.
+    n: integer('n').notNull(),
+    first: integer('first').notNull(),
+    second: integer('second').notNull(),
+    // first | second | same | skip
+    answer: text('answer').notNull(),
+    at: integer('at').notNull(),
+    // Each player's parts of the score in both games, as JSON.
+    parts: text('parts').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.admin, t.n] })],
 );
 // A game's two files, deflated and in base64, cut where one would not fit in
 // a row. A zip takes them as they are (lib/ai-games/zip.ts).

@@ -16,6 +16,14 @@ import type { AskedSetup } from '../game/storyteller/deal.ts';
 import { role, TEAM_NAMES, type Team } from '../game/types.ts';
 import { requireThat as need, UserError } from '../http/response.ts';
 import {
+  drawCpus,
+  isMixed,
+  mixIssue,
+  readMix,
+  type CpuChoice,
+  type Mix,
+} from './mix.ts';
+import {
   countsFor,
   pickedSetup,
   randomSet,
@@ -32,6 +40,8 @@ export type SeatSettings = {
   role: string;
   cpu: CpuSettings;
 };
+/** A seat as an admin set it: how it plays may be drawn for each game. */
+export type SeatChoice = Omit<SeatSettings, 'cpu'> & { cpu: CpuChoice };
 export type RoleSettings =
   /** A new legal set for every game, drawn by its seed. */
   | { from: 'random' }
@@ -50,10 +60,29 @@ export const SPEEDS = [1, 2, 4, 8] as const;
 export type Speed = (typeof SPEEDS)[number];
 export const MOST_GAMES = 100;
 /** What an admin starts: `games` games with the same settings. */
-export type RunSettings = Omit<GameSettings, 'seed'> & {
+export type RunSettings = Omit<GameSettings, 'seed' | 'seats'> & {
+  seats: SeatChoice[];
+  /** How many of each kind of player the table is to have. */
+  mix?: Mix;
   speed: Speed;
   games: number;
 };
+/** The settings of one game of a run: what was left open is drawn here. */
+export function gameOf(
+  { speed: _, games: __, mix, ...run }: RunSettings,
+  seed: string,
+): GameSettings {
+  const cpus = drawCpus(
+    run.seats.map((s) => s.cpu),
+    mix,
+    seed,
+  );
+  return {
+    ...run,
+    seed,
+    seats: run.seats.map((s, i) => ({ ...s, cpu: cpus[i] })),
+  };
+}
 
 /** The players, in seat order. A table takes as many as it has seats. */
 export const CPU_NAMES = [
@@ -89,15 +118,17 @@ const COLORS = [
   'ember',
   'sky',
 ];
+/** Where the Hunches slider stands until it is moved. */
+export const HUNCHES_AT_FIRST = 20;
 /** Seat `n` as a new game offers it, from 0. */
-export const defaultSeat = (i: number): SeatSettings => ({
+export const defaultSeat = (i: number): SeatChoice => ({
   name: CPU_NAMES[i],
   avatar: `${PICTURES[i % PICTURES.length]}:${COLORS[(i * 3 + Math.floor(i / 8)) % COLORS.length]}`,
   role: '',
   cpu: {
-    archetype: ARCHETYPES[i % ARCHETYPES.length],
-    skill: SKILLS[i % SKILLS.length],
-    hunches: 20,
+    archetype: '',
+    skill: '',
+    hunches: HUNCHES_AT_FIRST,
     randomness: 0,
   },
 });
@@ -187,30 +218,33 @@ const texts = (v: unknown): string[] => {
   );
   return v as string[];
 };
-function readSeat(v: unknown, i: number): SeatSettings {
+function readSeat(v: unknown, i: number): SeatChoice {
   const s = fields(v);
   const cpu = fields(s.cpu);
   const base = defaultSeat(i);
   need(
-    ARCHETYPES.some((a) => a === cpu.archetype),
+    ['', ...ARCHETYPES].some((a) => a === cpu.archetype),
     `Choose how ${base.name} plays.`,
   );
   need(
-    SKILLS.some((x) => x === cpu.skill),
+    ['', ...SKILLS].some((x) => x === cpu.skill),
     `Choose how well ${base.name} plays.`,
   );
-  const randomness = Number(cpu.randomness);
+  // A set of games from before there were hunches has Randomness alone, and is
+  // played by it.
+  const old = cpu.hunches === undefined;
+  const given = Number(old ? cpu.randomness : cpu.hunches);
   need(
-    Number.isInteger(randomness) && randomness >= 0 && randomness <= 100,
-    'Randomness is a whole number from 0 to 100.',
+    Number.isInteger(given) && given >= 0 && given <= 100,
+    `${old ? 'Randomness' : 'Hunches'} is a whole number from 0 to 100.`,
   );
   return {
     ...base,
     role: typeof s.role === 'string' ? s.role : '',
     cpu: {
-      archetype: cpu.archetype as CpuSettings['archetype'],
-      skill: cpu.skill as CpuSettings['skill'],
-      randomness,
+      archetype: cpu.archetype as CpuChoice['archetype'],
+      skill: cpu.skill as CpuChoice['skill'],
+      ...(old ? { randomness: given } : { hunches: given, randomness: 0 }),
     },
   };
 }
@@ -248,7 +282,14 @@ export function readRun(input: unknown): RunSettings {
   );
   const seats = (v.seats as unknown[]).map(readSeat);
   const roles = readRoles(v.roles);
-  const issue = rolesIssue(v.script, seats, roles);
+  const mix = readMix(v.mix, seats.length);
+  need(mix, 'Choose the table mix again.');
+  const issue =
+    rolesIssue(v.script, seats, roles) ||
+    mixIssue(
+      seats.map((s) => s.cpu),
+      mix,
+    );
   need(!issue, issue);
   need(
     SPEEDS.some((x) => x === v.speed),
@@ -263,6 +304,7 @@ export function readRun(input: unknown): RunSettings {
   return {
     script: v.script,
     seats,
+    ...(isMixed(mix) && { mix }),
     roles,
     storyteller: readStyle(v.storyteller),
     speed: v.speed as Speed,

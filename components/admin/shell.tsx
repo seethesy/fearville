@@ -9,11 +9,17 @@ import { RemoteSwitches } from './switches';
 import { FeedbackAdmin, FeedbackSummary } from './feedback';
 import { PuzzleTuning } from './puzzles';
 import { AiGames } from './ai-games';
+import { keepAddress } from '@/lib/page-change';
 type Entry = { command: string; output: unknown };
+/** The tab an address opens. AI games keeps its filters there. */
+const tabNow = () =>
+  new URLSearchParams(window.location.search).get('tab') === 'ai'
+    ? 'ai'
+    : 'console';
 export default function AdminShell() {
   const { refresh } = useAccount();
   const text = useTextEditor();
-  const [tab, setTab] = useState('console'),
+  const [tab, setTab] = useState(tabNow),
     [input, setInput] = useState(''),
     [entries, setEntries] = useState<Entry[]>([]),
     [commands, setCommands] = useState<string[]>([]),
@@ -121,6 +127,10 @@ export default function AdminShell() {
             className={tab === t ? 'primary' : 'secondary'}
             aria-current={tab === t ? 'page' : undefined}
             onClick={() => {
+              if (t !== tab)
+                keepAddress(
+                  window.location.pathname + (t === 'ai' ? '?tab=ai' : ''),
+                );
               setTab(t);
               if (t === 'audit') void loadAudit();
             }}

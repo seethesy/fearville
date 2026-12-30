@@ -2,7 +2,7 @@
 // have enjoyed it. Everything here is counted from the game's own events.
 import type { LogSeat } from './entries.ts';
 import { scored, type Enjoyment } from './enjoyment.ts';
-import type { Ending, MatchEvent } from './events.ts';
+import type { Ending, MatchEvent, Weighed } from './events.ts';
 import { deathsIn, helps, partsOf, storyOf } from './parts.ts';
 
 export type SeatEnd = {
@@ -15,9 +15,10 @@ export type SeatStats = SeatEnd & {
   id: string;
   /** Null for a game that has no winner. */
   won: boolean | null;
-  /** Choices made, and how many of them were drawn at random. */
+  /** Choices made, and how many of them were drawn at random or a hunch. */
   choices: number;
   random: number;
+  hunches?: number;
   /** Answers their ability gave them, and how many were so. */
   told: number;
   toldTrue: number;
@@ -42,7 +43,7 @@ export function statsOf(
       : null;
   const list = seats.map((s, i) => {
     const mine = events.filter(
-      (e): e is Extract<MatchEvent, { choice: { random: boolean } }> =>
+      (e): e is Extract<MatchEvent, { choice: Weighed }> =>
         'seat' in e &&
         e.seat === s.id &&
         ['visit', 'nominate', 'vote', 'declare', 'say'].includes(e.type),
@@ -77,6 +78,7 @@ export function statsOf(
             : s.side === ending.winner,
       choices: mine.length,
       random: mine.filter((e) => e.choice.random).length,
+      hunches: mine.filter((e) => e.choice.hunch).length,
       told: answers.length,
       toldTrue: answers.filter((e) => e.type === 'tell' && e.true).length,
       votes: counted.length,

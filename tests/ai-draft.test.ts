@@ -19,6 +19,7 @@ import type { RunView } from '../lib/ai-games/keeper.ts';
 import type { GameRow } from '../lib/ai-games/library.ts';
 import { seatsOf } from '../lib/ai-games/log.ts';
 import { presetsOf } from '../lib/ai-games/role-sets.ts';
+import type { CpuChoice } from '../lib/ai-games/mix.ts';
 import { readRun } from '../lib/ai-games/settings.ts';
 import {
   filtered,
@@ -149,6 +150,7 @@ void test('another version or number of players drops only what is no longer leg
     standard.seats.map((s) => s.cpu),
     own.seats.map((s) => s.cpu),
   );
+  assert.deepEqual(standard.mix, own.mix);
   assert.equal(standard.games, own.games);
 
   // More of a team than a smaller table needs are still legal picks. They are
@@ -180,6 +182,48 @@ void test('a seat holds a role that is in play, and no two seats the same', () =
   assert.equal(without.seats[0].role, '');
   assert.equal(without.seats[3].role, 'monster');
   assert.ok(!seatRoles(without).includes('doctor'));
+});
+
+void test('a new player starts with nothing chosen, and the others keep what they have', () => {
+  const way = (d: Draft, i: number) => {
+    const { archetype, skill } = d.seats[i].cpu;
+    return [archetype, skill];
+  };
+  const set = (d: Draft, i: number, cpu: Partial<CpuChoice>) =>
+    redraft(d, {
+      seats: d.seats.with(i, {
+        ...d.seats[i],
+        cpu: { ...d.seats[i].cpu, ...cpu },
+      }),
+    });
+  const eight = set(
+    set(newDraft(), 1, { archetype: 'Leader', skill: 'Expert' }),
+    7,
+    { archetype: 'Quiet', randomness: 60 },
+  );
+  assert.deepEqual(way(eight, 0), ['', '']);
+  const nine = redraft(eight, { players: 9 });
+  assert.deepEqual(way(nine, 1), ['Leader', 'Expert']);
+  assert.deepEqual(way(nine, 7), ['Quiet', '']);
+  assert.deepEqual(way(nine, 8), ['', '']);
+  // Somebody who left does not come back as they were.
+  const back = redraft(redraft(nine, { players: 7 }), { players: 8 });
+  assert.deepEqual(way(back, 1), ['Leader', 'Expert']);
+  assert.deepEqual(way(back, 7), ['', '']);
+});
+
+void test('a table mix that no longer fits is kept, and the page asks for a change', () => {
+  const d = redraft(newDraft(), {
+    script: 'horrorsPlus',
+    players: 12,
+    mix: { archetype: { Leader: 3, Follower: 4 }, skill: { Expert: 'in' } },
+  });
+  assert.equal(draftIssue(d), '');
+  assert.deepEqual(started(d).mix, d.mix);
+  const six = redraft(d, { script: 'horrors', players: 6 });
+  assert.deepEqual(six.mix, d.mix);
+  assert.match(draftIssue(six), /Lower Leader or Follower\.$/);
+  assert.throws(() => started(six), /Lower Leader or Follower/);
 });
 
 void test('the players and the games stay within what a run can have', () => {

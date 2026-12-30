@@ -144,6 +144,33 @@ export function Pick<T extends string>({
   );
 }
 
+/** A dropdown under its name. */
+export function Choose({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly (readonly [value: string, name: string])[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="ai-field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map(([key, name]) => (
+          <option key={key} value={key}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 /** A slider in percent. `counts` is what it comes to, where that differs. */
 export function Range({
   label,
@@ -174,10 +201,27 @@ export function Range({
   );
 }
 
-export const Stat = ({ name, value }: { name: string; value: ReactNode }) => (
+/** A figure under its name, with the number of games it is from. */
+export const Stat = ({
+  name,
+  value,
+  games,
+}: {
+  name: string;
+  value: ReactNode;
+  games?: number;
+}) => (
   <div>
     <dt>{name}</dt>
-    <dd>{value}</dd>
+    <dd>
+      {value}
+      {games !== undefined && (
+        <>
+          {' '}
+          <small>of {plural(games, 'game')}</small>
+        </>
+      )}
+    </dd>
   </div>
 );
 

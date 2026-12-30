@@ -7,6 +7,7 @@ import {
   clock,
   curseName,
   entriesOf,
+  leaningName,
   listed,
   passedOver,
   roleName,
@@ -117,7 +118,7 @@ function players({ seats, result }: GameLog): string[] {
       'Side',
       'Archetype',
       'Skill',
-      'Randomness',
+      leaningName(seats),
       'End',
     ],
     seats.map((s, i) => [
@@ -127,7 +128,7 @@ function players({ seats, result }: GameLog): string[] {
       SIDES[s.side],
       s.archetype,
       s.skill,
-      `${s.randomness}%`,
+      `${s.hunches ?? s.randomness}%`,
       endOf(result.seats[i]),
     ]),
   );
@@ -147,11 +148,14 @@ function options(list: readonly TellerOption[], scored: boolean): string[] {
     ),
   );
 }
+/** An entry begins with its event's number, so that a reader can name it. */
 function entry(e: Entry): string[] {
   if (e.heading) return [`## ${e.did}`, ...(e.said ? ['', e.said] : []), ''];
   const { choice } = e;
   const did = [e.who, e.did].filter(Boolean).join(' ');
-  const lines = [`**${clock(e.at)} · ${did}**${e.said && ` ${e.said}`}`];
+  const lines = [
+    `**#${e.n} · ${clock(e.at)} · ${did}**${e.said && ` ${e.said}`}`,
+  ];
   const why = choice?.why ?? e.why;
   if (why) lines.push(`- Why: ${why}`);
   if (choice) {
@@ -190,6 +194,7 @@ function enjoyment({ seats, result: r }: GameLog, all: Enjoyment): string[] {
 
 function result(log: GameLog): string[] {
   const { result: r, seats } = log;
+  const old = leaningName(seats) === 'Randomness';
   const won = seats.filter((_, i) => r.seats[i].won).map((s) => s.name);
   const lines = [
     '## Result',
@@ -202,7 +207,7 @@ function result(log: GameLog): string[] {
       [
         'Player',
         'Choices',
-        'Drawn at random',
+        ...(old ? ['Drawn at random'] : ['Hunches', 'Drawn at random']),
         'True information',
         'Votes that helped their side',
       ],
@@ -211,6 +216,7 @@ function result(log: GameLog): string[] {
         return [
           s.name,
           String(x.choices),
+          ...(old ? [] : [String(x.hunches ?? 0)]),
           String(x.random),
           of(x.toldTrue, x.told),
           of(x.votesHelped, x.votes),

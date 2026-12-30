@@ -1,6 +1,5 @@
 'use client';
 import { useState } from 'react';
-import { PlayerAvatar } from '@/components/player-avatar';
 import {
   counted,
   draftIssue,
@@ -14,8 +13,7 @@ import {
 import { roleName } from '@/lib/ai-games/entries';
 import { capital, plural } from '@/lib/ai-games/figures';
 import { PLAYERS, presetsOf, rolesFor, tally } from '@/lib/ai-games/role-sets';
-import { MOST_GAMES, type SeatSettings } from '@/lib/ai-games/settings';
-import { ARCHETYPES, SKILLS, type CpuSettings } from '@/lib/game/cpu/types';
+import { MOST_GAMES } from '@/lib/ai-games/settings';
 import {
   STYLE_PARTS,
   STYLES,
@@ -33,10 +31,10 @@ import {
   SPEED_CHOICES,
   VERSIONS,
 } from './controls';
+import { CpuRows } from './cpu-rows';
 import { ask, reason } from './request';
+import { TableMix } from './table-mix';
 
-const named = <T extends string>(ids: readonly T[]) =>
-  ids.map((id) => ({ id, name: id as string }));
 const FROM = [
   { id: 'random', name: 'Random' },
   { id: 'preset', name: 'Preset' },
@@ -50,7 +48,7 @@ const STYLE_CHOICES = [
   { id: 'custom' as const, name: 'Custom' },
 ];
 
-type Part = { draft: Draft; change: (change: Partial<Draft>) => void };
+export type Part = { draft: Draft; change: (change: Partial<Draft>) => void };
 
 /** Every role and curse there is, team by team, with what is still needed. */
 function RolePicks({ draft, change }: Part) {
@@ -110,128 +108,6 @@ function RolePicks({ draft, change }: Part) {
         </fieldset>
       ))}
     </div>
-  );
-}
-
-/** How each CPU plays, with a row on top that sets them all. */
-function CpuRows({ draft, change }: Part) {
-  const seats = draft.seats.slice(0, draft.players);
-  const open = seatRoles(draft);
-  const shared = (key: 'archetype' | 'skill') =>
-    seats.every((s) => s.cpu[key] === seats[0].cpu[key])
-      ? seats[0].cpu[key]
-      : '';
-  const average =
-    seats.reduce((sum, s) => sum + s.cpu.randomness, 0) / seats.length;
-  // The seats beyond the table keep how they play too, for a larger game.
-  const everyone = (cpu: Partial<CpuSettings>) =>
-    change({
-      seats: draft.seats.map((s) => ({ ...s, cpu: { ...s.cpu, ...cpu } })),
-    });
-  const one = (i: number, part: Partial<SeatSettings>) =>
-    change({
-      seats: draft.seats.map((s, j) => (i === j ? { ...s, ...part } : s)),
-    });
-  return (
-    <table className="ai-cpus" aria-label="CPU players">
-      <thead>
-        <tr>
-          <th scope="col">Player</th>
-          <th scope="col">Role</th>
-          <th scope="col">Archetype</th>
-          <th scope="col">Skill</th>
-          <th scope="col">Randomness</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr className="ai-all">
-          <th scope="row" colSpan={2}>
-            Everyone
-          </th>
-          <td>
-            <Pick
-              label="Archetype, everyone"
-              value={shared('archetype') as CpuSettings['archetype'] | ''}
-              empty="Mixed"
-              options={named(ARCHETYPES)}
-              onChange={(archetype) => everyone({ archetype })}
-            />
-          </td>
-          <td>
-            <Pick
-              label="Skill, everyone"
-              value={shared('skill') as CpuSettings['skill'] | ''}
-              empty="Mixed"
-              options={named(SKILLS)}
-              onChange={(skill) => everyone({ skill })}
-            />
-          </td>
-          <td>
-            <Range
-              label="Randomness, everyone"
-              value={Math.round(average / 5) * 5}
-              onChange={(randomness) => everyone({ randomness })}
-            />
-          </td>
-        </tr>
-        {seats.map((s, i) => (
-          <tr key={s.name}>
-            <th scope="row">
-              <span className="ai-who">
-                <PlayerAvatar
-                  avatar={s.avatar}
-                  backdrop={undefined}
-                  id={s.name}
-                />
-                {s.name}
-              </span>
-            </th>
-            <td>
-              <Pick
-                label={`Role, ${s.name}`}
-                value={s.role || 'random'}
-                options={[
-                  { id: 'random', name: 'Random' },
-                  ...open.map((id) => ({
-                    id,
-                    name: roleName(id),
-                    taken: seats.some((x) => x !== s && x.role === id),
-                  })),
-                ]}
-                onChange={(id) => one(i, { role: id === 'random' ? '' : id })}
-              />
-            </td>
-            <td>
-              <Pick
-                label={`Archetype, ${s.name}`}
-                value={s.cpu.archetype}
-                options={named(ARCHETYPES)}
-                onChange={(archetype) =>
-                  one(i, { cpu: { ...s.cpu, archetype } })
-                }
-              />
-            </td>
-            <td>
-              <Pick
-                label={`Skill, ${s.name}`}
-                value={s.cpu.skill}
-                options={named(SKILLS)}
-                onChange={(skill) => one(i, { cpu: { ...s.cpu, skill } })}
-              />
-            </td>
-            <td>
-              <Range
-                label={`Randomness, ${s.name}`}
-                value={s.cpu.randomness}
-                onChange={(randomness) =>
-                  one(i, { cpu: { ...s.cpu, randomness } })
-                }
-              />
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }
 
@@ -356,6 +232,7 @@ export function Setup({
             : 'How much each part counts in an answer’s score. They always add up to 100%.'}
         </p>
       </section>
+      <TableMix draft={draft} change={change} />
       <section className="panel">
         <h3>CPU players</h3>
         <CpuRows draft={draft} change={change} />

@@ -67,12 +67,14 @@ void test('a run of ten games finishes by itself, and leaves every table of the 
 });
 
 void test('the statements of a run name no table but their own', () => {
+  // SQLite's own: its list of tables, and the items of a list in JSON.
+  const known = ['sqlite_master', 'json_each'];
   const own = /\b(?:INTO|FROM|UPDATE|JOIN|REFERENCES)\s+([a-z_]+)/g;
   for (const file of readdirSync('lib/ai-games')) {
     const source = readFileSync(`lib/ai-games/${file}`, 'utf8');
     for (const [, name] of source.matchAll(own))
       assert.ok(
-        name.startsWith('ai_') || name === 'sqlite_master',
+        name.startsWith('ai_') || known.includes(name),
         `${file} reaches for ${name}`,
       );
   }

@@ -9,13 +9,21 @@ import {
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import * as download from '@/app/api/admin/ai-games/download/route';
 import * as game from '@/app/api/admin/ai-games/game/route';
+import * as many from '@/app/api/admin/ai-games/many/route';
+import * as marks from '@/app/api/admin/ai-games/marks/route';
+import * as pairs from '@/app/api/admin/ai-games/pairs/route';
 import * as record from '@/app/api/admin/ai-games/route';
 import * as run from '@/app/api/admin/ai-games/run/route';
 import { database } from '@/db';
+import { PART_IDS } from '@/lib/ai-games/enjoyment';
 import type { GameLog } from '@/lib/ai-games/log';
+import { QUESTIONS, type Loaded } from '@/lib/ai-games/marks';
+import type { GameMarks } from '@/lib/ai-games/marks-store';
+import type { Pairs, Results } from '@/lib/ai-games/pairs-store';
 import type { RunView } from '@/lib/ai-games/keeper';
 import type { GameRow, Figures } from '@/lib/ai-games/library';
 import { defaultSeat, type RunSettings } from '@/lib/ai-games/settings';
+import { ARCHETYPES, SKILLS } from '@/lib/game/cpu/types';
 import { styleOf } from '@/lib/game/storyteller/styles';
 import { table } from '@/lib/game/table-client';
 import { hash } from '@/lib/http';
@@ -58,6 +66,9 @@ const ROUTES = {
   '/api/admin/ai-games/run': run,
   '/api/admin/ai-games/game': game,
   '/api/admin/ai-games/download': download,
+  '/api/admin/ai-games/many': many,
+  '/api/admin/ai-games/marks': marks,
+  '/api/admin/ai-games/pairs': pairs,
 } as const;
 type Path = keyof typeof ROUTES;
 type Handler = (request: Request) => Promise<Response>;
@@ -94,6 +105,7 @@ const settings = (over: Partial<RunSettings> = {}): RunSettings => ({
 });
 const start = async (over?: Partial<RunSettings>) =>
   (await admin<{ id: string }>('/api/admin/ai-games', '', settings(over))).id;
+const ways = (archetype: string, skill: string) => ({ archetype, skill });
 const stub = (id: string) => table(`ai:${id}`);
 const alarm = (id: string) =>
   runInDurableObject(stub(id), (_, state) => state.storage.getAlarm());
@@ -115,11 +127,15 @@ test('every address refuses a player, a guest and somebody signed out', async ()
     '/api/admin/ai-games/run': { id, action: 'stop' },
     '/api/admin/ai-games/game': { id: 1, action: 'delete' },
     '/api/admin/ai-games/download': null,
+    '/api/admin/ai-games/many': { action: 'delete', job: id, games: [1] },
+    '/api/admin/ai-games/marks': { text: '{}' },
+    '/api/admin/ai-games/pairs': { n: 1, first: 1, second: 2, answer: 'same' },
   };
   for (const who of ['player', 'nobody', ''])
     for (const path of Object.keys(ROUTES) as Path[]) {
       const query = path.endsWith('/run') ? `?id=${id}` : '?id=1&game=1';
-      const answers = [await ask(who, path, query)];
+      const answers = [];
+      if ('GET' in ROUTES[path]) answers.push(await ask(who, path, query));
       if (bodies[path]) answers.push(await ask(who, path, '', bodies[path]));
       for (const response of answers) {
         expect(response.status, `${who} ${path}`).toBe(403);
@@ -212,6 +228,160 @@ test('a run plays by its own alarm, goes on after the server restarts, and is ke
   ).toBe(false);
 });
 
+test('an admin loads marks, which are kept with the game and written to the audit log', async () => {
+  const id = await start();
+  await sleep(id);
+  const game = (await database()
+    .prepare('SELECT id FROM ai_games WHERE run=?')
+    .bind(id)
+    .first<number>('id'))!;
+  const reading = Object.fromEntries(
+    PART_IDS.map((p) => [p, { mark: 4, event: 1, why: 'The first night.' }]),
+  );
+  const text = JSON.stringify({
+    format: 'fearville-ai-game-marks',
+    questions: QUESTIONS,
+    model: 'reader',
+    games: [{ game, readings: [reading, reading, reading] }],
+  });
+  const load = () => admin<Loaded>('/api/admin/ai-games/marks', '', { text });
+  expect(await load()).toMatchObject({ taken: [game], unchecked: [] });
+  expect(await load()).toMatchObject({ taken: [], same: [game] });
+  const kept = await admin<{ marks: GameMarks }>(
+    '/api/admin/ai-games/game',
+    `?id=${game}`,
+  );
+  expect(kept.marks).toMatchObject({ model: 'reader', checked: true });
+  // Once for the file that changed something, and not for the other.
+  expect(
+    (
+      await database()
+        .prepare(
+          "SELECT admin,parameters FROM admin_audit WHERE action='ai games marks'",
+        )
+        .all()
+    ).results,
+  ).toEqual([
+    {
+      admin: 'admin',
+      parameters: JSON.stringify({ taken: 1, replaced: 0, refused: 0 }),
+    },
+  ]);
+  const wrong = await ask('admin', '/api/admin/ai-games/marks', '', {
+    text: 'no marks',
+  });
+  expect(wrong.status).toBe(400);
+  expect((await ask('admin', '/api/admin/ai-games/marks', '', {})).status).toBe(
+    400,
+  );
+});
+
+type Picked = { kept: number[]; none: number[] };
+const MANY = '/api/admin/ai-games/many';
+const pick = (set: string) => admin<Picked>(MANY, `?set=${set}&bots=all`);
+test('an admin deletes many games in one go, which is written to the audit log once', async () => {
+  const id = await start({ games: 2 });
+  await sleep(id);
+  const query = `set=${id}&bots=all`;
+  const { kept: games } = await pick(id);
+  expect(games).toHaveLength(2);
+  const job = crypto.randomUUID();
+  const body = { action: 'delete', job, games, filters: query };
+  expect(await admin(MANY, '', body)).toEqual({ left: 0 });
+  // The page never heard of it, and asks again.
+  expect(await admin(MANY, '', body)).toEqual({ left: 0 });
+  expect(await pick(id)).toMatchObject({ kept: [], none: [] });
+  const history = () =>
+    database()
+      .prepare(
+        'SELECT admin,action,target,parameters FROM admin_audit WHERE id=?',
+      )
+      .bind(job)
+      .all();
+  expect((await history()).results).toEqual([
+    {
+      admin: 'admin',
+      action: 'ai games delete',
+      target: 'AI games',
+      parameters: JSON.stringify({
+        games: 2,
+        oldest: games[1],
+        newest: games[0],
+        filters: `the set ${id.slice(0, 8)}, all bots versions`,
+      }),
+    },
+  ]);
+  // Another change cannot pass for the one that was written down.
+  const next = await start();
+  await sleep(next);
+  const other = (await pick(next)).kept[0];
+  const forged = await ask('admin', MANY, '', { ...body, games: [other] });
+  expect(forged.status).toBe(400);
+  expect((await pick(next)).kept).toEqual([other]);
+  for (const wrong of [
+    { games: [] },
+    { games: [other, other] },
+    { games: ['x'] },
+    { job: 'x' },
+    { action: 'keep' },
+  ])
+    expect((await ask('admin', MANY, '', { ...body, ...wrong })).status).toBe(
+      400,
+    );
+});
+
+test('an admin removes a log, and the game stays with all its numbers and who did it', async () => {
+  const id = await start();
+  await sleep(id);
+  const other = (await pick(id)).kept[0];
+  const logs = { action: 'logs', job: crypto.randomUUID(), games: [other] };
+  expect(await admin(MANY, '', logs)).toEqual({ left: 0 });
+  expect(await pick(id)).toMatchObject({ kept: [], none: [other] });
+  const bare = await admin<{ row: GameRow; seats: object[] }>(
+    '/api/admin/ai-games/game',
+    `?id=${other}`,
+  );
+  expect(bare).toMatchObject({ log: null, remover: 'admin' });
+  expect(bare.row).toMatchObject({ state: 'won', log_by: 'admin' });
+  expect(bare.row.suspense).not.toBeNull();
+  expect(bare.seats).toHaveLength(5);
+  const zip = await ask(
+    'admin',
+    '/api/admin/ai-games/download',
+    `?game=${other}`,
+  );
+  expect(zip.status).toBe(200);
+  await zip.arrayBuffer();
+});
+
+test('an admin compares two games and finds the answer again', async () => {
+  await sleep(await start({ games: 2 }));
+  const path = '/api/admin/ai-games/pairs';
+  const { pair } = await admin<Pairs>(path);
+  expect(pair).toMatchObject({ n: 1, answer: null });
+  expect(pair!.games).toHaveLength(2);
+  const { n, first, second } = pair!;
+  const next = await admin<Pairs>(path, '', {
+    n,
+    first,
+    second,
+    answer: 'second',
+  });
+  expect(next).toMatchObject({ answered: 1, last: 1 });
+  expect((await admin<Pairs>(path, '?n=1')).pair).toEqual({
+    ...pair,
+    answer: 'second',
+  });
+  expect(await admin<Results>(path, '?results=all')).toEqual({
+    answered: 1,
+    admins: 1,
+    left: 29,
+    verdict: null,
+  });
+  const wrong = await ask('admin', path, '', { n, first, second, answer: '?' });
+  expect(wrong.status).toBe(400);
+});
+
 test('an admin pauses, resumes, speeds up and stops a run', async () => {
   const id = await start({ speed: 1, games: 3 });
   const order = (body: object) =>
@@ -244,6 +414,35 @@ test('an admin pauses, resumes, speeds up and stops a run', async () => {
         .all()
     ).results,
   ).toEqual([{ state: 'stopped' }]);
+});
+
+test('players left open are drawn for each game, and only what they were is kept', async () => {
+  const seats = Array.from({ length: 5 }, (_, i) => defaultSeat(i));
+  seats[1].cpu = { archetype: 'Leader', skill: 'Expert', randomness: 20 };
+  const id = await start({ games: 2, seats });
+  await sleep(id);
+  const { results } = await database()
+    .prepare(
+      'SELECT g.place, s.seat, s.archetype, s.skill FROM ai_games g JOIN ai_game_seats s ON s.game = g.id WHERE g.run = ? ORDER BY g.place, s.seat',
+    )
+    .bind(id)
+    .all<{ place: number; seat: number; archetype: string; skill: string }>();
+  expect(results).toHaveLength(10);
+  for (const s of results) {
+    expect(ARCHETYPES).toContain(s.archetype);
+    expect(s.archetype).not.toBe('Breaker');
+    expect(SKILLS).toContain(s.skill);
+    if (s.seat === 2) expect(s).toMatchObject(ways('Leader', 'Expert'));
+  }
+  const table = (place: number) =>
+    results.filter((s) => s.place === place).map((s) => [s.archetype, s.skill]);
+  expect(table(1)).not.toEqual(table(2));
+  // The set itself still says they are left open.
+  const set = await database()
+    .prepare('SELECT settings FROM ai_runs WHERE id = ?')
+    .bind(id)
+    .first<{ settings: string }>();
+  expect(JSON.parse(set!.settings).seats[0].cpu).toMatchObject(ways('', ''));
 });
 
 test('no more than five runs go on at once', async () => {

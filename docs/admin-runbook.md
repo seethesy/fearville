@@ -72,12 +72,12 @@ The production console also edits **staging** switches through the `STAGING_DB` 
 
 The **AI games** tab has the server play whole games by itself, with a coded CPU player in every seat and the AI Storyteller running the table ([ai-games.md](ai-games.md)). They need no switch and no key, and never touch a player's stats, ratings, history or puzzle scores.
 
-- **New AI game**: the version, players, number of games and speed, the roles, the AI Storyteller's style, and how each CPU plays. A set of roles that does not fit the script's counts cannot be started, and the page names the team that is short or over.
+- **New AI game**: the version, players, number of games and speed, the roles, the AI Storyteller's style, and how each CPU plays. A set of roles that does not fit the script's counts cannot be started, and the page names the team that is short or over. An archetype or skill on **Random** is drawn again for every game. **Table mix** sets the whole table at once: for 10 players with 2 Experts among Casual and Skilled ones, put Casual and Skilled in the mix and set Expert to 2.
 - **A running game** can be watched, paused, sped up, slowed down and stopped. It also goes on with the page closed. A stopped game keeps its log and counts in no win rate.
 - **The record** has the figures, the finished games and their logs. **Download** gives everything the filters show as one zip.
-- **Delete** is permanent: the game leaves the list, the figures and later downloads. The audit log keeps that it was deleted.
+- **Delete** is permanent: the game leaves the list, the figures and later downloads. The audit log keeps that it was deleted. To delete many, tick them or choose filters and **Select all that match**. If it stops halfway, choose **Continue**.
 
-Logs stay until they are deleted. One game takes about 15 KB of D1 with 5 players, 50 KB with 10 and up to 260 KB with 20.
+Logs stay until an admin deletes the game or removes them. **Remove logs** keeps the game and every number, and frees the space. Download them first: a removed log cannot be brought back. One game takes about 15 KB of D1 with 5 players, 50 KB with 10 and up to 260 KB with 20.
 
 ## Verification and release checks
 

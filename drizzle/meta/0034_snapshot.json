@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9f736894-7d60-4d60-9a26-18f35fd7d93e",
+  "id": "d2a6b708-2ee8-4d98-9bd4-6eae171efb76",
   "prevId": "b708cff0-580c-4775-b360-95a0c4d9589b",
   "tables": {
     "account_items": {
@@ -867,6 +867,195 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "ai_game_marks": {
+      "name": "ai_game_marks",
+      "columns": {
+        "game": {
+          "name": "game",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "questions": {
+          "name": "questions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "model": {
+          "name": "model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "checked": {
+          "name": "checked",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "loaded": {
+          "name": "loaded",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "readings": {
+          "name": "readings",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "suspense": {
+          "name": "suspense",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "surprise": {
+          "name": "surprise",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "agency": {
+          "name": "agency",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "social": {
+          "name": "social",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "presence": {
+          "name": "presence",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mastery": {
+          "name": "mastery",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fairness": {
+          "name": "fairness",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "spread": {
+          "name": "spread",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ai_game_marks_game_ai_games_id_fk": {
+          "name": "ai_game_marks_game_ai_games_id_fk",
+          "tableFrom": "ai_game_marks",
+          "tableTo": "ai_games",
+          "columnsFrom": [
+            "game"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "ai_game_pairs": {
+      "name": "ai_game_pairs",
+      "columns": {
+        "admin": {
+          "name": "admin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "n": {
+          "name": "n",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "first": {
+          "name": "first",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "second": {
+          "name": "second",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "answer": {
+          "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "at": {
+          "name": "at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "parts": {
+          "name": "parts",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "ai_game_pairs_admin_n_pk": {
+          "columns": [
+            "admin",
+            "n"
+          ],
+          "name": "ai_game_pairs_admin_n_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "ai_game_seats": {
       "name": "ai_game_seats",
       "columns": {
@@ -1063,7 +1252,32 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_ai_game_seats_role": {
+          "name": "idx_ai_game_seats_role",
+          "columns": [
+            "role",
+            "game"
+          ],
+          "isUnique": false
+        },
+        "idx_ai_game_seats_archetype": {
+          "name": "idx_ai_game_seats_archetype",
+          "columns": [
+            "archetype",
+            "game"
+          ],
+          "isUnique": false
+        },
+        "idx_ai_game_seats_skill": {
+          "name": "idx_ai_game_seats_skill",
+          "columns": [
+            "skill",
+            "game"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "ai_game_seats_game_ai_games_id_fk": {
           "name": "ai_game_seats_game_ai_games_id_fk",
@@ -1246,7 +1460,8 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": 1
         },
         "formula": {
           "name": "formula",
@@ -1303,6 +1518,20 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "log_gone": {
+          "name": "log_gone",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "log_by": {
+          "name": "log_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -1318,6 +1547,15 @@
           "name": "idx_ai_games_state",
           "columns": [
             "state",
+            "id"
+          ],
+          "isUnique": false
+        },
+        "idx_ai_games_bots": {
+          "name": "idx_ai_games_bots",
+          "columns": [
+            "state",
+            "bots",
             "id"
           ],
           "isUnique": false

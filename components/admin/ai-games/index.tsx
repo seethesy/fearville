@@ -1,6 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { newDraft, type Draft } from '@/lib/ai-games/draft';
+import { setOnly } from '@/lib/ai-games/filters';
+import { keepView, viewNow } from './address';
+import { Compare } from './compare';
 import { Game } from './game';
 import { AiRecord } from './record';
 import { Run } from './run';
@@ -9,6 +12,7 @@ import { Setup } from './setup';
 type Page =
   | { at: 'record' }
   | { at: 'setup' }
+  | { at: 'compare' }
   | { at: 'run'; id: string }
   | { at: 'game'; id: number };
 
@@ -34,6 +38,7 @@ export function AiGames() {
       {page.at === 'record' && (
         <AiRecord
           onNew={() => go({ at: 'setup' })}
+          onCompare={() => go({ at: 'compare' })}
           onRun={onRun}
           onGame={onGame}
         />
@@ -49,11 +54,20 @@ export function AiGames() {
           }}
         />
       )}
+      {page.at === 'compare' && <Compare onRecord={onRecord} />}
       {page.at === 'run' && (
         <Run key={page.id} id={page.id} onGame={onGame} onRecord={onRecord} />
       )}
       {page.at === 'game' && (
-        <Game key={page.id} id={page.id} onRecord={onRecord} />
+        <Game
+          key={page.id}
+          id={page.id}
+          onRecord={onRecord}
+          onSet={(set) => {
+            keepView({ ...viewNow(), filters: setOnly(set) });
+            onRecord();
+          }}
+        />
       )}
     </div>
   );

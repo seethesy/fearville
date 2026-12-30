@@ -7,8 +7,10 @@ import {
   rethrowPublic,
   type Admin,
 } from '@/lib/admin/service/audit';
+import { adminName } from '@/lib/admin/access';
 import { table } from '@/lib/game/table-client';
 import { gameZip, recordZip } from './download.ts';
+import { filterWords, readFilters, type Filters } from './filters.ts';
 import { runName, type RunOrder, type RunView } from './keeper.ts';
 import {
   deleteStatements,
@@ -17,9 +19,11 @@ import {
   library,
   openRuns,
   seatRows,
-  type Filters,
   type RunRow,
 } from './library.ts';
+import { countLeft, isMany, matching, nextStep } from './many.ts';
+import { readMarks, type Loaded } from './marks.ts';
+import { marksOf, placeMarks } from './marks-store.ts';
 import { abandonRun, openRun } from './record.ts';
 import { readRun, SPEEDS, type Speed } from './settings.ts';
 import { unpack } from './zip.ts';
@@ -174,15 +178,21 @@ async function finishedGame(id: number) {
   if (!game || (game.state as string) === 'running') throw missing();
   return game;
 }
-/** A finished game as JSON text. Its log is null for one that has none. */
+/**
+ * A finished game as JSON text. Its log is null for one that has none, and
+ * `remover` is the admin who removed it, by name.
+ */
 export async function gameLog(id: number) {
-  const game = await finishedGame(id);
-  const [files, seats] = await Promise.all([
+  const row = await finishedGame(id);
+  const [files, seats, marks] = await Promise.all([
     filesOf(db(), [id], 'json'),
     seatRows(db(), id, id),
+    marksOf(db(), id),
   ]);
   const file = files.get(`${id}.json`);
-  return `{"row":${JSON.stringify(game)},"seats":${JSON.stringify(seats)},"log":${file ? await unpack(file.data) : 'null'}}`;
+  const remover = row.log_by ? await adminName(row.log_by) : null;
+  const rest = JSON.stringify({ row, seats, marks, remover });
+  return `${rest.slice(0, -1)},"log":${file ? await unpack(file.data) : 'null'}}`;
 }
 export async function deleteGame(admin: Admin, id: number) {
   const game = await finishedGame(id);
@@ -203,22 +213,110 @@ export async function deleteGame(admin: Admin, id: number) {
   return { ok: true };
 }
 
-export async function downloadGame(id: number) {
-  await finishedGame(id);
-  if (!(await filesOf(db(), [id], 'md')).size)
-    throw new UserError('This game has no log to download.', 404);
-  return gameZip(db(), id, new Date());
+/**
+ * The numbers of every game the filters leave, and the moment they were
+ * looked up, by which a download can be of the same games.
+ */
+export async function pickAll(filters: Filters) {
+  const by = Date.now();
+  return { ...(await matching(db(), filters)), by };
 }
-export const downloadRecord = (filters: Filters) =>
-  recordZip(db(), filters, new Date());
-/** The filters in a query string. Anything else is no filter. */
-export function readFilters(params: URLSearchParams): Filters {
-  const script = params.get('script');
-  const winner = params.get('winner');
-  return {
-    ...((script === 'horrors' || script === 'horrorsPlus') && { script }),
-    ...((winner === 'good' || winner === 'evil' || winner === 'jester') && {
-      winner,
-    }),
+/** What the admin history calls it. */
+const AS = {
+  delete: 'ai games delete',
+  logs: 'ai games remove logs',
+} as const;
+/** More than any record has, and a list of them still fits in one value. */
+const MOST_PICKED = 50_000;
+/** How long one request goes on with step after step, in milliseconds. */
+const AT_IT = 1000;
+/**
+ * Does to many games what an admin asked, and says how many are left. The page
+ * sends the same again until none is. `job` names the whole of it, so that the
+ * admin history has one entry for it, written with the first step.
+ */
+export async function doMany(admin: Admin, body: Record<string, unknown>) {
+  const { action, job, filters } = body;
+  if (!isMany(action))
+    throw new UserError('Choose what to do with these AI games.');
+  const games = Array.isArray(body.games) ? body.games.map(Number) : [];
+  if (
+    !games.length ||
+    games.length > MOST_PICKED ||
+    new Set(games).size < games.length ||
+    !games.every((id) => Number.isSafeInteger(id) && id > 0) ||
+    typeof job !== 'string' ||
+    !isId(job)
+  )
+    throw new UserError('Choose the AI games again.');
+  const inOrder = games.toSorted((a, b) => a - b);
+  const parameters = {
+    games: games.length,
+    oldest: inOrder[0],
+    newest: inOrder.at(-1),
+    filters: filterWords(readFilters(new URLSearchParams(String(filters)))),
   };
+  const until = Date.now() + AT_IT;
+  try {
+    for (;;) {
+      const statements = await nextStep(db(), action, games, {
+        admin: admin.id,
+        now: Date.now(),
+      });
+      if (!statements.length) return { left: 0 };
+      await commit(admin, AS[action], parameters, {
+        target: 'AI games',
+        statements,
+        output: '',
+        entry: job,
+      });
+      if (Date.now() >= until) break;
+    }
+  } catch (e) {
+    rethrowPublic(e);
+  }
+  return { left: await countLeft(db(), action, games) };
 }
+
+/** Loads a file of marks. The ones to be replaced are named in `replace`. */
+export async function loadMarks(
+  admin: Admin,
+  body: Record<string, unknown>,
+): Promise<Loaded> {
+  const { text, replace } = body;
+  if (typeof text !== 'string') throw new UserError('Choose a file of marks.');
+  const again = Array.isArray(replace) ? replace.map(Number) : undefined;
+  const { loaded, statements } = await placeMarks(
+    db(),
+    readMarks(text),
+    Date.now(),
+    again,
+  );
+  if (!statements.length) return loaded;
+  const { taken, replaced, refused } = loaded;
+  try {
+    await commit(
+      admin,
+      'ai games marks',
+      {
+        taken: taken.length,
+        replaced: replaced.length,
+        refused: refused.length,
+      },
+      { target: 'AI games', statements, output: '' },
+    );
+  } catch (e) {
+    rethrowPublic(e);
+  }
+  return loaded;
+}
+
+export async function downloadGame(id: number, questions: boolean) {
+  return gameZip(db(), await finishedGame(id), new Date(), questions);
+}
+/** `by` leaves out what finished after that moment. */
+export const downloadRecord = (
+  filters: Filters,
+  questions: boolean,
+  by?: number,
+) => recordZip(db(), filters, new Date(), questions, by);
