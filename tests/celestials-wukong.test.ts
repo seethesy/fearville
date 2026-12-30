@@ -529,6 +529,16 @@ void test('a held Phobos fears whoever visits the player they sit on', () => {
   assert.match(says(g), /feared|fails/i);
 });
 
+void test('a held Phobos is in place before the other visits, beside a lesson too', () => {
+  const g = table(['halo', 'solareclipse']);
+  give(g, 'phobos');
+  toNight(g);
+  visit(g, 2, { role: 'phobos', target: P(g, 5).id });
+  choose(g, 3, { target: P(g, 5).id });
+  finishNight(g);
+  assert.equal(g.hms!.eclipsed, undefined, 'the Solar Eclipse was feared');
+});
+
 void test('a held Solar Eclipse brings a death in Discovery', () => {
   const g = table(['halo', 'solareclipse']);
   give(g, 'solareclipse');
@@ -618,6 +628,39 @@ void test('a held Dreameater counts misses of its own, and the third kills them'
   assert.equal(P(g, 3).misses ?? 0, 0, 'the Dreameater has made none');
   assert.equal(view(g, host, 1, clock).rulesWinner, null, 'Evil has not lost');
 });
+
+void test('past the third miss only another miss costs a life, and a return forgets none', () => {
+  const g = table(['halo', 'dreameater']);
+  give(g, 'dreameater');
+  P(g, 1).misses = 2;
+  P(g, 1).extraLife = 1;
+  const guess = (seat: number, role: string) => {
+    toNight(g);
+    choose(g, 1, {
+      use: { role: 'dreameater', guesses: [{ player: P(g, seat).id, role }] },
+    });
+    finishNight(g);
+    return [P(g, 1).alive, P(g, 1).extraLife ?? 0, P(g, 1).misses];
+  };
+  assert.deepEqual(guess(5, 'quasar'), [true, 0, 3], 'the life is spent');
+  assert.deepEqual(guess(4, 'priest'), [true, 0, 3], 'a right guess is free');
+  assert.deepEqual(dead(g), [4]);
+  assert.deepEqual(guess(6, 'quasar'), [false, 0, 4]);
+  g.hms!.dawnChanges.push({
+    id: 'back',
+    kind: 'revive',
+    player: P(g, 1).id,
+    role: 'wukong',
+    by: P(g, 1).id,
+  });
+  assert.deepEqual(guessless(g), [true, 4]);
+});
+/** A night without a guess, and what it leaves of Wukong. */
+function guessless(g: Game) {
+  toNight(g);
+  finishNight(g);
+  return [P(g, 1).alive, P(g, 1).misses];
+}
 
 // ---------------------------------------------------------- visits that fail
 

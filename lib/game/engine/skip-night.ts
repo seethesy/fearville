@@ -10,8 +10,13 @@ import { log, message } from './shared.ts';
 function putOff(g: Game) {
   const s = hms(g);
   const night = g.night;
+  // What the Solar Eclipse left on a player who has died since is over.
+  const over = (fear: { player: string; night: number }) =>
+    s.eclipsed?.some(
+      (e) => e.player === fear.player && e.night === fear.night - 1,
+    );
   for (const fear of s.fearUntilDawn ?? [])
-    if (fear.night >= night) fear.night++;
+    if (fear.night >= night && !over(fear)) fear.night++;
   if (s.infected?.night === night - 1) s.infected.night = night;
   for (const { next } of Object.values(s.oracle ?? {}))
     if (next?.night === night) next.night++;

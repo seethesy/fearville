@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { role, type Game } from '../lib/game/types.ts';
 import { execute, nightChoiceTask, tasks } from '../lib/game/engine.ts';
 import { alignment } from '../lib/game/engine/shared.ts';
+import { claimReason } from '../lib/game/rules/claims.ts';
 import { suggestions } from '../lib/game/hms/suggestions.ts';
 import { deriveResult } from '../lib/social/derive.ts';
 import { view } from '../lib/game/view.ts';
@@ -36,6 +37,7 @@ const SKY = [
   'phobos',
   'grimreaper',
 ];
+const DECLARED = 'You have already declared this.';
 const seat = (g: Game, n: number) => ({ id: P(g, n).id, host: false });
 const page = (g: Game, n: number) => view(g, seat(g, n), 1, clock);
 const list = (g: Game, n = 1) =>
@@ -121,6 +123,24 @@ void test('a Loki who picks a dead Halo is a Halo from the next dawn, and wins w
     (s) => s.player === P(g, 1).id,
   )!;
   assert.deepEqual([won.role, won.team, won.won], ['halo', 'good', true]);
+});
+
+void test('what Loki claimed before does not use up the role they become', () => {
+  const g = at(2, {}, ['loki', 'polestar', ...SKY.slice(2)]);
+  finishNight(g);
+  execute(
+    g,
+    seat(g, 1),
+    { action: 'polestar', target: P(g, 3).id, confirm: true },
+    later(),
+  );
+  assert.equal(claimReason(g, P(g, 1).id, 'polestar'), DECLARED);
+  execute(g, host, { action: 'ruleClaim' }, later());
+  toNight(g, 2);
+  takes(g, 2);
+  assert.equal(P(g, 1).role, 'polestar');
+  assert.equal(claimReason(g, P(g, 1).id, 'polestar'), '');
+  assert.equal(claimReason(g, P(g, 2).id, 'polestar'), '');
 });
 
 void test('a Loki who becomes a Haunt and the living Evil team learn each other', () => {

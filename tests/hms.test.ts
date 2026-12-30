@@ -958,7 +958,7 @@ void test('the Astrophage’s day end names nobody, keeps a decided execution an
     .join(' ');
   assert.match(announced, /day ends early/);
   assert.doesNotMatch(announced, /P7|Astrophage/);
-  // With 4 living players it is refused.
+  // With 4 living players it is refused, whoever else has left the table.
   const h = game([
     'astronaut',
     'insomniac',
@@ -970,7 +970,8 @@ void test('the Astrophage’s day end names nobody, keeps a decided execution an
     'grimreaper',
   ]);
   finishNight(h);
-  for (const seat of [1, 2, 3, 4]) P(h, seat).alive = false;
+  for (const seat of [1, 2]) P(h, seat).alive = false;
+  for (const seat of [3, 4]) P(h, seat).departed = true;
   assert.throws(
     () =>
       execute(
@@ -2020,6 +2021,15 @@ void test('the Priest returns a dead Villager as themselves; a dead Haunt stays 
   finishNight(h);
   assert.equal(P(h, 9).alive, false);
   assert.equal(P(h, 2).used, true);
+  // One who leaves the table before the dawn does not come back.
+  const k = afterlife(4);
+  choose(k, 2, { target: P(k, 4).id });
+  while (tasks(k).find((t) => !t.done)!.role !== 'priest') step(k);
+  resolve(k);
+  P(k, 4).departed = true;
+  finishNight(k);
+  assert.equal(P(k, 4).alive, false);
+  assert.equal(k.hms!.revived, undefined);
 });
 void test('the Necromancer returns a dead Haunt as themselves; a dead Villager stays dead', () => {
   const g = afterlife(9);

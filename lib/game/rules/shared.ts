@@ -65,6 +65,11 @@ export function forgetClaims(g: Game) {
   delete s.vigilante;
   delete s.magistrate;
 }
+/** Somebody has just gained this role's ability, so they may declare it again,
+ * whatever they claimed before they had it. */
+export function renewClaim(g: Game, player: string, role: string) {
+  delete g.hms?.claimed?.[player]?.[role];
+}
 export const WAITING_CLAIM = 'Rule on the waiting declaration first.';
 // The Werewolf kills up to 2 at 8-10 players and up to 3 at 11 or
 // more, by the starting player count.

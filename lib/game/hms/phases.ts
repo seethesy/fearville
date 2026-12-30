@@ -18,7 +18,7 @@ import {
   tell,
   alignment,
 } from '../engine/shared.ts';
-import { hms, roleName, team } from '../rules/shared.ts';
+import { hms, renewClaim, roleName, team } from '../rules/shared.ts';
 import { closeBlackHoles } from './black-hole.ts';
 import { tellEvilOfCelestial } from './celestial.ts';
 import { isisAtDawn, isisNews } from './isis.ts';
@@ -60,6 +60,8 @@ export function celestialNight(g: Game, now: number) {
 
 export function celestialDawn(g: Game, now: number) {
   const s = hms(g);
+  // Nothing comes to a player who left before the dawn.
+  s.dawnChanges = s.dawnChanges.filter((c) => !person(g, c.player).departed);
   closeBlackHoles(g);
   lapseTulips(g, now);
   forgetEclipsed(g);
@@ -83,6 +85,7 @@ export function celestialDawn(g: Game, now: number) {
           ...usesOf(g.players.find((q) => q.id === ch.from)),
         });
       else p.copy = copied(g, ch);
+      renewClaim(g, p.id, ch.role);
       tell(g, p.id, copyText(p, ch.role), copyCard(p, ch.role), now);
       log(
         g,
@@ -110,7 +113,7 @@ export function celestialDawn(g: Game, now: number) {
     delete p.acts;
     p.drunk = false;
     p.used = used;
-    p.misses = 0;
+    if (ch.role !== old) p.misses = 0;
     if (ch.kind === 'revive') {
       p.alive = true;
       p.ghost = true;

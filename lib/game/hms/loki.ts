@@ -5,7 +5,7 @@ import type { ResolveAbilityContext } from '../engine/script.ts';
 import { alignment, evil, log, nameOf, tell } from '../engine/shared.ts';
 import { messageCard, playersPart, words } from '../message-card.ts';
 import { characterParts } from '../rules/setup.ts';
-import { enforce, hms, ok, roleName } from '../rules/shared.ts';
+import { enforce, hms, ok, renewClaim, roleName } from '../rules/shared.ts';
 import { role, type Command, type Game, type Player } from '../types.ts';
 
 /** The first night on which Loki takes a dead player's place. */
@@ -127,6 +127,7 @@ function become(
     'fracturedNext',
   ] as const)
     delete p[key];
+  renewClaim(g, p.id, id);
   // What the role learns or picks at the start of a game comes tonight.
   (s.lateStart ??= []).push(p.id);
   // The Storyteller picks whom the role is tied to.

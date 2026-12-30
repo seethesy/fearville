@@ -85,7 +85,7 @@ function endDay(
   requireThat(isDay(g), 'You can only end the day during the day.');
   requireThat(c.confirm === true, 'Confirm that you want to end the day.');
   requireThat(
-    g.players.filter((q) => q.alive).length > 4,
+    g.players.filter((q) => q.alive && !q.departed).length > 4,
     'Not available with 4 or fewer living players.',
   );
   requireNoPendingDeath(g);

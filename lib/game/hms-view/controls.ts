@@ -43,7 +43,7 @@ export function hmsControls(
     'voting',
     'dayReview',
   ].includes(g.phase);
-  const living = g.players.filter((p) => p.alive).length;
+  const living = g.players.filter((p) => p.alive && !p.departed).length;
   const confirm = (label: string) => [
     { ...check('confirm', label), required: true },
   ];

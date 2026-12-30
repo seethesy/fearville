@@ -2,7 +2,7 @@
 // use later, one by night and one by day; others answer once, the same night.
 // Whatever they use runs through that role's own code as a step of the night
 // beside everybody else's, and Wukong's own step decides which ones open.
-import type { ResolveAbilityContext } from '../engine/script.ts';
+import { rulesFor, type ResolveAbilityContext } from '../engine/script.ts';
 import { log, nameOf, person, requireThat } from '../engine/shared.ts';
 import { playersPart, words } from '../message-card.ts';
 import { requireSettled } from '../rules/answers.ts';
@@ -297,10 +297,16 @@ function openedTask(g: Game, p: Player, r: string, lesson: boolean): Task {
     ...(lesson && { lesson }),
   };
 }
-/** Only an ability that acts first tonight brings their step forward. */
+/** Only an ability that acts first tonight brings their step forward: any they
+ * use in place of a visit, and Phobos's beside one that teaches them, as it
+ * has to be in place before others visit. */
 const mainSlot = (g: Game, p: Player, order: readonly string[]) => {
-  const choice = g.nightChoices?.[wukongTask(p)];
-  return choice?.use && !choice.target
+  const { use, target } = g.nightChoices?.[wukongTask(p)] ?? {};
+  const teaches = () => {
+    const reached = rulesFor(g).redirect?.(g, p, 'wukong', target!);
+    return isLesson(roleNow(g, reached ?? person(g, target)));
+  };
+  return use && (!target || (use.role === 'phobos' && teaches()))
     ? order.lastIndexOf('phobos')
     : order.lastIndexOf('wukong');
 };

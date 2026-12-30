@@ -6,6 +6,7 @@ import { nextDeadline } from '../lib/game/engine/lifecycle.ts';
 import { DEFAULT_CONFIG } from '../lib/rite/types.ts';
 import { configureRite } from '../lib/rite/engine/setup.ts';
 import { approveQuestions } from './end-day.ts';
+import { enqueueDeath } from '../lib/game/rules/night.ts';
 import { fearUntilDawn } from '../lib/game/rules/shared.ts';
 import { view } from '../lib/game/view.ts';
 import {
@@ -319,6 +320,28 @@ void test('a player due back at the next dawn returns at this one', () => {
     g.hms!.revived!.map((r) => r.player),
     [back.id],
   );
+});
+
+void test('the fear a Solar Eclipse left ends with its player, on a skipped night too', () => {
+  const g = dayTwo([...ROLES.slice(0, 7), 'solareclipse']);
+  const victim = P(g, 1);
+  // Visited in the night, and killed first by something else in Discovery.
+  g.hms!.eclipsed = [{ player: victim.id, night: 2 }];
+  fearUntilDawn(g, victim, 3);
+  victim.poisoned = true;
+  enqueueDeath(g, victim.id, 'testing', { ready: true, night: false });
+  while (g.hms!.deathQueue.length) deaths(g);
+  g.hms!.dawnChanges.push({
+    id: 'back',
+    kind: 'revive',
+    player: victim.id,
+    role: victim.role,
+    by: P(g, 5).id,
+  });
+  skip(g);
+  endDay(g)();
+  assert.deepEqual([g.night, victim.alive, victim.poisoned], [3, true, false]);
+  assert.equal(g.hms!.fearUntilDawn, undefined);
 });
 
 void test('the day an Astrophage ends early leads into the skipped night too', () => {
