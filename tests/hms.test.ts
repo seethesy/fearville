@@ -446,7 +446,7 @@ void test('Shinigami marks and reaps on confirmation; the Astrophage ends the da
   );
 });
 
-void test('the Dreameater guesses once a night from Night 2; a saved player survives; the third miss kills it', () => {
+void test('the Dreameater guesses from Night 2; a saved player survives; the third miss kills it', () => {
   const g = game([
     'astronaut',
     'insomniac',
@@ -461,16 +461,6 @@ void test('the Dreameater guesses once a night from Night 2; a saved player surv
   finishNight(g);
   toNight(g);
   assert.equal(g.night, 2);
-  assert.throws(
-    () =>
-      choose(g, 8, {
-        guesses: [
-          { player: P(g, 1).id, role: 'astronaut' },
-          { player: P(g, 2).id, role: 'insomniac' },
-        ],
-      }),
-    /at most 1 guess/,
-  );
   // A correct guess on the Eclipse's player kills nobody.
   choose(g, 5, { target: P(g, 1).id });
   choose(g, 8, { guesses: [{ player: P(g, 1).id, role: 'astronaut' }] });
@@ -1404,7 +1394,7 @@ const EVIL_TEXT: Record<string, string> = {
   werewolf:
     'Every full moon night, visit up to two players to kill them in games of 8–10 players, or up to three in games of 11 or more. Full moons occur on Nights 3, 6, 9 and so on.',
   dreameater:
-    'Every night after the first, you may visit a player and guess their role. If correct, they die. If you reach three wrong guesses throughout the game, you die and Evil loses.',
+    'Every night after the first, visit any number of players and guess each one’s role. Everyone you guess correctly dies. After 3 wrong guesses in the game, you die and Evil loses.',
   miasma:
     'Each night, visit a player to infect them with plague. The next night, they face death and their actual Good neighbors are feared that night.',
 };

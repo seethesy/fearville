@@ -234,7 +234,7 @@ export const HMS_ROLES: RoleDef[] = [
     'dreameater',
     'Dreameater',
     'demon',
-    'Every night after the first, you may visit a player and guess their role. If correct, they die. If you reach three wrong guesses throughout the game, you die and Evil loses.',
+    'Every night after the first, visit any number of players and guess each one’s role. Everyone you guess correctly dies. After 3 wrong guesses in the game, you die and Evil loses.',
   ],
   [
     'miasma',

@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-react';
 import { tableDisplay } from '@/app/table/page/display';
 import { StorytellerNight } from '@/app/table/page/night-tasks';
 import { Tabs } from '@/components/ui/tabs';
+import { role } from '@/lib/game/types';
 
 const nights = () => inject('tables').nights;
 const dawns = () => inject('tables').dawns;
@@ -119,6 +120,42 @@ test('a list of names is the Storyteller’s to choose, and the button waits for
   await names.getByRole('button', { name: /^P4/ }).click();
   await tell.click();
   expect(sent()[1]).toMatchObject({ info: 'P5, P4' });
+});
+
+test('each of a Dreameater’s guesses says whether it is right, and any can be changed', async () => {
+  const game = inject('tables').celestials.dreameater.teller;
+  const { sent } = await show(game, { width: 320 });
+  const verdicts = () =>
+    [...document.querySelectorAll('.guess-verdict')].map((v) => v.textContent);
+  await expect
+    .poll(verdicts)
+    .toEqual([
+      ...Array.from({ length: 4 }, () => 'Right'),
+      ...Array.from({ length: 6 }, () => 'Wrong'),
+    ]);
+  await expect
+    .element(page.getByText('Wrong guesses so far: 0 of 3.', { exact: false }))
+    .toBeVisible();
+  const { guesses } = game.nightConfirmation!.choice!;
+  const real = game.players.find((p) => p.id === guesses![4].player)!;
+  await page.getByRole('button', { name: /^Guess 5, role/ }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: new RegExp('^' + role(real.role!)!.name) })
+    .click();
+  await expect.poll(() => verdicts()[4]).toBe('Right');
+  await page.getByRole('button', { name: 'Remove guess 10' }).click();
+  await page.getByRole('button', { name: 'Resolve' }).click();
+  const command = sent()[1];
+  expect(command).toMatchObject({
+    g1player: guesses![0].player,
+    g1role: guesses![0].role,
+    g5role: real.role,
+    // Taken out, so nothing of it is sent.
+    g10player: '',
+    g10role: '',
+    choiceId: 'sent',
+  });
 });
 
 test('an impaired Quasar’s visits start as they happened, and each line can be changed', async () => {

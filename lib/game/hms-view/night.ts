@@ -29,6 +29,7 @@ import {
   insomniacReport,
 } from '../hms/suggestions.ts';
 
+import { MISSES } from '../hms/dreameater.ts';
 import { fracturedFields, curseVisitFields } from '../rules/fields.ts';
 import { check, select, none, roleList, text, usedField } from './fields.ts';
 import { oracleFields } from './oracle.ts';
@@ -247,10 +248,10 @@ export function celestialFields(
       fracturedFields(p ?? undefined, fields, notes);
       break;
     case 'dreameater': {
-      // One guess per night.
-      const rows = 1;
-      for (let i = 0; i < rows; i++) {
-        const x = choice?.guesses?.[i];
+      // A row for each guess they sent. The page adds more from the first.
+      const sent = choice?.guesses ?? [];
+      for (let i = 0; i < Math.max(sent.length, 1); i++) {
+        const x = sent[i];
         fields.push(
           select(
             `g${i + 1}player`,
@@ -268,7 +269,7 @@ export function celestialFields(
       }
       const misses = g.players.find((q) => q.id === t.player)?.misses ?? 0;
       notes.push(
-        `Wrong guesses so far: ${misses}. One guess, judged against the actual character (not a Curse, mask or adopted ability). A correct guess can be saved; the third wrong guess kills the Dreameater.`,
+        `Wrong guesses so far: ${misses} of ${MISSES}. A guess is right when it names their real role, whatever curse, mask or adopted ability they have.`,
       );
       break;
     }

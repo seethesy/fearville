@@ -760,3 +760,19 @@
     padding-bottom: 84px;
   }
 }
+/* Beneath each guess: whether it names the player's real role. */
+.guess-verdict {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--soft);
+  font-weight: 600;
+}
+.guess-verdict[data-right] {
+  color: var(--good-text);
+}
+.guess-verdict svg {
+  width: 18px;
+  height: 18px;
+}

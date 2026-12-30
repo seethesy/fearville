@@ -32,7 +32,6 @@ export type ChoiceSpec = {
   guessRoles?: { count: number; roles: string[] };
   optional: boolean;
   min?: number; // fewer picks than `count` are allowed (Werewolf)
-  guessLimit?: number; // most guesses allowed
   label: string;
   // A use of an ability the player has once per game: what they are asked
   // before it is spent, with {who} and {pick} for the choice. `from` is the
@@ -223,10 +222,6 @@ function guessesFrom(g: Game, spec: ChoiceSpec, sent: unknown): Guesses {
       'Guess a character for every member.',
     );
   else requireThat(guesses.length > 0, 'Make at least one guess, or pass.');
-  requireThat(
-    !spec.guessLimit || guesses.length <= spec.guessLimit,
-    `Make at most ${spec.guessLimit} guess${spec.guessLimit === 1 ? '' : 'es'}.`,
-  );
   return guesses;
 }
 /** The players named beside the visit; the one visited needs no naming. */

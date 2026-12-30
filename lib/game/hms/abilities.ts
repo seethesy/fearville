@@ -42,7 +42,7 @@ import {
   registersEvil,
   freeMarks,
 } from '../rules/shared.ts';
-import { enqueueDeath, visit } from '../rules/night.ts';
+import { enqueueDeath } from '../rules/night.ts';
 import { requireSettled, settledAnswer } from '../rules/answers.ts';
 import { listed } from '../listed.ts';
 import { ALLEGIANCES, type Allegiance } from '../comet.ts';
@@ -50,6 +50,7 @@ import { resolveBlackHole } from './black-hole.ts';
 import { suggestions } from './suggestions.ts';
 import { resolveOracle, showQuestions } from './oracle.ts';
 import { resolveProphet } from './prophet.ts';
+import { resolveDreameater } from './dreameater.ts';
 import { resolveQuasar, spent } from './quasar.ts';
 import { resolveSolarEclipse } from './solar-eclipse.ts';
 import { usedTonight } from './used.ts';
@@ -689,55 +690,6 @@ function resolveWerewolf(g: Game, context: ResolveAbilityContext): string {
     playersPart(told, 'You choose'),
   ]);
   return `Werewolf chooses ${H.map((q) => q.name).join(', ')}. Deaths resolve after the Insomniac.`;
-}
-// One guess per night, actual role only; misses count only when the ability
-// works and the third one kills the Dreameater.
-function resolveDreameater(
-  g: Game,
-  c: Command,
-  context: ResolveAbilityContext,
-): string {
-  const { p, fine, send, isST } = context;
-  const pl = clean(c.g1player);
-  const ro = clean(c.g1role);
-  requireThat(
-    (!pl && !ro) ||
-      (Boolean(pl && ro) &&
-        g.players.some((q) => q.id === pl) &&
-        Boolean(role(ro))),
-    'Each guess needs a player and a character.',
-  );
-  context.came?.(
-    pl && ro ? { to: [pl], answer: roleName(ro) } : { answer: 'No guess' },
-  );
-  if (!pl || !ro) {
-    send('You make no guess tonight.', [words('You make no guess tonight.')]);
-    return 'Dreameater made no guess.';
-  }
-  const right = person(g, pl).role === ro;
-  // The guess is a visit, impaired or not, like every visiting role's:
-  // the Insomniac and the Stargazer see it.
-  visit(g, p.id, pl, 'dreameater');
-  let summary: string;
-  if (fine) {
-    const holder = isST ? null : p;
-    if (right) {
-      enqueueDeath(g, pl, 'Dreameater');
-      summary = `Dreameater guesses ${nameOf(g, pl)} correctly.`;
-    } else {
-      const misses = (holder?.misses ?? 0) + 1;
-      if (holder) holder.misses = misses;
-      if (misses >= 3 && holder) {
-        enqueueDeath(g, holder.id, 'Dreameater’s third wrong guess', {
-          certain: true,
-        });
-        summary = `Dreameater reaches ${misses} wrong guesses and dies.`;
-      } else
-        summary = `Dreameater guesses ${nameOf(g, pl)} wrong (${misses} total).`;
-    }
-  } else summary = 'Dreameater is impaired: the guess has no effect.';
-  send('Your guess is recorded.', [words('Your guess is recorded.')]);
-  return summary;
 }
 // The executed Nightmare's own slot.
 function resolveNightmare(

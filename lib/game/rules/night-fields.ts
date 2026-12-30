@@ -132,20 +132,21 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
           chosen[i],
         ),
       );
-    // Whoever visits the player Phobos sits on is feared first.
-    const feared =
-      p && fearedVisits(g, p, r).find((x) => chosen.includes(x.target));
-    if (feared)
-      notes.push(
-        `${p.name} is feared by ${feared.by} for visiting ${nameOf(g, feared.target)}, so their ability fails or gives false information.`,
-      );
     if (TARGETING.includes(r) && r !== 'nightmare') nightmareNotes(g, p, notes);
   }
+  // Whoever visits the player Phobos sits on is feared first.
+  const visited = [...chosen, ...(choice?.guesses ?? []).map((x) => x.player)];
+  const feared =
+    p && fearedVisits(g, p, r).find((x) => visited.includes(x.target));
+  if (feared)
+    notes.push(
+      `${p.name} is feared by ${feared.by} for visiting ${nameOf(g, feared.target)}, so their ability fails or gives false information.`,
+    );
   if (choice?.pass) say('The player passed.');
   rulesFor(g).nightFields(g, t, ps, fields, notes, chosen);
-  // The Dreameater's guess names a player the way a pick does.
+  // A Dreameater's guess names a player the way a pick does.
   for (const f of fields)
-    if (r === 'dreameater' && f.key === 'g1player')
+    if (r === 'dreameater' && /^g\d+player$/.test(f.key))
       f.options = f.options?.map(judged);
   if (choice && count && !choice.pass)
     say(

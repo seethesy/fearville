@@ -10,7 +10,8 @@ export type FearedVisit = { target: string; by: string };
 /** The visits of tonight that would fear `p` when they use this ability. What
  * counts is where a visit lands, hidden or not. */
 export function fearedVisits(g: Game, p: Player, r: string): FearedVisit[] {
-  if (p.id === ST || !TARGETING.includes(r)) return [];
+  // A Dreameater visits everyone they guess.
+  if (p.id === ST || !(TARGETING.includes(r) || r === 'dreameater')) return [];
   const s = hms(g);
   const out = (s.phobos ?? [])
     .filter((x) => x.night === g.night && x.player !== p.id)

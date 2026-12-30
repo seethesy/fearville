@@ -17,6 +17,7 @@ import {
 } from '../../../lib/game/night-answers.ts';
 import type { Control, Field, Option } from '../../../lib/game/types.ts';
 import type { GameView } from '../../../lib/game/view.ts';
+import type { Guess } from '../../../components/night-choice/guesses.tsx';
 import type { Values } from './fields.tsx';
 import { controlValues } from './pending.ts';
 
@@ -28,6 +29,8 @@ export type NightDraft = {
   values: Values;
   /** Nobody is chosen tonight, for an ability that may be kept. */
   passed?: boolean;
+  /** The guesses as the Storyteller changed them. */
+  guesses?: Guess[];
   /** Their answer, for one set of picks: other picks have another truth. */
   answer?: AnswerDraft & { for: string };
 };
@@ -68,6 +71,8 @@ export type NightForm = {
   passed: boolean;
   /** The player chose something else than what stands here. */
   overruled: boolean;
+  /** Rows of a player and a role, any number of them. */
+  guesses: { rows: Guess[]; options: Option[] } | null;
   /** Every other field, as the rules and the other fields leave it. */
   fields: Field[];
   /** The fields that make up the answer, where it has fields of its own. */
@@ -85,12 +90,28 @@ const ONLY_WITH: Record<string, (v: Values, fields: Field[]) => boolean> = {
   learnplayer: (v) => !!v.learn && v.learn !== 'none',
 };
 const BESIDE = /^also_/;
-const GUESSED_ROLE = /^g(\d+)role$/;
-/** A role guessed for a player waits for the player; roles named alone wait
- * for the ability to be used. */
-function guessedRole(n: string, v: Values, fields: Field[]) {
-  const player = `g${n}player`;
-  return fields.some((f) => f.key === player) ? !!v[player] : v.invoke !== 'no';
+// Roles named alone wait for the ability to be used.
+const GUESSED_ROLE = /^g\d+role$/;
+
+/** The guesses of a player and a role, each two fields of the step. */
+function guessForm(
+  control: Control,
+  draft: NightDraft,
+): { rows: Guess[]; options: Option[]; keys: string[] } | null {
+  const players = control.fields.filter((f) => /^g\d+player$/.test(f.key));
+  if (!players.length) return null;
+  const valueOf = (key: string) =>
+    String(control.fields.find((f) => f.key === key)?.value ?? '');
+  return {
+    rows:
+      draft.guesses ??
+      players.map((f) => ({
+        player: String(f.value ?? ''),
+        role: valueOf(f.key.replace('player', 'role')),
+      })),
+    options: (players[0].options ?? []).filter((o) => o.value),
+    keys: players.flatMap((f) => [f.key, f.key.replace('player', 'role')]),
+  };
 }
 export const OVERRIDE = 'Turn on “Override the rules” to do it anyway.';
 
@@ -138,12 +159,11 @@ export function nightForm(
   const own = spec?.kind === 'fields' ? spec.fields : [];
   const values: Values = { ...controlValues(control), ...draft.values };
   const override = values.override === true;
-  const shown = (f: Field) => {
-    const guess = GUESSED_ROLE.exec(f.key);
-    return guess
-      ? guessedRole(guess[1], values, control.fields)
+  const guesses = guessForm(control, draft);
+  const shown = (f: Field) =>
+    GUESSED_ROLE.test(f.key)
+      ? values.invoke !== 'no'
       : (ONLY_WITH[f.key]?.(values, control.fields) ?? true);
-  };
 
   // The players the ability chooses. The Storyteller's own pick goes when the
   // rules no longer allow it; the player's stays and says why it cannot be.
@@ -194,6 +214,7 @@ export function nightForm(
         f.key !== 'override' &&
         !(f.key === 'info' && spec && spec.kind !== 'fields') &&
         !pickFields.includes(f) &&
+        !guesses?.keys.includes(f.key) &&
         !own.includes(f.key),
     )
     .map(settle)
@@ -230,6 +251,8 @@ export function nightForm(
           .filter(Boolean)
           .join(' '),
       };
+    if (guesses?.rows.some((x) => !x.player !== !x.role))
+      return { at: 'fields', text: 'Complete each guess, or remove it.' };
     const empty = fields.find((f) => needed(f) && !values[f.key]);
     if (empty) return { at: 'fields', text: `Choose: ${empty.label}.` };
     if (!answer) return null;
@@ -259,11 +282,21 @@ export function nightForm(
     passed,
     overruled,
     fields,
+    guesses,
     told,
     answer,
     missing,
     payload: {
       ...all,
+      ...(guesses && {
+        ...Object.fromEntries(guesses.keys.map((key) => [key, ''])),
+        ...Object.fromEntries(
+          guesses.rows.flatMap((x, i) => [
+            [`g${i + 1}player`, x.player],
+            [`g${i + 1}role`, x.role],
+          ]),
+        ),
+      }),
       ...Object.fromEntries(pickFields.map((f, i) => [f.key, picked[i] ?? ''])),
       ...(answer && answer.spec.kind !== 'fields'
         ? { info: answerText(answer.spec, settledPick(answer)) }

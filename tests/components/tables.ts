@@ -156,6 +156,7 @@ function longNight(): GameView[] {
   g.sandbox = true;
   g.players = [
     'grimreaper',
+    'solareclipse',
     'sunspot',
     'blackhole',
     'stargazer',
@@ -501,6 +502,43 @@ function cometViews() {
   };
   return { night: before, day: look() };
 }
+/** A Dreameater in seat 1 among thirteen players: before they choose, with ten
+ * guesses sent, of which the first four are right, and the Storyteller's task
+ * for those. */
+function dreameaterViews() {
+  const { g, task } = night('celestialsPlus', 'dreameater', 2);
+  g.players[1].name = 'Maximilian of the Northern Gate';
+  while (g.players.length < 13)
+    g.players.push({
+      ...newPlayer(`P${g.players.length + 1}`, g.players.length + 1),
+      role: 'polestar',
+      shown: 'polestar',
+    });
+  const now = Date.now();
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  const seat = () => view(g, { id: g.players[0].id, host: false }, 1, now);
+  const open = seat();
+  const guesses = g.players
+    .filter((p) => p.alive && p.role !== 'dreameater')
+    .slice(0, 10)
+    .map((p, i) => ({ player: p.id, role: i < 4 ? p.role : 'priest' }));
+  g.nightChoices = {
+    [task.key]: { id: 'sent', target: '', target2: '', guesses },
+  };
+  const sent = seat();
+  g.nightChoiceDeadline = now - 1;
+  return { open, sent, teller: view(g, host, 1, now) };
+}
+/** A Shinigami in seat 1 with two players back from the dead. */
+function shinigamiView() {
+  const { g, task } = night('celestialsPlus', 'grimreaper', 2);
+  const now = Date.now();
+  hms(g).revived = [g.players[2].id, g.players[4].id];
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  return view(g, { id: g.players[0].id, host: false }, 1, now);
+}
 const NAMED = ['halo', 'comet', 'medium'].map((role) => ({ player: '', role }));
 
 const tables = () => ({
@@ -514,6 +552,8 @@ const tables = () => ({
     quasar: quasarViews(),
     oracle: oracleViews(),
     comet: cometViews(),
+    dreameater: dreameaterViews(),
+    shinigami: shinigamiView(),
   },
   jester: jesterViews(),
   exorcist: secondNight('exorcist'),

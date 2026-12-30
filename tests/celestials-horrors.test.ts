@@ -353,3 +353,148 @@ void test('a night that is skipped has no visit', () => {
   assert.deepEqual([g.phase, g.day], ['discovery', 2]);
   assert.equal(falls(g), undefined);
 });
+
+// ---------------------------------------------------------------- Dreameater
+
+// Seat 1 Halo, 2 Insomniac, 3 Stargazer, 4 Priest, 5 Astronaut, 6 Comet,
+// 7 Polestar, 8 Quasar, 9 Astrophage, 10 Dreameater.
+const DREAMT = [...MARKED.slice(0, 9), 'dreameater'];
+const guess = (g: Game, ...rows: [number, string][]) =>
+  choose(g, 10, {
+    guesses: rows.map(([n, role]) => ({ player: P(g, n).id, role })),
+  });
+function dreaming(curses: Parameters<typeof game>[1] = {}) {
+  const g = game(DREAMT, curses);
+  finishNight(g);
+  toNight(g);
+  return g;
+}
+
+void test('everyone a Dreameater guesses right dies, and the dawn names them all', () => {
+  const g = dreaming({ 0: 'sinful' });
+  choose(g, 8, {});
+  // The real role, whatever their curse.
+  guess(g, [1, 'halo'], [5, 'astronaut'], [6, 'comet']);
+  upTo(g, 'dreameater');
+  resolve(g);
+  assert.equal(lastMessage(g, 10), 'Your guesses are recorded.');
+  finishNight(g);
+  assert.deepEqual(g.dawnAnnouncement!.names, ['P1', 'P5', 'P6']);
+  assert.equal(P(g, 10).misses ?? 0, 0);
+});
+void test('two right and one wrong: two die, one miss is counted, and all three were visits', () => {
+  const g = game(DREAMT);
+  choose(g, 3, { target: P(g, 2).id });
+  finishNight(g);
+  toNight(g);
+  choose(g, 8, {});
+  guess(g, [2, 'priest'], [1, 'halo'], [5, 'astronaut']);
+  finishNight(g);
+  assert.deepEqual(alive(g), [2, 3, 4, 6, 7, 8, 9, 10]);
+  assert.equal(P(g, 10).misses, 1);
+  const said = (n: number) =>
+    g.messages
+      .filter((m) => m.to === P(g, n).id)
+      .map((m) => m.text)
+      .join('\n');
+  assert.match(said(2), /P10/, 'the Insomniac was visited');
+  assert.match(said(3), /P10/, 'the Stargazer watched them');
+  assert.match(lastMessage(g, 8), /P10 visited P1, P2 and P5/);
+});
+void test('the third wrong guess of the game kills the Dreameater after the night’s other deaths', () => {
+  const g = dreaming();
+  guess(g, [2, 'priest'], [3, 'priest']);
+  finishNight(g);
+  assert.equal(P(g, 10).misses, 2);
+  assert.equal(automaticWinner(g), '');
+  toNight(g);
+  guess(g, [2, 'priest'], [1, 'halo'], [5, 'astronaut']);
+  upTo(g, 'dreameater');
+  resolve(g);
+  assert.deepEqual(
+    g.hms!.deathQueue.map(
+      (d) => P(g, g.players.findIndex((p) => p.id === d.player) + 1).name,
+    ),
+    ['P1', 'P5', 'P10'],
+  );
+  finishNight(g);
+  assert.deepEqual(
+    [P(g, 1).alive, P(g, 5).alive, P(g, 10).alive],
+    [false, false, false],
+  );
+  assert.equal(automaticWinner(g), 'Good');
+});
+void test('a protected player outlives a right guess, which is no miss', () => {
+  const g = dreaming();
+  guess(g, [1, 'halo']);
+  P(g, 1).protected = true;
+  finishNight(g);
+  assert.deepEqual([P(g, 1).alive, P(g, 10).misses ?? 0], [true, 0]);
+});
+void test('an impaired Dreameater kills nobody and misses nothing, but was there', () => {
+  const g = dreaming();
+  choose(g, 8, {});
+  guess(g, [1, 'halo'], [2, 'priest']);
+  P(g, 10).poisoned = true;
+  finishNight(g);
+  assert.equal(alive(g).length, 10);
+  assert.equal(P(g, 10).misses ?? 0, 0);
+  assert.equal(lastMessage(g, 10), 'Your guesses are recorded.');
+  assert.match(lastMessage(g, 8), /P10 visited P1 and P2/);
+});
+void test('one guess on the player Phobos sits on spoils the night’s guesses', () => {
+  const g = dreaming();
+  g.hms!.phobos = [{ player: P(g, 9).id, target: P(g, 2).id, night: g.night }];
+  guess(g, [1, 'halo'], [2, 'priest']);
+  finishNight(g);
+  assert.equal(P(g, 1).alive, true);
+  assert.equal(P(g, 10).misses ?? 0, 0);
+});
+void test('no guess, one guess and too many: what the night card takes', () => {
+  const g = dreaming();
+  const prompt = view(g, seat(g, 10), 1, clock).nightChoice!;
+  assert.equal(prompt.guesses, 'free');
+  assert.equal(prompt.options.filter((o) => o.eligible).length, 9);
+  assert.throws(() => guess(g), /at least one guess, or pass/);
+  assert.throws(
+    () => guess(g, [1, 'halo'], [1, 'priest']),
+    /one character per player/,
+  );
+  assert.throws(() => guess(g, [10, 'dreameater']), /one character per player/);
+  choose(g, 10, { pass: true });
+  finishNight(g);
+  assert.equal(alive(g).length, 10);
+  // One guess is told as one.
+  toNight(g);
+  guess(g, [1, 'halo']);
+  finishNight(g);
+  assert.equal(lastMessage(g, 10), 'Your guess is recorded.');
+  assert.equal(P(g, 1).alive, false);
+});
+void test('the Storyteller sees each guess and may change it', () => {
+  const g = dreaming();
+  guess(g, [1, 'priest'], [5, 'astronaut']);
+  upTo(g, 'dreameater');
+  const step = view(g, host, 1, clock).controls.find(
+    (c) => c.action === 'night',
+  )!;
+  const value = (key: string) => step.fields.find((f) => f.key === key)?.value;
+  assert.deepEqual(
+    [value('g1player'), value('g1role'), value('g2role')],
+    [P(g, 1).id, 'priest', 'astronaut'],
+  );
+  assert.throws(
+    () => resolve(g, { g3player: P(g, 1).id, g3role: 'halo' }),
+    /Guess each player once/,
+  );
+  // Theirs corrected, one taken out and another put in.
+  resolve(g, {
+    g1role: 'halo',
+    g2player: '',
+    g2role: '',
+    g3player: P(g, 6).id,
+    g3role: 'comet',
+  });
+  finishNight(g);
+  assert.deepEqual(g.dawnAnnouncement!.names, ['P1', 'P6']);
+});

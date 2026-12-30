@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { RoleIcon } from '@/components/role-icon';
@@ -12,6 +12,8 @@ import { ChoiceTiles } from './tiles.tsx';
 
 export type Guess = { player: string; role: string };
 type Prompt = NonNullable<GameView['nightChoice']>;
+/** What the rows ask for: whom, and which roles. */
+type Asked = Pick<Prompt, 'guesses' | 'members' | 'guessRoles' | 'options'>;
 
 /** The rows a choice opens with: its sent guesses, a row for each fixed
  * player, or as many roles as are to be named. */
@@ -39,9 +41,13 @@ export function guessesReady(prompt: Prompt, rows: Guess[]) {
     return filled.length === prompt.members.length;
   return (
     filled.length > 0 &&
+    !halfGuessed(rows) &&
     new Set(filled.map((g) => g.player)).size === filled.length
   );
 }
+/** A row with a player and no role, or the other way round. */
+export const halfGuessed = (rows: Guess[]) =>
+  rows.some((g) => !g.player !== !g.role);
 
 /** Guesses of a player and their role: one row each, whose two parts open a
  * sheet of players and a sheet of roles. A choice about fixed players names
@@ -51,12 +57,15 @@ export function NightGuesses({
   prompt,
   rows,
   busy,
+  verdict,
   onChange,
 }: {
   game: GameView;
-  prompt: Prompt;
+  prompt: Asked;
   rows: Guess[];
   busy: boolean;
+  /** What stands under a row: for the Storyteller, whether it is right. */
+  verdict?: (row: Guess) => ReactNode;
   onChange: (rows: Guess[]) => void;
 }) {
   const nameOf = useRoleName();
@@ -78,6 +87,8 @@ export function NightGuesses({
   const roleFor = (id: string) => (id ? nameOf(id, role(id)?.name ?? id) : '');
   const rest = rows.filter((_, i) => i !== at);
   const others = rest.map((r) => r.player);
+  // One row for each player there is to guess, and never the same one twice.
+  const free = prompt.options.filter((p) => p.eligible);
   const offered = scriptRoles(game.script).filter(
     (r) =>
       !rolesOnly ||
@@ -130,6 +141,7 @@ export function NightGuesses({
               <span>{roleFor(row.role) || 'Choose a role'}</span>
               <ChevronDown aria-hidden="true" />
             </button>
+            {verdict?.(row)}
             {!fixed && rows.length > 1 && (
               <button
                 type="button"
@@ -144,7 +156,7 @@ export function NightGuesses({
           </div>
         );
       })}
-      {!fixed && rows.length < (prompt.guessLimit ?? 15) && (
+      {!fixed && rows.length < free.length && (
         <button
           type="button"
           className="secondary"
@@ -164,9 +176,7 @@ export function NightGuesses({
         <ChoiceTiles
           game={game}
           label="Choose a player"
-          options={prompt.options.filter(
-            (p) => p.eligible && !others.includes(p.id),
-          )}
+          options={free.filter((p) => !others.includes(p.id))}
           chosen={[rows[at]?.player ?? '']}
           onChoose={(id) => {
             set(at, { player: id });

@@ -207,14 +207,13 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         eligible: () => false,
       };
     case 'dreameater':
-      // One optional guess a night, from the second night.
+      // From the second night; the same player never twice in a night.
       return {
         ...base,
         guesses: 'free',
-        guessLimit: 1,
         optional: true,
         label:
-          'You may guess one player’s character. If you are right, they die. Three wrong guesses in total and you die. Or pass.',
+          'Visit any number of players and guess each one’s role. Everyone you guess correctly dies. After 3 wrong guesses in the game, you die.',
         eligible: (q) => living(q) && notMe(q),
       };
     case 'nightmare': {
