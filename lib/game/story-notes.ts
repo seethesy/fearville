@@ -23,7 +23,7 @@ export function noteText(
       const why =
         note.via === 'designated'
           ? 'is the Detective’s Sinful Villager and registers as a Horror to them'
-          : 'carries the Sinful curse and registers as a Horror';
+          : 'carries the Sinful curse and was seen as a Horror';
       return `Night ${note.night}: ${n(note.detective)} was told Yes about ${both(a, b)}. Neither is a Horror: ${n(note.seat)}, the ${roleName(note.role)}, ${why}.`;
     }
     case 'contradiction': {

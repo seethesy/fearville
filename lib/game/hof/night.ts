@@ -60,6 +60,7 @@ import {
   enforce,
   isHofRole,
   isSinful,
+  sinfulDecides,
   checkedAlignment,
   isWoken,
   wakesAbility,
@@ -410,7 +411,8 @@ export const pairClueHolds = (a: Player, b: Player, shown: string) =>
 // A working Teacher's clue is true when a neighbor was dealt the character.
 export const neighborClueHolds = (near: Player[], shown: string) =>
   near.some((q) => q.role === shown);
-// A Sinful Villager counts as a Horror for the Detective.
+// A Sinful Villager counts as a Horror for the Detective. For the curse that is
+// the suggested answer: the Storyteller may say No instead (`sinfulDecides`).
 export function detectiveAnswer(g: Game, a: Player, b: Player) {
   return [a, b].some((q) => team(q.role) === 'demon' || isSinful(g, q))
     ? 'Yes'
@@ -541,15 +543,19 @@ function resolvePair(
   );
   const actual =
     r === 'detective' ? detectiveAnswer(g, a, b) : judgeAnswer(g, a, b);
+  // The Sinful curse leaves the Detective's answer to the Storyteller: neither
+  // is false.
+  const open = r === 'detective' && sinfulDecides(g, [a, b]);
   const given = settledAnswer(g, p, fine, c, {
     truth: actual,
     differs: 'This differs from the actual characters.',
+    open,
   });
   requireThat(['Yes', 'No'].includes(given), 'Answer Yes or No.');
   told(
     ctx,
     given,
-    actual,
+    open ? given : actual,
     r === 'detective'
       ? given
       : given === 'Yes'

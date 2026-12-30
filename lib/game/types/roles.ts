@@ -604,7 +604,7 @@ export const CURSES: CurseDef[] = [
     name: 'Sinful',
     hidden: true,
     description:
-      'You register as Evil to every alignment check and as a Horror to the Detective. Your team and win condition do not change.',
+      'Abilities that check you see a Haunt or a Horror. The Storyteller decides which. Your team and win condition do not change.',
   },
   {
     id: 'fractured',

@@ -173,7 +173,7 @@ void test('a note rests only on delivered results that still stand', () => {
   assert.equal(curse[0].kind === 'red-herring' && curse[0].via, 'curse');
   assert.match(
     noteText(curse[0], (id) => id) ?? '',
-    /carries the Sinful curse and registers as a Horror\.$/,
+    /carries the Sinful curse and was seen as a Horror\.$/,
   );
 });
 

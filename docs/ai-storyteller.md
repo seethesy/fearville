@@ -91,8 +91,10 @@ names, notebooks or message text.
   count as known to the table.
 - A Detective's Yes about a pair with no Horror in it records which seat
   registered as one and why (`mistaken`, `via`): the Detective's
-  designated Sinful Villager or a Sinful curse. The Detective's Sinful
-  Villager is not tracked before that answer exists.
+  designated Sinful Villager or a Sinful curse. A table the server runs
+  always counts a Sinful curse as a Horror here; at other tables the
+  Storyteller may answer No. The Detective's Sinful Villager is not
+  tracked before that answer exists.
 - `truth` is what each seat the fact is about was dealt when it was told.
   It lives beside the game only, like every fact.
 - **Where it came from.** When the server's step is applied, the fact it
@@ -926,7 +928,7 @@ A finished game's recap can explain up to six turns of its story, under
 - **A Red Herring:** "Night 2: Ada was told Yes about Ben and Cy. Neither
   is a Horror: Ben, the Watchman, is the Detective’s Sinful Villager and
   registers as a Horror to them." A cursed Sinful seat reads "carries the
-  Sinful curse and registers as a Horror" instead.
+  Sinful curse and was seen as a Horror" instead.
 - **A contradiction:** whose two results cannot both be true, and whose
   matches the deal ("Ben was the Watchman"). It never says why the other
   was wrong.
