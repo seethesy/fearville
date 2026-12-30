@@ -1567,6 +1567,13 @@
   border-bottom: 1px solid var(--edge);
   padding: 4px;
 }
+/* How the points of a row come about, under its name. */
+.score-card dt small {
+  display: block;
+  text-align: left;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
 .score-card dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
@@ -1678,6 +1685,16 @@
   grid-template-columns: repeat(5, 1fr);
   grid-template-rows: 2fr 1fr 1fr;
   min-height: clamp(280px, 44dvh, 460px);
+}
+.loading-squares {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  width: min(100%, 440px);
+  margin-inline: auto;
+}
+.loading-squares span {
+  aspect-ratio: 1;
 }
 .loading-altar {
   grid-template-columns: repeat(3, 1fr);

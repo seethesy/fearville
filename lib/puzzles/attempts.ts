@@ -1,6 +1,6 @@
 import type { RoomPuzzle } from './room-deals.ts';
 import { challengeBoard } from './challenges.ts';
-import { scorePuzzle, scoreVersion } from './score.ts';
+import { effortOf, scorePuzzle, scoreVersion } from './score.ts';
 import type { AnyFlags } from '../flags/catalog.ts';
 import { PUZZLE_GAME_OFF, puzzleGameOn } from '../flags/catalog.ts';
 import { UserError } from '../http/response.ts';
@@ -552,9 +552,7 @@ export async function playAttempt(
       const points = scorePuzzle(
         row.level,
         next.score_ms ?? next.active,
-        puzzle.board?.par ?? puzzle.lab?.par,
-        next.moves,
-        next.checks,
+        effortOf(row.pattern, puzzle.board?.par ?? puzzle.lab?.par, next),
       );
       next.score = JSON.stringify({
         version: scoreVersion,
