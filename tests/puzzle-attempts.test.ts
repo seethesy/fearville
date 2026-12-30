@@ -356,7 +356,12 @@ void test('a game that is off opens nothing and keeps what was left', async () =
   const r = room();
   const { id } = await r.start(ann, free, 0);
   await savePuzzle(r.db, 'ann', id, 1);
-  const off = switchedOff('rite.board', 'puzzle.souls', 'puzzle.seal');
+  const off = switchedOff(
+    'rite.board',
+    'puzzle.souls',
+    'puzzle.seal',
+    'puzzle.spell',
+  );
   const shelf = await puzzleShelf(r.db, ann, {
     guest: null,
     flags: off,

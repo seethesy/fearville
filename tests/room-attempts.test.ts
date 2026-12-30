@@ -9,7 +9,7 @@ import {
 import { sendChallenges } from '../lib/puzzles/challenges.ts';
 import { savePuzzle } from '../lib/puzzles/saves.ts';
 import { openPuzzle } from '../lib/puzzles/open.ts';
-import type { RoomPuzzle } from '../lib/puzzles/room-deals.ts';
+import type { MaskPuzzle } from '../lib/puzzles/room-deals.ts';
 import { RESET, startPosition, UNDO } from '../lib/puzzles/run.ts';
 import { solutionFrom } from '../lib/puzzles/solution.ts';
 import type { PuzzleSource } from '../lib/puzzles/types.ts';
@@ -19,9 +19,9 @@ const GAMES = ['souls', 'seal'] as const;
 const names = { souls: 'Lost Souls', seal: 'Seal of Warding' };
 type Room = ReturnType<typeof room>;
 const puzzleOf = (r: Room, id: string) =>
-  JSON.parse(r.stored(id)!.puzzle) as RoomPuzzle;
+  JSON.parse(r.stored(id)!.puzzle) as MaskPuzzle;
 /** The steps of a dealt board's own answer, from its start. */
-const answerOf = (puzzle: RoomPuzzle) =>
+const answerOf = (puzzle: MaskPuzzle) =>
   solutionFrom(puzzle, startPosition(openPuzzle(puzzle)));
 const free = (pattern: 'souls' | 'seal', level: 1 | 4 = 1): PuzzleSource => ({
   source: 'free',

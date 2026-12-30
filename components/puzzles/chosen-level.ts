@@ -2,14 +2,16 @@ import { useCallback, useState } from 'react';
 import {
   ROOM_ONLY,
   gameLevels,
-  isPattern,
+  hasEveryLevel,
   type RoomGame,
   type RoomOnlyGame,
 } from '@/lib/puzzles/games';
 import type { Level } from '@/lib/rite/levels';
 import { rememberedLevel, rememberLevel } from './device';
 
-const LIMITED = Object.keys(ROOM_ONLY) as RoomOnlyGame[];
+const LIMITED = (Object.keys(ROOM_ONLY) as RoomOnlyGame[]).filter(
+  (game) => !hasEveryLevel(game),
+);
 /** The level itself, or the highest one the game has below it. */
 const within = (game: RoomGame, level: Level) =>
   gameLevels(game).findLast((own) => own <= level) ?? 1;
@@ -26,7 +28,7 @@ export function useChosenLevel(game: RoomGame | undefined) {
 
   const choose = useCallback((game: RoomGame, level: Level) => {
     if (!gameLevels(game).includes(level)) return;
-    if (isPattern(game)) setShared(level);
+    if (hasEveryLevel(game)) setShared(level);
     else setOwn((all) => ({ ...all, [game]: level }));
     rememberLevel(game, level);
   }, []);
@@ -34,12 +36,12 @@ export function useChosenLevel(game: RoomGame | undefined) {
   const start = useCallback((link: { game?: RoomGame; level?: Level }) => {
     const named = (game: RoomGame) =>
       (link.game === game && link.level) || rememberedLevel(game);
-    const forAll = !link.game || isPattern(link.game);
+    const forAll = !link.game || hasEveryLevel(link.game);
     setShared((forAll && link.level) || rememberedLevel() || 1);
     setOwn(Object.fromEntries(LIMITED.map((game) => [game, named(game)])));
   }, []);
 
   const level =
-    !game || isPattern(game) ? shared : within(game, own[game] ?? shared);
+    !game || hasEveryLevel(game) ? shared : within(game, own[game] ?? shared);
   return { level, choose, start };
 }

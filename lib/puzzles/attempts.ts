@@ -24,6 +24,7 @@ import { requirePlayable, requireSource } from './gate.ts';
 import { boardKey } from './key.ts';
 import { openPuzzle } from './open.ts';
 import { solutionFrom } from './solution.ts';
+import { claimLetters, nextSeed, remember } from './spell/order.ts';
 import { answers, replay, sinceReset, startPosition, takeStep } from './run.ts';
 import {
   ATTEMPT_ELSEWHERE,
@@ -119,7 +120,7 @@ async function attemptView(
     seed: row.seed,
     revision: row.revision,
     ...('edition' in puzzle ? { edition: puzzle.edition } : {}),
-    puzzle: openPuzzle(puzzle),
+    puzzle: openPuzzle(puzzle, row.id),
     steps: steps(row.steps),
     notes: JSON.parse(row.notes) as AttemptNotes,
     saved: !!saved,
@@ -179,7 +180,12 @@ const settleFree = (
 /** The edition of an attempt's case (`PuzzleRequest`), or null. */
 export const EDITION = "json_extract(puzzle,'$.edition')";
 
-type Opened = { ref: string | null; puzzle: () => Promise<AnyPuzzle> };
+type Opened = {
+  ref: string | null;
+  /** `fresh` finds a seed for a new puzzle, which no link names. */
+  puzzle: (fresh: () => Promise<{ seed: string }>) => Promise<AnyPuzzle>;
+};
+
 /** What a request asks for, refused when the player may not open it. */
 async function opened(
   db: D1Database,
@@ -198,12 +204,13 @@ async function opened(
   }
   if (wanted.source === 'table') {
     const { pattern, level } = wanted;
-    const seed = `night-${crypto.randomUUID().slice(0, 12)}`;
     return {
       pattern,
       ref: null,
-      puzzle: () =>
-        dealPuzzle({ pattern, level, seed, edition: CASES }, generation),
+      puzzle: async (fresh) => {
+        const { seed } = await fresh();
+        return dealPuzzle({ pattern, level, seed, edition: CASES }, generation);
+      },
     };
   }
   if (wanted.source === 'free') {
@@ -235,12 +242,14 @@ async function opened(
     }
     // A new case is one of today's; a replayed one is what its link names.
     const edition = wanted.seed === undefined ? CASES : wanted.edition;
-    const seed = wanted.seed ?? `night-${crypto.randomUUID().slice(0, 12)}`;
     return {
       pattern,
       ref: null,
-      puzzle: () =>
-        dealPuzzle({ pattern, level, seed, revision, edition }, generation),
+      puzzle: async (fresh) => {
+        const seed = wanted.seed ?? (await fresh()).seed;
+        const request = { pattern, level, seed, revision, edition };
+        return dealPuzzle(request, generation);
+      },
     };
   }
   if (wanted.source === 'campaign') {
@@ -339,7 +348,14 @@ export async function startAttempt(
     throw new UserError(PUZZLE_GAME_OFF);
   const left = await unfinished(db, owner, wanted, target, now);
   if (left) return reopenAttempt(db, owner, left.id, holder, now);
-  const puzzle = await target.puzzle();
+  let round: number | undefined;
+  const puzzle = await target.puzzle(async () => {
+    if (target.pattern !== 'spell' || !('level' in wanted))
+      return { seed: `night-${crypto.randomUUID().slice(0, 12)}` };
+    const next = await nextSeed(db, owner, wanted.level);
+    round = next.times;
+    return next;
+  });
   // A challenge or a saved puzzle brings its own game and level.
   requirePlayable(flags, puzzle.pattern, puzzle.level);
   const key = await boardKey(puzzle);
@@ -413,6 +429,9 @@ export async function startAttempt(
         row.id,
         owner.account ? null : now + GUEST_MS,
       ),
+    ...(puzzle.pattern === 'spell' && !puzzle.campaignStage
+      ? [remember(db, owner, puzzle, round ?? 1, now, now + GUEST_MS)]
+      : []),
   ]);
   return attemptView(db, row);
 }
@@ -607,7 +626,7 @@ export async function concedeAttempt(
       row = { ...row, ...clock, score_ms: scoreMs, conceded: now };
     }
     const puzzle = JSON.parse(row.puzzle) as AnyPuzzle;
-    const visible = openPuzzle(puzzle);
+    const visible = openPuzzle(puzzle, row.id);
     const played = steps(row.steps);
     const at = replay(visible, played, row)?.position ?? startPosition(visible);
     return {
@@ -629,7 +648,7 @@ function advance(row: AttemptRow, word: AttemptWord, now: number): AttemptRow {
   // may bring what was played before a pause and could not be sent then.
   if (fresh.length && row.since === null && !word.run) throw refused();
   const puzzle = JSON.parse(row.puzzle) as AnyPuzzle;
-  const visible = openPuzzle(puzzle);
+  const visible = openPuzzle(puzzle, row.id);
   const before = steps(row.steps);
   let run = replay(visible, before, row);
   for (const step of fresh) {
@@ -690,4 +709,5 @@ export const claimAttempts = (db: D1Database, account: string, guest: string) =>
         `UPDATE puzzle_attempts SET account=?1,guest=NULL,expires=CASE WHEN ${UNFINISHED} THEN expires ELSE NULL END WHERE account IS NULL AND guest=?2`,
       )
       .bind(account, guest),
+    ...claimLetters(db, account, guest),
   ]);

@@ -45,7 +45,8 @@ export async function POST(request: Request) {
         // The level's old name, for pages opened before there were levels.
         difficulty: difficultyOf(level),
         ...('answer' in puzzle ? {} : { edition: puzzle.edition }),
-        ...openPuzzle(puzzle),
+        // No attempt names this puzzle, so its words get a salt of their own.
+        ...openPuzzle(puzzle, crypto.randomUUID()),
       },
     });
   } catch (error) {

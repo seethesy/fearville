@@ -8,6 +8,7 @@ import { PATTERNS, type Pattern } from '../rite/types.ts';
 export const ROOM_ONLY = {
   souls: 'Lost Souls',
   seal: 'Seal of Warding',
+  spell: 'Spellcaster',
 } as const;
 export type RoomOnlyGame = keyof typeof ROOM_ONLY;
 /** Every game the Puzzle Room knows, by the name links and stored rows use. */
@@ -29,13 +30,18 @@ export const isScored = (game: RoomGame) => game !== 'ritual';
 export const gameSwitch = (game: RoomGame) =>
   `${isPattern(game) ? 'rite' : 'puzzle'}.${game}`;
 
-/** The levels of a game of the Puzzle Room alone; the others are locked. */
-const ROOM_ONLY_LEVELS: readonly Level[] = [1, 2, 3, 4];
+/** The levels of the games that lack some; the others are locked in them. */
+const SOME_LEVELS: Partial<Record<RoomGame, readonly Level[]>> = {
+  souls: [1, 2, 3, 4],
+  seal: [1, 2, 3, 4],
+};
 /**
  * The levels a game can ever be played at. A pattern's own (`offeredLevels` in
  * lib/rite/bank.ts) follow the boards in store; this is the scale it is on.
  */
 export const gameLevels = (game: RoomGame): readonly Level[] =>
-  isPattern(game) ? LEVELS : ROOM_ONLY_LEVELS;
+  SOME_LEVELS[game] ?? LEVELS;
+/** Games with every level share one choice of level (`useChosenLevel`). */
+export const hasEveryLevel = (game: RoomGame) => !SOME_LEVELS[game];
 /** The level every campaign's puzzles are played at, whatever their stage. */
 export const CAMPAIGN_LEVEL = 1 satisfies Level;

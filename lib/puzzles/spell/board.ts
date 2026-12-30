@@ -67,3 +67,10 @@ export const slotCells = ({ x, y, down, length }: Slot) =>
     y: y + (down ? i : 0),
   }));
 export const cellKey = ({ x, y }: { x: number; y: number }) => `${x},${y}`;
+
+/** Sets are named by their letters in alphabetical order. */
+export const setOf = ({ letters }: SpellBoard) =>
+  letters
+    .split('')
+    .sort((a, b) => (a < b ? -1 : 1))
+    .join('');

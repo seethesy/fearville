@@ -6,7 +6,7 @@ import type { StandalonePuzzle } from '../rite/puzzle.ts';
 import type { Pattern } from '../rite/types.ts';
 import { gridOf } from './boards/mask.ts';
 import { openPuzzle } from './open.ts';
-import type { AnyPuzzle, RoomPuzzle } from './room-deals.ts';
+import type { AnyPuzzle, MaskPuzzle, SpellPuzzle } from './room-deals.ts';
 import { focusedGroup, groupAt, moveSeal, type SealPlay } from './seal/play.ts';
 import { moveSouls, soulStep, type SoulsPlay } from './souls/play.ts';
 import {
@@ -69,7 +69,7 @@ function setAltar({ ritual }: StandalonePuzzle, at: Position) {
 }
 
 /** The paths of the answer, for the souls that are not home yet. */
-function guideAll({ board, answer }: RoomPuzzle, { souls }: Position) {
+function guideAll({ board, answer }: MaskPuzzle, { souls }: Position) {
   if (board.game !== 'souls' || !souls) return null;
   const out: string[] = [];
   let at: SoulsPlay | null = souls;
@@ -87,7 +87,7 @@ function guideAll({ board, answer }: RoomPuzzle, { souls }: Position) {
 }
 
 /** The wards of the answer that do not stand yet, stone by stone. */
-function wardAll({ board, answer }: RoomPuzzle, { seal }: Position) {
+function wardAll({ board, answer }: MaskPuzzle, { seal }: Position) {
   if (board.game !== 'seal' || !seal) return null;
   const grid = gridOf(board.mask);
   const out: string[] = [];
@@ -123,6 +123,10 @@ function wardAll({ board, answer }: RoomPuzzle, { seal }: Position) {
   return out;
 }
 
+/** The words that are missing, in the order of the crossword. */
+const castAll = ({ answer }: SpellPuzzle, { spell }: Position) =>
+  answer.words.filter((_, slot) => !spell?.placed[slot]);
+
 /** The games a conceded puzzle can be shown solving itself in. */
 const SOLVERS: Partial<Record<Pattern, Solver>> = {
   board: ({ board }, { blocks }) =>
@@ -144,12 +148,18 @@ const SOLVERS: Partial<Record<Pattern, Solver>> = {
  * when there is nothing to show.
  */
 export function solutionFrom(puzzle: AnyPuzzle, at: Position): string[] {
-  const solve = (from: Position) =>
-    'answer' in puzzle
-      ? puzzle.board.game === 'souls'
-        ? guideAll(puzzle, from)
-        : wardAll(puzzle, from)
-      : SOLVERS[puzzle.pattern]?.(puzzle, from);
+  const solve = (from: Position) => {
+    switch (puzzle.pattern) {
+      case 'souls':
+        return guideAll(puzzle, from);
+      case 'seal':
+        return wardAll(puzzle, from);
+      case 'spell':
+        return castAll(puzzle, from);
+      default:
+        return SOLVERS[puzzle.pattern]?.(puzzle, from);
+    }
+  };
   const here = solve(at);
   if (here) return here;
   const over = solve(startPosition(openPuzzle(puzzle)));

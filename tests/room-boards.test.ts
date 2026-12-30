@@ -13,7 +13,7 @@ import {
 import { ROOM_LEVELS, type RoomLevel } from '../lib/puzzles/boards/dealing.ts';
 import { gridOf } from '../lib/puzzles/boards/mask.ts';
 import { likeness, turnedBoard } from '../lib/puzzles/boards/variety.ts';
-import { gameLevels, ROOM_ONLY } from '../lib/puzzles/games.ts';
+import { gameLevels } from '../lib/puzzles/games.ts';
 import { boardKey } from '../lib/puzzles/key.ts';
 import { dealRoomPuzzle, ROOM_REVISION } from '../lib/puzzles/room-deals.ts';
 import { dealSeal } from '../lib/puzzles/seal/deal.ts';
@@ -121,7 +121,7 @@ void test('a request without a revision is dealt by the newest', () => {
         dealRoomPuzzle({ pattern: 'seal', level: 1, seed: 'gate', revision }),
       UserError,
     );
-  for (const pattern of Object.keys(ROOM_ONLY) as Game[]) {
+  for (const pattern of GAMES) {
     assert.deepEqual(gameLevels(pattern), ROOM_LEVELS);
     assert.throws(
       () => dealRoomPuzzle({ pattern, level: 5, seed: 'gate' }),
