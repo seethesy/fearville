@@ -16,6 +16,7 @@ import {
   closeNightPopups,
   controlTime,
   DESKTOP,
+  expectNoSidewaysScroll,
   motionOn,
   nightTaskPlayer,
   openFixture,
@@ -429,9 +430,13 @@ for (const [label, viewport] of [
       );
       // The death was told before: this portrait has no strokes.
       await expect(comet.locator('.is-dead')).toHaveCount(0);
-      expect(
-        await comet.evaluate((el) => el.scrollWidth <= el.clientWidth),
-      ).toBe(true);
+      // The comet itself falls in from outside, where the overlay clips it.
+      await expectNoSidewaysScroll(page);
+      for (const words of ['.moment-comet-name', '.moment-comet-words']) {
+        const box = (await comet.locator(words).boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+      }
       await comet.click();
       await expect(comet).toHaveCount(0);
       const dawn = page.getByRole('dialog', { name: 'Dawn · Night 1' });
