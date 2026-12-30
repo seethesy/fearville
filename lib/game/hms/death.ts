@@ -17,6 +17,7 @@ import {
   isWorkingCelestial,
   keptByCelestial,
 } from './celestial.ts';
+import { lokiFollows } from './loki.ts';
 import { missingList, tulipDeath, tulipDied } from './red-tulip.ts';
 import { keptByLover, loverLost, LOVER_LIVES } from './star-crossed.ts';
 export function prevent(g: Game, d: DeathItem) {
@@ -167,6 +168,7 @@ export function afterKill(
     );
   }
   loverLost(g, v, now);
+  lokiFollows(g, v, now);
   tulipDied(g, v, d, c, now);
   auroraDied(g, v, d, c, now);
   if (v.role === 'moonshiner')

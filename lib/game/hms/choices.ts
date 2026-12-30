@@ -36,7 +36,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
     `Choose ${n === 1 ? 'a player' : n + ' different players'}`;
   switch (r) {
     case 'stargazer':
-      // Night 1 only: later nights the Stargazer just learns.
+      // Their first night only: later nights the Stargazer just learns.
       if (!base.count) return null;
       return {
         ...base,
@@ -146,6 +146,13 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
                   : 'to bring back at dawn'
             }, or pass to save it.`,
         once: { ask: 'Visit {who}?' },
+        eligible: dead,
+      };
+    case 'loki':
+      return {
+        ...base,
+        label:
+          'Choose a dead player. At dawn you become their role, win condition included.',
         eligible: dead,
       };
     case 'miasma':

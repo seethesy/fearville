@@ -48,6 +48,7 @@ import { listed } from '../listed.ts';
 import { ALLEGIANCES, type Allegiance } from '../comet.ts';
 import { resolveBlackHole } from './black-hole.ts';
 import { suggestions } from './suggestions.ts';
+import { resolveLoki } from './loki.ts';
 import { resolveOracle, showQuestions } from './oracle.ts';
 import { resolveProphet } from './prophet.ts';
 import { resolveDreameater } from './dreameater.ts';
@@ -825,6 +826,8 @@ export function resolveAbility(
     case 'priest':
     case 'necromancer':
       return resolveDeadVisit(c, context);
+    case 'loki':
+      return resolveLoki(g, c, context);
     case 'miasma':
       return resolveMiasma(g, context);
     case 'grimreaper':

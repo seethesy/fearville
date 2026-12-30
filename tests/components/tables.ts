@@ -539,6 +539,24 @@ function shinigamiView() {
   g.nightChoiceDeadline = now + 60_000;
   return view(g, { id: g.players[0].id, host: false }, 1, now);
 }
+/** A Loki in seat 1: on the first day, with nobody dead, and on the night they
+ * choose, with four players dead. */
+function lokiViews() {
+  const { g, task } = night('celestialsPlus', 'loki', 3);
+  const now = Date.now();
+  g.players[1].name = 'Maximilian of the Northern Gate';
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  const seat = () => view(g, { id: g.players[0].id, host: false }, 1, now);
+  const alive = g.players.map((p) => p.alive);
+  for (const p of g.players) p.alive = p.publicAlive = true;
+  const start = seat();
+  g.players.forEach((p, i) => {
+    p.alive = p.publicAlive = alive[i] && i !== 1 && i !== 2;
+  });
+  hms(g).nightStartDead = g.players.filter((p) => !p.alive).map((p) => p.id);
+  return { start, night: seat() };
+}
 /** A Red Tulip in seat 1 whom the Horror killed by day, with every curse in
  * play: that day and the night after it before they have chosen, and once they
  * have. */
@@ -591,6 +609,7 @@ const tables = () => ({
     dreameater: dreameaterViews(),
     shinigami: shinigamiView(),
     redTulip: redTulipViews(),
+    loki: lokiViews(),
   },
   jester: jesterViews(),
   exorcist: secondNight('exorcist'),

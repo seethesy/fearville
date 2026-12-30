@@ -180,6 +180,7 @@ export function executeCommand(
     'resolveDeath',
     'newTarget',
     'tulipHolder',
+    'newLover',
     'approveQuestions',
     'soberFools',
     'execute',

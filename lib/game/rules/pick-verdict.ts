@@ -16,6 +16,7 @@ const DEAD_AT_DUSK = [
   'gravedigger',
   'priest',
   'necromancer',
+  'loki',
   'hofmedium',
   'mortician',
 ];

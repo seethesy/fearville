@@ -7,14 +7,15 @@ import {
   type Game,
 } from './types.ts';
 
-/** Keeps what a player is told on the first night for their character card. */
+/** Keeps what a player is told on their first night for their character card. */
 export function keepStartInformation(
   g: Game,
   player: string,
   task: string,
   text: string,
 ) {
-  if (g.night !== 1 || g.phase !== 'night') return;
+  if (g.phase !== 'night') return;
+  if (g.night !== 1 && !g.hms?.lateStart?.includes(player)) return;
   g.startTold ??= {};
   // A task told again corrects what it told before.
   const others = (g.startTold[player] ?? []).filter((t) => t.task !== task);

@@ -31,7 +31,7 @@ import { horrorWaitNote } from './horror-wait.ts';
 import { mediumReaches } from './medium.ts';
 import { prevent, validateTriggers, afterKill } from './death.ts';
 import { celestialSettled } from './settled.ts';
-import { loverLost } from './star-crossed.ts';
+import { loverLost, missingLover } from './star-crossed.ts';
 import { holderWaits } from './red-tulip.ts';
 import { eclipseFalls, eclipsedToday } from './solar-eclipse.ts';
 import { hmsControls } from '../hms-view/controls.ts';
@@ -64,7 +64,7 @@ export const celestials: ScriptRules = {
   left: loverLost,
   settled: celestialSettled,
   nightNote: horrorWaitNote,
-  nightWaits: (g) => questionsWaiting(g) || holderWaits(g),
+  nightWaits: (g) => questionsWaiting(g) || holderWaits(g) || missingLover(g),
   dawnWaits: holderWaits,
   questionSheets,
   dawn: celestialDawn,

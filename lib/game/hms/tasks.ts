@@ -22,11 +22,13 @@ import {
   livingNeighbors,
   stActor,
   seats,
+  startsTonight,
   team,
 } from '../rules/shared.ts';
 import { mayPull } from './black-hole.ts';
 import { horrorWaits } from './horror-wait.ts';
 import { spent } from './quasar.ts';
+import { lokiChooses } from './loki.ts';
 import { learnsLover } from './star-crossed.ts';
 // ---------------------------------------------------------------- tasks
 
@@ -65,6 +67,7 @@ export function canAct(g: Game, p: Player, r: string) {
     return false;
   if (r === 'illomen' && p.used) return false;
   if (r === 'starcrossed' && !learnsLover(g, p)) return false;
+  if (r === 'loki' && !lokiChooses(g, p)) return false;
   if (p.alive) return true;
   return (
     s.medium?.night === g.night &&
@@ -72,10 +75,30 @@ export function canAct(g: Game, p: Player, r: string) {
     GRANTABLE.includes(r)
   );
 }
+/** Who learns tonight what their role learns only on a first night. */
+const startOnly = (g: Game) =>
+  g.night === 1
+    ? []
+    : g.players.filter(
+        (p) =>
+          startsTonight(g, p) &&
+          HMS_FIRST.includes(p.role) &&
+          !HMS_OTHER.includes(p.role),
+      );
 export function hmsTasks(g: Game): Task[] {
   const s = hms(g);
+  // A role somebody got this morning has its first night now. One with no slot
+  // on later nights acts before the others.
+  const late = startOnly(g);
+  const again = refreshedInfoRoles(g);
   const order =
-    g.night === 1 ? HMS_FIRST : [...refreshedInfoRoles(g), ...HMS_OTHER];
+    g.night === 1
+      ? HMS_FIRST
+      : [
+          ...again,
+          ...late.map((p) => p.role).filter((r) => !again.includes(r)),
+          ...HMS_OTHER,
+        ];
   const st = stActor(g);
   const out: Task[] = [];
   const special = (key: string, name: string, player = '') =>
@@ -143,6 +166,10 @@ export function hmsTasks(g: Game): Task[] {
     for (const p of seats(g))
       if (
         (hofActs(p) === r || (p.copy?.role === r && p.alive)) &&
+        (HMS_OTHER.includes(r) ||
+          g.night === 1 ||
+          again.includes(r) ||
+          late.includes(p)) &&
         canAct(g, p, r)
       )
         out.push(taskFor(r, p, g.done));

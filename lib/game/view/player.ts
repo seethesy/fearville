@@ -49,6 +49,7 @@ import { nightOrder } from './host.ts';
 import { aftermathFields, nightFields, type ChoiceTask } from './night.ts';
 import { recapFields } from './recaps.ts';
 import { rulingFields, skipHint } from './ruling.ts';
+import { deadRoles } from '../hms/loki.ts';
 import { executedJester } from '../hof/jester.ts';
 import { voteFields } from './votes.ts';
 import { onlineView } from '../online.ts';
@@ -308,6 +309,8 @@ export function view(
     recaps: recapFields(g, a, now, compactRecaps),
     players: seatFields(g, a),
     character: characterView(g, a, me),
+    // Loki's own list of who the dead were.
+    deadRoles: deadRoles(g, me),
     ...storytellerFields(g, a),
     ...voteFields(g, a),
     ...feedFields(g, a),

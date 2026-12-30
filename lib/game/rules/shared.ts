@@ -123,6 +123,7 @@ export const TARGET_LIFE: Record<string, 'living' | 'dead'> = {
   nightmareRuling: 'living',
   medium: 'dead',
   gravedigger: 'dead',
+  loki: 'dead',
   priest: 'dead',
   necromancer: 'dead',
   // Horrors of Fearville
@@ -176,6 +177,7 @@ export const TARGETING = [
   'gravedigger',
   'priest',
   'necromancer',
+  'loki',
   'miasma',
   'grimreaper',
   'solareclipse',
@@ -233,13 +235,16 @@ export function usageHolder(g: Game, p: Player, r: string): Player {
   if (p.copy?.role !== r || actsAs(p) === r) return p;
   return g.players.find((q) => q.id === p.copy!.from) ?? p;
 }
+/** The first night, or the first with a role somebody got during the game. */
+export const startsTonight = (g: Game, p?: Player | null) =>
+  g.night === 1 || (!!p && !!g.hms?.lateStart?.includes(p.id));
 /** Abilities that may choose fewer players than their most. */
 export const mayPickFewer = (r: string) =>
   ['werewolf', 'supernova'].includes(r);
 // The Revenant kills a second player after a day with no execution
 // (a tie or a Magistrate's pardon included). g.execution holds the day's
 // execution until dawn.
-// The Stargazer visits only on night 1; after that they learn who visits the
+// The Stargazer visits only on their first night; after that they learn who visits the
 // watched player. The Astrologist is shown a role, no choice.
 // A Supernova whose second kill is spent (`p.used`) picks one.
 export const targetCount = (r: string, g: Game, p?: Player | null) =>
@@ -252,7 +257,7 @@ export const targetCount = (r: string, g: Game, p?: Player | null) =>
         ? 2
         : 1
       : r === 'stargazer'
-        ? g.night === 1
+        ? startsTonight(g, p)
           ? 1
           : 0
         : r === 'detective' || r === 'judge'

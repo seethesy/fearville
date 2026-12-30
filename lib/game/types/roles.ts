@@ -163,6 +163,12 @@ export const HMS_ROLES: RoleDef[] = [
     'If you are executed, everyone learns how many Evil players voted for you.',
   ],
   [
+    'loki',
+    'Loki',
+    'traveler',
+    'You see the role of every dead player. On Night 3, choose a dead player and become their role, win condition included. If no one is dead, you become the role of the first player to die.',
+  ],
+  [
     'necromancer',
     'Necromancer',
     'minion',

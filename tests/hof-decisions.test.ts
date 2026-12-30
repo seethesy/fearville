@@ -31,6 +31,7 @@ const CELESTIALS_ACTIONS = [
   'eclipseFalls',
   'redTulip',
   'tulipHolder',
+  'newLover',
   'fateweaverPref',
   'approveQuestions',
 ];

@@ -113,6 +113,7 @@ export const HMS_OTHER = [
   'gravedigger',
   'priest',
   'necromancer',
+  'loki',
   'prophet',
   'comet',
   'oracle',

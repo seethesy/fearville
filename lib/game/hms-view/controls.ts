@@ -5,6 +5,7 @@ import { holdsClaim } from '../rules/claims.ts';
 import { declarationControls } from '../rules/fields.ts';
 import { eclipsedToday } from '../hms/solar-eclipse.ts';
 import { choosing, undecided } from '../hms/red-tulip.ts';
+import { awaitingLover } from '../hms/star-crossed.ts';
 import { curseLabel } from '../rules/curses.ts';
 import { nameOf } from '../engine/shared.ts';
 import { check, select, none } from './fields.ts';
@@ -68,6 +69,22 @@ export function hmsControls(
               'holder',
               `Living Villager who is ${curseLabel(waits.curse)}`,
               ps.filter((o) => waits.among.some((p) => p.id === o.value)),
+              '',
+              true,
+            ),
+          ],
+        );
+      const lovers = awaitingLover(g);
+      if (lovers && g.phase !== 'night')
+        add(
+          'newLover',
+          `Choose a lover for ${lovers.p.name}`,
+          `${lovers.p.name} is the Star-crossed now. Pick another Villager as their lover: they can’t die while that player lives. They learn it tonight, and the lover is not told.`,
+          [
+            select(
+              'lover',
+              `${lovers.p.name}’s lover`,
+              ps.filter((o) => lovers.among.some((p) => p.id === o.value)),
               '',
               true,
             ),

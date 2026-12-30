@@ -14,6 +14,7 @@ import {
 import { hms, roleName, team } from '../rules/shared.ts';
 import { closeBlackHoles } from './black-hole.ts';
 import { tellEvilOfCelestial } from './celestial.ts';
+import { lokiAtDawn, lokiWaits } from './loki.ts';
 import { openQuestions } from './oracle.ts';
 import { askAtDawn, lapseTulips } from './red-tulip.ts';
 import { forgetEclipsed } from './solar-eclipse.ts';
@@ -24,6 +25,7 @@ export function celestialNight(g: Game, now: number) {
   const s = hms(g);
   openQuestions(g);
   tellEvilOfCelestial(g, now);
+  lokiWaits(g, now);
   // An infection on a player who has since died expires.
   if (
     s.infected &&
@@ -144,6 +146,7 @@ export function celestialDawn(g: Game, now: number) {
   );
   if (!s.freeMarks?.length) delete s.freeMarks;
   const news = cometNews(g, now);
+  lokiAtDawn(g, now);
   // An Ill Omen's curse takes hold at dawn, if the Villager is
   // still uncursed.
   for (const omen of s.omens ?? []) {

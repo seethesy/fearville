@@ -287,6 +287,16 @@ export type HmsState = {
   supernova?: { day: number; dead: string[]; voted: string[] };
   /** What each Red Tulip's ability came to. One who stands here has used it. */
   tulips?: Tulip[];
+  /** Whose role each Loki takes on at the next dawn (`chosen`: they picked them
+   * at night), or that they wait for the first player to die. */
+  loki?: Record<
+    string,
+    'waits' | { from: string; role: string; chosen?: boolean }
+  >;
+  /** Who was dead when a Loki died: the last roles they know. */
+  lokiKnew?: Record<string, string[]>;
+  /** Players whose role is new this morning: tonight is their first night. */
+  lateStart?: string[];
   /** What an Aurora's execution told everyone, and the day it did. */
   aurora?: { player: string; day: number; evil: number };
   /** The Amaterasu skips this night. Only they and the Storyteller know. */
@@ -352,7 +362,8 @@ export type HmsState = {
   // the dead player the Medium woke on this night
   woken?: { medium: string; target: string; night: number };
   travelerWins?: string[]; // Travelers who have won, or have met their goal while the game runs
-  // Executioners whose target died, but not by execution, or left the table.
+  // Executioners whose target died, but not by execution, or left the table,
+  // and Star-crossed players who got the role during the game.
   targetsOwed?: string[];
   // The goals met before a Jester won alone: `travelerWins` holds only the Jester then.
   goalsMet?: string[];

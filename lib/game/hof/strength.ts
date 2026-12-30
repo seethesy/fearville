@@ -215,8 +215,7 @@ export const ROLE_RATINGS: Readonly<Record<string, RoleRating>> = {
 /**
  * Every Divine Celestials role (script ids `holyMoonStars` and
  * `celestialsPlus`), keyed by role id (the Plus Constellation is `asterism`).
- * Same scale, subcategories and order as `ROLE_RATINGS`. The script has no
- * Travelers.
+ * Same scale, subcategories and order as `ROLE_RATINGS`.
  */
 export const CELESTIALS_RATINGS: Readonly<Record<string, RoleRating>> = {
   // Villagers, Standard
@@ -243,6 +242,8 @@ export const CELESTIALS_RATINGS: Readonly<Record<string, RoleRating>> = {
   amaterasu: villager(3, 'Protection', [0, 0, 3, 0], true),
   redtulip: villager(2, 'Support', [0, 0, 1, 2], true),
   aurora: villager(2, 'Information', [0, 2, 0, 0], true),
+  // Travelers: a lean, no subcategory ratings
+  loki: traveler(3, 'Neutral'),
   // Haunts
   sunspot: haunt(3, 'Disruption', [0, 3, 0, 0]),
   blackhole: haunt(3, 'Deception', [0, 0, 3, 0]),

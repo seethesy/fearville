@@ -265,6 +265,11 @@ export function celestialFields(
         'At dawn the Gravedigger adopts a dead Villager’s night information or protection ability, or the Polestar’s, and stays the Gravedigger. Any other pick: nothing happens.',
       );
       break;
+    case 'loki':
+      notes.push(
+        `At dawn ${p?.name ?? 'Loki'} becomes this player’s role, with its team, ability and win. Nobody is told but them, and the Evil team if they join it at a table of 7 or more.`,
+      );
+      break;
     case 'medium':
       notes.push(
         'Once per game. A dead Villager gets a private chat and, if their ability is a night information or protection ability that isn’t spent, may use it tonight. Anyone else: nothing happens.',

@@ -62,6 +62,7 @@ export function OwnCard({
       // A changed card is a new one, dealt face down.
       key={card.seal}
       character={game.character}
+      dead={game.deadRoles}
       script={game.script}
       open={dealt || (revealed && !(card.dealt && held))}
       dealt={dealt}

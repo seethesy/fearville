@@ -1667,6 +1667,7 @@ void test('the night orders match the Standard and Plus script', () => {
     'gravedigger',
     'priest',
     'necromancer',
+    'loki',
     'prophet',
     'comet',
     'oracle',

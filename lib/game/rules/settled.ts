@@ -49,6 +49,7 @@ const EFFECTS = [
   'gravedigger',
   'priest',
   'necromancer',
+  'loki',
   'miasma',
   'grimreaper',
   'solareclipse',

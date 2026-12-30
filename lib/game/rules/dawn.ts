@@ -21,7 +21,10 @@ export function hmsDawn(g: Game, now: number, played = true) {
     if (kind === 'revive' && !s.revived?.includes(player))
       (s.revived ??= []).push(player);
   // The role a Fractured player was given lasts through the day.
-  if (played) delete s.dayRoles;
+  if (played) {
+    delete s.dayRoles;
+    delete s.lateStart;
+  }
   forgetClaims(g);
   for (const p of g.players)
     if (p.fracturedTonight) (s.dayRoles ??= {})[p.id] = p.fracturedTonight;

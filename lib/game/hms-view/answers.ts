@@ -10,6 +10,7 @@ import {
   roleName,
   ST,
   stargazerVisitorIds,
+  startsTonight,
   type Task,
 } from '../rules/shared.ts';
 import { loverOf } from '../hms/star-crossed.ts';
@@ -86,7 +87,7 @@ export function celestialAnswer(
     case 'stargazer': {
       const watched = hms(g).stargazer[p.id];
       // The first night picks the player; nothing is told yet.
-      if (g.night === 1 || !watched) return null;
+      if (startsTonight(g, p) || !watched) return null;
       return {
         kind: 'names',
         label: `Players who visited ${nameOf(g, watched)}`,

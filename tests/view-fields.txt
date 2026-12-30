@@ -95,6 +95,7 @@ dawnAnnouncement.playerIds[]: string
 dawnAnnouncement.skipped: boolean
 dawnPlan: null
 day: number
+deadRoles: null
 deadline: null | number
 declaredDeath: null | object
 declaredDeath.by: string
@@ -710,6 +711,7 @@ dawnPlan.shields: object
 dawnPlan.shields{}: string
 dawnPlan.winner: string
 day: number
+deadRoles: null
 deadline: null | number
 declaredDeath: null | object
 declaredDeath.by: string

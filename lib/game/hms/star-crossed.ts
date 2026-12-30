@@ -116,6 +116,46 @@ export function lossesAtDawn(g: Game, now: number) {
   }
 }
 
+/**
+ * A living Star-crossed player who got the role during the game and has no
+ * lover yet, while there is another living Villager to pick.
+ */
+export function awaitingLover(g: Game) {
+  const p = g.players.find(
+    (p) =>
+      g.hms?.targetsOwed?.includes(p.id) &&
+      p.role === 'starcrossed' &&
+      p.alive &&
+      !p.departed &&
+      !p.charge,
+  );
+  const among = p ? newLovers(g, p) : [];
+  return p && among.length ? { p, among } : null;
+}
+const newLovers = (g: Game, p: Player) =>
+  g.players.filter(
+    (q) =>
+      q.id !== p.id && q.alive && !q.departed && team(q.role) === 'townsfolk',
+  );
+/** What the coming night waits for, or ''. */
+export function missingLover(g: Game) {
+  const waits = awaitingLover(g);
+  return waits
+    ? `Choose a lover for ${waits.p.name} (Star-crossed) first.`
+    : '';
+}
+/** The Storyteller's pick. The player learns it tonight, as at a start. */
+export function giveLover(g: Game, c: Command, now: number): string {
+  const waits = awaitingLover(g);
+  requireThat(waits, 'Nobody is waiting for a lover.');
+  const { p, among } = waits!;
+  const lover = among.find((q) => q.id === clean(c.lover));
+  requireThat(lover, 'Choose another living Villager.');
+  p.charge = lover!.id;
+  log(g, `${p.name} (Star-crossed) has ${lover!.name} as their lover.`, now);
+  return `${p.name}’s lover is ${lover!.name}. ${p.name} learns it tonight.`;
+}
+
 /** Whether they still have to learn who their lover is. */
 export const learnsLover = (g: Game, p: Player) =>
   g.done.includes('starcrossed:' + p.id) || !hms(g).loversTold?.includes(p.id);

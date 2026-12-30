@@ -27,6 +27,7 @@ import { declare } from '../rules/vengeful.ts';
 import { judgeTogether } from './death.ts';
 import { chooseCurse, chooseHolder } from './red-tulip.ts';
 import { eclipseFalls, eclipsedToday } from './solar-eclipse.ts';
+import { giveLover } from './star-crossed.ts';
 import { isDay } from '../rules/identity.ts';
 
 const RECORDED = 'Your choice is recorded.';
@@ -139,6 +140,8 @@ export function celestialAction(
       return chooseCurse(g, actor, c, now);
     case 'tulipHolder':
       return chooseHolder(g, c, now);
+    case 'newLover':
+      return giveLover(g, c, now);
     case 'amaterasu':
       return skipTonight(g, actor, c, now);
     case 'polestar':
