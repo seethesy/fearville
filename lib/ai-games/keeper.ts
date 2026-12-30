@@ -19,7 +19,7 @@ import {
   saveRun,
   type RunState,
 } from './record.ts';
-import type { RunSettings, Speed } from './settings.ts';
+import { gameOf, type RunSettings, type Speed } from './settings.ts';
 import { STARTS_AT, type Match } from './state.ts';
 
 /** The name of the object that plays a run. No table code has a colon. */
@@ -249,8 +249,7 @@ export class RunKeeper {
     const { settings } = run;
     // Its own seed, and the same one if this is tried again.
     const seed = `${run.id.replaceAll('-', '').slice(0, 10)}-${run.place}`;
-    const { games: _, speed: __, ...game } = settings;
-    const match = startMatch({ ...game, seed });
+    const match = startMatch(gameOf(settings, seed));
     const id = await openGame(
       this.db(),
       {

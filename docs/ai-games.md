@@ -62,6 +62,14 @@ choices considered with their scores, and whether it was drawn at random.
 - **Randomness** is the chance that a choice is drawn from the legal ones
   instead. At 100% every choice is, and each is marked.
 
+Archetype and skill start on **Random** for every player, and an admin can
+set either for one player or for everyone. What is left on Random is drawn for
+each game from that game's seed (`gameOf` in `settings.ts`, `drawCpus` in
+`mix.ts`), each kind as likely as the next. A Breaker is never drawn: it sits
+down only when it is asked for. The settings of a run keep `''` for Random. A
+game, its log and its rows in D1 only ever hold what was drawn, so no figure
+has a player called Random.
+
 A CPU's claims are typed (`Claim` in `types.ts`), never free text, so another
 CPU can weigh them. Two claims that cannot both be true lower the trust in the
 people who made them. A bluff is a role the player has reason to think nobody
@@ -345,6 +353,7 @@ pairs, which are kept with who gave them.
 | `tests/ai-marks.test.ts`                          | The questions, what a file of marks must have, loading twice, and scores that do not move             |
 | `tests/ai-pairs.test.ts`                          | Weights found again from answers, random answers, the choice of pairs, and answers that outlive a log |
 | `tests/ai-draft.test.ts`                          | The setup page: what a change of version or size keeps and drops                                      |
+| `tests/ai-mix.test.ts`                            | Players drawn from a seed, how often each kind comes, and a table mix that is met in every game       |
 | `tests/table-object/ai-run.test.ts`               | A queue on real alarms, a restart, real tables' data untouched, and who is refused                    |
 | `tests/components/ai-marks.test.tsx`              | Loading a file with some of everything, and marks shown as plain text beside the score                |
 | `tests/components/ai-record.test.tsx`             | The filters, the address that keeps them, sorting from the keyboard and rows with no value            |

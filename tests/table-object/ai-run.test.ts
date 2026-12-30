@@ -23,6 +23,7 @@ import type { Pairs, Results } from '@/lib/ai-games/pairs-store';
 import type { RunView } from '@/lib/ai-games/keeper';
 import type { GameRow, Figures } from '@/lib/ai-games/library';
 import { defaultSeat, type RunSettings } from '@/lib/ai-games/settings';
+import { ARCHETYPES, SKILLS } from '@/lib/game/cpu/types';
 import { styleOf } from '@/lib/game/storyteller/styles';
 import { table } from '@/lib/game/table-client';
 import { hash } from '@/lib/http';
@@ -104,6 +105,7 @@ const settings = (over: Partial<RunSettings> = {}): RunSettings => ({
 });
 const start = async (over?: Partial<RunSettings>) =>
   (await admin<{ id: string }>('/api/admin/ai-games', '', settings(over))).id;
+const ways = (archetype: string, skill: string) => ({ archetype, skill });
 const stub = (id: string) => table(`ai:${id}`);
 const alarm = (id: string) =>
   runInDurableObject(stub(id), (_, state) => state.storage.getAlarm());
@@ -412,6 +414,35 @@ test('an admin pauses, resumes, speeds up and stops a run', async () => {
         .all()
     ).results,
   ).toEqual([{ state: 'stopped' }]);
+});
+
+test('players left open are drawn for each game, and only what they were is kept', async () => {
+  const seats = Array.from({ length: 5 }, (_, i) => defaultSeat(i));
+  seats[1].cpu = { archetype: 'Leader', skill: 'Expert', randomness: 20 };
+  const id = await start({ games: 2, seats });
+  await sleep(id);
+  const { results } = await database()
+    .prepare(
+      'SELECT g.place, s.seat, s.archetype, s.skill FROM ai_games g JOIN ai_game_seats s ON s.game = g.id WHERE g.run = ? ORDER BY g.place, s.seat',
+    )
+    .bind(id)
+    .all<{ place: number; seat: number; archetype: string; skill: string }>();
+  expect(results).toHaveLength(10);
+  for (const s of results) {
+    expect(ARCHETYPES).toContain(s.archetype);
+    expect(s.archetype).not.toBe('Breaker');
+    expect(SKILLS).toContain(s.skill);
+    if (s.seat === 2) expect(s).toMatchObject(ways('Leader', 'Expert'));
+  }
+  const table = (place: number) =>
+    results.filter((s) => s.place === place).map((s) => [s.archetype, s.skill]);
+  expect(table(1)).not.toEqual(table(2));
+  // The set itself still says they are left open.
+  const set = await database()
+    .prepare('SELECT settings FROM ai_runs WHERE id = ?')
+    .bind(id)
+    .first<{ settings: string }>();
+  expect(JSON.parse(set!.settings).seats[0].cpu).toMatchObject(ways('', ''));
 });
 
 test('no more than five runs go on at once', async () => {

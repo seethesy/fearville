@@ -4,6 +4,7 @@
 import { STYLE_PARTS, scaled, styleOf } from '../game/storyteller/styles.ts';
 import type { StyleId, StyleWeights } from '../game/storyteller/styles.ts';
 import { CURSES } from '../game/types.ts';
+import { isMixed, mixIssue, NO_MIX, type Mix } from './mix.ts';
 import {
   PLAYERS,
   presetsOf,
@@ -18,7 +19,7 @@ import {
   rolesIssue,
   type RoleSettings,
   type RunSettings,
-  type SeatSettings,
+  type SeatChoice,
   type Speed,
 } from './settings.ts';
 
@@ -35,7 +36,9 @@ export type Draft = {
   /** Where the sliders stand. What counts is each one's share of them all. */
   weights: StyleWeights;
   /** Every seat a game can have. The first `players` of them are played. */
-  seats: SeatSettings[];
+  seats: SeatChoice[];
+  /** How many of each kind of player the whole table is to have. */
+  mix: Mix;
 };
 
 const NOTHING = Object.fromEntries(
@@ -52,6 +55,7 @@ export const newDraft = (): Draft => ({
   style: 'balanced',
   weights: styleOf('balanced').weights!,
   seats: CPU_NAMES.map((_, i) => defaultSeat(i)),
+  mix: NO_MIX,
 });
 
 /** The roles a seat can be given: of the preset, of the picks, or any. */
@@ -69,9 +73,10 @@ const between = (n: number, [least, most]: readonly [number, number]) =>
 /**
  * The draft with `change` made. Every other choice that is still legal is
  * kept, and one that is not is dropped: a role this version or this many
- * players cannot have, a preset for another number of players, and the role
- * of a seat that nobody sits in or that is not in play. How many roles are
- * picked is not looked at here: the page counts them team by team.
+ * players cannot have, a preset for another number of players, and all that
+ * was chosen for a seat that nobody sits in, so that a new player starts with
+ * nothing chosen. How many roles are picked, and whether the table mix still
+ * fits, is not looked at here: the page says what is wrong with them.
  */
 export function redraft(draft: Draft, change: Partial<Draft>): Draft {
   const d = { ...draft, ...change };
@@ -87,7 +92,9 @@ export function redraft(draft: Draft, change: Partial<Draft>): Draft {
   const open = new Set(seatRoles(d));
   d.seats = d.seats.map((s, i) => {
     // Each role is one seat's, and the first to have it keeps it.
-    const stays = i < d.players && open.delete(s.role);
+    if (i >= d.players)
+      return { ...s, role: '', cpu: { ...s.cpu, archetype: '', skill: '' } };
+    const stays = open.delete(s.role);
     return stays || !s.role ? s : { ...s, role: '' };
   });
   return d;
@@ -123,6 +130,10 @@ const rolesOf = (d: Draft): RoleSettings =>
 export function draftIssue(d: Draft): string {
   return (
     rolesIssue(d.script, seated(d), rolesOf(d)) ||
+    mixIssue(
+      seated(d).map((s) => s.cpu),
+      d.mix,
+    ) ||
     (d.style === 'custom' && !scaled(d.weights)
       ? 'Give at least one part of the score a weight.'
       : '')
@@ -132,6 +143,7 @@ export function draftIssue(d: Draft): string {
 export const runOf = (d: Draft): RunSettings => ({
   script: d.script,
   seats: seated(d),
+  ...(isMixed(d.mix) && { mix: d.mix }),
   roles: rolesOf(d),
   storyteller:
     d.style === 'custom'
