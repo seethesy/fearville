@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { capital, plural } from '@/lib/ai-games/figures';
 import { versionOf } from '@/lib/ai-games/log';
-import { MOST_LANES } from '@/lib/ai-games/settings';
+import { FAST, MOST_LANES, speedName } from '@/lib/ai-games/settings';
 import type { AiRecordPage, QueuedRun } from '@/lib/ai-games/service';
 import { phaseText } from '@/lib/ai-games/watch';
 import { Seg } from './controls';
@@ -28,7 +28,8 @@ type Way = keyof typeof WAYS;
 const What = ({ set }: { set: QueuedRun }) => (
   <span>
     {versionOf(set.script)} · {set.players} players · {styleName(set.style)} ·{' '}
-    {set.speed}x{set.by && <> · added by {set.by}</>}
+    {speedName(set.speed)}
+    {set.by && <> · added by {set.by}</>}
   </span>
 );
 
@@ -41,7 +42,9 @@ const Playing = ({ set, onOpen }: { set: QueuedRun; onOpen: () => void }) => (
     <strong>{set.game ? `Game ${set.game.id}` : 'Starting'}</strong>
     <span>
       {set.place} of {set.games}
-      {set.game && ` · ${phaseText(set.game.phase, set.game.cycle)}`}
+      {set.game &&
+        set.speed !== FAST &&
+        ` · ${phaseText(set.game.phase, set.game.cycle)}`}
     </span>
     <What set={set} />
   </button>

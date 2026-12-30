@@ -4,14 +4,17 @@ import { Minus, Plus } from 'lucide-react';
 import { CurseIcon, RoleIcon } from '@/components/role-icon';
 import { curseName, roleName } from '@/lib/ai-games/entries';
 import { isFew, percent, plural } from '@/lib/ai-games/figures';
-import { SPEEDS } from '@/lib/ai-games/settings';
+import { speedName, SPEEDS } from '@/lib/ai-games/settings';
 
 export type Choice<T> = { id: T; name: string };
 export const VERSIONS = [
   { id: 'horrors', name: 'Standard' },
   { id: 'horrorsPlus', name: 'Plus' },
 ] as const;
-export const SPEED_CHOICES = SPEEDS.map((id) => ({ id, name: `${id}x` }));
+export const SPEED_CHOICES = SPEEDS.map((id) => ({
+  id,
+  name: speedName(id),
+}));
 
 /** One of a few choices, all of them in view. */
 export function Seg<T extends string | number>({

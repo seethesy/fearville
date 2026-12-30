@@ -14,7 +14,8 @@ import {
 import { roleName } from '@/lib/ai-games/entries';
 import { capital, plural } from '@/lib/ai-games/figures';
 import { PLAYERS, presetsOf, rolesFor, tally } from '@/lib/ai-games/role-sets';
-import { MOST_GAMES } from '@/lib/ai-games/settings';
+import { roughly, takes } from '@/lib/ai-games/pace';
+import { FAST, MOST_GAMES } from '@/lib/ai-games/settings';
 import {
   STYLE_PARTS,
   STYLES,
@@ -202,6 +203,11 @@ export function Setup({
             onChange={(speed) => change({ speed })}
           />
         </div>
+        <output className="hint">
+          {plural(draft.games, 'game')}: {roughly(takes(draft))}, an estimate.
+          {draft.speed === FAST &&
+            ' Nobody can follow a game at Fast. Its log opens when it is over.'}
+        </output>
       </section>
       <section className="panel">
         <h3>Roles</h3>

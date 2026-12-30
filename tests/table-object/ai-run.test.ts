@@ -15,7 +15,8 @@ import type { GameMarks } from '@/lib/ai-games/marks-store';
 import type { Pairs, Results } from '@/lib/ai-games/pairs-store';
 import type { RunView } from '@/lib/ai-games/keeper';
 import type { GameRow, Figures } from '@/lib/ai-games/library';
-import { defaultSeat } from '@/lib/ai-games/settings';
+import type { RunPage } from '@/lib/ai-games/service';
+import { defaultSeat, FAST } from '@/lib/ai-games/settings';
 import { ARCHETYPES, SKILLS } from '@/lib/game/cpu/types';
 import { table } from '@/lib/game/table-client';
 import {
@@ -69,7 +70,7 @@ test('every address refuses a player, a guest and somebody signed out', async ()
 });
 
 test('a run plays by its own alarm, goes on after the server restarts, and is kept in full', async () => {
-  const id = await start({ games: 2 });
+  const id = await start({ games: 2, speed: 8 });
   await sleep(id, 30);
   const query = (game = 0, after = 0) =>
     `?id=${id}&game=${game}&after=${after}`;
@@ -332,6 +333,69 @@ test('an admin pauses, resumes, speeds up and stops a run', async () => {
         .all()
     ).results,
   ).toEqual([{ state: 'stopped' }]);
+});
+
+test('a game at Fast goes on after a restart, is saved once and is the game 8x plays', async () => {
+  const id = await start({ speed: FAST });
+  await sleep(id, 6);
+  const look = () => admin<RunPage>('/api/admin/ai-games/run', `?id=${id}`);
+  const before = await look();
+  // Nobody can follow it: the page says where the set is, and no more.
+  expect(before).toMatchObject({ speed: FAST, place: 1, games: 1, players: 5 });
+  expect(before.results).toEqual([]);
+  expect(before.game!.events).toEqual([]);
+  await abortAllDurableObjects();
+  await sleep(id);
+
+  const { games } = await admin<{ games: GameRow[] }>('/api/admin/ai-games');
+  const mine = games.filter((g) => g.run === id);
+  expect(mine).toHaveLength(1);
+  const { id: slow } = await admin<{ id: string }>('/api/admin/ai-games', '', {
+    ...settings({ speed: 8 }),
+    deals: { run: id },
+  });
+  await sleep(slow);
+  const logs = await Promise.all(
+    [id, slow].map(async (run) => {
+      const row = (
+        await admin<{ games: GameRow[] }>('/api/admin/ai-games')
+      ).games.find((g) => g.run === run)!;
+      return (
+        await admin<{ log: GameLog }>(
+          '/api/admin/ai-games/game',
+          `?id=${row.id}`,
+        )
+      ).log;
+    }),
+  );
+  expect(logs[1].events).toEqual(logs[0].events);
+  expect(logs[1].result).toEqual(logs[0].result);
+  expect(logs.map((l) => l.game.speeds)).toEqual([[FAST], [8]]);
+});
+
+test('an admin sets a set to Fast for its next game, sees what came of it, and stops it', async () => {
+  const id = await start({ speed: 8, games: 3 });
+  const order = (body: object) =>
+    admin('/api/admin/ai-games/run', '', { id, ...body });
+  const look = () => admin<RunPage>('/api/admin/ai-games/run', `?id=${id}`);
+  await sleep(id, 3);
+  await order({ action: 'speed', speed: FAST });
+  const now = await look();
+  expect(now).toMatchObject({ speed: 8, next: FAST });
+  expect(now.results).toBeUndefined();
+  while ((await look()).place === 1) await sleep(id, 5);
+  await sleep(id, 3);
+  const { speed, next, results } = await look();
+  expect([speed, next]).toEqual([FAST, null]);
+  expect(results).toEqual([
+    expect.objectContaining({ state: 'won', reason: expect.any(String) }),
+  ]);
+  await order({ action: 'pause' });
+  expect(await alarm(id)).toBeNull();
+  await order({ action: 'stop' });
+  expect(
+    (await ask('admin', '/api/admin/ai-games/run', `?id=${id}`)).status,
+  ).toBe(404);
 });
 
 test('players left open are drawn for each game, and only what they were is kept', async () => {

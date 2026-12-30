@@ -20,7 +20,9 @@ import type { GameLog } from '@/lib/ai-games/log';
 import type { Loaded } from '@/lib/ai-games/marks';
 import type { GameMarks } from '@/lib/ai-games/marks-store';
 import type { Kept } from '@/lib/ai-games/again';
+import type { Result } from '@/lib/ai-games/record';
 import type { AiRecordPage, QueuedRun } from '@/lib/ai-games/service';
+import { FAST } from '@/lib/ai-games/settings';
 import type { Template } from '@/lib/ai-games/templates';
 
 export const RUN = '00000000-0000-4000-8000-000000000001';
@@ -124,7 +126,12 @@ export const server = {
   /** How much of the game that is on has happened. Null once it is over. */
   shown: null as number | null,
   speed: 8,
+  /** The speed of the next game, when it is another one. */
+  next: null as number | null,
+  place: 1,
   state: 'running',
+  /** What came of a set that plays at Fast. */
+  results: [] as Result[],
   log: log as GameLog | null,
   /** The marks of every game it is asked for. */
   marks: null as GameMarks | null,
@@ -222,7 +229,12 @@ function answer({ path, body }: Sent): Response {
         { status: 404 },
       );
     if (body) {
-      if (body.action === 'speed') server.speed = Number(body.speed);
+      if (body.action === 'speed') {
+        const speed = Number(body.speed);
+        const later = (speed === FAST) !== (server.speed === FAST);
+        server.next = later ? speed : null;
+        if (!later) server.speed = speed;
+      }
       if (body.action === 'pause') server.state = 'paused';
       if (body.action === 'resume') server.state = 'running';
       if (body.action === 'stop') server.shown = null;
@@ -230,20 +242,26 @@ function answer({ path, body }: Sent): Response {
     }
     const last = events[server.shown - 1];
     const seen = query.get('game') === '147' ? Number(query.get('after')) : 0;
+    const fast = server.speed === FAST;
     return Response.json({
       id: RUN,
       state: server.state,
-      place: 1,
+      place: server.place,
       games: 2,
       speed: server.speed,
+      next: server.next,
       script: 'horrors',
+      players: 5,
+      ...(fast && { results: server.results }),
       game: {
         id: 147,
         phase: last.phase,
         cycle: last.cycle,
         at: last.at,
-        seats: seats.map((s) => ({ ...s, alive: true })),
-        events: events.slice(0, server.shown).filter((e) => e.n > seen),
+        seats: fast ? [] : seats.map((s) => ({ ...s, alive: true })),
+        events: fast
+          ? []
+          : events.slice(0, server.shown).filter((e) => e.n > seen),
       },
     });
   }
@@ -329,7 +347,10 @@ export function standIn() {
       games: [],
       shown: null,
       speed: 8,
+      next: null,
+      place: 1,
       state: 'running',
+      results: [],
       log,
       marks: null,
       marked: [],

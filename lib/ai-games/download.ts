@@ -20,6 +20,7 @@ import {
 } from './library.ts';
 import { inWords, logState } from './kept.ts';
 import { questionFile } from './marks.ts';
+import { speedName } from './settings.ts';
 import { pack, zipped, type Packed } from './zip.ts';
 
 // ---------------------------------------------------------------- tables
@@ -84,7 +85,7 @@ const GAME_COLUMNS: Columns<GameRow> = [
   ['Rule checks tried', (g) => g.checks_tried],
   ['Rule checks failed', (g) => g.checks_failed],
   ['Seed', (g) => g.seed],
-  ['Speed', (g) => `${g.speed}x`],
+  ['Speed', (g) => speedName(g.speed)],
   ['Started', (g) => time(g.started)],
   ['Ended', (g) => time(g.ended)],
   ['Real minutes', (g) => minutes(g.real_ms)],

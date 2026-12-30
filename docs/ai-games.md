@@ -30,6 +30,7 @@ key and costs nothing outside the Worker.
 | `lib/ai-games/events.ts`                                  | The events a game is made of. The log, the figures and the downloads all start from them                   |
 | `lib/game/storyteller/styles.ts`                          | The AI Storyteller's styles: weights for the parts of a clue's score                                       |
 | `lib/ai-games/keeper.ts`                                  | A run on the server: its clock, its alarm, and what is kept between two wakes                              |
+| `lib/ai-games/pace.ts` | How long games take at each speed, for the estimates the pages show |
 | `lib/ai-games/queue.ts`, `queue-service.ts`, `objects.ts` | The queue of runs: which is played next, what an admin changes, and the objects that play them             |
 | `lib/ai-games/entries.ts`                                 | Every event in words: the one account the page, the Markdown and the JSON all give                         |
 | `lib/ai-games/log.ts`, `markdown.ts`                      | A finished game's log, for programs and for reading                                                        |
@@ -146,10 +147,20 @@ in its SQLite storage and sleeps between two wakes of its alarm.
 
 - **Table time.** A game is played by the clock of a real table: people talk,
   think and are waited for. `match.ts` gives the table time of the next moment
-  and the keeper turns it into real time at 1x, 2x, 4x or 8x. A change of
-  speed applies to the timer that is running.
+  and the keeper turns it into real time at 1x, 2x, 4x, 8x or Fast. A change of
+  speed applies to the timer that is running. The speed never changes a
+  choice: the same settings and seed give the same log at every one.
+- **Fast** is 100 times table time, so ten players take about half a minute.
+  Nobody can follow such a game. Its page shows which game of the set is on and
+  how the others came out, and `view()` sends none of its players or events. A
+  change to or from Fast waits for the next game, so a game can be followed
+  from its start to its end or not at all.
 - **A wake plays what is due**, at most `MOST_STEPS` moments, keeps the result
-  in one transaction and sets the next alarm.
+  in one transaction and sets the next alarm. One that is behind rests for
+  `CATCH_UP` first, so no step is long and real tables have their turn.
+- **How long a set takes** is estimated in `pace.ts` from the table time of
+  average games by number of players. The setup page and the page of the set
+  show it and call it an estimate.
 - **A restart costs no moment.** The game goes on from what was kept. When a
   wake comes late, the server was away: the clock stands for that time instead
   of hurrying after it.
@@ -419,6 +430,7 @@ pairs, which are kept with who gave them.
 | `tests/ai-checks.test.ts`                         | Refused moves, a rule broken on purpose, a stuck game and its replay                                  |
 | `tests/ai-styles.test.ts`, `ai-role-sets.test.ts` | Styles, an admin's weights, and any legal set of roles                                                |
 | `tests/ai-keeper.test.ts`                         | The clock, pauses, speeds, restarts and a database that refuses                                       |
+| `tests/ai-pace.test.ts` | Fast: the same log as at 1x, a restart, stopping, a change of speed between games. The estimates |
 | `tests/ai-queue.test.ts`                          | Order, lanes, pausing, a restart, sets that fail or get lost, and the hourly look                     |
 | `tests/ai-log.test.ts`                            | The two logs tell the same, nothing is missing or told twice, and nothing leaks                       |
 | `tests/ai-library.test.ts`                        | Figures against a count by hand, deleting, the CSV files and a full download                          |
@@ -439,5 +451,6 @@ pairs, which are kept with who gave them.
 | `tests/components/ai-compare.test.tsx`            | Answering, going back, carrying on elsewhere, and the results                                         |
 | `tests/components/ai-setup.test.tsx`              | The table mix: the open seats and a smaller table. What each setting means, opened and closed         |
 | `tests/components/ai-queue.test.tsx`              | The queue: moving a set by keyboard, removing, pausing and clearing                                   |
+| `tests/components/ai-fast.test.tsx` | A set at Fast: the estimate, the results so far and slowing down |
 | `tests/components/ai-again.test.tsx`              | Run again from a game and a set, and a template used, updated, renamed and deleted                    |
 | `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                        |

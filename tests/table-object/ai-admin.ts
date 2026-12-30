@@ -13,7 +13,7 @@ import * as record from '@/app/api/admin/ai-games/route';
 import * as run from '@/app/api/admin/ai-games/run/route';
 import * as templates from '@/app/api/admin/ai-games/templates/route';
 import { database } from '@/db';
-import { defaultSeat, type RunSettings } from '@/lib/ai-games/settings';
+import { defaultSeat, FAST, type RunSettings } from '@/lib/ai-games/settings';
 import { styleOf } from '@/lib/game/storyteller/styles';
 import { table } from '@/lib/game/table-client';
 import { hash } from '@/lib/http';
@@ -99,7 +99,8 @@ export const settings = (over: Partial<RunSettings> = {}): RunSettings => ({
   seats: Array.from({ length: 5 }, (_, i) => defaultSeat(i)),
   roles: { from: 'random' },
   storyteller: styleOf('balanced'),
-  speed: 8,
+  // The fewest wakes. A test that watches a game asks for another speed.
+  speed: FAST,
   games: 1,
   ...over,
 });
