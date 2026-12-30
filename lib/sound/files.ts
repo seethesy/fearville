@@ -26,8 +26,17 @@ export function soundUrl(event: SoundEvent, variant?: number) {
   return own ?? map.get(event);
 }
 
-/** Every file's URL, for loading them ahead of their first use. */
-export function soundUrls() {
+/** The games whose many sounds load with their board, not with every page. */
+const WITH_BOARD = ['spell.'] as const;
+/** The URLs to load ahead of their first use: those of the app, or of one of
+ * the games that load their own. */
+export function soundUrls(game?: (typeof WITH_BOARD)[number]) {
   map ??= soundFileMap(files());
-  return [...map.values()];
+  return [...map]
+    .filter(([name]) =>
+      game
+        ? name.startsWith(game)
+        : !WITH_BOARD.some((prefix) => name.startsWith(prefix)),
+    )
+    .map(([, url]) => url);
 }

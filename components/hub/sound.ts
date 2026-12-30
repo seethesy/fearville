@@ -45,6 +45,8 @@ export type SoundOptions = {
   replace?: boolean;
   /** Reserve a start on the audio clock when a gesture spans several sounds. */
   startAt?: (now: number) => number;
+  /** Repeat until the handle stops it. */
+  loop?: boolean;
 };
 
 /** Window event for each sound request the player accepts (tests watch it). */
@@ -144,8 +146,26 @@ export function soundBuffer(url: string, context: AudioContext) {
   return pending;
 }
 
+/** Load these files now, and decode them as soon as the device allows. */
+export function loadSounds(urls: readonly string[]) {
+  if (soundLevel('sfx') <= 0) return;
+  for (const url of urls) void fetchBytes(url);
+  whenAudioReady((context) => {
+    for (const url of urls) void soundBuffer(url, context);
+  });
+}
+
+/** Resolves once this sound could start without a wait, or never will. */
+export async function soundHere(event: SoundEvent, variant?: number) {
+  const url = soundUrl(event, variant);
+  if (!url || soundLevel('sfx') <= 0) return;
+  await fetchBytes(url);
+  const context = audioActivated() ? audioContext() : null;
+  if (context) await soundBuffer(url, context);
+}
+
 /**
- * Load every event file in the background, so a short sound starts without
+ * Load the app's event files in the background, so a short sound starts without
  * a delay. Waits for the page to finish loading and for idle time; with
  * Effects at zero or muted nothing is fetched.
  */
@@ -153,12 +173,7 @@ export function preloadSounds() {
   if (typeof window === 'undefined' || soundLevel('sfx') <= 0) return;
   const files = soundUrls();
   if (!files.length) return;
-  const start = () => {
-    for (const url of files) void fetchBytes(url);
-    whenAudioReady((context) => {
-      for (const url of files) void soundBuffer(url, context);
-    });
-  };
+  const start = () => loadSounds(files);
   const idle = () =>
     'requestIdleCallback' in window
       ? window.requestIdleCallback(start, { timeout: 4000 })
@@ -175,12 +190,12 @@ function start(
   buffer: AudioBuffer,
   context: AudioContext,
   level: number,
-  rate: number,
-  startAt?: SoundOptions['startAt'],
+  { rate = 1, startAt, loop = false }: SoundOptions,
 ) {
   const source = context.createBufferSource();
   const gain = context.createGain();
   source.buffer = buffer;
+  source.loop = loop;
   if (rate !== 1) source.playbackRate.value = rate;
   gain.gain.value = level;
   source.connect(gain);
@@ -236,7 +251,7 @@ export function playSound(
     if (!audioActivated()) return silent;
     const context = audioContext();
     if (!context) return silent;
-    const handle = play(event, url, context, level, now, rate, options.startAt);
+    const handle = play(event, url, context, level, now, options);
     if (options.replace) {
       replaceable.get(event)?.stop(REPLACE_FADE_MS);
       replaceable.set(event, handle);
@@ -253,17 +268,18 @@ function play(
   context: AudioContext,
   level: number,
   asked: number,
-  rate = 1,
-  startAt?: SoundOptions['startAt'],
+  options: SoundOptions,
 ): SoundHandle {
   let stopped = false;
   let playing: ReturnType<typeof start> | undefined;
   let unduck: (() => void) | undefined;
   const begin = (buffer: AudioBuffer | null | undefined) => {
     if (stopped || !buffer || audioMuted()) return;
-    if (Date.now() - asked > LATE_MS || context.state !== 'running') return;
+    if (context.state !== 'running') return;
+    // One that goes on until it is stopped is never too late.
+    if (!options.loop && Date.now() - asked > LATE_MS) return;
     try {
-      playing = start(buffer, context, level, rate, startAt);
+      playing = start(buffer, context, level, options);
       if (OVER_MUSIC.has(event)) unduck = duckMusic(buffer.duration);
     } catch {
       playing = undefined;
