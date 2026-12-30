@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Download, Scale, Upload } from 'lucide-react';
+import { CircleHelp, Download, Scale, Upload } from 'lucide-react';
 import { setOnly, writeFilters, type Filters } from '@/lib/ai-games/filters';
 import { one, percent, plural } from '@/lib/ai-games/figures';
 import type { GameRow, RecordPage } from '@/lib/ai-games/library';
@@ -11,6 +11,7 @@ import { PageTitle, Stat } from './controls';
 import { ENJOYMENT, OLD_WAY, PartStats } from './enjoyment';
 import { FilterBar } from './filter-bar';
 import { GameList, Running, type Live } from './game-list';
+import { What } from './key';
 import { LoadMarks, MarkLines } from './marks';
 import { Remove } from './remove';
 import { ask, reason } from './request';
@@ -47,11 +48,13 @@ const cleared = (rates: Rates): Rates => ({
 export function AiRecord({
   onNew,
   onCompare,
+  onKey,
   onRun,
   onGame,
 }: {
   onNew: () => void;
   onCompare: () => void;
+  onKey: () => void;
   onRun: (id: string) => void;
   onGame: (id: number) => void;
 }) {
@@ -174,6 +177,10 @@ export function AiRecord({
           <Scale />
           Compare pairs
         </button>
+        <button type="button" className="secondary" onClick={onKey}>
+          <CircleHelp />
+          What the settings mean
+        </button>
         <button type="button" className="primary button-small" onClick={onNew}>
           New AI game
         </button>
@@ -225,7 +232,9 @@ export function AiRecord({
             </dl>
           </section>
           <section className="panel">
-            <h3>{ENJOYMENT}</h3>
+            <h3>
+              {ENJOYMENT} <What topic="enjoyment" />
+            </h3>
             <PartStats of={figures} />
             <p className="hint">
               On average, of {plural(figures.scored, 'game')}.

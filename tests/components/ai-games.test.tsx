@@ -48,7 +48,8 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   await expect
     .element(page.getByLabelText('Games', { exact: true }))
     .toHaveFocus();
-  await press('{Backspace}{Backspace}2{Tab}{Tab}{ArrowLeft}');
+  // The speed has the button for what it means before it.
+  await press('{Backspace}{Backspace}2{Tab}{Tab}{Tab}{ArrowLeft}');
   await expect.element(page.getByRole('radio', { name: '4x' })).toBeChecked();
   await press('{Tab}{ArrowLeft}');
   await expect

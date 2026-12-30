@@ -10,6 +10,7 @@ import type { GameRow, SeatRow } from '@/lib/ai-games/library';
 import type { GameMarks } from '@/lib/ai-games/marks-store';
 import { PageTitle, Seg, Stat } from './controls';
 import { ENJOYMENT, OLD_WAY, PartStats, PlayerEnjoyment } from './enjoyment';
+import { What } from './key';
 import { LogView } from './log-view';
 import { Marks } from './marks';
 import { Remove } from './remove';
@@ -66,7 +67,9 @@ function Felt({ row, seats }: { row: GameRow; seats: readonly SeatRow[] }) {
   if (row.enjoyment === null) return null;
   return (
     <section className="panel">
-      <h3>{ENJOYMENT}</h3>
+      <h3>
+        {ENJOYMENT} <What topic="enjoyment" />
+      </h3>
       {row.formula === FORMULA ? (
         <>
           <PartStats of={row} />

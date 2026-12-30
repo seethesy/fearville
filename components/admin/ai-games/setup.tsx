@@ -32,6 +32,7 @@ import {
   VERSIONS,
 } from './controls';
 import { CpuRows } from './cpu-rows';
+import { What } from './key';
 import { ask, reason } from './request';
 import { TableMix } from './table-mix';
 
@@ -174,6 +175,7 @@ export function Setup({
           />
           <Seg
             label="Speed"
+            help={<What topic="speed" />}
             options={SPEED_CHOICES}
             value={draft.speed}
             onChange={(speed) => change({ speed })}
@@ -209,6 +211,7 @@ export function Setup({
         <h3>AI Storyteller</h3>
         <Seg
           label="Style"
+          help={<What topic="style" />}
           options={STYLE_CHOICES}
           value={draft.style}
           onChange={(style) => setDraft(withStyle(draft, style))}

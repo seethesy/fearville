@@ -72,6 +72,35 @@
   color: var(--soft);
   font-weight: 700;
 }
+/* With the button for what it means beside its name. */
+.ai-seg.is-helped > legend,
+.ai-seg.is-helped > .ai-what {
+  float: left;
+}
+.ai-seg.is-helped > div {
+  clear: both;
+}
+.ai-games .ai-what {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  margin: -12px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.ai-games .ai-what:hover {
+  color: var(--gold);
+}
+.ai-what svg {
+  width: 20px;
+  height: 20px;
+}
 .ai-seg > div {
   display: flex;
   flex-wrap: wrap;
@@ -182,6 +211,31 @@
 .ai-dialog output {
   display: grid;
   gap: 8px;
+}
+/* What a setting means, in a dialog or on the page of all of them. */
+.ai-key {
+  max-width: 640px;
+}
+.ai-entry,
+.ai-entry > div {
+  display: grid;
+  gap: 14px;
+}
+.ai-entry :is(p, dl, dd) {
+  margin: 0;
+}
+.ai-entry dl {
+  display: grid;
+  gap: 10px;
+}
+.ai-entry dl > div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 2px 16px;
+}
+.ai-entry dt {
+  color: var(--soft);
+  font-weight: 700;
 }
 /* What is offered once the file was asked for. */
 .ai-offer {
@@ -398,6 +452,10 @@
 .ai-start output {
   color: var(--gold);
   font-weight: 700;
+}
+/* Nothing to say, and no gap for it. */
+.ai-start output:empty {
+  margin-right: -20px;
 }
 .ai-start .primary {
   width: auto;
@@ -870,12 +928,15 @@
   .ai-controls .danger {
     margin-left: 0;
   }
-  .ai-cpus thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .ai-entry dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The names of what stands in the same place in every row. */
+  .ai-cpus thead tr {
+    row-gap: 20px;
+  }
+  .ai-cpus thead tr > :first-child {
+    display: none;
   }
   .ai-cpus tr {
     grid-template-columns: 1fr 1fr;

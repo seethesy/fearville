@@ -5,6 +5,7 @@ import { roleName } from '@/lib/ai-games/entries';
 import { KINDS, type CpuChoice, type MixKey } from '@/lib/ai-games/mix';
 import type { SeatChoice } from '@/lib/ai-games/settings';
 import { Pick, Range, type Choice } from './controls';
+import { What } from './key';
 import type { Part } from './setup';
 
 // A choice left to the draw is '' in the settings, which no select shows.
@@ -48,9 +49,13 @@ export function CpuRows({ draft, change }: Part) {
           {WAYS.map(({ key, name }) => (
             <th scope="col" key={key}>
               {name}
+              <What topic={key} />
             </th>
           ))}
-          <th scope="col">Randomness</th>
+          <th scope="col">
+            Randomness
+            <What topic="randomness" />
+          </th>
         </tr>
       </thead>
       <tbody>

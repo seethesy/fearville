@@ -19,18 +19,25 @@ export function Seg<T extends string | number>({
   options,
   value,
   disabled,
+  help,
   onChange,
 }: {
   label: string;
   options: readonly Choice<T>[];
   value: T;
   disabled?: boolean;
+  /** Stands beside the label. */
+  help?: ReactNode;
   onChange: (id: T) => void;
 }) {
   const name = useId();
   return (
-    <fieldset className="ai-seg" disabled={disabled}>
+    <fieldset
+      className={`ai-seg${help ? ' is-helped' : ''}`}
+      disabled={disabled}
+    >
       <legend>{label}</legend>
+      {help}
       <div>
         {options.map((o) => (
           <label key={o.id}>

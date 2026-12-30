@@ -18,6 +18,7 @@ key and costs nothing outside the Worker.
 | `lib/game/cpu/`                                   | A CPU player: what it remembers, what it believes, and each choice it makes                                |
 | `lib/ai-games/settings.ts`                        | The settings of a game and the check of what an admin asks for                                             |
 | `lib/ai-games/mix.ts`                             | Who sits at each table: the choices left open, the table mix, and the draw for one game                    |
+| `lib/ai-games/key.ts`                             | What every setting means, in words, with the numbers it is played by                                       |
 | `lib/ai-games/role-sets.ts`                       | The role counts for each script and size, and sets drawn or picked within them                             |
 | `lib/ai-games/match.ts`                           | One game from its deal to its end, moment by moment, and its replay from a seed                            |
 | `lib/ai-games/moment.ts`                          | One moment: the clock, the Storyteller's turns and what each player does                                   |
@@ -106,6 +107,13 @@ real table still starts only from [the positive list](ai-storyteller.md#the-posi
 
 Balanced is what real tables use. An admin's own weights are scaled to add up
 to 100, and the game keeps the scaled ones.
+
+What each setting means stands in `KEY` (`key.ts`), which **What this means**
+opens beside the setting and **What the settings mean** shows on one page. It
+takes its numbers from the code that plays by them. A new style, archetype,
+skill, speed, part of the score or setting of a player needs its lines there:
+`tests/ai-key.test.ts` fails without them. When how a CPU plays or the
+Storyteller scores changes, read its lines again.
 
 ## Breakers and rule checks
 
@@ -363,11 +371,12 @@ pairs, which are kept with who gave them.
 | `tests/ai-marks.test.ts`                          | The questions, what a file of marks must have, loading twice, and scores that do not move             |
 | `tests/ai-pairs.test.ts`                          | Weights found again from answers, random answers, the choice of pairs, and answers that outlive a log |
 | `tests/ai-draft.test.ts`                          | The setup page: what a change of version or size keeps and drops                                      |
+| `tests/ai-key.test.ts`                            | Everything that can be chosen is explained, with the numbers in use                                   |
 | `tests/ai-mix.test.ts`                            | Players drawn from a seed, how often each kind comes, and a table mix that is met in every game       |
 | `tests/table-object/ai-run.test.ts`               | A queue on real alarms, a restart, real tables' data untouched, and who is refused                    |
 | `tests/components/ai-marks.test.tsx`              | Loading a file with some of everything, and marks shown as plain text beside the score                |
 | `tests/components/ai-record.test.tsx`             | The filters, the address that keeps them, sorting from the keyboard and rows with no value            |
 | `tests/components/ai-many.test.tsx`               | Ticking games, selecting all, and a change to many that is cut off                                    |
 | `tests/components/ai-compare.test.tsx`            | Answering, going back, carrying on elsewhere, and the results                                         |
-| `tests/components/ai-setup.test.tsx`              | The table mix: the open seats, a player set by hand and a smaller table                               |
+| `tests/components/ai-setup.test.tsx`              | The table mix: the open seats and a smaller table. What each setting means, opened and closed         |
 | `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                        |

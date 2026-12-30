@@ -5,6 +5,7 @@ import { setOnly } from '@/lib/ai-games/filters';
 import { keepView, viewNow } from './address';
 import { Compare } from './compare';
 import { Game } from './game';
+import { KeyPage } from './key';
 import { AiRecord } from './record';
 import { Run } from './run';
 import { Setup } from './setup';
@@ -13,6 +14,7 @@ type Page =
   | { at: 'record' }
   | { at: 'setup' }
   | { at: 'compare' }
+  | { at: 'key' }
   | { at: 'run'; id: string }
   | { at: 'game'; id: number };
 
@@ -39,6 +41,7 @@ export function AiGames() {
         <AiRecord
           onNew={() => go({ at: 'setup' })}
           onCompare={() => go({ at: 'compare' })}
+          onKey={() => go({ at: 'key' })}
           onRun={onRun}
           onGame={onGame}
         />
@@ -55,6 +58,7 @@ export function AiGames() {
         />
       )}
       {page.at === 'compare' && <Compare onRecord={onRecord} />}
+      {page.at === 'key' && <KeyPage onRecord={onRecord} />}
       {page.at === 'run' && (
         <Run key={page.id} id={page.id} onGame={onGame} onRecord={onRecord} />
       )}
