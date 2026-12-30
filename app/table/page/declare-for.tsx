@@ -11,34 +11,13 @@ import { ClaimList, SeatTiles } from './claim-form.tsx';
 import { deedLabel } from './day-deeds.tsx';
 import { type TableContext } from './display.tsx';
 import { OVERRIDE } from './night-form.ts';
+import { controlValues } from './pending.ts';
 
 type Context = Pick<
   TableContext,
   'game' | 'submit' | 'controlPending' | 'socket'
 > & { control: Control };
 type Desk = NonNullable<TableContext['game']['claimDesk']>[number];
-
-/** The button, and the sheet it opens. While something else has to be settled
- * first there is no button, and a sheet that is open says so. */
-export function DeclareFor(context: Context) {
-  const [open, setOpen] = useState(false);
-  const { control } = context;
-  return (
-    <>
-      {!control.reason && (
-        <button
-          type="button"
-          className="secondary"
-          aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
-        >
-          {control.title}
-        </button>
-      )}
-      {open && <DeclareSheet {...context} onClosed={() => setOpen(false)} />}
-    </>
-  );
-}
 
 const STEPS = ['who', 'what', 'whom', 'ruling'] as const;
 const VERDICTS = {
@@ -72,7 +51,8 @@ function rulingOf(
   };
 }
 
-function DeclareSheet({
+/** The form. While something else has to be settled first it says so. */
+export function DeclareSheet({
   game,
   submit,
   controlPending,
@@ -98,6 +78,7 @@ function DeclareSheet({
   const reason = claim?.players.find((p) => p.id === player)?.reason;
   const override = !!reason || ruling.overruled;
   const payload = {
+    ...controlValues(control),
     player,
     role,
     target,
