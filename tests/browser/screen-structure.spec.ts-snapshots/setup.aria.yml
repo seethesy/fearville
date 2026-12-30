@@ -63,32 +63,32 @@
           - button "About Librarian"
           - button "Teacher": Strength 4 of 5
           - button "About Teacher"
-          - button "Mayor": Strength 5 of 5
-          - button "About Mayor"
           - button "Mortician": Strength 2 of 5
           - button "About Mortician"
           - button "Judge": Strength 3 of 5
           - button "About Judge"
-          - button "Tracker": Strength 3 of 5
-          - button "About Tracker"
           - button "Detective": Strength 4 of 5
           - button "About Detective"
           - button "Lamplighter": Strength 4 of 5
           - button "About Lamplighter"
           - button "Watchman": Strength 4 of 5
           - button "About Watchman"
-          - button "Magistrate": Strength 2 of 5
-          - button "About Magistrate"
           - button "Pastor": Strength 3 of 5
           - button "About Pastor"
-          - button "Body Double": Strength 4 of 5
-          - button "About Body Double"
           - button "Doctor": Strength 4 of 5
           - button "About Doctor"
-          - button "Hunter": Strength 2 of 5
-          - button "About Hunter"
           - button "Vigilante": Strength 3 of 5
           - button "About Vigilante"
+          - button "Mayor": Strength 5 of 5
+          - button "About Mayor"
+          - button "Tracker": Strength 3 of 5
+          - button "About Tracker"
+          - button "Magistrate": Strength 2 of 5
+          - button "About Magistrate"
+          - button "Body Double": Strength 4 of 5
+          - button "About Body Double"
+          - button "Hunter": Strength 2 of 5
+          - button "About Hunter"
           - button "Exorcist": Strength 4 of 5
           - button "About Exorcist"
           - button "Medium": Strength 5 of 5
@@ -98,10 +98,10 @@
           - text: ""
           - button "Executioner": Leans Evil
           - button "About Executioner"
-          - button "Guardian": Leans Good
-          - button "About Guardian"
           - button "Jester": Neutral
           - button "About Jester"
+          - button "Guardian": Leans Good
+          - button "About Guardian"
           - button "Juror": Leans Evil
           - button "About Juror"
         - heading "Haunts · 0 / 2" [level=3]
@@ -111,21 +111,21 @@
           - button "About Banshee"
           - button "Basilisk": Strength 4 of 5
           - button "About Basilisk"
+          - button "Succubus": Strength 4 of 5
+          - button "About Succubus"
           - button "Voodoo Doctor": Strength 5 of 5
           - button "About Voodoo Doctor"
           - button "Nightstalker": Strength 3 of 5
           - button "About Nightstalker"
-          - button "Succubus": Strength 4 of 5
-          - button "About Succubus"
         - heading "Horrors · 0 / 1" [level=3]
         - group "Horrors":
           - text: ""
           - button "Monster": Strength 3 of 5
           - button "About Monster"
-          - button "Revenant": Strength 5 of 5
-          - button "About Revenant"
           - button "Wraith": Strength 4 of 5
           - button "About Wraith"
+          - button "Revenant": Strength 5 of 5
+          - button "About Revenant"
         - heading "Curses · 0 / 2" [level=3]
         - group "Curses":
           - text: ""
