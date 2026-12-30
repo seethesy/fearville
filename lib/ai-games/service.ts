@@ -26,6 +26,7 @@ import { readMarks, type Loaded } from './marks.ts';
 import { marksOf, placeMarks } from './marks-store.ts';
 import { abandonRun, openRun } from './record.ts';
 import { readRun, SPEEDS, type Speed } from './settings.ts';
+import { seedsOf } from './more-service.ts';
 import { unpack } from './zip.ts';
 
 /**
@@ -58,9 +59,14 @@ async function ask(
   return view;
 }
 
-/** Starts the games in `input` and returns the run they are. */
+/**
+ * Starts the games in `input` and returns the run they are. `deals` in it
+ * names the games whose deals are to be played again.
+ */
 export async function startRun(admin: Admin, input: unknown) {
   const settings = readRun(input);
+  const seeds = await seedsOf((input as { deals?: unknown }).deals);
+  if (seeds) settings.seeds = seeds.slice(0, settings.games);
   const id = crypto.randomUUID();
   const now = Date.now();
   if ((await openRuns(db())).length >= MOST_RUNS)

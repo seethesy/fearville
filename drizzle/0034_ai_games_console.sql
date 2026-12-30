@@ -27,6 +27,15 @@ CREATE TABLE `ai_game_pairs` (
 	PRIMARY KEY(`admin`, `n`)
 );
 --> statement-breakpoint
+CREATE TABLE `ai_templates` (
+	`id` text PRIMARY KEY NOT NULL,
+	`name` text NOT NULL,
+	`settings` text NOT NULL,
+	`revision` integer DEFAULT 1 NOT NULL,
+	`changed` integer NOT NULL
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `idx_ai_templates_name` ON `ai_templates` (lower("name"));--> statement-breakpoint
 ALTER TABLE `ai_game_seats` ADD `suspense` real;--> statement-breakpoint
 ALTER TABLE `ai_game_seats` ADD `surprise` real;--> statement-breakpoint
 ALTER TABLE `ai_game_seats` ADD `agency` real;--> statement-breakpoint

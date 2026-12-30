@@ -36,8 +36,9 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   };
   const focus = (locator: { element: () => Element }) =>
     (locator.element() as HTMLElement).focus();
-  // Tab goes from the heading over Cancel to the version, and on from there.
-  await press('{Tab}{Tab}');
+  // Tab goes from the heading over Cancel and Save as template to the version,
+  // and on from there.
+  await press('{Tab}{Tab}{Tab}');
   await expect
     .element(page.getByRole('radio', { name: 'Standard' }))
     .toHaveFocus();

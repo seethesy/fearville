@@ -19,6 +19,8 @@ import { logState, pickedOf } from '@/lib/ai-games/kept';
 import type { GameLog } from '@/lib/ai-games/log';
 import type { Loaded } from '@/lib/ai-games/marks';
 import type { GameMarks } from '@/lib/ai-games/marks-store';
+import type { Kept } from '@/lib/ai-games/again';
+import type { Template } from '@/lib/ai-games/templates';
 
 export const RUN = '00000000-0000-4000-8000-000000000001';
 export const log = inject('aiGame');
@@ -129,6 +131,10 @@ export const server = {
   marked: [] as MarkLine[],
   /** What comes of the files of marks it is sent, one after another. */
   loaded: [] as Loaded[],
+  /** The setups that are kept under a name. */
+  templates: [] as Template[],
+  /** What the games that are to be run again were started with. */
+  kept: null as Kept | null,
   /** Answers for the addresses only one test file needs. */
   more: null as
     | ((at: string, query: URLSearchParams, sent: Sent) => unknown)
@@ -158,7 +164,7 @@ function answer({ path, body }: Sent): Response {
   if (server.fails)
     return Response.json({ error: server.fails }, { status: 400 });
   const more = server.more?.(at, query, { path, body });
-  if (more) return Response.json(more);
+  if (more) return more instanceof Response ? more : Response.json(more);
   if (at === '/run') {
     if (server.shown === null)
       return Response.json(
@@ -229,6 +235,9 @@ function answer({ path, body }: Sent): Response {
     );
     return Response.json({ left: left.length - gone.size });
   }
+  if (at === '/templates')
+    return Response.json({ templates: server.templates });
+  if (at === '/again') return Response.json(server.kept);
   if (at === '/marks') return Response.json(server.loaded.shift());
   if (body) {
     server.shown = 5;
@@ -273,6 +282,8 @@ export function standIn() {
       marks: null,
       marked: [],
       loaded: [],
+      templates: [],
+      kept: null,
       more: null,
       fails: '',
       cuts: [],

@@ -2,12 +2,14 @@
 import { useEffect, useState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
 import { STYLES, STYLE_PARTS } from '@/lib/game/storyteller/styles';
+import type { Draft } from '@/lib/ai-games/draft';
 import { capital, one } from '@/lib/ai-games/figures';
 import type { LogSeat } from '@/lib/ai-games/entries';
 import { versionOf, type GameLog } from '@/lib/ai-games/log';
 import { FORMULA } from '@/lib/ai-games/enjoyment';
 import type { GameRow, SeatRow } from '@/lib/ai-games/library';
 import type { GameMarks } from '@/lib/ai-games/marks-store';
+import { RunAgain } from './again';
 import { PageTitle, Seg, Stat } from './controls';
 import { ENJOYMENT, OLD_WAY, PartStats, PlayerEnjoyment } from './enjoyment';
 import { What } from './key';
@@ -122,11 +124,14 @@ export function Game({
   id,
   onRecord,
   onSet,
+  onAgain,
 }: {
   id: number;
   onRecord: () => void;
   /** Opens the record on the games that were started together with it. */
   onSet: (set: string) => void;
+  /** Opens New AI game with its settings. */
+  onAgain: (draft: Draft) => void;
 }) {
   const [game, setGame] = useState<Finished | null>(null);
   const [error, setError] = useState('');
@@ -204,6 +209,7 @@ export function Game({
                 onChange={setTab}
               />
             )}
+            <RunAgain query={`game=${id}`} onOpen={onAgain} />
             <button
               type="button"
               className="secondary"

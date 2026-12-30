@@ -1,12 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { CircleHelp, Download, Scale, Upload } from 'lucide-react';
+import type { Draft } from '@/lib/ai-games/draft';
 import { setOnly, writeFilters, type Filters } from '@/lib/ai-games/filters';
 import { one, percent, plural } from '@/lib/ai-games/figures';
 import type { GameRow, RecordPage } from '@/lib/ai-games/library';
 import { PLAIN, type Rates } from '@/lib/ai-games/rates';
 import { relisted, type Listed } from '@/lib/ai-games/watch';
 import { keepView, viewNow, type View } from './address';
+import { RunAgain } from './again';
 import { PageTitle, Stat } from './controls';
 import { ENJOYMENT, OLD_WAY, PartStats } from './enjoyment';
 import { FilterBar } from './filter-bar';
@@ -51,12 +53,15 @@ export function AiRecord({
   onKey,
   onRun,
   onGame,
+  onAgain,
 }: {
   onNew: () => void;
   onCompare: () => void;
   onKey: () => void;
   onRun: (id: string) => void;
   onGame: (id: number) => void;
+  /** Opens New AI game with the settings of games there are. */
+  onAgain: (draft: Draft) => void;
 }) {
   const [view, setView] = useState<View>(viewNow);
   const [library, setLibrary] = useState<(Library & { query: string }) | null>(
@@ -251,6 +256,11 @@ export function AiRecord({
           <section className="panel">
             <div className="ai-head">
               <h3>Games</h3>
+              {filters.set && (
+                <RunAgain query={`set=${filters.set}`} onOpen={onAgain}>
+                  Run this set again
+                </RunAgain>
+              )}
               <button
                 type="button"
                 className="secondary"

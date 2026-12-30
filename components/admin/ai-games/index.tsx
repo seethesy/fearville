@@ -35,6 +35,10 @@ export function AiGames() {
   const onRecord = () => go({ at: 'record' });
   const onGame = (id: number) => go({ at: 'game', id });
   const onRun = (id: string) => go({ at: 'run', id });
+  const onAgain = (again: Draft) => {
+    setDraft(again);
+    go({ at: 'setup' });
+  };
   return (
     <div className="ai-games" ref={root}>
       {page.at === 'record' && (
@@ -44,13 +48,18 @@ export function AiGames() {
           onKey={() => go({ at: 'key' })}
           onRun={onRun}
           onGame={onGame}
+          onAgain={onAgain}
         />
       )}
       {page.at === 'setup' && (
         <Setup
           draft={draft}
           setDraft={setDraft}
-          onStarted={onRun}
+          onStarted={(id) => {
+            // More like them are games of their own, on their own deals.
+            setDraft({ ...draft, again: undefined, notes: undefined });
+            onRun(id);
+          }}
           onCancel={() => {
             setDraft(newDraft());
             onRecord();
@@ -71,6 +80,7 @@ export function AiGames() {
             keepView({ ...viewNow(), filters: setOnly(set) });
             onRecord();
           }}
+          onAgain={onAgain}
         />
       )}
     </div>

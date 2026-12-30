@@ -66,10 +66,19 @@ export type RunSettings = Omit<GameSettings, 'seed' | 'seats'> & {
   mix?: Mix;
   speed: Speed;
   games: number;
+  /** The seeds of older games, to play their deals again in this order. */
+  seeds?: string[];
 };
+/** The seed of game `place` of a run: an older one's, or one of its own. */
+export const seedOf = (
+  run: string,
+  place: number,
+  { seeds }: Pick<RunSettings, 'seeds'>,
+): string =>
+  seeds?.[place - 1] ?? `${run.replaceAll('-', '').slice(0, 10)}-${place}`;
 /** The settings of one game of a run: what was left open is drawn here. */
 export function gameOf(
-  { speed: _, games: __, mix, ...run }: RunSettings,
+  { speed: _, games: __, seeds: ___, mix, ...run }: RunSettings,
   seed: string,
 ): GameSettings {
   const cpus = drawCpus(

@@ -4,7 +4,9 @@
 import { STYLE_PARTS, scaled, styleOf } from '../game/storyteller/styles.ts';
 import type { StyleId, StyleWeights } from '../game/storyteller/styles.ts';
 import { CURSES } from '../game/types.ts';
+import { dealsOf, type Again, type Deals } from './again.ts';
 import { isMixed, mixIssue, NO_MIX, type Mix } from './mix.ts';
+import { refit, refitWords, chosenSet, isWhole, type Chosen } from './refit.ts';
 import {
   PLAYERS,
   presetsOf,
@@ -39,6 +41,14 @@ export type Draft = {
   seats: SeatChoice[];
   /** How many of each kind of player the whole table is to have. */
   mix: Mix;
+  /** The roles as they were chosen, while the table is of another size. */
+  chosen?: Chosen;
+  /** The roles that had to leave their seat with the last changes of size. */
+  lost?: string[];
+  /** What was opened and is not as it was kept, in words. */
+  notes?: string[];
+  /** The games these are to be played after. */
+  again?: Again;
 };
 
 const NOTHING = Object.fromEntries(
@@ -71,17 +81,48 @@ const between = (n: number, [least, most]: readonly [number, number]) =>
   Math.min(most, Math.max(least, n));
 
 /**
+ * The roles for a table that is now of another version or size. A whole set
+ * is made to fit it, and comes back as it was with the table it was for. One
+ * that is still being picked is left to whoever picks it.
+ */
+function resized(d: Draft, before: Draft): void {
+  const { script, players, from, preset, picked } = before;
+  const were: Chosen | null =
+    from === 'random' ? null : { script, players, from, preset, picked };
+  const chosen = d.chosen ?? (were && isWhole(were) ? were : null);
+  if (!chosen) return;
+  if (
+    chosen.script === d.script &&
+    chosen.players === d.players &&
+    isWhole(chosen)
+  ) {
+    const { from, preset, picked } = chosen;
+    Object.assign(d, { from, preset, picked, chosen: undefined });
+  } else
+    Object.assign(d, {
+      from: 'picked',
+      picked: refit(chosenSet(chosen)!, d.script, d.players),
+      chosen,
+    });
+}
+
+/**
  * The draft with `change` made. Every other choice that is still legal is
  * kept, and one that is not is dropped: a role this version or this many
  * players cannot have, a preset for another number of players, and all that
  * was chosen for a seat that nobody sits in, so that a new player starts with
- * nothing chosen. How many roles are picked, and whether the table mix still
- * fits, is not looked at here: the page says what is wrong with them.
+ * nothing chosen. Whether the roles that are picked and the table mix come
+ * out even is not looked at here: the page says what is wrong with them.
  */
 export function redraft(draft: Draft, change: Partial<Draft>): Draft {
   const d = { ...draft, ...change };
   d.players = between(d.players, PLAYERS[d.script]);
   d.games = between(d.games, [1, MOST_GAMES]);
+  if ('from' in change || 'preset' in change || 'picked' in change) {
+    d.chosen = undefined;
+    d.lost = undefined;
+  } else if (d.script !== draft.script || d.players !== draft.players)
+    resized(d, draft);
   const allowed = rolesFor(d.script, d.players).map((r) => r.id);
   d.picked = {
     roles: d.picked.roles.filter((id) => allowed.includes(id)),
@@ -90,6 +131,7 @@ export function redraft(draft: Draft, change: Partial<Draft>): Draft {
   if (!presetsOf(d.script, d.players).some((p) => p.id === d.preset))
     d.preset = '';
   const open = new Set(seatRoles(d));
+  const held = d.seats.map((s) => s.role).filter(Boolean);
   d.seats = d.seats.map((s, i) => {
     // Each role is one seat's, and the first to have it keeps it.
     if (i >= d.players)
@@ -97,8 +139,15 @@ export function redraft(draft: Draft, change: Partial<Draft>): Draft {
     const stays = open.delete(s.role);
     return stays || !s.role ? s : { ...s, role: '' };
   });
+  const lost = [...(d.lost ?? []), ...held].filter(
+    (id) => !seatRoles(d).includes(id),
+  );
+  d.lost = lost.length ? [...new Set(lost)] : undefined;
   return d;
 }
+/** What a change of version or size did to the roles, in words, or ''. */
+export const roleNote = (d: Draft): string =>
+  refitWords(d.chosen, d.picked, d.lost ?? []);
 
 /** Another style moves the sliders to where it has them. */
 export const withStyle = (d: Draft, style: Draft['style']): Draft => ({
@@ -140,6 +189,11 @@ export function draftIssue(d: Draft): string {
   );
 }
 /** What is sent to start them. */
+export const orderOf = (d: Draft): RunSettings & { deals?: Deals } => ({
+  ...runOf(d),
+  ...(d.again?.same && { deals: dealsOf(d.again) }),
+});
+/** The settings alone, as a template keeps them. */
 export const runOf = (d: Draft): RunSettings => ({
   script: d.script,
   seats: seated(d),

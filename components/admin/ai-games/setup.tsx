@@ -4,7 +4,8 @@ import {
   counted,
   draftIssue,
   redraft,
-  runOf,
+  orderOf,
+  roleNote,
   seatRoles,
   withStyle,
   withWeight,
@@ -20,6 +21,7 @@ import {
   type StyleId,
 } from '@/lib/game/storyteller/styles';
 import { CURSES } from '@/lib/game/types';
+import { AgainPanel } from './again';
 import {
   Count,
   CurseTag,
@@ -35,6 +37,7 @@ import { CpuRows } from './cpu-rows';
 import { What } from './key';
 import { ask, reason } from './request';
 import { TableMix } from './table-mix';
+import { Templates } from './templates';
 
 const FROM = [
   { id: 'random', name: 'Random' },
@@ -135,7 +138,7 @@ export function Setup({
     setBusy(true);
     setError('');
     try {
-      const { id } = await ask<{ id: string }>('', runOf(draft));
+      const { id } = await ask<{ id: string }>('', orderOf(draft));
       onStarted(id);
     } catch (e) {
       setError(reason(e));
@@ -150,6 +153,20 @@ export function Setup({
           Cancel
         </button>
       </div>
+      <AgainPanel draft={draft} setDraft={setDraft} />
+      <Templates draft={draft} setDraft={setDraft} />
+      {!!draft.notes?.length && (
+        <section className="panel">
+          <h3>What changed</h3>
+          <output>
+            <ul className="ai-notes">
+              {draft.notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </output>
+        </section>
+      )}
       <section className="panel">
         <h3>Game</h3>
         <div className="ai-row">
@@ -205,6 +222,7 @@ export function Setup({
             <p className="hint">{seatRoles(draft).map(roleName).join(', ')}</p>
           </div>
         )}
+        <output className="ai-refit">{roleNote(draft)}</output>
         {draft.from === 'picked' && <RolePicks draft={draft} change={change} />}
       </section>
       <section className="panel">

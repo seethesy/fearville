@@ -15,7 +15,11 @@
   margin: 0;
 }
 .ai-games .panel .hint {
+  display: block;
   margin-top: 14px;
+}
+.ai-games .panel .hint:empty {
+  display: none;
 }
 .ai-top,
 .ai-controls {
@@ -55,6 +59,30 @@
   flex-wrap: wrap;
   gap: 18px 32px;
   align-items: end;
+}
+.ai-games .ai-row > :is(.secondary, .danger) {
+  width: auto;
+}
+.ai-games .ai-templates {
+  gap: 12px;
+}
+.ai-templates .ai-field {
+  flex: 1 1 200px;
+  max-width: 420px;
+}
+.ai-notes {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
+/* What became of the roles at a table of another size. */
+.ai-refit {
+  display: block;
+  color: var(--gold);
+}
+.ai-refit:not(:empty) {
+  margin-top: 16px;
 }
 
 /* One of a few choices. */
