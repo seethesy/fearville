@@ -46,4 +46,6 @@ ALTER TABLE `ai_games` ADD `social` real;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `presence` real;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `mastery` real;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `fairness` real;--> statement-breakpoint
+ALTER TABLE `ai_games` ADD `log_gone` integer;--> statement-breakpoint
+ALTER TABLE `ai_games` ADD `log_by` text;--> statement-breakpoint
 CREATE INDEX `idx_ai_games_bots` ON `ai_games` (`state`,`bots`,`id`);

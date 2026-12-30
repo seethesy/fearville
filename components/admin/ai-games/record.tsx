@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, Scale, Upload } from 'lucide-react';
 import { setOnly, writeFilters, type Filters } from '@/lib/ai-games/filters';
 import { one, percent, plural } from '@/lib/ai-games/figures';
@@ -14,7 +14,7 @@ import { GameList, Running, type Live } from './game-list';
 import { LoadMarks, MarkLines } from './marks';
 import { Remove } from './remove';
 import { ask, reason } from './request';
-import { SelectionBar, usePicked } from './selection';
+import { SelectionBar, useTicked, type Ticked } from './selection';
 import { Take } from './take';
 import { WinRates } from './win-rates';
 
@@ -31,13 +31,9 @@ const queryOf = (filters: Filters, before?: number) =>
 const at = (path: string, query: string) => (query ? `${path}?${query}` : path);
 
 /** The set of the one game that is ticked, unless it is all there is to it. */
-function setOf(
-  games: readonly GameRow[],
-  picked: ReadonlySet<number>,
-  shown?: string,
-) {
-  const [id] = picked;
-  const game = picked.size === 1 && games.find((g) => g.id === id);
+function setOf(games: readonly GameRow[], ticked: Ticked, shown?: string) {
+  const [id] = ticked.keys();
+  const game = ticked.size === 1 && games.find((g) => g.id === id);
   return game && (game.of ?? 1) > 1 && game.run !== shown ? game.run : null;
 }
 /** The table of win rates with nothing left out. It stays split and sorted. */
@@ -67,12 +63,15 @@ export function AiRecord({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<number | null>(null);
-  const [open, setOpen] = useState<'' | 'take' | 'marks'>('');
+  const [marking, setMarking] = useState(false);
+  /** The game that is downloaded, or the filters of all that are. */
+  const [taking, setTaking] = useState<GameRow | string | null>(null);
   const [round, setRound] = useState(0);
-  const games = useRef<HTMLHeadingElement>(null);
+  /** What became of the last thing done to many games. */
+  const [said, setSaid] = useState('');
   const { filters, rates } = view;
   const query = queryOf(filters);
-  const pick = usePicked(query, setError);
+  const pick = useTicked(query, setError);
   const change = (next: Partial<View>) => {
     // What was selected was selected of the games that were shown.
     if (next.filters) pick.clear();
@@ -134,7 +133,18 @@ export function AiRecord({
   // Of all there are, whatever the filters: with none there is nothing to
   // narrow.
   const any = !!library?.versions.length;
-  const newest = library?.versions[0]?.bots;
+  // With the bots by name, for what goes on while newer ones may play.
+  const shown = {
+    ...filters,
+    bots: filters.bots ?? library?.versions[0]?.bots,
+  };
+  /** Looks at everything again, after games or their logs went. */
+  const again = (text: string) => {
+    setSaid(text);
+    pick.clear();
+    setList(null);
+    setRound((n) => n + 1);
+  };
   const decided = figures ? figures.good + figures.evil + figures.jester : 0;
   return (
     <>
@@ -145,7 +155,7 @@ export function AiRecord({
             <button
               type="button"
               className="secondary"
-              onClick={() => setOpen('take')}
+              onClick={() => setTaking(queryOf(shown))}
             >
               <Download />
               Download all
@@ -153,7 +163,7 @@ export function AiRecord({
             <button
               type="button"
               className="secondary"
-              onClick={() => setOpen('marks')}
+              onClick={() => setMarking(true)}
             >
               <Upload />
               Load marks
@@ -231,9 +241,7 @@ export function AiRecord({
           />
           <section className="panel">
             <div className="ai-head">
-              <h3 ref={games} tabIndex={-1}>
-                Games
-              </h3>
+              <h3>Games</h3>
               <button
                 type="button"
                 className="secondary"
@@ -245,9 +253,10 @@ export function AiRecord({
             </div>
             <GameList
               games={list.games}
-              picked={pick.picked}
-              onPick={pick.one}
+              ticked={pick.ticked}
+              onTick={pick.one}
               onGame={onGame}
+              onTake={setTaking}
               onRemove={setRemoving}
             />
             {list.more && (
@@ -277,32 +286,31 @@ export function AiRecord({
         </section>
       )}
       <SelectionBar
-        picked={pick.picked}
-        filters={{ ...filters, bots: filters.bots ?? newest }}
-        set={list ? setOf(list.games, pick.picked, filters.set) : null}
+        ticked={pick.ticked}
+        said={said}
+        filters={shown}
+        set={list ? setOf(list.games, pick.ticked, filters.set) : null}
         onSet={(set) => {
           const next = setOnly(set);
           change({ filters: next });
           void pick.all(queryOf(next));
         }}
         onClear={pick.clear}
-        onDone={() => {
-          pick.clear();
-          setList(null);
-          setRound((n) => n + 1);
-          games.current?.focus();
-        }}
+        onDone={again}
       />
-      {open === 'take' && figures && (
+      {taking !== null && (
         <Take
-          title={`Download ${plural(figures.games, 'game')}`}
-          query={query}
-          onClose={() => setOpen('')}
+          what={taking}
+          onClose={() => setTaking(null)}
+          onRemoved={(text) => {
+            setTaking(null);
+            again(text);
+          }}
         />
       )}
-      {open === 'marks' && (
+      {marking && (
         <LoadMarks
-          onClose={() => setOpen('')}
+          onClose={() => setMarking(false)}
           onLoaded={() => setRound((n) => n + 1)}
         />
       )}

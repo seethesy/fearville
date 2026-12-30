@@ -15,6 +15,7 @@ import type {
   MarkLine,
   SeatRow,
 } from '@/lib/ai-games/library';
+import { logState, pickedOf } from '@/lib/ai-games/kept';
 import type { GameLog } from '@/lib/ai-games/log';
 import type { Loaded } from '@/lib/ai-games/marks';
 import type { GameMarks } from '@/lib/ai-games/marks-store';
@@ -58,6 +59,8 @@ export const rowOf = (id: number, over: Partial<GameRow> = {}): GameRow => ({
   ended: 2,
   real_ms: 1,
   table_ms: 1,
+  log_gone: null,
+  log_by: null,
   ...over,
 });
 export const line = (
@@ -94,6 +97,21 @@ export const figuresOf = (games: readonly GameRow[]): Figures => {
     skills: [line('Expert', 40, 30, 60)],
   };
 };
+
+/** The players of the shown game, as they are saved beside its log. */
+const seatRows = seats.map((s, i): SeatRow => {
+  const { alive, won, toldTrue, votesHelped, ...x } = log.result.seats[i];
+  return {
+    ...s,
+    ...x,
+    ...FELT,
+    game: 147,
+    alive: Number(alive),
+    won: won === null ? null : Number(won),
+    told_true: toldTrue,
+    votes_helped: votesHelped,
+  };
+});
 
 export type Sent = { path: string; body?: Record<string, unknown> };
 /** The addresses, and what they were asked. */
@@ -181,22 +199,34 @@ function answer({ path, body }: Sent): Response {
     const row = server.games.find((g) => String(g.id) === query.get('id'));
     return Response.json({
       row: row ?? rowOf(147),
-      seats: seats.map(
-        (s) => ({ ...s, ...FELT, game: 147 }) as unknown as SeatRow,
-      ),
+      seats: seatRows,
       marks: server.marks,
-      log: server.log,
+      log: row?.log_gone ? null : server.log,
+      remover: row?.log_by ? 'Ada' : null,
     });
   }
   if (at === '/many') {
-    if (!body) return Response.json({ games: under(query).map((g) => g.id) });
+    if (!body)
+      return Response.json({
+        ...pickedOf(under(query).map((g) => [g.id, logState(g)])),
+        by: 900,
+      });
     // A hundred at a time, unless this step is to be cut off.
     const asked = new Set(body.games as number[]);
-    const left = server.games.filter((g) => asked.has(g.id));
+    const left = server.games.filter(
+      (g) =>
+        asked.has(g.id) && (body.action === 'delete' || logState(g) === 'kept'),
+    );
     if (server.cuts.shift())
       return Response.json({ error: 'It was cut off.' }, { status: 500 });
     const gone = new Set(left.slice(0, 100).map((g) => g.id));
-    server.games = server.games.filter((g) => !gone.has(g.id));
+    server.games = server.games.flatMap((g) =>
+      !gone.has(g.id)
+        ? [g]
+        : body.action === 'delete'
+          ? []
+          : [{ ...g, log_gone: Date.UTC(2026, 11, 29, 12), log_by: 'admin' }],
+    );
     return Response.json({ left: left.length - gone.size });
   }
   if (at === '/marks') return Response.json(server.loaded.shift());

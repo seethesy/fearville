@@ -77,7 +77,7 @@ The **AI games** tab has the server play whole games by itself, with a coded CPU
 - **The record** has the figures, the finished games and their logs. **Download** gives everything the filters show as one zip.
 - **Delete** is permanent: the game leaves the list, the figures and later downloads. The audit log keeps that it was deleted. To delete many, tick them or choose filters and **Select all that match**. If it stops halfway, choose **Continue**.
 
-Logs stay until they are deleted. One game takes about 15 KB of D1 with 5 players, 50 KB with 10 and up to 260 KB with 20.
+Logs stay until an admin deletes the game or removes them. **Remove logs** keeps the game and every number, and frees the space. Download them first: a removed log cannot be brought back. One game takes about 15 KB of D1 with 5 players, 50 KB with 10 and up to 260 KB with 20.
 
 ## Verification and release checks
 

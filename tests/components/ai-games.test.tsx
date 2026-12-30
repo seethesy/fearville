@@ -264,7 +264,7 @@ test('the record counts, narrows, lists and downloads the games', async () => {
   await expect.element(heading('Download 60 games')).toBeVisible();
   await expect
     .element(taken)
-    .toHaveAttribute('href', '/api/admin/ai-games/download');
+    .toHaveAttribute('href', '/api/admin/ai-games/download?bots=1&by=900');
   await button('Close').first().click();
   await userEvent.selectOptions(page.getByLabelText('Winner'), 'Good');
   await expect.poll(() => figures()[0]).toBe('Games15');
@@ -273,18 +273,22 @@ test('the record counts, narrows, lists and downloads the games', async () => {
   await button('Download all').click();
   await expect
     .element(taken)
-    .toHaveAttribute('href', '/api/admin/ai-games/download?winner=good&bots=1');
+    .toHaveAttribute(
+      'href',
+      '/api/admin/ai-games/download?winner=good&bots=1&by=900',
+    );
   // The questions for an LLM go with it when they are asked for.
-  await page.getByRole('checkbox').click();
+  await page.getByRole('dialog').getByRole('checkbox').click();
   await expect
     .element(taken)
     .toHaveAttribute(
       'href',
-      '/api/admin/ai-games/download?winner=good&bots=1&questions=1',
+      '/api/admin/ai-games/download?winner=good&bots=1&by=900&questions=1',
     );
   await button('Close').first().click();
+  await button('Download game 160').click();
   await expect
-    .element(page.getByRole('link', { name: 'Download game 160' }))
+    .element(taken)
     .toHaveAttribute('href', '/api/admin/ai-games/download?game=160');
 });
 
@@ -373,12 +377,10 @@ test('a finished game opens to its whole log, and has the figures of its players
     .toHaveAttribute('href', '/api/admin/ai-games/download?game=147');
   await button('Close').first().click();
 
-  // One that could not be saved says so, and has nothing to download.
+  // One that could not be saved says so.
   await button('All games').click();
   await expect.element(button('View game 146')).toBeVisible();
-  await expect
-    .element(page.getByRole('link', { name: 'Download game 146' }))
-    .not.toBeInTheDocument();
+  await expect.element(page.getByText('5 players · no log')).toBeVisible();
   server.log = null;
   await button('View game 146').click();
   await expect

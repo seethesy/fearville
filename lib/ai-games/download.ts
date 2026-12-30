@@ -4,7 +4,7 @@
 // the size of the record never has to fit in memory.
 import { curseName, roleName } from './entries.ts';
 import { PART_IDS, PARTS } from './enjoyment.ts';
-import { capital, one, rate } from './figures.ts';
+import { capital, one, plural, rate } from './figures.ts';
 import { filterWords, type Filters } from './filters.ts';
 import { versionOf } from './log.ts';
 import {
@@ -18,6 +18,7 @@ import {
   type Line,
   type SeatRow,
 } from './library.ts';
+import { inWords, logState } from './kept.ts';
 import { questionFile } from './marks.ts';
 import { pack, zipped, type Packed } from './zip.ts';
 
@@ -70,6 +71,15 @@ const GAME_COLUMNS: Columns<GameRow> = [
         : isOldScore(g)
           ? 'the old way'
           : `formula ${g.formula}`,
+  ],
+  [
+    'Log',
+    (g) =>
+      logState(g) !== 'none'
+        ? 'yes'
+        : g.log_gone
+          ? `removed ${time(g.log_gone)}`
+          : 'never had one',
   ],
   ['Rule checks tried', (g) => g.checks_tried],
   ['Rule checks failed', (g) => g.checks_failed],
@@ -172,8 +182,16 @@ function marks({ marks: list }: Figures): string[] {
     '',
   ];
 }
-/** The figures of the record page as Markdown. */
-export function summaryOf(f: Figures, filters: Filters, now: Date): string {
+/**
+ * The figures of the record page as Markdown. `bare` are the games that have
+ * no log.
+ */
+export function summaryOf(
+  f: Figures,
+  filters: Filters,
+  now: Date,
+  bare: readonly number[] = [],
+): string {
   const decided = f.good + f.evil + f.jester;
   const only = filterWords(filters);
   // A line for a style or a table size counts games, and not the seats in it.
@@ -228,7 +246,13 @@ export function summaryOf(f: Figures, filters: Filters, now: Date): string {
     ...perGame('Storyteller style', f.styles),
     ...perGame('Number of players', f.players),
     ...marks(f),
-    '`games.csv` has one row for each game and `seats.csv` one for each player of each game. `games/` holds the full log of every game, for reading (.md) and for programs (.json).',
+    '`games.csv` has one row for each game and `seats.csv` one for each player of each game. `games/` holds the full log of every game that has one, for reading (.md) and for programs (.json).',
+    ...(bare.length
+      ? [
+          '',
+          `Without a log, and with every number: ${plural(bare.length, 'game')} (${inWords(bare, 200)}).`,
+        ]
+      : []),
     '',
   ].join('\n');
 }
@@ -261,11 +285,13 @@ async function* everything(
   filters: Filters,
   now: Date,
   asked: boolean,
+  by?: number,
 ): AsyncGenerator<File> {
-  const { figures, games, versions } = await snapshot(db, filters);
+  const { figures, games, versions } = await snapshot(db, filters, by);
   const shown = { ...filters, bots: filters.bots ?? versions[0]?.bots };
   yield* questions(asked);
-  yield await file('summary.md', summaryOf(figures, shown, now));
+  const bare = games.filter((g) => logState(g) === 'none').map((g) => g.id);
+  yield await file('summary.md', summaryOf(figures, shown, now, bare));
   yield await file('games.csv', gamesCsv(games));
   const seats: SeatRow[] = [];
   const known = new Set(games.map((g) => g.id));
@@ -294,16 +320,24 @@ function streamOf(parts: AsyncGenerator<Uint8Array>) {
     },
   });
 }
-async function* oneGame(db: D1Database, id: number, asked: boolean) {
+async function* oneGame(db: D1Database, game: GameRow, asked: boolean) {
   yield* questions(asked);
-  yield* logFiles(db, [id]);
+  if (logState(game) !== 'none') return yield* logFiles(db, [game.id]);
+  // Without a log its numbers are what there is.
+  yield await file('games.csv', gamesCsv([game]));
+  yield await file('seats.csv', seatsCsv(await seatRows(db, game.id, game.id)));
 }
 /** `asked` puts the questions for a reader in with the logs. */
-export const gameZip = (db: D1Database, id: number, now: Date, asked = false) =>
-  streamOf(zipped(oneGame(db, id, asked), now));
+export const gameZip = (
+  db: D1Database,
+  game: GameRow,
+  now: Date,
+  asked = false,
+) => streamOf(zipped(oneGame(db, game, asked), now));
 export const recordZip = (
   db: D1Database,
   filters: Filters,
   now: Date,
   asked = false,
-) => streamOf(zipped(everything(db, filters, now, asked), now));
+  by?: number,
+) => streamOf(zipped(everything(db, filters, now, asked, by), now));

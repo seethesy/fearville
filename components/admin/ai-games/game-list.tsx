@@ -6,7 +6,9 @@ import type { GameRow, RunRow } from '@/lib/ai-games/library';
 import { versionOf } from '@/lib/ai-games/log';
 import { phaseText } from '@/lib/ai-games/watch';
 import { ENJOYMENT } from './enjoyment';
-import { downloadOf, hasLog, Outcome, styleName } from './game';
+import { logState } from '@/lib/ai-games/kept';
+import { Outcome, styleName } from './game';
+import type { Ticked } from './selection';
 
 export type Live = Omit<RunRow, 'created'> & {
   game: Pick<NonNullable<RunView['game']>, 'id' | 'phase' | 'cycle'> | null;
@@ -31,33 +33,36 @@ export const Running = ({ run, onOpen }: { run: Live; onOpen: () => void }) => (
 /** The games, each with a box to tick and what can be done to it. */
 export function GameList({
   games,
-  picked,
-  onPick,
+  ticked,
+  onTick,
   onGame,
+  onTake,
   onRemove,
 }: {
   games: readonly GameRow[];
   /** The numbers of the ticked ones, also those that are not loaded. */
-  picked: ReadonlySet<number>;
-  onPick: (id: number, on: boolean) => void;
+  ticked: Ticked;
+  onTick: (game: GameRow, on: boolean) => void;
   onGame: (id: number) => void;
+  onTake: (game: GameRow) => void;
   onRemove: (id: number) => void;
 }) {
   return (
     <ul className="ai-list">
       {games.map((g) => (
-        <li key={g.id} data-picked={picked.has(g.id)}>
+        <li key={g.id} data-picked={ticked.has(g.id)}>
           <label className="ai-tick">
             <input
               type="checkbox"
               aria-label={`Select game ${g.id}`}
-              checked={picked.has(g.id)}
-              onChange={(e) => onPick(g.id, e.target.checked)}
+              checked={ticked.has(g.id)}
+              onChange={(e) => onTick(g, e.target.checked)}
             />
           </label>
           <strong>{g.id}</strong>
           <span>
             {versionOf(g.script)} · {g.players} players
+            {logState(g) === 'none' && ' · no log'}
           </span>
           <span>{styleName(g.style)}</span>
           <Outcome game={g} />
@@ -72,16 +77,14 @@ export function GameList({
             >
               <Eye />
             </button>
-            {hasLog(g) && (
-              <a
-                className="icon-button"
-                aria-label={`Download game ${g.id}`}
-                href={downloadOf(g.id)}
-                download
-              >
-                <Download />
-              </a>
-            )}
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Download game ${g.id}`}
+              onClick={() => onTake(g)}
+            >
+              <Download />
+            </button>
             <button
               type="button"
               className="icon-button"

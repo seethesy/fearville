@@ -1,5 +1,5 @@
 // Ticking games of the record, and what is done to all of them at once.
-import { expect, test } from 'vitest';
+import { beforeEach, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import {
   button,
@@ -116,4 +116,112 @@ test('the keyboard ticks, clears, and picks the whole set of a game', async () =
   await userEvent.keyboard('{Escape}');
   await expect.poll(selected).toBe('3 games selected');
   expect(posted()).toEqual([]);
+});
+
+/** Downloads are asked for, and not taken. */
+const asked: string[] = [];
+beforeEach(() => {
+  asked.length = 0;
+  const hold = (e: MouseEvent) => {
+    const link = (e.target as Element).closest('a[download]');
+    if (!link) return;
+    e.preventDefault();
+    asked.push(link.getAttribute('href')!);
+  };
+  document.addEventListener('click', hold);
+  return () => document.removeEventListener('click', hold);
+});
+const link = () => page.getByRole('link', { name: 'Download', exact: true });
+const logless = () => server.games.filter((g) => g.log_gone).map((g) => g.id);
+
+test('after a download the logs of exactly those games can be removed, and nothing goes by itself', async () => {
+  server.games = [
+    rowOf(9),
+    rowOf(8, { formula: null }),
+    ...[7, 6, 5].map((id) => rowOf(id)),
+    rowOf(4, { log_gone: 1 }),
+  ];
+  await open();
+  await button('Download all').click();
+  await expect
+    .element(
+      page.getByText('Without a log, but with their numbers in the tables: 4.'),
+    )
+    .toBeVisible();
+  // Nothing is offered before the file is asked for.
+  expect(button('Remove these logs from the site').query()).toBeNull();
+  await link().click();
+  expect(asked).toEqual(['/api/admin/ai-games/download?bots=1&by=900']);
+  await expect.element(button('Remove these logs from the site')).toBeVisible();
+  // A game that finishes now is in no file.
+  server.games.unshift(rowOf(10));
+  await button('Remove these logs from the site').click();
+  const dialog = page.getByRole('dialog', {
+    name: 'Remove 4 logs from the site?',
+  });
+  await expect.element(dialog).toBeVisible();
+  await expect
+    .element(
+      dialog.getByText(
+        '1 game keeps its log, because the parts of the enjoyment score are not saved yet.',
+      ),
+    )
+    .toBeVisible();
+  await expect.element(dialog.getByText('1 game has no log.')).toBeVisible();
+  await button('Cancel').click();
+  // To download is not to remove, and neither is to be asked and say no.
+  expect(posted()).toEqual([]);
+
+  server.games.shift();
+  await button('Download all').click();
+  await link().click();
+  server.games.unshift(rowOf(10));
+  await button('Remove these logs from the site').click();
+  await button('Remove logs').click();
+  await expect.poll(selected).toBe('4 logs removed.');
+  expect(posted()).toMatchObject([
+    { action: 'logs', games: [9, 7, 6, 5], filters: 'bots=1' },
+  ]);
+  // The games are all there, and the list says which have no log.
+  await expect.element(page.getByText('7 games match')).toBeVisible();
+  await expect
+    .poll(() =>
+      [...document.querySelectorAll('.ai-list > li')].map((li) =>
+        li.textContent.includes('no log'),
+      ),
+    )
+    .toEqual([false, true, false, true, true, true, true]);
+});
+
+test('logs go from a selection too, and the page of such a game still tells its result, players and parts', async () => {
+  server.games = [rowOf(9), rowOf(8), rowOf(7, { log_gone: 1 })];
+  await open();
+  await tick(7).click();
+  // It has none to remove.
+  expect(button('Remove logs').query()).toBeNull();
+  await tick(8).click();
+  await button('Remove logs').click();
+  await button('Remove logs').last().click();
+  await expect.poll(selected).toBe('1 log removed.');
+  expect(logless()).toEqual([8, 7]);
+  // What opened the dialog is gone, so the page's title has the focus.
+  await expect.poll(() => document.activeElement?.textContent).toBe('AI games');
+
+  await button('View game 8').click();
+  await expect
+    .element(
+      page.getByText(
+        /^Won on day 3: the Horror is dead\. Its log was removed by Ada on .*2026.*\.$/,
+      ),
+    )
+    .toBeVisible();
+  expect(document.querySelectorAll('.ai-seats li')).toHaveLength(5);
+  expect(document.querySelectorAll('.statistics-table')).toHaveLength(2);
+  await button('Download').click();
+  await expect
+    .element(page.getByText('It has no log. Its numbers are in the tables.'))
+    .toBeVisible();
+  await link().click();
+  expect(asked).toEqual(['/api/admin/ai-games/download?game=8']);
+  expect(button('Remove this log from the site').query()).toBeNull();
 });

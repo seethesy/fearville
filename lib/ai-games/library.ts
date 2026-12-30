@@ -93,6 +93,9 @@ export type GameRow = {
   bots: number;
   /** Null for no score, or one of the old way. */
   formula: number | null;
+  /** When an admin removed its log, and the account that did. */
+  log_gone: number | null;
+  log_by: string | null;
   /** How many games its set was to have. */
   of?: number;
 } & Record<Part, number | null>;
@@ -299,14 +302,17 @@ export async function library(
 export async function snapshot(
   db: D1Database,
   filters: Filters,
+  by = Number.MAX_SAFE_INTEGER,
 ): Promise<RecordPage> {
   const { where, values } = finished(filters);
   return pageOf(
     await db.batch([
       ...figureStatements(db, filters),
       db
-        .prepare(`SELECT g.* FROM ai_games g WHERE ${where} ORDER BY g.id`)
-        .bind(...values),
+        .prepare(
+          `SELECT g.* FROM ai_games g WHERE ${where} AND g.ended<=? ORDER BY g.id`,
+        )
+        .bind(...values, by),
       versionsOf(db),
     ]),
   );

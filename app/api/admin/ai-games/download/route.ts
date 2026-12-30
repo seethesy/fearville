@@ -4,8 +4,9 @@ import { downloadGame, downloadRecord } from '@/lib/ai-games/service';
 import { errorResponse } from '@/lib/http';
 
 /**
- * One game as a zip, or the whole record under the page's filters. With
- * `questions`, the ones for a reader outside the app are in it.
+ * One game as a zip, or the whole record under the page's filters, without
+ * what finished after `by`. With `questions`, the ones for a reader outside
+ * the app are in it.
  */
 export async function GET(request: Request) {
   try {
@@ -15,7 +16,11 @@ export async function GET(request: Request) {
     const questions = params.has('questions');
     const body =
       game === null
-        ? downloadRecord(readFilters(params), questions)
+        ? downloadRecord(
+            readFilters(params),
+            questions,
+            Number(params.get('by')) || undefined,
+          )
         : await downloadGame(Number(game), questions);
     const name =
       game === null

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "db87b472-e054-403f-9344-2872306f444b",
+  "id": "d2a6b708-2ee8-4d98-9bd4-6eae171efb76",
   "prevId": "b708cff0-580c-4775-b360-95a0c4d9589b",
   "tables": {
     "account_items": {
@@ -1515,6 +1515,20 @@
         "fairness": {
           "name": "fairness",
           "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "log_gone": {
+          "name": "log_gone",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "log_by": {
+          "name": "log_by",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

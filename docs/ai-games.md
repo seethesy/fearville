@@ -38,6 +38,7 @@ key and costs nothing outside the Worker.
 | `lib/ai-games/filters.ts`, `rates.ts`             | Which games an admin is looking at, and the table of win rates as they have it, both kept in the address   |
 | `lib/ai-games/library.ts`                         | The figures, the list and deleting                                                                         |
 | `lib/ai-games/many.ts`                            | What is done to many games at once: which ones, and the next step                                          |
+| `lib/ai-games/kept.ts`                            | Whether a game has its log, and whether it can do without                                                  |
 | `lib/ai-games/download.ts`, `zip.ts`              | The summary, the two CSV files and the zip, sent as they are made                                          |
 | `lib/ai-games/service.ts`                         | What an admin may ask for, behind `app/api/admin/ai-games/`                                                |
 | `lib/ai-games/draft.ts`, `watch.ts`, `figures.ts` | What the pages work out: the setup kept legal, a log's filters, numbers in words                           |
@@ -198,9 +199,28 @@ together.
   words in `components/admin/ai-games/many.tsx` and its name in the history
   (`AS` in `service.ts`).
 
+### Removing logs
+
+A log can go and leave every number behind, because no figure is read from
+one. Once a download is asked for, the page offers **Remove these logs from the
+site**, and the selection has the same. It never happens by itself: the site
+cannot know whether the file was saved.
+
+- **It covers the games in that download.** The page looks up which ones when
+  the dialog opens, and the download carries that moment (`by`), so neither
+  has a game that finished later.
+- **A game that waits for the parts of its score keeps its log** (`logState`
+  in `kept.ts`). Without it they would be lost for good. The dialog counts
+  them. An hour or so later they can go too.
+- `ai_games.log_gone` and `log_by` keep when it went and which admin removed
+  it. The game's page shows both, with the result, the players, the parts of
+  the score and what each player did. A deleted account leaves the date.
+- **Without its log** a game cannot be read, compared in a pair, or have the
+  events of new marks checked.
+
 A download is a zip: `summary.md` with the figures on the page, `games.csv`
-and `seats.csv` to count them again, and both logs of every game under
-`games/`. The CSV files start with a byte order mark so that Excel reads
+and `seats.csv` to count them again, and both logs of every game that has
+one under `games/`. The summary and `games.csv` say which have none. The CSV files start with a byte order mark so that Excel reads
 accents. The zip is made while it is sent, so its size is no limit.
 
 ## Enjoyment
@@ -302,7 +322,7 @@ pairs, which are kept with who gave them.
 | `GET /api/admin/ai-games/game`     | A finished game with its log                                                                 |
 | `POST /api/admin/ai-games/game`    | Deletes a game                                                                               |
 | `GET /api/admin/ai-games/many`     | The numbers of every game the filters leave                                                  |
-| `POST /api/admin/ai-games/many`    | Deletes the games it lists, some at a time                                                   |
+| `POST /api/admin/ai-games/many`    | Deletes the games it lists or removes their logs, some at a time                             |
 | `POST /api/admin/ai-games/marks`   | Loads a file of marks                                                                        |
 | `GET /api/admin/ai-games/pairs`    | The next pair to compare, one from before, or what the answers say                           |
 | `POST /api/admin/ai-games/pairs`   | Keeps an answer                                                                              |

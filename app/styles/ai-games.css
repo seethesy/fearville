@@ -183,6 +183,28 @@
   display: grid;
   gap: 8px;
 }
+/* What is offered once the file was asked for. */
+.ai-offer {
+  display: grid;
+  gap: 12px;
+  justify-items: end;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.ai-dialog .ai-offer p {
+  margin: 0;
+  justify-self: start;
+}
+.ai-dialog .ai-offer button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  width: auto;
+}
+.ai-offer svg {
+  width: 18px;
+  height: 18px;
+}
 .ai-dialog progress {
   width: 100%;
   accent-color: var(--gold);

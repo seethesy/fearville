@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Download, Trash2 } from 'lucide-react';
 import { STYLES, STYLE_PARTS } from '@/lib/game/storyteller/styles';
 import { capital, one } from '@/lib/ai-games/figures';
+import type { LogSeat } from '@/lib/ai-games/entries';
 import { versionOf, type GameLog } from '@/lib/ai-games/log';
 import { FORMULA } from '@/lib/ai-games/enjoyment';
 import type { GameRow, SeatRow } from '@/lib/ai-games/library';
@@ -14,7 +15,7 @@ import { Marks } from './marks';
 import { Remove } from './remove';
 import { ask, reason } from './request';
 import { Seats } from './seats';
-import { DOWNLOAD, Take } from './take';
+import { Take } from './take';
 
 /** How a finished game came out, as a chip shows it. */
 export function Outcome({ game }: { game: Pick<GameRow, 'winner' | 'state'> }) {
@@ -27,12 +28,10 @@ export function Outcome({ game }: { game: Pick<GameRow, 'winner' | 'state'> }) {
 }
 export const styleName = (id: string) =>
   id in STYLES ? STYLES[id as keyof typeof STYLES].name : capital(id);
-/** A game that was given up has no log, and so nothing to download. */
-export const hasLog = (game: GameRow) => game.checks_tried !== null;
-export const downloadOf = (id: number) => `${DOWNLOAD}?game=${id}`;
 
 const share = (n: number, of: number) => (of ? `${n} of ${of}` : '–');
-function PlayerFigures({ log }: { log: GameLog }) {
+/** What each player did, as it is saved with the game and not in its log. */
+function PlayerFigures({ seats }: { seats: readonly SeatRow[] }) {
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls
     <div className="statistics-table-wrap" tabIndex={0}>
@@ -47,18 +46,15 @@ function PlayerFigures({ log }: { log: GameLog }) {
           </tr>
         </thead>
         <tbody>
-          {log.seats.map((s, i) => {
-            const x = log.result.seats[i];
-            return (
-              <tr key={s.id}>
-                <th scope="row">{s.name}</th>
-                <td>{x.choices}</td>
-                <td>{x.random}</td>
-                <td>{share(x.toldTrue, x.told)}</td>
-                <td>{share(x.votesHelped, x.votes)}</td>
-              </tr>
-            );
-          })}
+          {seats.map((s) => (
+            <tr key={s.seat}>
+              <th scope="row">{s.name}</th>
+              <td>{s.choices}</td>
+              <td>{s.random}</td>
+              <td>{share(s.told_true, s.told)}</td>
+              <td>{share(s.votes_helped, s.votes)}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -90,7 +86,34 @@ type Finished = {
   seats: SeatRow[];
   marks: GameMarks | null;
   log: GameLog | null;
+  /** Who removed the log, by name, unless that account is gone. */
+  remover: string | null;
 };
+/** How it ended, and what became of its log when it has none. */
+function endingOf({ row, log, remover }: Finished): string {
+  const won = row.winner ? 'Won on' : 'Ended on';
+  if (log) return `${won} ${log.result.when}: ${log.result.reason}.`;
+  if (row.log_gone === null)
+    return `It has no log: ${row.reason ?? 'it was given up'}.`;
+  const day = new Date(row.log_gone).toLocaleDateString([], {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  return `${won} day ${row.day}: ${row.reason}. Its log was removed by ${remover ?? 'an admin'} on ${day}.`;
+}
+/** The players as the log has them, or as they are saved without one. */
+const playersOf = ({ seats, log }: Finished) =>
+  seats.map((s, i) => ({
+    ...(log?.seats[i] ?? {
+      ...(s as Omit<LogSeat, 'id' | 'avatar' | 'charge'>),
+      id: s.name,
+      avatar: '',
+      charge: '',
+    }),
+    alive: !!s.alive,
+    end: `${capital(s.how)}, ${s.died}`,
+  }));
 /** One finished game: its result, its players, its log and their figures. */
 export function Game({
   id,
@@ -107,6 +130,7 @@ export function Game({
   const [tab, setTab] = useState<'log' | 'stats'>('log');
   const [removing, setRemoving] = useState(false);
   const [taking, setTaking] = useState(false);
+  const [round, setRound] = useState(0);
   useEffect(() => {
     let here = true;
     void ask<Finished>(`/game?id=${id}`)
@@ -115,7 +139,7 @@ export function Game({
     return () => {
       here = false;
     };
-  }, [id]);
+  }, [id, round]);
   const row = game?.row;
   const log = game?.log;
   const weights = log?.game.storyteller.weights;
@@ -159,9 +183,7 @@ export function Game({
               />
             </dl>
             <p className="ai-ending">
-              {log
-                ? `${row.winner ? 'Won on' : 'Ended on'} ${log.result.when}: ${log.result.reason}.`
-                : `It has no log: ${row.reason ?? 'it was given up'}.`}
+              {game && endingOf(game)}
               {row.style === 'custom' &&
                 weights &&
                 ` Weights: ${STYLE_PARTS.map((p) => `${p} ${weights[p]}%`).join(', ')}.`}
@@ -169,26 +191,24 @@ export function Game({
           </div>
           <div className="panel ai-controls">
             {log && (
-              <>
-                <Seg
-                  label="View"
-                  options={[
-                    { id: 'log', name: 'Log' },
-                    { id: 'stats', name: 'Stats' },
-                  ]}
-                  value={tab}
-                  onChange={setTab}
-                />
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => setTaking(true)}
-                >
-                  <Download />
-                  Download
-                </button>
-              </>
+              <Seg
+                label="View"
+                options={[
+                  { id: 'log', name: 'Log' },
+                  { id: 'stats', name: 'Stats' },
+                ]}
+                value={tab}
+                onChange={setTab}
+              />
             )}
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setTaking(true)}
+            >
+              <Download />
+              Download
+            </button>
             <button
               type="button"
               className="danger"
@@ -204,32 +224,30 @@ export function Game({
       {game?.marks && (
         <Marks marks={game.marks} row={game.row} log={game.log} />
       )}
-      {log && (
+      {game && game.seats.length > 0 && (
         <div className="ai-cols">
           <section className="panel">
             <h3>Players</h3>
-            <Seats
-              seats={log.seats.map((s, i) => {
-                const { alive, how, died } = log.result.seats[i];
-                return { ...s, alive, end: `${capital(how)}, ${died}` };
-              })}
-            />
+            <Seats seats={playersOf(game)} />
           </section>
           <section className="panel">
-            <h3>{tab === 'log' ? 'Log' : 'Stats'}</h3>
-            {tab === 'log' ? (
+            <h3>{log && tab === 'log' ? 'Log' : 'Stats'}</h3>
+            {log && tab === 'log' ? (
               <LogView game={id} seats={log.seats} events={log.events} />
             ) : (
-              <PlayerFigures log={log} />
+              <PlayerFigures seats={game.seats} />
             )}
           </section>
         </div>
       )}
-      {taking && (
+      {taking && row && (
         <Take
-          title={`Download game ${id}`}
-          query={`game=${id}`}
+          what={row}
           onClose={() => setTaking(false)}
+          onRemoved={() => {
+            setTaking(false);
+            setRound((n) => n + 1);
+          }}
         />
       )}
       {removing && (

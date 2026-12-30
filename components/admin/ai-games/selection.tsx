@@ -1,37 +1,53 @@
 'use client';
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { FileX2, Trash2 } from 'lucide-react';
 import { writeFilters, type Filters } from '@/lib/ai-games/filters';
 import { plural } from '@/lib/ai-games/figures';
-import type { Many, Picked } from '@/lib/ai-games/many';
+import {
+  LOG_STATES,
+  logState,
+  pickedOf,
+  type LogState,
+  type Picked,
+} from '@/lib/ai-games/kept';
+import type { GameRow } from '@/lib/ai-games/library';
+import type { Many } from '@/lib/ai-games/many';
 import { ManyDialog } from './many';
 import { ask, reason } from './request';
 
-const NONE: ReadonlySet<number> = new Set();
+/** The numbers of the ticked games, and whether each has its log. */
+export type Ticked = ReadonlyMap<number, LogState>;
+const NONE: Ticked = new Map();
+/** Every finished game an address leaves, loaded by the page or not. */
+export const everyGame = (query: string) =>
+  ask<Picked & { by: number }>(query ? `/many?${query}` : '/many');
+
 /**
  * The ticked games of the record. They were picked of the games one query
  * leaves, and are gone when the page has another.
  */
-export function usePicked(query: string, onError: (text: string) => void) {
+export function useTicked(query: string, onError: (text: string) => void) {
   const [last, setLast] = useState({ query, games: NONE });
   const [busy, setBusy] = useState(false);
-  const picked = last.query === query ? last.games : NONE;
+  const ticked = last.query === query ? last.games : NONE;
   return {
-    picked,
+    ticked,
     busy,
     clear: () => setLast({ query, games: NONE }),
-    one: (id: number, on: boolean) => {
-      const games = new Set(picked);
-      if (on) games.add(id);
-      else games.delete(id);
+    one: (game: GameRow, on: boolean) => {
+      const games = new Map(ticked);
+      if (on) games.set(game.id, logState(game));
+      else games.delete(game.id);
       setLast({ query, games });
     },
-    /** Every game `of` leaves, whether the page has loaded it or not. */
     all: async (of: string) => {
       setBusy(true);
       try {
-        const { games } = await ask<Picked>(of ? `/many?${of}` : '/many');
-        setLast({ query: of, games: new Set(games) });
+        const picked = await everyGame(of);
+        const games = new Map(
+          LOG_STATES.flatMap((s) => picked[s].map((id) => [id, s] as const)),
+        );
+        setLast({ query: of, games });
         onError('');
       } catch (e) {
         onError(reason(e));
@@ -44,14 +60,17 @@ export function usePicked(query: string, onError: (text: string) => void) {
 
 /** How many games are ticked, and what can be done to them. */
 export function SelectionBar({
-  picked,
+  ticked,
+  said,
   filters,
   set,
   onSet,
   onClear,
   onDone,
 }: {
-  picked: ReadonlySet<number>;
+  ticked: Ticked;
+  /** What to say while none is ticked. */
+  said: string;
   /** What they were picked of, for the admin history. */
   filters: Filters;
   /** The set of the only one that is ticked, when there is more of it. */
@@ -59,11 +78,11 @@ export function SelectionBar({
   onSet: (set: string) => void;
   onClear: () => void;
   /** Some of them are not what they were. */
-  onDone: () => void;
+  onDone: (text: string) => void;
 }) {
   const [what, setWhat] = useState<Many | null>(null);
-  const [said, setSaid] = useState('');
-  const n = picked.size;
+  const n = ticked.size;
+  const picked = pickedOf(ticked);
   return (
     // The number is heard as it changes, so it is there before anything is.
     <div className="ai-picked" data-any={n > 0}>
@@ -82,6 +101,16 @@ export function SelectionBar({
           <button type="button" className="secondary" onClick={onClear}>
             Clear selection
           </button>
+          {picked.none.length < n && (
+            <button
+              type="button"
+              className="danger"
+              onClick={() => setWhat('logs')}
+            >
+              <FileX2 />
+              Remove logs
+            </button>
+          )}
           <button
             type="button"
             className="danger"
@@ -95,13 +124,11 @@ export function SelectionBar({
       {what && (
         <ManyDialog
           what={what}
-          games={[...picked]}
+          picked={picked}
           filters={new URLSearchParams(writeFilters(filters)).toString()}
           onClose={(text) => {
             setWhat(null);
-            if (text === null) return;
-            setSaid(text);
-            onDone();
+            if (text !== null) onDone(text);
           }}
         />
       )}

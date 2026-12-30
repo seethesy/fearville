@@ -921,6 +921,9 @@ export const aiGames = sqliteTable(
     presence: real('presence'),
     mastery: real('mastery'),
     fairness: real('fairness'),
+    // When an admin removed its log, and the account that did.
+    logGone: integer('log_gone'),
+    logBy: text('log_by'),
   },
   (t) => [
     uniqueIndex('idx_ai_games_run').on(t.run, t.place),

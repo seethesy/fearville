@@ -7,6 +7,7 @@ import {
   rethrowPublic,
   type Admin,
 } from '@/lib/admin/service/audit';
+import { adminName } from '@/lib/admin/access';
 import { table } from '@/lib/game/table-client';
 import { gameZip, recordZip } from './download.ts';
 import { filterWords, readFilters, type Filters } from './filters.ts';
@@ -177,7 +178,10 @@ async function finishedGame(id: number) {
   if (!game || (game.state as string) === 'running') throw missing();
   return game;
 }
-/** A finished game as JSON text. Its log is null for one that has none. */
+/**
+ * A finished game as JSON text. Its log is null for one that has none, and
+ * `remover` is the admin who removed it, by name.
+ */
 export async function gameLog(id: number) {
   const row = await finishedGame(id);
   const [files, seats, marks] = await Promise.all([
@@ -186,7 +190,8 @@ export async function gameLog(id: number) {
     marksOf(db(), id),
   ]);
   const file = files.get(`${id}.json`);
-  const rest = JSON.stringify({ row, seats, marks });
+  const remover = row.log_by ? await adminName(row.log_by) : null;
+  const rest = JSON.stringify({ row, seats, marks, remover });
   return `${rest.slice(0, -1)},"log":${file ? await unpack(file.data) : 'null'}}`;
 }
 export async function deleteGame(admin: Admin, id: number) {
@@ -208,10 +213,19 @@ export async function deleteGame(admin: Admin, id: number) {
   return { ok: true };
 }
 
-/** The numbers of every game the filters leave. */
-export const pickAll = (filters: Filters) => matching(db(), filters);
+/**
+ * The numbers of every game the filters leave, and the moment they were
+ * looked up, by which a download can be of the same games.
+ */
+export async function pickAll(filters: Filters) {
+  const by = Date.now();
+  return { ...(await matching(db(), filters)), by };
+}
 /** What the admin history calls it. */
-const AS = { delete: 'ai games delete' } as const;
+const AS = {
+  delete: 'ai games delete',
+  logs: 'ai games remove logs',
+} as const;
 /** More than any record has, and a list of them still fits in one value. */
 const MOST_PICKED = 50_000;
 /** How long one request goes on with step after step, in milliseconds. */
@@ -245,7 +259,10 @@ export async function doMany(admin: Admin, body: Record<string, unknown>) {
   const until = Date.now() + AT_IT;
   try {
     for (;;) {
-      const statements = await nextStep(db(), action, games);
+      const statements = await nextStep(db(), action, games, {
+        admin: admin.id,
+        now: Date.now(),
+      });
       if (!statements.length) return { left: 0 };
       await commit(admin, AS[action], parameters, {
         target: 'AI games',
@@ -295,10 +312,11 @@ export async function loadMarks(
 }
 
 export async function downloadGame(id: number, questions: boolean) {
-  await finishedGame(id);
-  if (!(await filesOf(db(), [id], 'md')).size)
-    throw new UserError('This game has no log to download.', 404);
-  return gameZip(db(), id, new Date(), questions);
+  return gameZip(db(), await finishedGame(id), new Date(), questions);
 }
-export const downloadRecord = (filters: Filters, questions: boolean) =>
-  recordZip(db(), filters, new Date(), questions);
+/** `by` leaves out what finished after that moment. */
+export const downloadRecord = (
+  filters: Filters,
+  questions: boolean,
+  by?: number,
+) => recordZip(db(), filters, new Date(), questions, by);

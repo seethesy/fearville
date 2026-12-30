@@ -84,7 +84,9 @@ void test('the questions say all a reader needs, and what they show as an answer
   // What it tells the reader about the log is so: the number at the top, the
   // number of an event in both files, and where the app's own estimate is.
   const { db } = await store;
-  const files = await unzipped(gameZip(db, 2, new Date(), true));
+  const files = await unzipped(
+    gameZip(db, (await gameRow(db, 2))!, new Date(), true),
+  );
   assert.deepEqual([...files.keys()].toSorted(), [
     'game-2.json',
     'game-2.md',
@@ -109,14 +111,19 @@ void test('the questions are in a download only when they are asked for', async 
     (await unzipped(stream)).has('questions.md');
   assert.equal(await has(recordZip(db, {}, new Date(), true)), true);
   assert.equal(await has(recordZip(db, {}, new Date())), false);
-  assert.equal(await has(gameZip(db, 2, new Date())), false);
+  assert.equal(
+    await has(gameZip(db, (await gameRow(db, 2))!, new Date())),
+    false,
+  );
 });
 
 void test('a mixed file: what is right is taken, and each other game is refused with the reason', async () => {
   const own = await stored(PLAYS.slice(0, 4));
   const last = (
     JSON.parse(
-      (await unzipped(gameZip(own.db, 4, new Date()))).get('game-4.json')!,
+      (
+        await unzipped(gameZip(own.db, (await gameRow(own.db, 4))!, new Date()))
+      ).get('game-4.json')!,
     ) as GameLog
   ).events.at(-1)!.n;
   const loaded = await load(

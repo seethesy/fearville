@@ -29,6 +29,7 @@ import {
   type Line,
   type SeatRow,
 } from '../lib/ai-games/library.ts';
+import { countOf, inWords, LOG_STATES } from '../lib/ai-games/kept.ts';
 import { countLeft, matching, nextStep, STEP } from '../lib/ai-games/many.ts';
 import { openGame, saveRun } from '../lib/ai-games/record.ts';
 import { all, PLAYS, stored, unzipped, type Store } from './ai-kept.ts';
@@ -298,6 +299,7 @@ void test('a deleted game is gone from the list, the figures, the storage and th
   assert.equal(all(store, 'ai_runs').length, 0);
 });
 
+const HAND = { admin: 'admin', now: 7 };
 /** Does it to the end, or until `steps` steps are taken. */
 async function many(
   store: Store,
@@ -306,7 +308,7 @@ async function many(
   steps = Infinity,
 ) {
   for (let i = 0; i < steps; i++) {
-    const statements = await nextStep(store.db, what, games);
+    const statements = await nextStep(store.db, what, games, HAND);
     if (!statements.length) return i;
     await store.db.batch(statements);
   }
@@ -321,8 +323,9 @@ void test('many games are deleted step by step: all that were picked, and none t
     SELECT id,1,'m','{}',1,1,0,${PART_IDS.map(() => 1).join(',')} FROM ai_games`);
   const filters: Filters = { style: 'balanced' };
   const before = await library(store.db, filters);
+  const picked = await matching(store.db, filters);
   assert.ok(before.more && before.games.length === PAGE);
-  const { games } = await matching(store.db, filters);
+  const games = LOG_STATES.flatMap((s) => picked[s]);
   assert.equal(games.length, before.figures.games);
   assert.ok(games.length >= 230);
   // One more finishes while the admin is asked.
@@ -356,6 +359,69 @@ void test('many games are deleted step by step: all that were picked, and none t
   assert.equal(table(files.get('games.csv')!).length, rest.length);
 });
 
+void test('removing the logs of 100 games changes no figure, and what is not scored yet keeps its log', async () => {
+  const store = await stored();
+  multiply(store, 100, true);
+  // One waits for the parts of its score. One finishes after the download.
+  store.sqlite.exec('UPDATE ai_games SET formula=NULL WHERE id=9');
+  const by = 1_900_000_000_000;
+  store.sqlite.exec(`UPDATE ai_games SET ended=${by + 1} WHERE id=104`);
+  const { db } = store;
+  const waits = (await gameRow(db, 9))!;
+  assert.equal(waits.state, 'won');
+  const before = await library(db, {});
+  const taken = await unzipped(recordZip(db, {}, new Date(0), false, by));
+  assert.equal(table(taken.get('games.csv')!).length, 103);
+  const all103 = await matching(db, {});
+  assert.deepEqual(all103.held, [9]);
+  assert.deepEqual(all103.none, []);
+  assert.equal(all103.kept.length, 103);
+  const picked = all103.kept.filter((id) => id !== 104);
+
+  await many(store, 'logs', [...picked, 9]);
+  const left = all<{ game: number }>(store, 'ai_game_logs').map((r) => r.game);
+  assert.deepEqual([...new Set(left)], [9, 104]);
+  const after = await library(db, {});
+  assert.deepEqual(after.figures, before.figures);
+  assert.deepEqual(after.versions, before.versions);
+  const bare = (g: GameRow) => ({ ...g, log_gone: null, log_by: null });
+  assert.deepEqual(after.games.map(bare), before.games.map(bare));
+  const [first] = (await library(db, {}, 2)).games;
+  assert.deepEqual([first.log_gone, first.log_by], [HAND.now, HAND.admin]);
+  // Trying again finds nothing to do, and does not sign it a second time.
+  assert.equal(await many(store, 'logs', picked, Infinity), 0);
+  assert.deepEqual((await matching(db, {})).none.length, 102);
+
+  // A download still has every number, and says which logs are not in it.
+  const files = await unzipped(recordZip(db, {}, new Date(0), false, by));
+  const games = table(files.get('games.csv')!);
+  assert.deepEqual(
+    games.map(({ Log: _, ...rest }) => rest),
+    table(taken.get('games.csv')!).map(({ Log: _, ...rest }) => rest),
+  );
+  assert.equal(games.filter((g) => g.Log.startsWith('removed ')).length, 102);
+  assert.equal(files.get('seats.csv'), taken.get('seats.csv'));
+  assert.deepEqual(
+    [...files.keys()].filter((name) => name.startsWith('games/')).toSorted(),
+    ['games/game-9.json', 'games/game-9.md'],
+  );
+  assert.match(
+    files.get('summary.md')!,
+    /^Without a log, and with every number: 102 games \(1 to 8 and 10 to 103\)\.$/m,
+  );
+  const one = await unzipped(gameZip(db, (await gameRow(db, 1))!, new Date(0)));
+  assert.deepEqual([...one.keys()], ['games.csv', 'seats.csv']);
+  assert.equal(table(one.get('games.csv')!)[0].Game, '1');
+});
+
+void test('the numbers of many games are written in few words', () => {
+  assert.equal(inWords([]), '');
+  assert.equal(inWords([5]), '5');
+  assert.equal(inWords([6, 5]), '5, 6');
+  assert.equal(inWords([9, 1, 2, 3, 7]), '1 to 3, 7 and 9');
+  assert.equal(inWords([1, 3, 5, 7, 8], 2), '1, 3 and 3 more');
+});
+
 void test('a game that is being played cannot be deleted', async () => {
   const { db } = await stored([]);
   const head = {
@@ -373,8 +439,9 @@ void test('a game that is being played cannot be deleted', async () => {
   const id = await openGame(db, head, 1);
   const game = (await gameRow(db, id))!;
   await db.batch(deleteStatements(db, game));
-  assert.deepEqual(await nextStep(db, 'delete', [id]), []);
-  assert.deepEqual((await matching(db, {})).games, []);
+  assert.deepEqual(await nextStep(db, 'delete', [id], HAND), []);
+  assert.deepEqual(await nextStep(db, 'logs', [id], HAND), []);
+  assert.equal(countOf(await matching(db, {})), 0);
   assert.ok(await gameRow(db, id));
   // Nor is it in the record before it is over.
   assert.equal((await library(db, {})).figures.games, 0);
@@ -413,7 +480,9 @@ function table(text: string): Record<string, string>[] {
 
 void test('one game downloads as its two files', async () => {
   const { db } = await kept;
-  const files = await unzipped(gameZip(db, 2, new Date()));
+  const files = await unzipped(
+    gameZip(db, (await gameRow(db, 2))!, new Date()),
+  );
   assert.deepEqual([...files.keys()].toSorted(), ['game-2.json', 'game-2.md']);
   assert.match(files.get('game-2.md')!, /^# AI game 2: /);
   assert.equal(

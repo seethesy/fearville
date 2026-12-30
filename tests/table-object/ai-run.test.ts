@@ -274,19 +274,21 @@ test('an admin loads marks, which are kept with the game and written to the audi
   );
 });
 
+type Picked = { kept: number[]; none: number[] };
+const MANY = '/api/admin/ai-games/many';
+const pick = (set: string) => admin<Picked>(MANY, `?set=${set}&bots=all`);
 test('an admin deletes many games in one go, which is written to the audit log once', async () => {
-  const path = '/api/admin/ai-games/many';
   const id = await start({ games: 2 });
   await sleep(id);
   const query = `set=${id}&bots=all`;
-  const { games } = await admin<{ games: number[] }>(path, `?${query}`);
+  const { kept: games } = await pick(id);
   expect(games).toHaveLength(2);
   const job = crypto.randomUUID();
   const body = { action: 'delete', job, games, filters: query };
-  expect(await admin(path, '', body)).toEqual({ left: 0 });
+  expect(await admin(MANY, '', body)).toEqual({ left: 0 });
   // The page never heard of it, and asks again.
-  expect(await admin(path, '', body)).toEqual({ left: 0 });
-  expect(await admin(path, `?${query}`)).toEqual({ games: [] });
+  expect(await admin(MANY, '', body)).toEqual({ left: 0 });
+  expect(await pick(id)).toMatchObject({ kept: [], none: [] });
   const history = () =>
     database()
       .prepare(
@@ -310,14 +312,10 @@ test('an admin deletes many games in one go, which is written to the audit log o
   // Another change cannot pass for the one that was written down.
   const next = await start();
   await sleep(next);
-  const [other] = (
-    await admin<{ games: number[] }>(path, `?set=${next}&bots=all`)
-  ).games;
-  const forged = await ask('admin', path, '', { ...body, games: [other] });
+  const other = (await pick(next)).kept[0];
+  const forged = await ask('admin', MANY, '', { ...body, games: [other] });
   expect(forged.status).toBe(400);
-  expect(await admin(path, `?set=${next}&bots=all`)).toEqual({
-    games: [other],
-  });
+  expect((await pick(next)).kept).toEqual([other]);
   for (const wrong of [
     { games: [] },
     { games: [other, other] },
@@ -325,9 +323,33 @@ test('an admin deletes many games in one go, which is written to the audit log o
     { job: 'x' },
     { action: 'keep' },
   ])
-    expect((await ask('admin', path, '', { ...body, ...wrong })).status).toBe(
+    expect((await ask('admin', MANY, '', { ...body, ...wrong })).status).toBe(
       400,
     );
+});
+
+test('an admin removes a log, and the game stays with all its numbers and who did it', async () => {
+  const id = await start();
+  await sleep(id);
+  const other = (await pick(id)).kept[0];
+  const logs = { action: 'logs', job: crypto.randomUUID(), games: [other] };
+  expect(await admin(MANY, '', logs)).toEqual({ left: 0 });
+  expect(await pick(id)).toMatchObject({ kept: [], none: [other] });
+  const bare = await admin<{ row: GameRow; seats: object[] }>(
+    '/api/admin/ai-games/game',
+    `?id=${other}`,
+  );
+  expect(bare).toMatchObject({ log: null, remover: 'admin' });
+  expect(bare.row).toMatchObject({ state: 'won', log_by: 'admin' });
+  expect(bare.row.suspense).not.toBeNull();
+  expect(bare.seats).toHaveLength(5);
+  const zip = await ask(
+    'admin',
+    '/api/admin/ai-games/download',
+    `?game=${other}`,
+  );
+  expect(zip.status).toBe(200);
+  await zip.arrayBuffer();
 });
 
 test('an admin compares two games and finds the answer again', async () => {
