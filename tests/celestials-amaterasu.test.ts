@@ -304,6 +304,8 @@ void test('a player due back at the next dawn returns at this one', () => {
   const back = P(g, 1);
   back.alive = back.publicAlive = false;
   g.hms!.dawnChanges.push({
+    id: 'back',
+    by: P(g, 5).id,
     kind: 'revive',
     player: back.id,
     role: 'astronaut',
