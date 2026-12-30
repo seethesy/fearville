@@ -113,7 +113,7 @@ export function shadowReport(groups: readonly TrialGroup[]): string[] {
     'AI Storyteller made every one of them by its mechanics alone; the last two',
     'columns say what evidence would have done.',
     '',
-    '- **Impaired**: the answer follows the neutral rule and is never weighed.',
+    '- **Impaired**: the answer need not be true and evidence never moves it.',
     '- **No options**, **no budget**: no legal clue, or the story budget is spent.',
     '- **No evidence**: the table was not divided about anybody.',
     '- **No near tie**: one clue was clearly the best.',

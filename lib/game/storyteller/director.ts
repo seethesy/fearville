@@ -60,6 +60,8 @@ import {
   type StepFields,
   type StepKind,
 } from './effects.ts';
+import { tableOf, type Said, type Weighed } from './evil.ts';
+import { failedChoice } from './failed.ts';
 import {
   clueFact,
   detectiveFact,
@@ -77,6 +79,7 @@ import {
   POLICIES,
   POLICY_VERSION,
   rankClues,
+  SECOND_POLICY,
   type PolicySpec,
   type Ranking,
 } from './score.ts';
@@ -91,6 +94,7 @@ export const DIRECTOR_VERSION = 1;
 /** Policies this build can continue a game under. */
 export const SUPPORTED_POLICIES: readonly string[] = [
   POLICY_VERSION,
+  SECOND_POLICY,
   FIRST_POLICY,
   NEUTRAL_POLICY,
 ];
@@ -697,8 +701,17 @@ export function clueChoice(
   };
 }
 
-/** The neutral picks behind a step: what each was made from, and the pick. */
-export type Draws = { from: readonly string[]; picked: string | null }[];
+/**
+ * The picks behind a step: what the seed drew each from, and the pick. One
+ * weighed by what helps Evil also has every choice there was, best first,
+ * and whether Evil is so far ahead that it eased off.
+ */
+export type Draws = {
+  from: readonly string[];
+  picked: string | null;
+  weighed?: readonly Weighed[];
+  eased?: boolean;
+}[];
 function drawn(
   ids: readonly string[],
   seed: string,
@@ -710,12 +723,76 @@ function drawn(
   return picked;
 }
 
+/** What the policy favors, or undefined where it draws every pick evenly. */
+const favorOf = (d: DirectorState) =>
+  d.policy === NEUTRAL_POLICY ? undefined : d.tuning?.favor;
+
+// What a player whose ability fails is told, under a policy that weighs it:
+// the answer that helps Evil most, or null for an ability that tells nothing.
+function planFailed(
+  g: Game,
+  d: DirectorState,
+  task: Task,
+  me: Player,
+  fields: StepFields,
+  key: string,
+  draws?: Draws,
+  talk?: readonly Said[],
+): { fields: StepFields; fact?: DeliveredFact } | null {
+  const favor = favorOf(d);
+  const choice =
+    favor &&
+    failedChoice(tableOf(g, talk), task, me, fields, activeRoles(g), favor);
+  if (!choice?.from.length) return null;
+  const picked = neutralPick(choice.from, d.seed, key);
+  draws?.push({ ...choice, picked });
+  const answer = choice.weighed.find((o) => o.id === picked)!.fields;
+  if (task.role === 'detective') {
+    const [a, b] = [fields.target, fields.target2].map((id) =>
+      g.players.find((p) => p.id === id)!,
+    );
+    return {
+      fields: answer,
+      fact: askedFact(g, me, a, b, () => answer.info as 'Yes' | 'No').fact,
+    };
+  }
+  if (!SCORED.includes(task.role)) return { fields: answer };
+  const seatIds =
+    task.role === 'teacher'
+      ? seatNeighbors(g, me).map((q) => q.id)
+      : [String(answer.target), String(answer.target2)];
+  return {
+    fields: answer,
+    fact: clueFact(
+      g,
+      failedClue(task, me, seatIds.sort(), String(answer.reveal), answer),
+    ),
+  };
+}
+// A clue an impaired Librarian or Teacher may be given.
+const failedClue = (
+  task: Task,
+  me: Player,
+  seatIds: string[],
+  role: string,
+  fields: StepFields,
+): ClueCandidate => ({
+  id: `${task.key}/${seatIds.join('+')}/${role}`,
+  task: task.key,
+  ability: task.role as ClueCandidate['ability'],
+  recipient: me.id,
+  proposition: { kind: 'oneOf', seats: seatIds, role },
+  fields: fields as Record<string, string>,
+  impact: 'information',
+});
+
 // The step for one night task. A scored clue uses the game's policy. Under
 // the neutral policy, if scoring fails, or once the story budget is spent,
 // the neutral pick among the same legal options stands in: a clue is always
-// given. An impaired role's answer is not bound to the truth, so each has a
-// neutral rule over the answers the engine accepts for its field, fixed by
-// the match's secret and this task, never by the story.
+// given. An impaired role's answer is not bound to the truth. A policy that
+// favors something weighs every answer (`planFailed`); under any other each
+// has a neutral rule over the answers the engine accepts for its field, fixed
+// by the match's secret and this task, never by the story.
 function planTask(
   g: Game,
   d: DirectorState,
@@ -723,6 +800,7 @@ function planTask(
   key: string,
   draws?: Draws,
   evidence?: Projection | null,
+  talk?: readonly Said[],
 ): Planned {
   if (choiceSpec(g, task) && !g.nightChoices?.[task.key])
     return { halt: 'step-refused' };
@@ -749,6 +827,13 @@ function planTask(
       step: { kind: 'night-task', task: task.key, fields: settled },
     };
   const impaired = !healthy(me);
+  const failed =
+    impaired && planFailed(g, d, task, me, fields, key, draws, talk);
+  if (failed && !SCORED.includes(task.role))
+    return {
+      step: step(failed.fields),
+      ...(failed.fact && { fact: failed.fact }),
+    };
   if (RULED_TASKS.includes(task.role))
     return planRuled(g, task, me, step, pick);
   if (SCORED.includes(task.role)) {
@@ -762,7 +847,9 @@ function planTask(
       ...(mode && { mode }),
     };
     if (impaired) {
-      const planned = impairedClue(g, d, me, task, key, step, draws);
+      const planned = failed
+        ? { step: step(failed.fields), fact: failed.fact }
+        : impairedClue(g, d, me, task, key, step, draws);
       if ('halt' in planned || !measured || !planned.fact) return planned;
       return {
         ...planned,
@@ -816,6 +903,23 @@ function planTask(
   return planAnswer(g, task, me, fields, step, pick);
 }
 
+// The Detective's answer about two players, or about a Body Double who stands
+// in for one, and the fact it leaves behind.
+function askedFact(
+  g: Game,
+  me: Player,
+  a: Player,
+  b: Player,
+  answered: (first: Player, second: Player) => 'Yes' | 'No',
+) {
+  const first = bodyDoubleFor(g, me, 'detective', a.id) ?? a;
+  const second = bodyDoubleFor(g, me, 'detective', b.id) ?? b;
+  const answer = answered(first, second);
+  const fact = detectiveFact(g, me, first, second, answer);
+  if (first !== a || second !== b) fact.asked = [a.id, b.id].sort();
+  return { answer, fact };
+}
+
 function planAnswer(
   g: Game,
   task: Task,
@@ -849,11 +953,9 @@ function planAnswer(
         g.players.find((p) => p.id === id),
       );
       if (!a || !b) return { halt: 'step-refused' };
-      const first = bodyDoubleFor(g, me, task.role, a.id) ?? a;
-      const second = bodyDoubleFor(g, me, task.role, b.id) ?? b;
-      const answer = impaired ? coin() : detectiveAnswer(g, first, second);
-      const fact = detectiveFact(g, me, first, second, answer);
-      if (first !== a || second !== b) fact.asked = [a.id, b.id].sort();
+      const { answer, fact } = askedFact(g, me, a, b, (first, second) =>
+        impaired ? coin() : detectiveAnswer(g, first, second),
+      );
       return { step: step(impaired ? { info: answer } : {}), fact };
     }
     case 'judge':
@@ -917,7 +1019,7 @@ function planRuled(
         ? { step: step({ fracturedRole }) }
         : { halt: 'unsupported-task' };
     }
-    // An impaired Exorcist lifts nothing and is told the truth.
+    // An impaired Exorcist lifts nothing. Unweighed, they are told the truth.
     case 'exorcist':
       return { step: step() };
     default:
@@ -940,15 +1042,7 @@ function impairedClue(
 ): Planned {
   const candidates: ClueCandidate[] = [];
   const add = (seatIds: string[], id: string, fields: Record<string, string>) =>
-    candidates.push({
-      id: `${task.key}/${seatIds.join('+')}/${id}`,
-      task: task.key,
-      ability: task.role as ClueCandidate['ability'],
-      recipient: me.id,
-      proposition: { kind: 'oneOf', seats: seatIds, role: id },
-      fields,
-      impact: 'information',
-    });
+    candidates.push(failedClue(task, me, seatIds, id, fields));
   if (task.role === 'teacher') {
     const pair = seatNeighbors(g, me)
       .map((q) => q.id)
@@ -1050,7 +1144,8 @@ function planTarget(
  * do. Reading only: the game and the state are left as they are. Each neutral
  * pick behind the step is added to `draws`, for an AI game's log. The live
  * table asks for none. `evidence` is the table's public talk, where the game
- * may use it.
+ * may use it to choose among true clues; `talk` is what an AI game's players
+ * have said aloud, for what a failed ability is told.
  */
 export function propose(
   g: Game,
@@ -1059,6 +1154,7 @@ export function propose(
   now: number,
   draws?: Draws,
   evidence?: Projection | null,
+  talk?: readonly Said[],
 ): Proposal | { halt: SafeCode } | { ask: string[] } | null {
   const o = obligation(g, now);
   if (o.kind === 'wait') return null;
@@ -1067,7 +1163,7 @@ export function propose(
   const owed = o.owed;
   const planned: Planned =
     owed.kind === 'night-task'
-      ? planTask(g, d, owed.task, o.key, draws, evidence)
+      ? planTask(g, d, owed.task, o.key, draws, evidence, talk)
       : owed.kind === 'death'
         ? planDeath(g, d, owed.death, o.key, draws)
         : owed.kind === 'day-end'
@@ -1332,7 +1428,8 @@ export function withoutScoring(
  * One turn of the server at the table: the next game and state to commit
  * together, or null when there is nothing to do yet. A step that cannot be
  * taken stops the game with a safe code instead of being forced. `evidence`
- * is the table's public talk, where the game may use it.
+ * is the table's public talk, where the game may use it, and `talk` what the
+ * players of an AI game have said aloud.
  */
 export function directorTurn(
   g: Game,
@@ -1340,6 +1437,7 @@ export function directorTurn(
   revision: number,
   now: number,
   evidence?: Projection | null,
+  talk?: readonly Said[],
 ): Turn | null {
   const mark = g.director;
   if (!mark) return null;
@@ -1366,7 +1464,7 @@ export function directorTurn(
   };
   let proposal: ReturnType<typeof propose>;
   try {
-    proposal = propose(g, d!, revision, now, undefined, evidence);
+    proposal = propose(g, d!, revision, now, undefined, evidence, talk);
   } catch (error) {
     return stopped(error);
   }

@@ -39,7 +39,7 @@ import {
   type Engine,
   type Match,
 } from './state.ts';
-import { ballotEvent, tellerEvents } from './teller.ts';
+import { ballotEvent, saidAloud, tellerEvents } from './teller.ts';
 
 /** More nights than any game needs: each one but the first costs a player. */
 const MOST_NIGHTS = 60;
@@ -210,9 +210,17 @@ export class Moment {
 
   private serverTurns() {
     const { m, engine } = this;
+    const talk = saidAloud(m.open);
     // More turns than any one moment of a twenty-seat game takes.
     for (let i = 0; i < 200 && !m.ending; i++) {
-      const turn = engine.turn(m.game, m.director, m.revision, m.now);
+      const turn = engine.turn(
+        m.game,
+        m.director,
+        m.revision,
+        m.now,
+        undefined,
+        talk,
+      );
       if (!turn) break;
       for (const e of tellerEvents(
         m.game,
@@ -220,6 +228,7 @@ export class Moment {
         m.revision,
         m.now,
         turn.game,
+        talk,
       )) {
         this.emit(e);
         if (e.type === 'tell' && e.true !== undefined && !e.impaired)

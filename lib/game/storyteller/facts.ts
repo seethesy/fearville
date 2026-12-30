@@ -161,9 +161,11 @@ export type Thread = {
 export function deriveThreads(facts: readonly DeliveredFact[]): Thread[] {
   return canonicalFacts(facts).flatMap((f) =>
     f.ability === 'detective' && f.sound && f.answer === 'Yes'
-      ? (f.mistaken ?? []).map(
-          (m): Thread => ({ kind: 'false-positive', ...m, evidence: f.id }),
-        )
+      ? (f.mistaken ?? []).map((m): Thread => ({
+          kind: 'false-positive',
+          ...m,
+          evidence: f.id,
+        }))
       : [],
   );
 }

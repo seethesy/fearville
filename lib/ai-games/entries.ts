@@ -122,6 +122,16 @@ export function answersTable(
       head: ['Option', 'Given'],
       rows: options.map((o) => [o.label, o.chosen ? 'yes' : '']),
     };
+  // What helps Evil is one figure, with no parts to it.
+  if (!options.some((o) => o.parts))
+    return {
+      head: ['Option', 'Given', 'Score'],
+      rows: options.map((o) => [
+        o.label,
+        o.chosen ? 'yes' : '',
+        figure(o.score),
+      ]),
+    };
   const taken = options.some((o) => o.penalty);
   return {
     head: [

@@ -373,13 +373,13 @@ void test('a neutral pick depends on the match’s secret alone, not on the stor
   assert.equal(others.size, 2);
 });
 
-void test('an impaired Detective, Watchman and Librarian get a neutral answer of the right shape', async () => {
+void test('an impaired Detective, Watchman and Librarian get a neutral answer of the right shape where nothing is scored', async () => {
   const script: PlayScript = {
     nights: { 1: { 5: [2, 4] }, 2: { 8: [1], 5: [7, 8], 2: [1] } },
     days: {},
   };
   const impaired = async (n: number) => {
-    const table = FakeTable.automatic();
+    const table = FakeTable.automatic(SEED, undefined, false);
     const now = await play(table, script, { until: (t) => t.game.night === 2 });
     await table.edit((g) => (player(g, n).feared = true), now);
     await play(table, script, {
@@ -420,7 +420,7 @@ void test('an impaired Detective, Watchman and Librarian get a neutral answer of
   // An impaired Librarian is told a clue of the usual shape, two other seats
   // and a Villager role, picked among every such clue by the secret alone,
   // whether or not it is true. The record keeps it as unsound.
-  const table = FakeTable.automatic();
+  const table = FakeTable.automatic(SEED, undefined, false);
   await table.act(
     seat(5),
     {

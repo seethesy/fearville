@@ -148,10 +148,11 @@ and nothing in a thread says what anyone believes.
 ## Scoring
 
 `rankClues` orders one task's candidates under the policy named by
-`POLICY_VERSION` (`clue-utility-2`), or under a policy a game was dealt
-with (`POLICIES`): `clue-utility-1`, the first, reads only the
-Detective's wrong Yes for connections and stays playable for a game
-dealt under it. It only orders them: it cannot add, remove or change a
+`POLICY_VERSION` (`clue-utility-3`), or under a policy a game was dealt
+with (`POLICIES`): `clue-utility-2` scores clues the same way and draws
+everything [below](#what-helps-evil) evenly, and `clue-utility-1` reads
+only the Detective's wrong Yes for connections. A game dealt under either
+stays playable. It only orders them: it cannot add, remove or change a
 candidate, so a clue never becomes true or false to fit a story. Each
 feature is a value from 0 to 1 with a reason code.
 
@@ -211,8 +212,8 @@ names, notes or chat.
   timer, vote, death, impairment or win.
 
 A round copies its policy's settings when it starts (`DirectorState.tuning`:
-weights, thread limits, pacing thresholds and story budget) and scores
-with that copy to the end, so a later release cannot change a game in
+weights, thread limits, pacing thresholds, story budget and what favors
+Evil) and scores with that copy to the end, so a later release cannot change a game in
 play. `clue-utility-1` and the neutral policy pin nothing.
 
 The story budget limits how far a round's clues may stray from the
@@ -223,6 +224,41 @@ one already offered a clue this cycle (`thread-budget`). Once the round's
 budget is spent, every clue is the neutral pick: a clue is always given
 and the choice is never left open. The separate budget for story-driven
 kills and impairment is zero.
+
+## What helps Evil
+
+When an ability fails, its player need not be told the truth. `failed.ts`
+lists every answer the rules allow and `evil.ts` weighs each by what it does
+for Evil, in points with a reason:
+
+- **Suspicion.** An answer that points at a Good player is worth more than
+  one that points at nobody, and one that draws suspicion from the Horror
+  counts for most, a Haunt for half as much. The same answer the other way
+  round costs as much. Somebody dead or about to die counts for a quarter.
+- **Claims.** An answer that bears out what an Evil player has said, or gives
+  them a role from the masks, is worth more; so is one that makes a liar of
+  the Good player who really holds a role.
+- **Seeing through it.** An answer the player can tell is wrong is left out
+  while there is another (`clash`): their own role in somebody else's hands,
+  another answer about the same two players than they had before, nobody at
+  a death where no Horror can hide, a curse a Good player would deny.
+
+The best answer is given. Several within 0.10 of it are equal and the seed
+draws one. It is often false and sometimes true, because the truth can serve
+Evil best: two Evil players do have the same alignment.
+
+When Evil is far ahead the answers are the true ones (`evilFarAhead`): at
+least two living Evil players, two for every three living Good ones, and
+that at least 1.3 times what the table was dealt.
+
+What an Evil player has said is read from the roles and kills they declared,
+which the game keeps in public. A real table's talk is not read for this. An
+AI game also passes on what its players said aloud (`saidAloud`), and its log
+gives the reason and what else was weighed. A real table keeps none of it.
+
+Only a policy with `favor` in its settings weighs. Under the neutral policy,
+and in games dealt under an earlier one, each of these is the
+[neutral pick](#a-whole-game). A working ability is always told the truth.
 
 ### Opportunities
 
@@ -632,8 +668,8 @@ impairment is zero.
    Executioner whose target is gone a new one, then dawn. By day it settles
    a queued death and gives a new target, waits while players and timers move the day
    on, and acts again at the day's review ([A whole game](#a-whole-game)).
-   A task outside the supported list, or an impaired role with no neutral
-   rule, stops the game instead of guessing.
+   A task outside the supported list, or an impaired role with no rule
+   for its answer, stops the game instead of guessing.
 2. `propose` works out the step. A clue uses the pinned scorer over the
    stored facts. Under the neutral policy, or if scoring throws, the
    neutral pick among the same legal options stands in. What was thrown,
@@ -678,7 +714,9 @@ server takes only the steps below, and no chat or note decides any of them.
 | Dawn                                               | `dawn`        | The engine, then `automaticWinner`: a game that is already won ends at dawn                                                                                                  |
 | The day's review                                   | `day-end`     | The engine carries out the vote, then, with any execution's death settled, ends the day and checks for a winner                                                              |
 
-Neutral rules stand in where the story would otherwise decide. Each is
+The answers of failed abilities are weighed by
+[what helps Evil](#what-helps-evil). Under the neutral policy, and in a game
+dealt before they were weighed, neutral rules decide instead. Each is
 `neutralPick` over the legal options, fixed by the match's secret seed and
 the obligation's key, so it is the same on every replay and reads nothing
 the players said:
@@ -696,6 +734,7 @@ the players said:
 - **Impaired Mortician:** what really happened, or one Standard role's
   name, when the player chose a seat; a pass is a pass.
 - **Impaired Carpenter:** a number from 1 to half the seats.
+- **Impaired Mayor, Exorcist:** what a working one would be told.
 - **Impaired Teacher:** any Standard role, for the two neighbors.
 - **Impaired Librarian:** any two other seats and any Standard Villager
   role.
@@ -705,7 +744,7 @@ the players said:
   has no rule and stops the game with `unsupported-task`, as does any task
   outside the list.
 
-Each neutral answer is recorded as an unsound fact where facts are kept
+Each answer of a failed ability is recorded as an unsound fact where facts are kept
 (Detective, Librarian, Teacher) and is never free text: it is one of the
 answers the engine accepts for that field.
 

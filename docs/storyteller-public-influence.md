@@ -24,23 +24,23 @@ Not every gate passes, so what is said changes no game: `INFLUENCE_RELEASED`
 | Clue choices to weigh in a game without a won Night Rite | 1 or more on average | 0.00 | **no** |
 | Listening alone changes no game | every game | 48 of 48 | yes |
 | The server took every turn | no stop | 0 stops | yes |
-| Good wins as often with it | within 5.0 points, with 95% certainty | 0.0 points (-8.2 to 8.2) | **no** |
+| Good wins as often with it | within 5.0 points, with 95% certainty | -4.2 points (-12.3 to 4.0) | **no** |
 | People played with it and it was reviewed | opt-in playtests | none held | **no** |
 
 ## What was said
 
-48 games between CPU players, 9258 messages to everyone. Their words are
+48 games between CPU players, 8969 messages to everyone. Their words are
 read as Village Square text by the same reader. CPU players write short,
 regular sentences, so this says nothing about how well people are read:
 [the public claims report](storyteller-public-claims.md) measures that.
 
 | Statement | Read | For each game |
 | --------- | ---- | ------------- |
-| Own role | 447 | 9.31 |
-| Accusation | 2977 | 62.02 |
-| Defense | 831 | 17.31 |
-| Ability result | 165 | 3.44 |
-| Vote plan | 749 | 15.60 |
+| Own role | 445 | 9.27 |
+| Accusation | 2912 | 60.67 |
+| Defense | 783 | 16.31 |
+| Ability result | 162 | 3.38 |
+| Vote plan | 691 | 14.40 |
 | Taking back | 0 | 0.00 |
 | Report of others | 0 | 0.00 |
 
@@ -61,8 +61,8 @@ columns say what evidence would have done.
 | ----- | ------ | ------- | -------- | ---------- | --------- | ----------- | ----------- | ------- | ------- |
 | Standard | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Plus | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Standard, won every day | 12 | 33 | 3 | 0 | 0 | 3 | 10 | 17 | 8 |
-| Plus, won every day | 12 | 18 | 1 | 0 | 0 | 6 | 2 | 9 | 3 |
+| Standard, won every day | 12 | 30 | 2 | 0 | 0 | 4 | 10 | 14 | 8 |
+| Plus, won every day | 12 | 18 | 1 | 0 | 0 | 6 | 2 | 9 | 4 |
 
 The most added to any clue was 0.050, of 0.100 allowed. Every game went exactly as it did with nobody listening.
 
@@ -81,6 +81,7 @@ Clues are named by the seats and the role they name.
 | Standard, won every day, trial-10 | `hoflibrarian:s8` | `s10+s5/vigilante` | 0.522 | 0.000 | `s1+s10/vigilante` | 0.522 | 0.050 | `controversy:s1` |
 | Standard, won every day, trial-12 | `hoflibrarian:s9` | `s3+s7/mortician` | 0.500 | 0.000 | `s10+s7/mortician` | 0.500 | 0.040 | `controversy:s10` |
 | Plus, won every day, trial-3 | `hoflibrarian:s4` | `s1+s9/tracker` | 0.505 | 0.000 | `s1+s2/tracker` | 0.505 | 0.040 | `controversy:s2` |
+| Plus, won every day, trial-8 | `hoflibrarian:s5` | `s7+s8/hunter` | 0.662 | 0.000 | `s3+s8/hunter` | 0.662 | 0.040 | `controversy:s3` |
 | Plus, won every day, trial-12 | `hoflibrarian:s7` | `s3+s4/watchman` | 0.617 | 0.000 | `s10+s4/watchman` | 0.617 | 0.040 | `controversy:s10` |
 | Plus, won every day, trial-12 | `hoflibrarian:s7` | `s1+s4/watchman` | 0.590 | 0.000 | `s4+s6/watchman` | 0.590 | 0.040 | `controversy:s6` |
 
@@ -92,8 +93,8 @@ same until the first clue that differs.
 
 | Games | Pairs | Went another way | Clues changed | Good won alone | Good won with it | Only with it | Only alone | Minutes alone | Minutes with it |
 | ----- | ----- | ---------------- | ------------- | -------------- | ---------------- | ------------ | ---------- | ------------- | --------------- |
-| Standard, won every day | 12 | 4 | 7 | 6 | 6 | 0 | 0 | 48.58 | 47.55 |
-| Plus, won every day | 12 | 2 | 3 | 6 | 6 | 0 | 0 | 56.58 | 56.58 |
+| Standard, won every day | 12 | 4 | 7 | 7 | 6 | 0 | 1 | 47.81 | 48.74 |
+| Plus, won every day | 12 | 3 | 4 | 7 | 7 | 0 | 0 | 52.06 | 52.06 |
 
 What it is for is to have clues speak to what the table argues about. Of
 the true clues given after the first day, this share named a disputed
@@ -101,5 +102,5 @@ player:
 
 | Games | Alone | With evidence |
 | ----- | ----- | ------------- |
-| Standard, won every day | 0.27 | 0.47 |
-| Plus, won every day | 0.06 | 0.24 |
+| Standard, won every day | 0.18 | 0.40 |
+| Plus, won every day | 0.06 | 0.29 |
