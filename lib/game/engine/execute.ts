@@ -9,6 +9,7 @@ import {
 } from '../types.ts';
 import { nightChoicesReady } from '../rules/choices.ts';
 import { hmsAction } from '../rules/actions.ts';
+import { claimCommand, recordClaim } from '../rules/claims.ts';
 import { recapOfDeath } from '../rules/death.ts';
 import { pendingDeath } from '../rules/night.ts';
 import { riteAction } from '../../rite/engine.ts';
@@ -196,6 +197,11 @@ export function executeCommand(
     );
   }
 
+  // One undo takes the declaration, its ruling and what followed back.
+  if (c.action === 'recordClaim')
+    return recordClaim(g, actor, c, now, (by, step, run) =>
+      executeLogged(g, by, step, now, run),
+    );
   // One undo takes the whole dawn back; its steps are decisions of their own.
   if (c.action === 'announceDawn')
     return announceDawn(g, c, now, (step) =>
@@ -232,7 +238,7 @@ export function execute(
   c: Command,
   now: number,
 ): string {
-  const summary = executeLogged(g, actor, c, now);
+  const summary = executeLogged(g, actor, claimCommand(g, c), now);
   // Whatever the command changed (a phase, a seat, a restored snapshot),
   // nobody keeps a conversation the new state does not allow.
   settleOnline(g, now);
@@ -304,8 +310,9 @@ function executeLogged(
       'leaveSeat',
       'undo',
       'rewind',
-      // Its steps are recorded one by one.
+      // Their steps are recorded one by one.
       'announceDawn',
+      'recordClaim',
       // Asking for more time, or for another try, is not a game decision.
       'reopenChoice',
       'directorRetry',

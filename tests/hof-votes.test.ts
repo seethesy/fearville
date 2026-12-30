@@ -453,11 +453,11 @@ void test('a Drunk or feared Magistrate’s pardon changes nothing and is spent'
   }
 });
 
-void test('the Storyteller can record a pardon made aloud', () => {
+void test('the Storyteller can declare a pardon for a player, from an older page too', () => {
   const g = game(MAGISTRATE);
   dawn(g);
   ballot(g, 4, 8, [1, 3, 4, 5, 6]);
-  assert.match(form(g, 'magistrate')!.title, /Record a Magistrate declaration/);
+  assert.equal(form(g, 'recordClaim')!.title, 'Declare for a player');
   execute(g, host, { action: 'magistrate', player: P(g, 1).id }, later());
   assert.equal(g.hms!.pardon!.target, P(g, 8).id);
   assert.match(g.messages.at(-2)!.text, /I am the Magistrate, and I pardon P8/);

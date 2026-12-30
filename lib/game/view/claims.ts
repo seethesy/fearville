@@ -1,15 +1,15 @@
 // What a viewer is offered and shown of the declarations anybody may make by
 // day (rules/claims.ts). A player's part is worked out from what the whole
 // table knows: it is the same whatever their role.
-import type { Actor, Control, Field, Game, Option } from '../types.ts';
+import type { Actor, Control, Game, Option } from '../types.ts';
 import { nameOf, person } from '../engine/shared.ts';
 import { rulesFor } from '../engine/script.ts';
 import {
   claimableRoles,
+  claimReason,
   claimRule,
+  claimTargets,
   claimWords,
-  hasClaimed,
-  holdsClaim,
   judgeClaim,
 } from '../rules/claims.ts';
 import { pendingDeath } from '../rules/night.ts';
@@ -24,9 +24,7 @@ function ownClaims(g: Game, id: string, ps: Option[], result: Control[]) {
     const rule = claimRule(g, role)!;
     const targets = rule.targets(g, id).map((q) => q.id);
     const options = ps.filter((o) => targets.includes(o.value));
-    const reason = hasClaimed(g, id, role)
-      ? 'You have already declared this.'
-      : rule.closed(g);
+    const reason = claimReason(g, id, role);
     result.push({
       action: rule.action,
       title: roleName(role),
@@ -47,26 +45,27 @@ function ownClaims(g: Game, id: string, ps: Option[], result: Control[]) {
     });
   }
 }
-/** The Storyteller rules on the declaration made first, or enters one that
- * a player with the role made aloud. */
+const outcome = select('outcome', 'Outcome', [
+  { value: '', label: 'Use suggested result' },
+  { value: 'works', label: 'It works (override if needed)' },
+  { value: 'nothing', label: 'Nothing happens (override if needed)' },
+]);
+/** The Storyteller rules on the declaration made first, and with none waiting
+ * may declare for any player. */
 function hostClaims(g: Game, ps: Option[], add: AddControl, result: Control[]) {
   const claim = waitingClaims(g)[0];
   if (claim) {
-    const { text, result: outcome } = judgeClaim(g, claim);
+    const { text, result: follows } = judgeClaim(g, claim);
     const target = person(g, claim.target);
     const kills = claimRule(g, claim.role)?.what === 'kill';
     const guardian = kills ? rulesFor(g).guardian?.(g, target) : undefined;
     add(
       'ruleClaim',
       `Rule on ${nameOf(g, claim.player)}’s declaration`,
-      `${nameOf(g, claim.player)} declares: ${claimWords(g, claim.role, claim.target)} ${text} ${outcome}`,
+      `${nameOf(g, claim.player)} declares: ${claimWords(g, claim.role, claim.target)} ${text} ${follows}`,
       [
         { key: 'claim', label: '', type: 'hidden', value: claim.id },
-        select('outcome', 'Outcome', [
-          { value: '', label: 'Use suggested result' },
-          { value: 'works', label: 'It works (override if needed)' },
-          { value: 'nothing', label: 'Nothing happens (override if needed)' },
-        ]),
+        outcome,
         ...(guardian
           ? [
               check(
@@ -82,50 +81,42 @@ function hostClaims(g: Game, ps: Option[], add: AddControl, result: Control[]) {
     );
     if (pendingDeath(g))
       result[result.length - 1].reason = 'Resolve the pending death first.';
-    return;
   }
-  for (const role of claimableRoles(g)) {
-    const rule = claimRule(g, role)!;
-    const able = g.players.filter((q) => holdsClaim(g, q, role));
-    // The Divine Celestials' own declaration is made on the player's phone.
-    if (!able.length || rule.action === role || rule.closed(g)) continue;
-    const fields: Field[] = [
+  const roles = claimableRoles(g);
+  if (!roles.length) return;
+  const here = (alive: boolean) =>
+    ps.filter((o) =>
+      g.players.some(
+        (q) =>
+          q.id === o.value && !q.departed && (alive ? q.publicAlive : true),
+      ),
+    );
+  add(
+    'recordClaim',
+    'Declare for a player',
+    'Any player can declare any of these, true or not. Everyone hears it in the player’s name, and it counts as their own.',
+    [
+      select('player', 'Who declares', here(false), '', true),
       select(
-        'player',
-        roleName(role),
-        ps.filter((o) => able.some((q) => q.id === o.value)),
-        able[0].id,
+        'role',
+        'What they declare',
+        roles.map((id) => ({
+          value: id,
+          label: `${roleName(id)}: ${claimRule(g, id)!.does}`,
+        })),
+        roles.length === 1 ? roles[0] : '',
         true,
       ),
-    ];
-    if (!rule.one)
-      fields.push(
-        select(
-          'target',
-          'Declared player',
-          ps.filter((o) =>
-            g.players.some((q) => q.id === o.value && q.alive && !q.departed),
-          ),
-          '',
-          true,
-        ),
-      );
-    fields.push(
-      select('outcome', 'Outcome', [
-        { value: '', label: 'Use suggested result' },
-        { value: 'works', label: 'It works (override if needed)' },
-        { value: 'nothing', label: 'Nothing happens (override if needed)' },
-      ]),
+      select('target', 'Whom they name', here(true), '', true),
+      outcome,
       ...overrideFields,
-    );
-    add(
-      role,
-      `Record a ${roleName(role)} declaration`,
-      `Use when a player declares aloud. ${rule.does}. Once per game.`,
-      fields,
-      true,
-    );
-  }
+    ],
+    true,
+  );
+  const first = claim
+    ? 'Rule on the waiting declaration first.'
+    : pendingDeath(g) && 'Resolve the pending death first.';
+  if (first) result[result.length - 1].reason = first;
 }
 export function claimControls(
   g: Game,
@@ -155,4 +146,43 @@ export function waitingClaimView(g: Game) {
     /** How many wait, this one included. */
     count: waitingClaims(g).length,
   };
+}
+
+/**
+ * What the Storyteller needs to declare for any player: for each declaration,
+ * whether each player's would be true, and what each target would lead to. The
+ * list is the one every player has. In the Storyteller's view alone, by day.
+ */
+export function claimDesk(g: Game) {
+  if (!isDay(g) || g.director) return null;
+  return claimableRoles(g).map((role) => {
+    const rule = claimRule(g, role)!;
+    const targets = claimTargets(g, '', role);
+    return {
+      role,
+      title: roleName(role),
+      does: rule.does,
+      action: rule.action,
+      /** A player may be named in their own declaration. */
+      own: !!rule.one,
+      players: g.players.flatMap((p) => {
+        const target = targets.find((q) => rule.one || q.id !== p.id);
+        if (p.departed || !target) return [];
+        const claim = { id: '', player: p.id, role, target: target.id };
+        const { verdict, text } = judgeClaim(g, claim);
+        const reason = claimReason(g, p.id, role);
+        return [{ id: p.id, verdict, text, ...(reason && { reason }) }];
+      }),
+      targets: targets.map((q) => {
+        const guardian =
+          rule.what === 'kill' ? rulesFor(g).guardian?.(g, q) : undefined;
+        return {
+          id: q.id,
+          words: claimWords(g, role, q.id),
+          result: rule.result(g, q.id),
+          ...(guardian && { guardian: guardian.name }),
+        };
+      }),
+    };
+  });
 }

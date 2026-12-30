@@ -75,7 +75,9 @@ async function teller(game: View) {
   await render(
     <DayNeeds
       {...{ game, open }}
-      controls={game.controls.filter((c) => c.waiting)}
+      controls={game.controls.filter(
+        (c) => c.waiting || c.action === 'recordClaim',
+      )}
       hints={[]}
       setChatPlayer={() => {}}
       setActiveTab={() => {}}
@@ -110,6 +112,91 @@ test('a true declaration’s button says who dies', async () => {
   await expect.element(page.getByText('P1 is the Vigilante.')).toBeVisible();
   await button('P4 dies').click();
   expect(sent()[1]).toMatchObject({ claim: views().real.waitingClaim!.id });
+});
+
+/** Opens the Storyteller's form and goes as far as the ruling: `by` declares
+ * a kill on P5. */
+async function declareFor(by: string) {
+  const form = await teller(views().desk);
+  await button('Declare for a player').click();
+  await expect.element(button('Choose a player')).toBeDisabled();
+  await button(by).click();
+  await button(`Declare for ${by}`).click();
+  return form;
+}
+async function killOfP5() {
+  await button(/^Vigilante/).click();
+  await button('P5').click();
+  await button('Declare a kill on P5').click();
+}
+const seat = (n: number) => views().desk.players[n - 1].id;
+
+test('the Storyteller declares for a player who does not hold the role, with no override', async () => {
+  const { submit, sent } = await declareFor('P3');
+  await expect
+    .element(button(/^Magistrate/))
+    .toHaveTextContent('Nobody is about to be executed.');
+  await killOfP5();
+  await expect
+    .element(
+      page.getByText('P3 declares: “I am the Vigilante, and I kill P5.”'),
+    )
+    .toBeVisible();
+  await expect
+    .element(page.getByText('Not true. P3 is the Magistrate.'))
+    .toBeVisible();
+  await expect
+    .element(page.getByText('Suggested: Nothing happens.'))
+    .toBeVisible();
+  expect(submit).not.toHaveBeenCalled();
+  await button('Nothing happens').click();
+  expect(sent()[0].action).toBe('recordClaim');
+  expect(sent()[1]).toEqual({
+    player: seat(3),
+    role: 'vigilante',
+    target: seat(5),
+    outcome: 'nothing',
+  });
+});
+
+test('a true declaration names who dies, and overruling it takes the override', async () => {
+  const { sent } = await declareFor('P1');
+  await killOfP5();
+  await expect
+    .element(page.getByText('True. P1 is the Vigilante.'))
+    .toBeVisible();
+  await expect.element(button('P5 dies')).toBeEnabled();
+  await button('Overrule').click();
+  await expect.element(button('Nothing happens')).toBeDisabled();
+  await page.getByLabelText('Override the rules').click();
+  await button('Nothing happens').click();
+  expect(sent()[1]).toMatchObject({ outcome: 'nothing', override: true });
+});
+
+test('a declaration made already says so as the player’s page does, and takes the override', async () => {
+  const { sent } = await declareFor('P2');
+  await expect
+    .element(button(/^Vigilante/))
+    .toHaveTextContent('You have already declared this.');
+  await killOfP5();
+  await expect
+    .element(
+      page.getByText('P2’s page says: “You have already declared this.”'),
+    )
+    .toBeVisible();
+  await expect.element(button('Nothing happens')).toBeDisabled();
+  await page.getByLabelText('Override the rules').click();
+  await button('Nothing happens').click();
+  expect(sent()[1]).toMatchObject({
+    player: seat(2),
+    outcome: 'nothing',
+    override: true,
+  });
+});
+
+test('while a declaration waits the Storyteller cannot open the form', async () => {
+  await teller(views().lie);
+  await expect.element(button('Declare for a player')).not.toBeInTheDocument();
 });
 
 test('a target killed by day is replaced on the day page', async () => {

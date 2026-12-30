@@ -25,7 +25,7 @@ import {
   message,
   healthy,
 } from '../engine/shared.ts';
-import { hms, seats, noteDeclaration, waitingClaims } from '../rules/shared.ts';
+import { hms, seats, noteDeclaration } from '../rules/shared.ts';
 import { heldInPause } from '../rules/choice-clock.ts';
 import {
   clean,
@@ -37,7 +37,7 @@ import {
   isWoken,
 } from './shared.ts';
 import { REVIEW_OVER } from './claims.ts';
-import { declareClaim, recordClaim, ruleClaim } from '../rules/claims.ts';
+import { declareClaim } from '../rules/claims.ts';
 // ---------------------------------------------------------------- day
 
 // Day declarations and Storyteller rulings. Returns null when the action is
@@ -83,25 +83,6 @@ export function hofAction(
       return declareClaim(g, actor, 'vigilante', c, now);
     case 'magistrateDeclare':
       return declareClaim(g, actor, 'magistrate', c, now);
-    // The Storyteller records a declaration made aloud. While that very
-    // declaration waits, this rules on it, as pages opened before
-    // `ruleClaim` ask for.
-    case 'vigilante':
-    case 'magistrate': {
-      requireThat(actor.host, 'Only the Storyteller can do that.');
-      const outcome = clean(c.outcome);
-      const asked = {
-        ...c,
-        outcome: ['works', 'kill', 'pardon'].includes(outcome)
-          ? 'works'
-          : outcome && 'nothing',
-      };
-      const first = waitingClaims(g)[0];
-      const player = clean(c.player);
-      return first?.role === c.action && (!player || player === first.player)
-        ? ruleClaim(g, asked, now)
-        : recordClaim(g, c.action, asked, now);
-    }
     case 'researcherDeclare': {
       const p = actor.host ? person(g, c.player) : person(g, actor.id);
       requireThat(
