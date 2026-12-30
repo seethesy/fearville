@@ -24,6 +24,7 @@ import {
 } from '../rules/claims.ts';
 import { enqueueDeath, requireNoPendingDeath } from '../rules/night.ts';
 import { declare } from '../rules/vengeful.ts';
+import { eclipseFalls, eclipsedToday } from './solar-eclipse.ts';
 import { isDay } from '../rules/identity.ts';
 
 const RECORDED = 'Your choice is recorded.';
@@ -120,6 +121,13 @@ export function celestialAction(
       return actor.host
         ? `Reaping ${marked.map((q) => q.name).join(', ')}. Resolve the deaths now.`
         : 'You reap your marks.';
+    }
+    case 'eclipseFalls': {
+      requireThat(
+        eclipsedToday(g),
+        'Nobody is waiting to die in this Discovery.',
+      );
+      return eclipseFalls(g, c, now);
     }
     case 'amaterasu':
       return skipTonight(g, actor, c, now);

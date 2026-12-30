@@ -205,6 +205,10 @@
       "You have no limit on marks, so wait for the day a reap would end the game.",
       "Marks are lost if you are executed first."
     ],
+    "solareclipse": [
+      "Your victim can still talk before they fall, so pick someone who hasn’t shared yet.",
+      "Their last results were false. Let the town trust them."
+    ],
     "werewolf": [
       "Nights 3, 6 and 9 are yours: two kills at 8–10 players, three at 11 or more. Use the quiet nights to look harmless."
     ],

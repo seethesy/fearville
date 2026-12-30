@@ -51,6 +51,7 @@ import { suggestions } from './suggestions.ts';
 import { resolveOracle, showQuestions } from './oracle.ts';
 import { resolveProphet } from './prophet.ts';
 import { resolveQuasar, spent } from './quasar.ts';
+import { resolveSolarEclipse } from './solar-eclipse.ts';
 import { usedTonight } from './used.ts';
 import {
   answerPart,
@@ -873,6 +874,8 @@ export function resolveAbility(
       return resolveMiasma(g, context);
     case 'grimreaper':
       return resolveShinigami(g, c, context);
+    case 'solareclipse':
+      return resolveSolarEclipse(g, context);
     case 'supernova':
       return resolveSupernova(g, context);
     case 'werewolf':

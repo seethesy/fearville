@@ -201,7 +201,7 @@ export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
 // Vengeful player owes, and the new target of an Executioner. A form that only
 // records what might still be declared is not one.
 const waitsForStoryteller = (c: Control) =>
-  ['ruleClaim', 'hagDeclare', 'newTarget'].includes(c.action);
+  ['ruleClaim', 'hagDeclare', 'newTarget', 'eclipseFalls'].includes(c.action);
 
 type Add = (
   action: string,

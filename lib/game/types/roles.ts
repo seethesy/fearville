@@ -219,6 +219,12 @@ export const HMS_ROLES: RoleDef[] = [
     'Every night, visit a player to mark them. During the day, you may secretly reap: every marked player dies. You may also mark any revived player without using your visit.',
   ],
   [
+    'solareclipse',
+    'Solar Eclipse',
+    'demon',
+    'Every night, visit a player. They are feared until they die during tomorrow’s Discovery.',
+  ],
+  [
     'werewolf',
     'Werewolf',
     'demon',

@@ -249,6 +249,9 @@ export type HmsState = {
   /** What the Comets found tonight, announced to everyone at dawn. */
   comet?: { player: string; evil: boolean; alignment?: Allegiance }[];
   eclipse?: { target: string; night: number }; // tonight's Eclipse shield
+  /** Whom the Solar Eclipse visited that night: they die in the next
+   * Discovery. Only the Storyteller knows. */
+  eclipsed?: { player: string; night: number };
   nova?: { players: string[]; night: number }; // tonight's Nova saves
   // Whom each Black Hole chose. The Villagers among them are Sinful while it
   // works.

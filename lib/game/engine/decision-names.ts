@@ -24,6 +24,7 @@ const NAMES: Record<string, string> = {
   extend: 'Change the time left',
   dawn: 'Announce dawn',
   announceDawn: 'Announce dawn',
+  eclipseFalls: 'Solar Eclipse',
   finishDay: 'End the day',
   noExecution: 'No execution',
   resolveDeath: 'Resolve a death',

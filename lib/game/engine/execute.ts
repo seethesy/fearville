@@ -15,6 +15,7 @@ import { pendingDeath } from '../rules/night.ts';
 import { riteAction } from '../../rite/engine.ts';
 import { requireThat, guessLine, nameOf, clean } from './shared.ts';
 import { missingForNight } from '../rules/nightfall.ts';
+import { rulesFor } from './script.ts';
 import { NIGHT_SKIPPED } from '../dawn-news.ts';
 import { INTRODUCTIONS } from '../rules/waking.ts';
 import { snapshot, setPhase, beginNight, tasks } from './lifecycle.ts';
@@ -215,6 +216,7 @@ export function executeCommand(
     );
   const result = hmsAction(g, actor, c, now);
   if (result === 'END_DAY') {
+    if (g.phase === 'discovery') rulesFor(g).endDiscovery?.(g, now);
     // The night waits for what the Storyteller still has to pick. The
     // day is over all the same: nothing is left to rule on in its review.
     if (missingForNight(g)) {

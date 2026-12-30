@@ -178,6 +178,8 @@ export function voteCommand(
         phases.includes(c.phase as Phase),
         'Choose a supported phase.',
       );
+      if (g.phase === 'discovery' && c.phase !== 'discovery')
+        rulesFor(g).endDiscovery?.(g, now);
       if (g.active) g.active = null;
       // Back into the day: whether there is an execution is open again.
       if (c.phase !== 'night') delete g.noExecution;

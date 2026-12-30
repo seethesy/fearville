@@ -8,6 +8,7 @@ import {
 import { curseNotes } from '../rules/fields.ts';
 import type { ScriptRules } from '../engine/script.ts';
 import { hofSetupChecks, hofStartState } from '../rules/setup.ts';
+import { requireNoPendingDeath } from '../rules/night.ts';
 import { automaticWinner } from '../rules/winner.ts';
 import { celestialAction } from './actions.ts';
 import { celestialClaims } from './claims.ts';
@@ -29,6 +30,7 @@ import {
   afterKill,
 } from './death.ts';
 import { celestialSettled } from './settled.ts';
+import { eclipseFalls, eclipsedToday } from './solar-eclipse.ts';
 import { hmsControls } from '../hms-view/controls.ts';
 
 export const celestials: ScriptRules = {
@@ -61,6 +63,11 @@ export const celestials: ScriptRules = {
   nightWaits: questionsWaiting,
   questionSheets,
   dawn: celestialDawn,
+  endDiscovery(g, now) {
+    if (!eclipsedToday(g)) return;
+    eclipseFalls(g, { action: 'advance' }, now);
+    requireNoPendingDeath(g);
+  },
   roles: HMS_ROLES,
   deathMarks: true,
   hiddenRoles: true,

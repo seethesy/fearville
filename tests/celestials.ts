@@ -159,7 +159,13 @@ export function resolve(g: Game, c: Record<string, unknown> = {}) {
   );
 }
 // Tasks that would kill or infect are skipped unless a player chose.
-const HARMFUL = ['miasma', 'grimreaper', 'werewolf', 'nightmare'];
+const HARMFUL = [
+  'miasma',
+  'grimreaper',
+  'solareclipse',
+  'werewolf',
+  'nightmare',
+];
 export function step(g: Game) {
   const t = tasks(g).find((t) => !t.done)!;
   const control = view(g, host, 1, clock).controls.find(

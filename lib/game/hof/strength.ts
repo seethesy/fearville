@@ -251,6 +251,7 @@ export const CELESTIALS_RATINGS: Readonly<Record<string, RoleRating>> = {
   nightmare: haunt(2, 'Disruption', [0, 2, 0, 2], true),
   redgiant: haunt(2, 'Disruption', [0, 2, 0, 0], true),
   // Horrors
+  solareclipse: horror(4, 'Killing', [4, 2, 1, 0]),
   grimreaper: horror(4, 'Killing', [4, 0, 2, 0]),
   miasma: horror(3, 'Killing', [3, 2, 1, 0]),
   werewolf: horror(3, 'Killing', [4, 0, 1, 0], true),

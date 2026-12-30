@@ -162,6 +162,8 @@ export interface ScriptRules {
   ): string | null;
   /** What the night leaves for the morning, and what the town is told of it. */
   dawn?(g: Game, now: number): DawnNews | void;
+  /** What has to happen before Discovery is over, however it ends. */
+  endDiscovery?(g: Game, now: number): void;
   reviewSeconds?(g: Game): number;
   tally?(g: Game, b: Nomination, at: number, corrected?: string): void;
   /** The one answer a role replaces when this vote is counted, as things

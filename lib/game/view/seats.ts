@@ -13,6 +13,7 @@ import {
 } from '../types.ts';
 import { formatTimer } from '../timer-format.ts';
 import { withVerdict } from '../eligibility.ts';
+import { eclipsedToday } from '../hms/solar-eclipse.ts';
 import { sinfulByBlackHole } from '../rules/identity.ts';
 import { chargeVerdict } from '../rules/picks.ts';
 import { travelerKey } from '../engine/ending.ts';
@@ -57,6 +58,8 @@ export function seatStatuses(g: Game, p: Player): SeatStatus[] {
   add(p.protected, 'Protected');
   add(p.drunk && p.role !== 'drunk' && p.curse !== 'drunk', 'Drunk');
   add(p.marked, g.hms?.freeMarks?.includes(p.id) ? 'Marked (free)' : 'Marked');
+  // By day only: at night the death can still come from elsewhere.
+  add(eclipsedToday(g)?.id === p.id, 'Dies in Discovery');
   add(g.hms?.nightmare?.bound === p.id, 'Haunted');
   if (p.extraLife)
     add(true, p.extraLife === 1 ? 'Extra life' : `${p.extraLife} extra lives`);

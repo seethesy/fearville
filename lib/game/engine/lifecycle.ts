@@ -209,6 +209,7 @@ export function death(g: Game, p: Player, at: number, reason: string) {
 function runOut(g: Game, at: number, now: number) {
   switch (g.phase) {
     case 'discovery':
+      rulesFor(g).endDiscovery?.(g, at);
       setPhase(g, 'discussion', at);
       break;
     case 'discussion':

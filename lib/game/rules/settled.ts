@@ -51,6 +51,7 @@ const EFFECTS = [
   'necromancer',
   'miasma',
   'grimreaper',
+  'solareclipse',
   'supernova',
   'werewolf',
   'dreameater',

@@ -78,6 +78,7 @@ export const HMS_FIRST = [
   'minioninfo',
   'demoninfo',
   'phobos', // before anyone else visits
+  'solareclipse', // feared before they learn anything
   'sunspot',
   'blackhole', // before anyone learns something
   'illomen',
@@ -100,6 +101,7 @@ export const HMS_OTHER = [
   'plague',
   'nightmare',
   'phobos',
+  'solareclipse',
   'sunspot',
   'blackhole',
   'illomen',

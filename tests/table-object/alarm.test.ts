@@ -41,6 +41,28 @@ test('a phase whose time is up waits for the Storyteller, and the table does not
   expect(game.deadline).toBe(deadline + 60_000 + 120_000);
 });
 
+test('whoever dies in Discovery outlives its timer, and not the tap that ends it', async () => {
+  let doomed = '';
+  const table = await openTable('hms-discovery', (game, now) => {
+    timed(game, now);
+    // Nothing shields a Haunt.
+    doomed = game.players.find((p) => p.role === 'necromancer')!.id;
+    game.hms!.eclipsed = { player: doomed, night: game.night };
+  });
+  const victim = async () =>
+    (await table.stored())!.game.players.find((p) => p.id === doomed)!;
+  clock((await table.stored())!.game.deadline! + 60_000);
+  await runDurableObjectAlarm(table.stub);
+  expect((await victim()).alive).toBe(true);
+
+  await table.act(table.host, {
+    action: 'advance',
+    phaseToken: '1:1:discovery',
+  });
+  expect((await table.stored())!.game.phase).toBe('discussion');
+  expect((await victim()).alive).toBe(false);
+});
+
 test('a game that was already waiting for an alarm at its phase’s end goes on after it', async () => {
   // Stored with a deadline that has passed, with the alarm still set for it.
   const table = await openTable('voting', (game, now) => {

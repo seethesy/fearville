@@ -3,6 +3,7 @@ import { type Game, type Actor, type Field, type Option } from '../types.ts';
 import { actsAs, stActor, team } from '../rules/shared.ts';
 import { holdsClaim } from '../rules/claims.ts';
 import { declarationControls } from '../rules/fields.ts';
+import { eclipsedToday } from '../hms/solar-eclipse.ts';
 import { check, select, none } from './fields.ts';
 export function hmsControls(
   g: Game,
@@ -34,6 +35,15 @@ export function hmsControls(
   ];
   if (a.host) {
     if (running) {
+      const eclipsed = eclipsedToday(g);
+      if (eclipsed)
+        add(
+          'eclipseFalls',
+          `${eclipsed.name} dies now`,
+          `The Solar Eclipse visited ${eclipsed.name} last night, and they die during this Discovery. Choose the moment. Everyone hears who died, not why. If you start Discussion first, they die before it opens.`,
+          [],
+          true,
+        );
       if (
         g.players.some(
           (p) =>

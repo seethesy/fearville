@@ -28,6 +28,7 @@ const CELESTIALS_ACTIONS = [
   'reap',
   'polestar',
   'dyingStar',
+  'eclipseFalls',
   'fateweaverPref',
   'approveQuestions',
 ];
@@ -291,7 +292,8 @@ void test('command handlers and saved choice and death shapes cannot add unclass
   const exceptions: Record<string, string[]> = {
     'table-object/actions': ['comms'],
     'engine/ending': ['travelerKey(id)'],
-    'engine/execute': ['key'],
+    // `also` is a Divine Celestials choice, which this table has no row for.
+    'engine/execute': ['key', 'also'],
     'engine/ruling': ['fateweaver'],
     'engine/setup': ['team', 'key', "'charge_' + p.id"],
     'engine/status': ["'shown_' + p.id", "'acts_' + p.id", "'charge_' + p.id"],

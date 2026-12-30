@@ -104,6 +104,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   redgiant:      { other: 'triggered' },                     // + executed: fear a player
   astrophage:    { other: 'curse-or-control' },              // secretly end the day
   grimreaper:    { card: 'harm' },                           // mark players to reap
+  solareclipse:  { card: 'harm' },                           // fear, then kill by day
   werewolf:      { card: 'harm' },                           // + kill on full moons
   dreameater:    { card: 'harm' },                           // + guess a role; a right guess kills
   miasma:        { card: 'harm' },                           // infect a player with plague

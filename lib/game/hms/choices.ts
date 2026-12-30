@@ -168,6 +168,13 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           },
         }),
       };
+    case 'solareclipse':
+      return {
+        ...base,
+        label:
+          'Choose a player. They are feared until they die during tomorrow’s Discovery.',
+        eligible: (q) => living(q) && notMe(q),
+      };
     case 'werewolf':
       if (!base.count) return null;
       // Up to 2 players, or 3 at 11 or more.

@@ -57,6 +57,7 @@ export function phaseCommand(
         ),
         'No timed phase to advance.',
       );
+      if (g.phase === 'discovery') rulesFor(g).endDiscovery?.(g, now);
       if (g.phase === 'voting') tally(g, now);
       else
         setPhase(
