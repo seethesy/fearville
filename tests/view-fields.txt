@@ -81,6 +81,11 @@ controls[].title: string
 cursedCount: number
 customRoleDistribution: boolean
 dawnAnnouncement: null | object
+dawnAnnouncement.comets: array
+dawnAnnouncement.comets[]: object
+dawnAnnouncement.comets[].alignment: string
+dawnAnnouncement.comets[].name: string
+dawnAnnouncement.comets[].player: string
 dawnAnnouncement.id: string
 dawnAnnouncement.names: array
 dawnAnnouncement.names[]: string
@@ -659,6 +664,11 @@ controls[].waiting: boolean
 cursedCount: number
 customRoleDistribution: boolean
 dawnAnnouncement: null | object
+dawnAnnouncement.comets: array
+dawnAnnouncement.comets[]: object
+dawnAnnouncement.comets[].alignment: string
+dawnAnnouncement.comets[].name: string
+dawnAnnouncement.comets[].player: string
 dawnAnnouncement.id: string
 dawnAnnouncement.names: array
 dawnAnnouncement.names[]: string

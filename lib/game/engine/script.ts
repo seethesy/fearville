@@ -18,6 +18,7 @@ import type {
   Field,
 } from '../types.ts';
 import type { Task } from '../rules/shared.ts';
+import type { DawnNews } from '../comet.ts';
 import type { OracleSheet } from '../oracle.ts';
 import type { NightFields } from '../rules/settled.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
@@ -158,7 +159,8 @@ export interface ScriptRules {
     c: Command,
     now: number,
   ): string | null;
-  dawn?(g: Game, now: number): void;
+  /** What the night leaves for the morning, and what the town is told of it. */
+  dawn?(g: Game, now: number): DawnNews | void;
   reviewSeconds?(g: Game): number;
   tally?(g: Game, b: Nomination, at: number, corrected?: string): void;
   /** The one answer a role replaces when this vote is counted, as things

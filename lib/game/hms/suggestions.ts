@@ -9,7 +9,9 @@
 // Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
 // death handling only for tables saved mid-game.
 import { type Game, type NightChoice, type Player } from '../types.ts';
+import { ALLEGIANCES } from '../comet.ts';
 import { nameOf } from '../engine/shared.ts';
+import { checkedAlignment } from '../rules/identity.ts';
 import {
   hms,
   type Task,
@@ -27,6 +29,9 @@ export function haloReport(g: Game, target: Player) {
   const near = duskNeighbors(g, target);
   return { near, evil: near.filter((q) => registersEvil(g, q)) };
 }
+/** What the Comet finds out: a Sinful Villager is Evil, a Traveler Neutral. */
+const allegianceOf = (g: Game, target: Player) =>
+  ALLEGIANCES.find((a) => a.toLowerCase() === checkedAlignment(g, target))!;
 /** Who visited the Insomniac tonight, their living neighbors, and which of
  * those went out. Hidden visits don't count. */
 export function insomniacReport(g: Game, p: Player) {
@@ -54,7 +59,7 @@ export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
     case 'halo':
       return target ? String(haloReport(g, target).evil.length) : '';
     case 'comet':
-      return target ? (registersEvil(g, target) ? 'Evil' : 'not Evil') : '';
+      return target ? allegianceOf(g, target) : '';
     case 'astronaut': {
       const d = evilDistance(g, p);
       return d === Infinity ? 'none' : String(d);

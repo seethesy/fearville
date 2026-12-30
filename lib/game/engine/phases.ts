@@ -33,7 +33,7 @@ export function dawn(g: Game, c: Command, now: number): string {
   );
   const missing = missingTarget(g);
   requireThat(!missing, missing);
-  hmsDawn(g, now);
+  const news = hmsDawn(g, now);
   resolveRite(g, now);
   g.dawnAnnouncement = {
     id: uuid(),
@@ -44,6 +44,7 @@ export function dawn(g: Game, c: Command, now: number): string {
     names: g.players
       .filter((p) => !p.alive && p.nightDeath === g.night)
       .map((p) => p.name),
+    ...news,
   };
   g.players.forEach((p) => {
     p.publicAlive = p.alive;

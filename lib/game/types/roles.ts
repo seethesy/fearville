@@ -115,7 +115,7 @@ export const HMS_ROLES: RoleDef[] = [
     'comet',
     'Comet',
     'townsfolk',
-    'Once per game, at night, visit a player. At dawn, everyone learns whether that player registers as Evil.',
+    'Once per game, at night, visit a player. At dawn, the Storyteller announces that player’s alignment to everyone.',
   ],
   [
     'guardianangel',

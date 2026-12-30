@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
+import { CometLine } from '@/components/comet-line';
 import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
 import type { DawnChoices, DawnEvent, DawnPlan } from '@/lib/game/dawn-plan';
 import { listed } from '@/lib/game/listed';
@@ -166,6 +167,12 @@ export function DawnScreen({
               setChoices(answered(choices, player, ask.key, id))
             }
           />
+        </section>
+      ))}
+      {plan.comets?.map((found) => (
+        <section className="dawn-note" key={found.player} aria-label="Comet">
+          <p>Read this out after the deaths:</p>
+          <CometLine found={found} />
         </section>
       ))}
       {plan.returns.length > 0 && (

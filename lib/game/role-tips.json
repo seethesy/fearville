@@ -222,7 +222,8 @@
       "Sinful Villagers count as Evil. Check the same seat from its other side."
     ],
     "comet": [
-      "Your result goes to everyone. Use it on the player the town is split over."
+      "Use it on the player the town is split over.",
+      "Your name isn’t announced, but Evil will know a Comet is out there."
     ],
     "guardianangel": [
       "You know your ward’s role, not their name. Whoever claims it truthfully is the player you protect."

@@ -1,6 +1,7 @@
 // The answers of the Divine Celestials information roles, for the
 // Storyteller's page.
 import { type Game, type Option, type Player } from '../types.ts';
+import { ALLEGIANCES } from '../comet.ts';
 import { nameOf } from '../engine/shared.ts';
 import {
   astrologistOptions,
@@ -57,7 +58,7 @@ export function celestialAnswer(
       return {
         kind: 'choice',
         label: 'Announced at dawn',
-        options: [choice('Evil'), choice('not Evil', 'Not Evil')],
+        options: ALLEGIANCES.map((a) => choice(a)),
         ...reads,
       };
     case 'halo':

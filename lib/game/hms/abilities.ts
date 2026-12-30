@@ -44,6 +44,7 @@ import {
 } from '../rules/shared.ts';
 import { enqueueDeath, visit } from '../rules/night.ts';
 import { requireSettled, settledAnswer } from '../rules/answers.ts';
+import { ALLEGIANCES, type Allegiance } from '../comet.ts';
 import { suggestions } from './suggestions.ts';
 import { resolveOracle, showQuestions } from './oracle.ts';
 import { resolveProphet } from './prophet.ts';
@@ -311,7 +312,6 @@ function resolveReading(
     return `${role(r)?.name} passed.`;
   }
   const target = H[0];
-  if (r === 'comet') once();
   const suggested = suggestions(g, t, {
     id: '',
     target: target.id,
@@ -325,17 +325,23 @@ function resolveReading(
     answer:
       r === 'halo'
         ? `${given} Evil neighbor${given === '1' ? '' : 's'}`
-        : given.replace(/^not/, 'Not'),
+        : given,
     untrue: given !== suggested,
   });
   const name = told[0].name;
   if (r === 'comet') {
-    (s.comet ??= []).push({ player: target.id, evil: given === 'Evil' });
+    requireThat(ALLEGIANCES.includes(given), 'Choose Good, Evil or Neutral.');
+    once();
+    (s.comet ??= []).push({
+      player: target.id,
+      evil: given === 'Evil',
+      alignment: given.toLowerCase() as Allegiance,
+    });
     send(
-      `At dawn everyone learns whether ${name} is Evil.`,
+      `At dawn everyone learns ${name}’s alignment.`,
       [
         playersPart([told[0]]),
-        words('At dawn everyone learns whether they are Evil.'),
+        words('At dawn everyone learns their alignment.'),
       ],
       [name, [playersPart([told[0]])]],
     );

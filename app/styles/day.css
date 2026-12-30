@@ -52,7 +52,9 @@
 .dead-row :is(h2, p) {
   margin: 0;
 }
-.dawn-row p {
+.dawn-row-words {
+  display: grid;
+  gap: 6px;
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -462,4 +464,20 @@
     border-radius: var(--shape-field);
     background: var(--well);
   }
+}
+
+/* What a Comet found out: on the dawn dialog, the Storyteller's dawn page and
+   the day's line about last night. */
+.comet-line {
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.comet-line strong {
+  color: var(--good);
+}
+.comet-line strong[data-side='evil'] {
+  color: var(--evil);
+}
+.comet-line strong[data-side='neutral'] {
+  color: var(--traveler);
 }

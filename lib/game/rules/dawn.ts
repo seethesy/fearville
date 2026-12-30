@@ -3,6 +3,7 @@ import type { Game } from '../types.ts';
 import { requireThat } from '../engine/shared.ts';
 import { hms, team, fearedToDawn, forgetClaims } from './shared.ts';
 
+/** The morning's changes. Returns what else the town is told with the deaths. */
 export function hmsDawn(g: Game, now: number) {
   const s = hms(g);
   requireThat(!s.deathQueue.length, 'Resolve every queued death before dawn.');
@@ -22,7 +23,7 @@ export function hmsDawn(g: Game, now: number) {
   forgetClaims(g);
   for (const p of g.players)
     if (p.fracturedTonight) (s.dayRoles ??= {})[p.id] = p.fracturedTonight;
-  rulesFor(g).dawn?.(g, now);
+  const news = rulesFor(g).dawn?.(g, now);
   // Fear that lasts until this dawn ends now.
   const ending = (s.fearUntilDawn ?? []).filter((e) => e.night <= g.night);
   s.fearUntilDawn = (s.fearUntilDawn ?? []).filter((e) => e.night > g.night);
@@ -36,6 +37,7 @@ export function hmsDawn(g: Game, now: number) {
   }
   // A Fractured player's role for tonight ends at dawn (both scripts).
   for (const p of g.players) delete p.fracturedTonight;
+  return news;
 }
 export function hmsWinHints(g: Game) {
   const alive = g.players.filter((p) => p.alive);

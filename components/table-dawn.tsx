@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { CrossedPicture } from './table-marks/crossed-picture';
+import { CometLine } from './comet-line';
 import type { GameView } from '@/lib/game/view';
 import {
   Dialog,
@@ -92,6 +93,9 @@ export function TableDawn({
           })}
         </div>
         <p>Died during the night.</p>
+        {announcement?.comets?.map((found) => (
+          <CometLine found={found} key={found.player} />
+        ))}
         <button className="primary full" onClick={dismiss}>
           Continue to the town
         </button>

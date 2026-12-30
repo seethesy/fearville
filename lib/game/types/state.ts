@@ -1,5 +1,6 @@
 import { type Team, type Curse } from './roles.ts';
 import { type RoleScript } from './setup.ts';
+import type { Allegiance, DawnNews } from '../comet.ts';
 import type { OracleQuestion } from '../oracle.ts';
 export type Phase =
   | 'lobby'
@@ -235,7 +236,8 @@ export type HmsState = {
   nightmareRedirectTarget?: string;
   nightmareRedirectNight?: number;
   pendingMarks?: string[]; // Grim Reaper marks that take effect at dawn
-  comet?: { player: string; evil: boolean }[]; // read publicly at dawn
+  /** What the Comets found tonight, announced to everyone at dawn. */
+  comet?: { player: string; evil: boolean; alignment?: Allegiance }[];
   eclipse?: { target: string; night: number }; // tonight's Eclipse shield
   nova?: { players: string[]; night: number }; // tonight's Nova saves
   blackhole?: { target: string; night: number };
@@ -683,7 +685,7 @@ export type Game = {
     night: number;
     names: string[];
     playerIds?: string[];
-  };
+  } & DawnNews;
   assignmentSeed?: string;
   code: string;
   hostName: string;

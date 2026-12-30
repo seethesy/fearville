@@ -1,6 +1,7 @@
 // The dawn as the Storyteller decides it: who dies, what each death asks and
 // what the table will be told. Pure, so the page and the server agree on one
 // shape; the server works it out (lib/game/engine/announce.ts).
+import type { CometNews } from './comet.ts';
 import type { Field } from './types/state.ts';
 
 /** What the Storyteller changed about the night's deaths. */
@@ -47,6 +48,8 @@ export type DawnPlan = {
   targets?: DawnTarget[];
   /** Everyone the table will be told of, in the order it is announced. */
   announced: string[];
+  /** What each Comet found out, told to everyone after the deaths. */
+  comets?: CometNews[];
   /** Dead players who are back at dawn. */
   returns: string[];
   /** What keeps a player nobody attacked from dying tonight. */

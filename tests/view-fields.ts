@@ -364,6 +364,7 @@ function lived(g: Game) {
       night: g.night,
       names: [b.name],
       playerIds: [b.id],
+      comets: [{ player: c.id, name: c.name, alignment: 'evil' }],
     };
     g.hms.declaredKill = {
       id: 'kill',

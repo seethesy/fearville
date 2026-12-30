@@ -317,6 +317,9 @@ export function dawnPlan(
     events,
     ...(targets.length && { targets }),
     announced: sim.dawnAnnouncement?.playerIds ?? [],
+    ...(sim.dawnAnnouncement?.comets && {
+      comets: sim.dawnAnnouncement.comets,
+    }),
     returns: dead.filter((p) => p.alive).map((p) => p.id),
     shields: shieldsOf(g),
     missing:

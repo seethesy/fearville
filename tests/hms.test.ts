@@ -893,7 +893,7 @@ const VILLAGER_TEXT: Record<string, string> = {
     'Every night, choose 1 of 3 yes or no questions and learn the answer. You never see the same question twice.',
   halo: 'Every night, visit a player. Learn how many of their living neighbors are Evil.',
   comet:
-    'Once per game, at night, visit a player. At dawn, everyone learns whether that player registers as Evil.',
+    'Once per game, at night, visit a player. At dawn, the Storyteller announces that player’s alignment to everyone.',
   eclipse:
     'Every night after the first, visit another player. Save them tonight.',
   guardianangel:
@@ -1166,13 +1166,10 @@ void test('the Comet’s reading is public at dawn, even when the Comet dies tha
   choose(g, 8, { guesses: [{ player: P(g, 4).id, role: 'comet' }] });
   finishNight(g);
   assert.equal(P(g, 4).alive, false);
-  assert.ok(
-    g.messages.some((m) => m.to === 'all' && /P7: Evil\./.test(m.text)),
-  );
   for (const p of g.players)
     assert.ok(
       view(g, { id: p.id, host: false }, 1, clock).messages.some((m) =>
-        /Comet’s light falls on P7: Evil/.test(m.text),
+        /^The Comet has identified P7 as Evil\.$/.test(m.text),
       ),
       p.name,
     );

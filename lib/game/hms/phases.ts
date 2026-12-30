@@ -1,5 +1,6 @@
 import { hexable, placeCurse } from '../rules/curses.ts';
 import { characterParts, hofCharacterText } from '../rules/setup.ts';
+import { cometLine, type CometNews } from '../comet.ts';
 import { messageCard, playersPart, words } from '../message-card.ts';
 import { role, type Game, type MessageCard, type Player } from '../types.ts';
 import {
@@ -127,13 +128,7 @@ export function celestialDawn(g: Game, now: number) {
     if (q?.alive) q.marked = true;
   }
   delete s.pendingMarks;
-  // The Comet's reading is public, even if the Comet died tonight.
-  for (const read of s.comet ?? []) {
-    const text = `The Comet’s light falls on ${nameOf(g, read.player)}: ${read.evil ? 'Evil' : 'not Evil'}.`;
-    message(g, 'all', text, now);
-    log(g, text, now, true);
-  }
-  delete s.comet;
+  const news = cometNews(g, now);
   // An Ill Omen's curse takes hold at dawn, if the Villager is
   // still uncursed.
   for (const omen of s.omens ?? []) {
@@ -153,6 +148,35 @@ export function celestialDawn(g: Game, now: number) {
     );
     delete s.channel;
   }
+  return news.length ? { comets: news } : undefined;
+}
+/**
+ * What each Comet found out, told to everyone, even if the Comet or the player
+ * they visited died tonight. Nobody is told who the Comet is.
+ */
+function cometNews(g: Game, now: number): CometNews[] {
+  const s = hms(g);
+  const news = (s.comet ?? []).map((read) => {
+    const q = person(g, read.player);
+    return {
+      player: q.id,
+      name: q.name,
+      // A table saved before the alignment was kept says only Evil or not.
+      alignment:
+        read.alignment ??
+        (read.evil
+          ? 'evil'
+          : alignment(q) === 'neutral'
+            ? 'neutral'
+            : ('good' as const)),
+    };
+  });
+  delete s.comet;
+  for (const found of news) {
+    message(g, 'all', cometLine(found), now);
+    log(g, cometLine(found), now, true);
+  }
+  return news;
 }
 /** The same as a card, which hides as much. */
 function copyCard(p: Player, adopted: string): MessageCard {
