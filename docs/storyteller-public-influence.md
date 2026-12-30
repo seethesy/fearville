@@ -29,18 +29,18 @@ Not every gate passes, so what is said changes no game: `INFLUENCE_RELEASED`
 
 ## What was said
 
-48 games between CPU players, 7599 messages to everyone. Their words are
+48 games between CPU players, 7803 messages to everyone. Their words are
 read as Village Square text by the same reader. CPU players write short,
 regular sentences, so this says nothing about how well people are read:
 [the public claims report](storyteller-public-claims.md) measures that.
 
 | Statement | Read | For each game |
 | --------- | ---- | ------------- |
-| Own role | 423 | 8.81 |
-| Accusation | 2260 | 47.08 |
-| Defense | 615 | 12.81 |
-| Ability result | 182 | 3.79 |
-| Vote plan | 582 | 12.13 |
+| Own role | 429 | 8.94 |
+| Accusation | 2326 | 48.46 |
+| Defense | 631 | 13.15 |
+| Ability result | 184 | 3.83 |
+| Vote plan | 592 | 12.33 |
 | Taking back | 0 | 0.00 |
 | Report of others | 0 | 0.00 |
 
@@ -86,7 +86,7 @@ same until the first clue that differs.
 | Games | Pairs | Went another way | Clues changed | Good won alone | Good won with it | Only with it | Only alone | Minutes alone | Minutes with it |
 | ----- | ----- | ---------------- | ------------- | -------------- | ---------------- | ------------ | ---------- | ------------- | --------------- |
 | Standard, won every day | 12 | 2 | 2 | 6 | 6 | 0 | 0 | 41.73 | 41.73 |
-| Plus, won every day | 12 | 2 | 2 | 8 | 8 | 0 | 0 | 34.01 | 34.01 |
+| Plus, won every day | 12 | 2 | 2 | 8 | 8 | 0 | 0 | 36.31 | 36.31 |
 
 What it is for is to have clues speak to what the table argues about. Of
 the true clues given after the first day, this share named a disputed
