@@ -2,12 +2,19 @@
 // Horror and that it is Evil, with the reasons. Every piece of evidence is a
 // weight for or against a seat. How able a CPU is decides which kinds of
 // evidence it notices and how far it trusts them.
+import { jesterRead } from './jester.ts';
 import { goesOut, isEvilRole, isVillager, nameOfRole, teamOf } from './lore.ts';
 import { apart, claimedRoles, diedOn, isDead, nameIn } from './record.ts';
+import { noticed } from './tells.ts';
 import { claimContradictions } from './truth.ts';
 import type { Learned, PublicRecord, Result, Sight, Skill } from './types.ts';
 
-export type Reason = { weight: number; text: string };
+export type Reason = {
+  weight: number;
+  text: string;
+  /** Too little to act on by itself: a tell, or silence about their role. */
+  slight?: true;
+};
 export type Thought = {
   /** The chance each other living player is the Horror; they add up to 1. */
   horror: Record<string, number>;
@@ -23,6 +30,10 @@ export type Thought = {
    * is how the table looks to somebody who does not.
    */
   seems: Record<string, number>;
+  /** The chance each other player is the Jester, who wins if executed. */
+  jester: Record<string, number>;
+  /** The plainest sign of that, by seat. */
+  jesterWhy: Record<string, string>;
 };
 
 /** How far each skill uses each kind of evidence. */
@@ -82,7 +93,13 @@ const USE: Record<Skill, Use> = {
 };
 
 const chance = (logit: number) => 1 / (1 + Math.exp(-logit));
-type Add = (seat: string, horror: number, evil: number, text: string) => void;
+type Add = (
+  seat: string,
+  horror: number,
+  evil: number,
+  text: string,
+  slight?: true,
+) => void;
 type Scales = {
   me: string;
   record: PublicRecord;
@@ -449,12 +466,13 @@ export function think(sight: Sight): Thought {
     evil: Object.fromEntries(others.map((p) => [p.id, prior])),
     claims: claimedRoles(open),
     name: nameIn(open),
-    add(seat, horror, evil, text) {
+    add(seat, horror, evil, text, slight) {
       if (!(seat in s.horror)) return;
       s.horror[seat] += horror;
       s.evil[seat] += evil;
       const weight = Math.abs(horror) > Math.abs(evil) ? horror : evil;
-      if (Math.abs(weight) >= 0.05) (why[seat] ??= []).push({ weight, text });
+      if (Math.abs(weight) >= 0.05)
+        (why[seat] ??= []).push({ weight, text, ...(slight && { slight }) });
     },
   };
   deaths(s);
@@ -467,16 +485,15 @@ export function think(sight: Sight): Thought {
   if (s.use.doubt && sight.view.day > 1)
     for (const { id } of others)
       if (!s.claims[id] && !isDead(open, id))
-        s.add(id, 0.2, 0.3, 'has not said what their role is');
+        s.add(id, 0.2, 0.3, 'has not said what their role is', true);
+  for (const t of noticed(open.spoken, mind.seat, mind.cpu.skill))
+    s.add(t.seat, 0.6 * t.weight, t.weight, t.text, true);
   return settled(s, sight, why);
 }
 
 // An Evil player who was told their team knows it; everybody else weighs.
-function settled(
-  s: Scales,
-  { mind, open }: Sight,
-  why: Thought['why'],
-): Thought {
+function settled(s: Scales, sight: Sight, why: Thought['why']): Thought {
+  const { mind, open } = sight;
   const living = Object.keys(s.horror).filter((id) => !isDead(open, id));
   const knows = mind.side === 'evil' && (mind.horror || !!mind.boss);
   const horror: Record<string, number> = {};
@@ -498,12 +515,24 @@ function settled(
     if (glimpsed(id) && isVillager(glimpsed(id))) evil[id] = 0;
     why[id]?.sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight));
   }
-  return { horror, evil, why, claims: s.claims, seems };
+  const jester = jesterRead(sight);
+  return {
+    horror,
+    evil,
+    why,
+    claims: s.claims,
+    seems,
+    jester: jester.chance,
+    jesterWhy: jester.why,
+  };
 }
 
 /** The strongest thing that speaks for a judgement, or ''. */
 export const topReason = (t: Thought, seat: string, against = true) =>
   t.why[seat]?.find((r) => (against ? r.weight > 0 : r.weight < 0))?.text ?? '';
+/** Whether anything but a tell or a silence speaks against a seat. */
+export const grounds = (t: Thought, seat: string) =>
+  !!t.why[seat]?.some((r) => r.weight > 0 && !r.slight);
 /** Other living players, likeliest Horror first. Ties keep seat order. */
 export const suspects = (chances: Record<string, number>) =>
   Object.keys(chances)

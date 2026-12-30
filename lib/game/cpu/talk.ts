@@ -2,16 +2,24 @@
 // silence. Claims are data; talk-text.ts turns them into sentences. The AI
 // Storyteller is given none of this.
 import { inventResults, chooseBluff, lastNight, lies } from './bluff.ts';
-import { knowsTeam } from './day.ts';
+import { jesterFear, knowsTeam } from './day.ts';
 import { worthOf } from './night.ts';
-import { settle } from './draw.ts';
+import { decide } from './hunch.ts';
 import { atLeast, goesOut, NIGHT, OPENS, WORTH } from './lore.ts';
 import { claimedRoles, isDead, nameIn } from './record.ts';
-import { STYLES, tempered } from './style.ts';
+import { STYLES } from './style.ts';
 import { claimKey, sentence } from './talk-text.ts';
 import { suspects, topReason, type Thought } from './think.ts';
 import { clashesWith, townIssue } from './truth.ts';
-import type { Claim, Decision, Draw, Learned, Option, Sight } from './types.ts';
+import type {
+  Claim,
+  Decision,
+  Draw,
+  Learned,
+  Option,
+  Sight,
+  Skill,
+} from './types.ts';
 
 /** When a turn to speak comes. */
 export type Moment = 'day' | 'defense';
@@ -77,7 +85,8 @@ function ownRole(c: Ctx): Say[] {
     score += 0.4;
     why = 'I am dead and have nothing left to hide.';
   }
-  if (lies(c)) why += ` That is not my role.`;
+  if (lies(c))
+    why += ` That is not my role.${mind.pact ? ` ${mind.strayed ?? 'It is what we agreed on.'}` : ''}`;
   return [say(c, { kind: 'role', role }, score, why)];
 }
 function say(c: Ctx, claim: Claim, score: number, why: string): Say {
@@ -86,8 +95,18 @@ function say(c: Ctx, claim: Claim, score: number, why: string): Say {
     label: sentence(claim, c.mind.seat, c.name),
     score,
     why,
+    ...('target' in claim && {
+      on: [claim.target],
+      tone: toneOf(claim),
+    }),
   };
 }
+const toneOf = (claim: Claim): Say['tone'] =>
+  claim.kind === 'defend' || (claim.kind === 'vote' && !claim.yes)
+    ? 'for'
+    : claim.kind === 'ask'
+      ? 'probe'
+      : 'against';
 
 /** What a result does for the town: whom it speaks against or clears. */
 function weightOf(c: Ctx, { result: r }: Learned): number {
@@ -165,7 +184,10 @@ function accusing(c: Ctx): Say[] {
         say(
           c,
           { kind: 'accuse', target: id, of: 'horror' },
-          0.33 + 0.7 * (thought.seems[id] ?? 0) + 0.12 * worthOf(c, id),
+          0.33 +
+            0.7 * (thought.seems[id] ?? 0) +
+            0.12 * worthOf(c, id) -
+            jesterFear(c, id).off,
           `The town should look at ${c.name(id)} and not at us.`,
         ),
       );
@@ -174,8 +196,13 @@ function accusing(c: Ctx): Say[] {
   const top = thought.horror[list[0]] ?? 0;
   const charge = mind.role === 'executioner' ? mind.charge : '';
   const first = list.slice(0, 3);
-  if (charge && list.includes(charge) && !first.includes(charge))
-    first.push(charge);
+  // Beside the likeliest three: whom it is after, or has a feeling about.
+  for (const id of [
+    charge,
+    mind.gut?.good === false && mind.gut.seat,
+    mind.first,
+  ])
+    if (id && list.includes(id) && !first.includes(id)) first.push(id);
   return first
     .filter(
       (id) => fresh(id) && !(mind.role === 'guardian' && id === mind.charge),
@@ -193,7 +220,7 @@ function accusing(c: Ctx): Say[] {
       return say(
         c,
         { kind: 'accuse', target: id, of: 'horror' },
-        0.1 + 0.25 * (p / top) + 0.6 * p,
+        0.1 + 0.25 * (p / top) + 0.6 * p - jesterFear(c, id).off,
         reason ? `I have a reason: ${reason}.` : 'They look likeliest to me.',
       );
     });
@@ -212,16 +239,19 @@ function defending(c: Ctx): Say[] {
     );
   // If a Banshee is executed every Villager is feared, so an able one lets
   // the town have its way. So does an able Jester, who wins by it.
+  const { skill } = mind.cpu;
   const willing =
-    ['banshee', 'jester'].includes(mind.role) &&
-    atLeast(mind.cpu.skill, 'Skilled');
-  if (c.accused && !said(mind.seat) && !willing)
+    (mind.role === 'banshee' && atLeast(skill, 'Skilled')) ||
+    mind.role === 'jester';
+  // The best of them pleads a little, because silence gives a Jester away.
+  const acts = mind.role === 'jester' && atLeast(skill, 'Expert');
+  if (c.accused && !said(mind.seat) && (!willing || acts))
     list.push(
       say(
         c,
         { kind: 'defend', target: mind.seat },
         c.moment === 'defense' ? 0.6 : 0.45,
-        'I am accused.',
+        acts ? 'If I say nothing they will wonder why.' : 'I am accused.',
       ),
     );
   const accusedToday = new Set(
@@ -255,6 +285,41 @@ function defending(c: Ctx): Say[] {
       );
   }
   return list;
+}
+
+// A Jester asks for it, the less able the more openly.
+const DARES: Record<Skill, number> = {
+  New: 0.55,
+  Casual: 0.46,
+  Skilled: 0.32,
+  Expert: 0.1,
+};
+/** Asking to be executed: a Jester's wish, and a hothead's answer. */
+function daring(c: Ctx): Say[] {
+  const claim: Claim = { kind: 'dare' };
+  const { mind } = c;
+  if (c.dead || saidBefore(c, claim)) return [];
+  if (mind.role === 'jester')
+    return [
+      say(
+        c,
+        claim,
+        DARES[mind.cpu.skill] + (c.accused ? 0.15 : 0),
+        'If they execute me, I win.',
+      ),
+    ];
+  if (!c.accused || mind.horror) return [];
+  const hot = ['Chaotic', 'Bluffer'].includes(mind.cpu.archetype);
+  return [
+    say(
+      c,
+      claim,
+      mind.role === 'banshee' ? 0.4 : hot ? 0.32 : 0.15,
+      mind.role === 'banshee'
+        ? 'If they execute me, every Villager is feared tonight.'
+        : 'Nobody who is guilty would say that.',
+    ),
+  ];
 }
 
 function asking(c: Ctx): Say[] {
@@ -333,11 +398,23 @@ export function talkDecision(
   moment: Moment,
   plan: Decision<boolean | null> | null = null,
 ): Decision<Claim | null> {
-  const { mind, open, view } = sight;
   if (lies(sight)) {
     chooseBluff(sight, draw);
     inventResults(sight, thought, draw);
   }
+  // Some days a Breaker says nothing at all.
+  const silent = draw('silent') < 0.35;
+  return decide(sight, thought, draw, (s, t) => lines(s, t, moment, plan), {
+    odd: (o) => (o.value || !silent ? 0 : 0.7),
+  });
+}
+function lines(
+  sight: Sight,
+  thought: Thought,
+  moment: Moment,
+  plan: Decision<boolean | null> | null,
+): Say[] {
+  const { mind, open, view } = sight;
   const heard = open.spoken.filter(
     (s) => s.day === view.day && s.by !== mind.seat,
   );
@@ -363,6 +440,7 @@ export function talkDecision(
     ...results(c),
     ...accusing(c),
     ...defending(c),
+    ...daring(c),
     ...asking(c),
     ...planning(c, plan),
   ];
@@ -378,11 +456,5 @@ export function talkDecision(
     score: 0.62 - 0.35 * STYLES[mind.cpu.archetype].talk,
     why: 'I would rather listen.',
   });
-  // Some days a Breaker says nothing at all.
-  const silent = draw('silent') < 0.35;
-  return settle(
-    tempered(options, sight, draw, (o) => (o.value || !silent ? 0 : 0.7)),
-    mind.cpu.randomness,
-    draw,
-  );
+  return options;
 }

@@ -97,7 +97,8 @@ export const defaultSeat = (i: number): SeatSettings => ({
   cpu: {
     archetype: ARCHETYPES[i % ARCHETYPES.length],
     skill: SKILLS[i % SKILLS.length],
-    randomness: 20,
+    hunches: 20,
+    randomness: 0,
   },
 });
 

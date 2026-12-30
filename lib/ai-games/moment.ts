@@ -6,13 +6,17 @@ import {
   voteDecision,
   roleToday,
 } from '../game/cpu/day.ts';
+import { bluffScore } from '../game/cpu/bluff.ts';
 import { drawsFor } from '../game/cpu/draw.ts';
+import { remember } from '../game/cpu/hunch.ts';
 import { nameOfRole } from '../game/cpu/lore.ts';
 import { nightDecision } from '../game/cpu/night.ts';
+import { agree } from '../game/cpu/pact.ts';
 import { readOwn } from '../game/cpu/read.ts';
 import { readTable } from '../game/cpu/record.ts';
 import { STYLES } from '../game/cpu/style.ts';
 import { claimKey, sentence } from '../game/cpu/talk-text.ts';
+import { tellOf } from '../game/cpu/tells.ts';
 import { talkDecision, type Moment as Talk } from '../game/cpu/talk.ts';
 import { suspects, think, type Thought } from '../game/cpu/think.ts';
 import type { Claim, Draw, Mind, Sight } from '../game/cpu/types.ts';
@@ -272,11 +276,22 @@ export class Moment {
         return true;
       }
       if (g.phase === 'dayReview') this.beliefs();
+      if (g.phase === 'night' && g.night === 1) this.whisper();
       this.plan();
     }
     if (g.phase === 'night') this.planVisits();
     else this.planOwed();
     return begins;
+  }
+
+  // Evil players who were told of each other settle their claims.
+  private whisper() {
+    const plans = agree(
+      this.m.minds.map(({ seat }) => this.sight(seat)),
+      (label) => this.table(label),
+      bluffScore,
+    );
+    if (plans) this.emit({ type: 'pact', plans });
   }
 
   private won() {
@@ -301,6 +316,7 @@ export class Moment {
         const sight = this.sight(p.id);
         const { mind } = sight;
         const thought = think(sight);
+        remember(sight, thought);
         const knows = mind.side === 'evil' && (mind.horror || !!mind.boss);
         const chances = knows ? thought.seems : thought.horror;
         return {
@@ -536,12 +552,14 @@ export class Moment {
     const d = talkDecision(sight, thought, draw, moment, plan);
     const claim = d.value;
     const honest = claim ? honestly(claim, sight.mind) : undefined;
+    const tell = claim ? tellOf(claim, sight, draw) : undefined;
     this.emit({
       type: 'say',
       seat,
       claim,
       text: claim ? sentence(claim, seat, (id) => this.name(id)) : '',
       ...(honest !== undefined && { honest }),
+      ...(tell && { tell }),
       choice: weighed(d),
     });
     if (claim)
@@ -550,6 +568,7 @@ export class Moment {
         day: m.game.day,
         by: seat,
         claim,
+        ...(tell && { tell }),
       });
   }
 

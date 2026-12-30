@@ -1,12 +1,19 @@
 // What each player does by day: whom they nominate, how they vote and what
 // they declare. Talk is in talk.ts.
-import { settle } from './draw.ts';
+import { decide } from './hunch.ts';
 import { atLeast, nameOfRole, WORTH } from './lore.ts';
 import { worthOf } from './night.ts';
-import { isDead, nameIn } from './record.ts';
-import { STYLES, tempered } from './style.ts';
-import { topReason, type Thought } from './think.ts';
-import type { Decision, Draw, Option, SeatView, Sight } from './types.ts';
+import { claimedRoles, isDead, nameIn } from './record.ts';
+import { STYLES } from './style.ts';
+import { grounds, topReason, type Thought } from './think.ts';
+import type {
+  Decision,
+  Draw,
+  Option,
+  SeatView,
+  Sight,
+  Skill,
+} from './types.ts';
 
 type Scored = { score: number; why: string };
 type Ctx = Sight & {
@@ -41,6 +48,30 @@ export const allowedTargets = (
 
 // ------------------------------------------------- who should be executed
 
+/**
+ * What a likely Jester takes off the wish to see somebody executed: they win
+ * alone by it, and everybody else loses. It counts for little against a
+ * player who is likelier to be the Horror or a Haunt.
+ */
+export function jesterFear(
+  { thought, name }: Pick<Ctx, 'thought' | 'name'>,
+  id: string,
+): { off: number; why: string } {
+  const j = thought.jester[id] ?? 0;
+  if (j < 0.03) return { off: 0, why: '' };
+  const p = thought.horror[id] ?? 0;
+  const haunt = (thought.evil[id] ?? 0) - p;
+  const off = j * (p > j || haunt > j ? 0.85 : 1.2);
+  const sign = thought.jesterWhy[id];
+  return {
+    off,
+    why:
+      off < 0.1
+        ? ''
+        : `${name(id)} may be the Jester (${pct(j)})${sign ? `: ${sign}` : ''}. Then we lose if they are executed.`,
+  };
+}
+
 // Evil wins with two players left, so every day that ends in the wrong
 // execution costs Good one of the few it has. With an even number living, a
 // day without one costs nothing.
@@ -66,6 +97,10 @@ function goodWants(c: Ctx, id: string): Scored {
       score -= 0.16;
       why += ' We lose nothing if nobody is executed today.';
     }
+    if (living > 4 && !grounds(thought, id)) {
+      score -= 0.25;
+      why = `I have nothing solid against ${c.name(id)}${reason ? `: they ${reason}, and that is all` : ''}.`;
+    }
     const { leader } = c.view;
     if (
       leader.target &&
@@ -76,7 +111,10 @@ function goodWants(c: Ctx, id: string): Scored {
       why = `${c.name(leader.target)} is likelier to be the Horror and already leads the vote.`;
     }
   }
-  return { score, why };
+  const jester = jesterFear(c, id);
+  score -= jester.off;
+  // It is the reason only when it is what holds them back.
+  return { score, why: (score < 0.5 && jester.why) || why };
 }
 
 function evilWants(c: Ctx, id: string): Scored {
@@ -123,15 +161,18 @@ function evilWants(c: Ctx, id: string): Scored {
       why: `A tie or a higher count saves ${c.name(mind.boss)}.`,
     };
   const doubt = thought.seems[id] ?? 0;
+  const jester = jesterFear(c, id);
   // A Revenant kills twice after a day without an execution, and picks better.
   if (mind.role === 'ghoul' && able)
     return {
-      score: 0.3 + 0.2 * worthOf(c, id) + Math.min(0.2, doubt),
+      score: 0.3 + 0.2 * worthOf(c, id) + Math.min(0.2, doubt) - jester.off,
       why: 'If nobody is executed today I can kill twice tonight.',
     };
   return {
-    score: 0.42 + 0.2 * worthOf(c, id) + Math.min(0.3, doubt),
-    why: `${c.name(id)} is not one of us${doubt > 0.25 ? ', and the town doubts them' : ''}.`,
+    score: 0.42 + 0.2 * worthOf(c, id) + Math.min(0.3, doubt) - jester.off,
+    why:
+      jester.why ||
+      `${c.name(id)} is not one of us${doubt > 0.25 ? ', and the town doubts them' : ''}.`,
   };
 }
 
@@ -177,7 +218,9 @@ function neutralWants(c: Ctx, id: string): Scored {
       // until the town does it.
       if (own)
         return {
-          score: atLeast(mind.cpu.skill, 'Skilled') ? 0.48 : 0.9,
+          score: { New: 0.9, Casual: 0.7, Skilled: 0.48, Expert: 0.42 }[
+            mind.cpu.skill
+          ],
           why: 'If they execute me, I win.',
         };
       return { ...usual, score: usual.score - 0.1 };
@@ -194,11 +237,14 @@ function wants(c: Ctx, id: string): Scored {
   // A Haunt nobody introduced spares whoever may be its Horror.
   if (c.mind.side === 'evil') {
     const p = c.thought.horror[id] ?? 0;
+    const jester = jesterFear(c, id);
     return id === c.mind.seat
       ? { score: 0.1, why: 'My Horror may need my vote.' }
       : {
-          score: 0.68 - 1.2 * p,
-          why: `${c.name(id)} is not likely to be my Horror (${pct(p)}).`,
+          score: 0.68 - 1.2 * p - jester.off,
+          why:
+            jester.why ||
+            `${c.name(id)} is not likely to be my Horror (${pct(p)}).`,
         };
   }
   return goodWants(c, id);
@@ -214,7 +260,19 @@ export function nominateDecision(
 ): Decision<string> | null {
   const targets = allowedTargets(sight.view, 'nominate');
   if (!targets?.length) return null;
-  const c = context(sight, thought, draw);
+  const { mind } = sight;
+  return decide(
+    sight,
+    thought,
+    draw,
+    (s, t) => nominees(context(s, t, draw), targets),
+    {
+      odd: (o) =>
+        o.value === mind.seat ? 0.9 : mind.mates.includes(o.value) ? 0.6 : 0.2,
+    },
+  );
+}
+function nominees(c: Ctx, targets: string[]): Option<string>[] {
   const { leader } = c.view;
   const settled = leader.target ? wants(c, leader.target).score : 0;
   const options = targets.map((id): Option<string> => {
@@ -227,6 +285,8 @@ export function nominateDecision(
         STYLES[c.mind.cpu.archetype].nominate -
         (leader.target && settled >= score ? 0.35 : 0),
       why,
+      on: [id],
+      tone: 'against',
     };
   });
   options.push({
@@ -237,17 +297,7 @@ export function nominateDecision(
       ? `${c.name(leader.target)} already leads the vote.`
       : 'I am not sure enough of anybody.',
   });
-  return settle(
-    tempered(options, sight, draw, (o) =>
-      o.value === c.mind.seat
-        ? 0.9
-        : c.mind.mates.includes(o.value)
-          ? 0.6
-          : 0.2,
-    ),
-    c.mind.cpu.randomness,
-    draw,
-  );
+  return options;
 }
 
 // ------------------------------------------------------------------- votes
@@ -258,37 +308,63 @@ export function voteDecision(
   thought: Thought,
   draw: Draw,
 ): Decision<boolean | null> | null {
-  const c = context(sight, thought, draw);
-  const { mind, view, open } = c;
-  const { active, leader } = view;
+  const { active } = sight.view;
+  const { mind } = sight;
   if (!active?.eligible.includes(mind.seat) || active.myVoteSubmitted)
     return null;
-  const id = active.target;
+  const target = active.target;
+  const c = context(sight, thought, draw);
+  const risky =
+    onlyTies(c, target) ||
+    isDead(sight.open, mind.seat) ||
+    mind.mates.includes(target);
+  return decide(
+    sight,
+    thought,
+    draw,
+    (s, t) => ballot(context(s, t, draw), target),
+    { odd: (o) => (o.value === null ? 0.6 : o.value && risky ? 0.7 : 0) },
+  );
+}
+const counted = (c: Ctx) =>
+  Object.values(c.view.active?.votes ?? {}).filter((v) => v === true).length;
+/** Whether a yes would only make a tie, and a tie executes nobody. */
+const onlyTies = (c: Ctx, id: string) =>
+  !!c.view.leader.target &&
+  c.view.leader.target !== id &&
+  counted(c) + 1 === c.view.leader.count;
+function ballot(c: Ctx, id: string): Option<boolean | null>[] {
+  const { mind, view, open, thought } = c;
+  const { leader } = view;
+  const votes = Object.values(view.active?.votes ?? {});
   const said = wants(c, id);
   let yes = said.score + STYLES[mind.cpu.archetype].yes;
   let { why } = said;
   let no = 0.5;
   let whyNot = reasonToSpare(c, id);
-  const counted = Object.values(active.votes).filter((v) => v === true).length;
   if (mind.cpu.archetype === 'Follower') {
-    const heard = Object.values(active.votes).filter((v) => v !== null).length;
+    const heard = votes.filter((v) => v !== null).length;
     if (heard > 2) {
-      const lean = (counted / heard - 0.5) * 0.4;
+      const lean = (counted(c) / heard - 0.5) * 0.4;
       yes += lean;
       if (lean > 0.1) why = `Most of the others vote yes. ${why}`;
       if (lean < -0.1) whyNot = `Most of the others vote no. ${whyNot}`;
     }
   }
-  const dead = isDead(open, mind.seat);
-  if (dead && atLeast(mind.cpu.skill, 'Casual') && c.living > 4) {
+  if (
+    isDead(open, mind.seat) &&
+    atLeast(mind.cpu.skill, 'Casual') &&
+    c.living > 4
+  ) {
     no += 0.18;
     whyNot = `I have one vote left and keep it. ${whyNot}`;
   }
-  // Whoever counts votes sees when a yes only makes a tie, and a tie
-  // executes nobody.
-  const tie =
-    !!leader.target && leader.target !== id && counted + 1 === leader.count;
-  if (tie && mind.side === 'good' && atLeast(mind.cpu.skill, 'Expert')) {
+  // Whoever counts votes sees when a yes only makes a tie.
+  if (
+    onlyTies(c, id) &&
+    mind.side === 'good' &&
+    atLeast(mind.cpu.skill, 'Expert')
+  ) {
     const better =
       (thought.horror[id] ?? 0) - (thought.horror[leader.target] ?? 0);
     if (better < 0.1) {
@@ -296,22 +372,12 @@ export function voteDecision(
       whyNot = `A yes would tie with ${c.name(leader.target)} and nobody would be executed.`;
     }
   }
-  const options: Option<boolean | null>[] = [
-    { value: true, label: 'yes', score: yes, why },
-    { value: false, label: 'no', score: no, why: whyNot },
+  const on = [id];
+  return [
+    { value: true, label: 'yes', score: yes, why, on, tone: 'against' },
+    { value: false, label: 'no', score: no, why: whyNot, on, tone: 'for' },
     { value: null, label: 'no answer', score: 0.05, why: 'I do not say.' },
   ];
-  return settle(
-    tempered(options, sight, draw, (o) =>
-      o.value === null
-        ? 0.6
-        : o.value && (tie || dead || mind.mates.includes(id))
-          ? 0.7
-          : 0,
-    ),
-    mind.cpu.randomness,
-    draw,
-  );
 }
 function reasonToSpare(c: Ctx, id: string): string {
   const { mind, thought } = c;
@@ -319,6 +385,8 @@ function reasonToSpare(c: Ctx, id: string): string {
     return `${c.name(id)} is on my side.`;
   if (mind.role === 'guardian' && id === mind.charge)
     return `${c.name(id)} is my ward and must live.`;
+  const jester = jesterFear(c, id);
+  if (jester.why) return jester.why;
   const p = thought.horror[id] ?? 0;
   if (mind.side === 'evil' && !knowsTeam(c))
     return id === mind.seat
@@ -347,19 +415,19 @@ export function declareDecision(
   thought: Thought,
   draw: Draw,
 ): Decision<Declaration | null> | null {
-  const c = context(sight, thought, draw);
-  const options =
-    owed(c) ??
-    killing(c) ??
-    (c.view.phase === 'dayReview' ? pardoning(c) : null);
-  return (
-    options &&
-    settle(
-      tempered(options, sight, draw, (o) => (o.value ? 0.5 : 0)),
-      c.mind.cpu.randomness,
-      draw,
-    )
-  );
+  const build = (s: Sight, t: Thought) => {
+    const c = context(s, t, draw);
+    return (
+      owed(c) ??
+      killing(c) ??
+      (c.view.phase === 'dayReview' ? pardoning(c) : null)
+    );
+  };
+  return build(sight, thought)
+    ? decide(sight, thought, draw, (s, t) => build(s, t) ?? [], {
+        odd: (o) => (o.value ? 0.5 : 0),
+      })
+    : null;
 }
 type Declared = Option<Declaration | null>[];
 /** The role a seat believes it has today: a Fractured player's is the one it
@@ -387,29 +455,68 @@ function owed(c: Ctx): Declared | null {
       label: c.name(id),
       score: 0.15 + 0.8 * evil,
       why: `${c.name(id)} is Evil with a chance of ${pct(evil)}${reason ? `: ${reason}` : ''}. If they live, everybody sees it.`,
+      on: [id],
+      tone: 'against',
     };
   });
 }
+/** How sure a Vigilante wants to be before the one shot, and why. */
+function killBar(c: Ctx): { bar: number; why: string } {
+  const { mind, open, view, living } = c;
+  const able = atLeast(mind.cpu.skill, 'Skilled');
+  // Evil wins with two players left. Every night takes one more.
+  const left = living - 2;
+  if (left <= 1)
+    return { bar: 0.2, why: 'One more death and we lose, so it is now.' };
+  let bar = left <= 3 ? 0.4 : left <= 5 ? 0.6 : 0.8;
+  let why = 'I can kill once, so I wait until I am surer.';
+  if (view.day === 1) {
+    // One day of talk makes a suspect look surer than they are.
+    bar += 0.16;
+    why = 'It is only the first day, so I keep my one kill.';
+  }
+  // Whoever has told the table what they are is the Horror's next victim.
+  const known = claimedRoles(open)[mind.seat] === 'vigilante';
+  const doomed = view.leader.target === mind.seat;
+  if (able && (known || doomed)) {
+    bar -= doomed ? 0.3 : 0.12;
+    why = doomed
+      ? 'They mean to execute me, so I may not get another day.'
+      : 'Evil knows what I am, so I cannot wait for long.';
+  }
+  // Less able players are sooner convinced.
+  return { bar: bar - (able ? 0 : SOONER[mind.cpu.skill]), why };
+}
+/** A shot and the wait for it are scored on one scale. */
+const SHOT = 0.98;
+const SOONER: Record<Skill, number> = {
+  New: 0.12,
+  Casual: 0.06,
+  Skilled: 0,
+  Expert: 0,
+};
 function killing(c: Ctx): Declared | null {
   const targets = allowedTargets(c.view, 'vigilanteDeclare');
   if (!targets?.length || !mine(c, 'vigilante')) return null;
-  const { thought, view, living } = c;
+  const { thought } = c;
   const options: Declared = targets.map((id) => {
     const p = thought.horror[id] ?? 0;
     const reason = topReason(thought, id);
     return {
       value: { action: 'vigilanteDeclare', target: id },
       label: c.name(id),
-      score: 0.1 + 1.1 * p,
+      score: SHOT * p,
       why: `${c.name(id)} is the Horror with a chance of ${pct(p)}${reason ? `: ${reason}` : ''}.`,
+      on: [id],
+      tone: 'against',
     };
   });
-  const late = living <= 4;
+  const { bar, why } = killBar(c);
   options.push({
     value: null,
     label: 'wait',
-    score: late ? 0.3 : Math.max(0.32, 0.62 - 0.08 * view.day),
-    why: 'I can kill once, so I wait until I am surer.',
+    score: SHOT * Math.max(0.1, bar),
+    why,
   });
   return options;
 }
