@@ -22,8 +22,10 @@ import {
   livingNeighbors,
   stActor,
   seats,
+  team,
 } from '../rules/shared.ts';
 import { mayPull } from './black-hole.ts';
+import { horrorWaits } from './horror-wait.ts';
 import { spent } from './quasar.ts';
 // ---------------------------------------------------------------- tasks
 
@@ -32,6 +34,7 @@ export function canAct(g: Game, p: Player, r: string) {
   // An adopted ability's limited uses are the source player's.
   const u = usageHolder(g, p, r);
   if (ONCE.includes(r) && p.used) return false;
+  if (team(r) === 'demon' && horrorWaits(g)) return false;
   if ((ONCE.includes(r) || r === 'medium') && !s.nightStartDead.length)
     return false;
   // The Werewolf acts only on full moons (nights 3, 6, 9...).

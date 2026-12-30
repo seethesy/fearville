@@ -32,6 +32,12 @@ export function nightFields(
         : null,
     nightChoice: ownNightChoice(g, a, me, choiceTask, now),
     nightConfirmation: nightConfirmation(g, a),
+    // Why the night asks nothing of this player, or what the Storyteller is
+    // told about it.
+    nightNote:
+      (a.host || me) && !me?.departed
+        ? rulesFor(g).nightNote?.(g, a.host ? null : me!) || null
+        : null,
     dawnPlan: a.host ? openingDawn(g, now) : null,
   };
 }

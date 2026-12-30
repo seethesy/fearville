@@ -126,6 +126,9 @@ export interface ScriptRules {
   choice(g: Game, t: Task): ChoiceSpec | null;
   beginNight?(g: Game): void;
   /** What the Storyteller still has to settle before the coming night. */
+  /** Why a night asks nothing of a player who would act by their role; with
+   * no player, what the Storyteller is told about it. */
+  nightNote?(g: Game, p: Player | null): string;
   nightWaits?(g: Game): string;
   /** Whether a night task of the script's own needs nothing from the
    * Storyteller; undefined leaves it to the shared rules. */

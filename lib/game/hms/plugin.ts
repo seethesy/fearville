@@ -22,6 +22,7 @@ import {
   questionsWaiting,
 } from './oracle.ts';
 import { reach, reachedTonight, resolveAbility } from './abilities.ts';
+import { horrorWaitNote } from './horror-wait.ts';
 import { mediumReaches } from './medium.ts';
 import {
   prevent,
@@ -60,6 +61,7 @@ export const celestials: ScriptRules = {
   claims: celestialClaims,
   beginNight: celestialNight,
   settled: celestialSettled,
+  nightNote: horrorWaitNote,
   nightWaits: questionsWaiting,
   questionSheets,
   dawn: celestialDawn,

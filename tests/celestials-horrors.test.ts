@@ -311,14 +311,8 @@ void test('a Vengeful victim may declare at once', () => {
   assert.equal(P(g, 2).alive, false);
 });
 void test('two players left: Evil has won, and the Storyteller is told', () => {
-  const g = darkened(1, {}, [
-    'halo',
-    'insomniac',
-    'stargazer',
-    'astrologist',
-    'solareclipse',
-  ]);
-  P(g, 3).alive = P(g, 4).alive = false;
+  const g = darkened(1);
+  for (let i = 3; i < 10; i++) P(g, i).alive = false;
   fall(g);
   assert.equal(automaticWinner(g), 'Evil');
 });
@@ -497,4 +491,63 @@ void test('the Storyteller sees each guess and may change it', () => {
   });
   finishNight(g);
   assert.deepEqual(g.dawnAnnouncement!.names, ['P1', 'P6']);
+});
+
+// --------------------------------------------------------------- small tables
+
+const TOWN = ['halo', 'insomniac', 'stargazer', 'astrologist', 'comet'];
+/** A table of `n` with this Horror in the last seat. */
+const table = (n: number, horror: string) =>
+  game([...TOWN, 'astronaut', 'astrophage'].slice(0, n - 1).concat(horror));
+const acts = (g: Game) =>
+  tasks(g).some((t) => t.player === g.players.at(-1)!.id);
+const WAITS = /With 7 or fewer players, your first visit is on Night 2\./;
+
+for (const horror of ['grimreaper', 'solareclipse'])
+  void test(`the ${horror} stays in on Night 1 at tables of 7 or fewer`, () => {
+    for (const n of [5, 6, 7]) {
+      const g = table(n, horror);
+      assert.equal(acts(g), false, `${n} players`);
+      const own = view(g, seat(g, n), 1, clock);
+      assert.equal(own.nightChoice, null);
+      assert.match(own.nightNote!, WAITS);
+      assert.match(
+        view(g, host, 1, clock).nightNote!,
+        /the Horror’s first visit is on Night 2/,
+      );
+      // Nobody else is told, and their night runs as long.
+      for (let i = 1; i < n; i++) {
+        const other = view(g, seat(g, i), 1, clock);
+        assert.equal(other.nightNote, null);
+        assert.equal(other.nightChoiceDeadline, own.nightChoiceDeadline);
+      }
+      finishNight(g);
+      assert.equal(alive(g).length, n);
+      assert.ok(g.players.every((p) => !p.marked && !p.poisoned));
+      assert.equal(falls(g), undefined);
+      toNight(g);
+      assert.equal(acts(g), true);
+      assert.equal(view(g, seat(g, n), 1, clock).nightNote, null);
+    }
+    const eight = game([...TOWN, 'astronaut', 'polestar', horror]);
+    assert.equal(acts(eight), true);
+    assert.equal(view(eight, seat(eight, 8), 1, clock).nightNote, null);
+  });
+void test('how many started is what counts, not who is left', () => {
+  // Eight started, and one of them leaves on Day 1.
+  const g = game([...TOWN, 'astronaut', 'polestar', 'grimreaper']);
+  assert.equal(acts(g), true);
+  P(g, 1).departed = true;
+  P(g, 1).alive = false;
+  assert.equal(acts(g), true);
+  // Six started; one leaves in Night 1 and it stays a small table.
+  const small = table(6, 'grimreaper');
+  P(small, 1).departed = true;
+  assert.equal(acts(small), false);
+});
+void test('a table saved before the count was kept goes on as it began', () => {
+  const g = table(5, 'grimreaper');
+  delete g.hms!.startPlayers;
+  assert.equal(acts(g), true);
+  assert.equal(view(g, seat(g, 5), 1, clock).nightNote, null);
 });

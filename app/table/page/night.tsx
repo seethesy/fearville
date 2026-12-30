@@ -403,6 +403,7 @@ function QuietNight({
         <Moon aria-hidden="true" />
       )}
       <h2>{dead ? 'You are dead' : 'No choice tonight'}</h2>
+      {game.nightNote && <p>{game.nightNote}</p>}
       <p>
         {solving
           ? 'Solve the puzzle with your vigil until dawn.'
