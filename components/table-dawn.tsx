@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CrossedPicture } from './table-marks/crossed-picture';
 import { CometLine } from './comet-line';
 import type { GameView } from '@/lib/game/view';
+import { useTutorialBlocker } from '@/components/tutorials/provider';
 import {
   Dialog,
   DialogContent,
@@ -56,6 +57,8 @@ export function TableDawn({
   held?: boolean;
 }) {
   const announcement = game.dawnAnnouncement;
+  // A tutorial over this dialog would be hidden from a screen reader.
+  useTutorialBlocker('dawn-dialog', unread);
   return (
     <Dialog
       open={!held && unread}
