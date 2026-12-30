@@ -109,7 +109,9 @@ void test('decision keys have one owner, legal effect, audience, impact and reco
       phase in phaseName || ['day', 'death', 'running', 'any'].includes(phase),
     );
     assert.ok(
-      ['player', 'engine', 'manual', 'neutral', 'scored'].includes(owner),
+      ['player', 'engine', 'manual', 'neutral', 'favored', 'scored'].includes(
+        owner,
+      ),
       task,
     );
     assert.ok(
@@ -136,8 +138,8 @@ void test('decision keys have one owner, legal effect, audience, impact and reco
       (r) => r.scope === scope && r.task === task && r.fields.includes(field),
     )?.owner;
   assert.equal(owner('monster', 'target'), 'player');
-  assert.equal(owner('resolveDeath', 'monsterFear'), 'neutral');
-  assert.equal(owner('resolveDeath', 'hunterHaunt', 'Plus'), 'neutral');
+  assert.equal(owner('resolveDeath', 'monsterFear'), 'favored');
+  assert.equal(owner('resolveDeath', 'hunterHaunt', 'Plus'), 'favored');
   assert.equal(owner('detective', 'info'), 'engine');
   assert.equal(owner('hoflibrarian', 'reveal'), 'scored');
 });

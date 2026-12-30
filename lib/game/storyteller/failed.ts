@@ -17,7 +17,7 @@ import {
   seenVisitors,
   trackedVisits,
 } from '../hof.ts';
-import { seatNeighbors, seats, team, type Task } from '../hms.ts';
+import { seatNeighbors, seats, type Task } from '../hms.ts';
 import { registersEvil, TARGETING } from '../rules/shared.ts';
 import { CURSES, role, type Player, type RoleDef } from '../types.ts';
 import type { StepFields } from './effects.ts';
