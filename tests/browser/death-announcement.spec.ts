@@ -443,7 +443,10 @@ for (const [label, viewport] of [
       await expect(dawn).toContainText(
         `The Comet has identified ${name} as Evil.`,
       );
+      // The page comes back as the Storyteller's, with the dawn dialog alone.
       await page.reload();
+      await dawn.getByRole('button', { name: 'Continue to the town' }).click();
+      await expect(comet).toHaveCount(0);
       await viewAs(page, 'Player 2');
       await passTime(page, 1_000);
       await expect(comet).toHaveCount(0);
