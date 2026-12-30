@@ -370,3 +370,44 @@ void test('an impaired Prophet is told a role and then a player', () => {
   const { missing } = formOf(g, { values: { learn: 'medium' } }).form;
   assert.equal(missing!.at, 'answer');
 });
+
+void test('Wukong’s visit and the ability they hold both come from the phone, and the ability stays without a visit', () => {
+  const seat1 = night('celestialsPlus', 'wukong', 2);
+  const { g } = seat1;
+  g.hms!.wukong = {
+    [id(g, 1)]: { held: [{ role: 'grimreaper', night: 1 }] },
+  };
+  send(seat1, {
+    target: id(g, 4),
+    use: { role: 'grimreaper', target: id(g, 5) },
+  });
+  const both = formOf(g).form;
+  assert.deepEqual(both.picked, [id(g, 4)]);
+  assert.equal(both.missing, null);
+  assert.match(String(both.payload.use), /^grimreaper/);
+  // No visit: only the ability, and nothing to tell them about a visit.
+  send(seat1, { use: { role: 'grimreaper', target: id(g, 5) } });
+  const alone = formOf(g).form;
+  assert.deepEqual(alone.picked, []);
+  assert.equal(alone.missing, null);
+  assert.match(String(alone.payload.use), /^grimreaper/);
+  assert.equal(alone.answer, null);
+});
+
+void test('a feared Wukong is told what the Storyteller picks for the visit', () => {
+  const seat1 = night('celestialsPlus', 'wukong', 2, 'feared');
+  const { g } = seat1;
+  send(seat1, { target: id(g, 4) });
+  const { form } = formOf(g);
+  assert.equal(form.missing!.at, 'answer');
+  const picked = formOf(g, { values: { gain: 'halo' } }).form;
+  assert.equal(picked.missing, null);
+  assert.match(
+    run(g, picked.payload as Command).messages.at(-1)!.text,
+    /You gain the Halo’s ability/,
+  );
+  // Whose ability works is asked for nothing.
+  const well = night('celestialsPlus', 'wukong', 2);
+  send(well, { target: id(well.g, 4) });
+  assert.equal(formOf(well.g).form.missing, null);
+});

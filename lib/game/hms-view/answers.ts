@@ -10,7 +10,7 @@ import {
   roleName,
   ST,
   stargazerVisitorIds,
-  startsTonight,
+  targetCount,
   type Task,
 } from '../rules/shared.ts';
 import { loverOf } from '../hms/star-crossed.ts';
@@ -24,6 +24,7 @@ import { NO_VISITS, visitsTonight } from '../hms/quasar.ts';
 import { listAnswer, listTask } from '../hms/vayu.ts';
 import { oracleAnswer } from './oracle.ts';
 import { prophetAnswer } from './prophet.ts';
+import { taughtAnswer, WUKONG_ANSWER } from './wukong.ts';
 
 const choice = (value: string, label = value): Option => ({ value, label });
 // A visit the Storyteller's own ability made is told as an unseen visitor.
@@ -54,11 +55,11 @@ export function celestialAnswer(
         options: visitors(g),
         nothing: NO_VISITS,
         nothingLabel: 'Nobody',
-        when: { field: 'invoke', value: 'yes' },
+        ...(!t.lesson && { when: { field: 'invoke', value: 'yes' } }),
         tell: () => ({ values: visitsTonight(g) }),
       };
     case 'oracle':
-      return oracleAnswer(g, p);
+      return oracleAnswer(g, t, p);
     case 'comet':
       return {
         kind: 'choice',
@@ -86,11 +87,13 @@ export function celestialAnswer(
         tell: () => ({ values: [suggestions(g, t)] }),
       };
     case 'prophet':
-      return prophetAnswer(g, t, p);
+      return t.lesson ? taughtAnswer(g) : prophetAnswer(g, t, p);
+    case 'wukong':
+      return WUKONG_ANSWER;
     case 'stargazer': {
       const watched = hms(g).stargazer[p.id];
       // The first night picks the player; nothing is told yet.
-      if (startsTonight(g, p) || !watched) return null;
+      if (targetCount('stargazer', g, p) || !watched) return null;
       return {
         kind: 'names',
         label: `Players who visited ${nameOf(g, watched)}`,

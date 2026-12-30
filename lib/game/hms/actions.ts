@@ -1,4 +1,4 @@
-import type { Game, Command } from '../types.ts';
+import type { Game, Command, Player } from '../types.ts';
 import {
   requireThat,
   person,
@@ -14,12 +14,16 @@ import {
   stActor,
   ok,
   actsAs,
-  usageHolder,
+  dayIsUsed,
+  marksOf,
+  spendToday,
+  takeDay,
 } from '../rules/shared.ts';
 import {
   declareClaim,
   dropClaims,
   failsToday,
+  holding,
   holdsClaim,
 } from '../rules/claims.ts';
 import { enqueueDeath, requireNoPendingDeath } from '../rules/night.ts';
@@ -29,6 +33,7 @@ import { chooseCurse, chooseHolder } from './red-tulip.ts';
 import { eclipseFalls, eclipsedToday } from './solar-eclipse.ts';
 import { chooseReturns } from './isis.ts';
 import { giveLover } from './star-crossed.ts';
+import { guessEveryRole, stateOf } from './wukong.ts';
 import { isDay } from '../rules/identity.ts';
 
 const RECORDED = 'Your choice is recorded.';
@@ -45,19 +50,103 @@ function skipTonight(
   requireThat(holdsClaim(g, p, 'amaterasu'), 'You cannot skip the night.');
   requireThat(isDay(g), 'You can only skip the night during the day.');
   requireThat(c.confirm === true, 'Confirm that you want to skip tonight.');
-  usageHolder(g, p, 'amaterasu').used = true;
   const night = g.night + 1;
   const fails = failsToday(g, p, 'amaterasu');
+  const who = holding(g, p, 'amaterasu');
+  spendToday(g, p, 'amaterasu');
   if (!fails) hms(g).skipNight = night;
   log(
     g,
     fails
-      ? `${p.name} is the Amaterasu${fails}. Night ${night} goes ahead.`
+      ? `${who}${fails}. Night ${night} goes ahead.`
       : `${p.name} (Amaterasu) skips night ${night}.`,
     now,
   );
   tell(g, p.id, RECORDED, messageCard('Tonight', [words(RECORDED)]), now);
   return RECORDED;
+}
+
+/** The Astrophage, or whoever has the ability, ends the day. */
+function endDay(
+  g: Game,
+  actor: { id: string; host: boolean },
+  c: Command,
+  now: number,
+) {
+  const p = actor.host ? stActor(g) : person(g, actor.id);
+  requireThat(
+    p &&
+      (actor.host
+        ? p.role === 'astrophage' && !hms(g).stUsed
+        : holdsClaim(g, p, 'astrophage')),
+    'You cannot end the day.',
+  );
+  requireThat(isDay(g), 'You can only end the day during the day.');
+  requireThat(c.confirm === true, 'Confirm that you want to end the day.');
+  requireThat(
+    g.players.filter((q) => q.alive).length > 4,
+    'Not available with 4 or fewer living players.',
+  );
+  requireNoPendingDeath(g);
+  const fails = !actor.host && !!failsToday(g, p, 'astrophage');
+  if (actor.host) hms(g).stUsed = true;
+  else spendToday(g, p, 'astrophage');
+  if (fails) {
+    log(g, `${p.name} tried to end the day early, but is impaired.`, now);
+    return 'Nothing happens.';
+  }
+  // Nominations stop at once; an execution already decided still happens. The
+  // announcement never names the Astrophage.
+  g.active = null;
+  dropClaims(g, now);
+  message(g, 'all', 'The day ends early.', now);
+  log(g, 'The day ends early.', now, true);
+  log(g, `${p.name} (Astrophage) ended the day.`, now);
+  return 'END_DAY';
+}
+/** Whether this player may reap now: the Shinigami as often as they like,
+ * Wukong for one of their days. */
+export const mayReap = (g: Game, p: Player) =>
+  p.alive &&
+  (p.role === 'grimreaper' || (p.role === 'wukong' && !dayIsUsed(g, p)));
+/** Everyone they marked dies. It is told without naming who did it. */
+function reap(
+  g: Game,
+  actor: { id: string; host: boolean },
+  c: Command,
+  now: number,
+) {
+  const p = actor.host ? stActor(g) : person(g, actor.id);
+  requireThat(p && mayReap(g, p), 'You cannot reap.');
+  requireThat(
+    c.confirm === true,
+    'Confirm that you want to kill every marked player.',
+  );
+  requireThat(isDay(g), 'You can only reap during the day.');
+  const marked = [...new Set(marksOf(g, p).map((m) => m.player))];
+  requireThat(marked.length, 'No living player is marked.');
+  if (p.role === 'wukong') {
+    delete stateOf(g, p).marks;
+    takeDay(g, p);
+  } else {
+    for (const q of g.players) q.marked = false;
+    delete hms(g).sentMarks;
+  }
+  judgeTogether(
+    g,
+    marked.map((q) =>
+      enqueueDeath(g, q.id, 'reaped', {
+        ready: true,
+        impaired: !ok(p),
+        quiet: true,
+      }),
+    ),
+  );
+  const names = marked.map((q) => q.name).join(', ');
+  log(g, `${p.name} reaps: ${names}.`, now);
+  return actor.host
+    ? `Reaping ${names}. Resolve the deaths now.`
+    : 'You reap your marks.';
 }
 
 export function celestialAction(
@@ -67,73 +156,17 @@ export function celestialAction(
   now: number,
 ): string | null {
   if (c.action === 'hagDeclare') return declare(g, actor, c, now);
-  const s = hms(g);
   const me = actor.host ? null : person(g, actor.id);
-  const day = isDay(g);
   switch (c.action) {
-    case 'astrophage': {
-      const p = actor.host ? stActor(g) : me;
-      requireThat(
-        p &&
-          (actor.host
-            ? p.role === 'astrophage' && !s.stUsed
-            : p.role === 'astrophage' && p.alive && !p.used),
-        'You cannot end the day.',
-      );
-      requireThat(day, 'You can only end the day during the day.');
-      requireThat(c.confirm === true, 'Confirm that you want to end the day.');
-      requireThat(
-        g.players.filter((q) => q.alive).length > 4,
-        'Not available with 4 or fewer living players.',
-      );
-      requireNoPendingDeath(g);
-      if (actor.host) s.stUsed = true;
-      else p.used = true;
-      if (!ok(p)) {
-        log(g, `${p.name} tried to end the day early, but is impaired.`, now);
-        return 'Nothing happens.';
-      }
-      // Nominations stop at once; an execution already decided
-      // still happens. The announcement never names the Astrophage.
-      g.active = null;
-      dropClaims(g, now);
-      message(g, 'all', 'The day ends early.', now);
-      log(g, 'The day ends early.', now, true);
-      log(g, `${p.name} (Astrophage) ended the day.`, now);
-      return 'END_DAY';
-    }
-    case 'reap': {
-      const p = actor.host ? stActor(g) : me;
-      requireThat(p && p.role === 'grimreaper' && p.alive, 'You cannot reap.');
-      requireThat(
-        c.confirm === true,
-        'Confirm that you want to kill every marked player.',
-      );
-      // A secret day action; every mark clears and the deaths are
-      // announced without naming the Shinigami.
-      requireThat(day, 'You can only reap during the day.');
-      const marked = g.players.filter((q) => q.marked && q.alive);
-      requireThat(marked.length, 'No living player is marked.');
-      for (const q of g.players) q.marked = false;
-      delete g.hms?.sentMarks;
-      judgeTogether(
-        g,
-        marked.map((q) =>
-          enqueueDeath(g, q.id, 'reaped', {
-            ready: true,
-            impaired: !ok(p),
-            quiet: true,
-          }),
-        ),
-      );
-      log(g, `${p.name} reaps: ${marked.map((q) => q.name).join(', ')}.`, now);
-      return actor.host
-        ? `Reaping ${marked.map((q) => q.name).join(', ')}. Resolve the deaths now.`
-        : 'You reap your marks.';
-    }
+    case 'astrophage':
+      return endDay(g, actor, c, now);
+    case 'reap':
+      return reap(g, actor, c, now);
+    case 'wukongGuess':
+      return guessEveryRole(g, actor, c, now);
     case 'eclipseFalls': {
       requireThat(
-        eclipsedToday(g),
+        eclipsedToday(g).length,
         'Nobody is waiting to die in this Discovery.',
       );
       return eclipseFalls(g, c, now);

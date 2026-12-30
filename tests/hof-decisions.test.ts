@@ -26,6 +26,7 @@ const CELESTIALS_ACTIONS = [
   'astrophage',
   'amaterasu',
   'reap',
+  'wukongGuess',
   'polestar',
   'dyingStar',
   'eclipseFalls',

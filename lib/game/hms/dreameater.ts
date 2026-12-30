@@ -83,12 +83,19 @@ export function resolveDreameater(
   if (wrong.length && !isST) p.misses = misses;
   // Last in the queue: tonight's other deaths are settled before it.
   if (misses >= MISSES && !isST)
-    enqueueDeath(g, p.id, 'Dreameater’s third wrong guess', { certain: true });
+    enqueueDeath(g, p.id, 'Dreameater’s third wrong guess', {
+      // Nothing saves a Dreameater from it. Wukong's extra lives do.
+      certain: p.role !== 'wukong',
+    });
   return [
     right.length && `Dreameater guesses right: ${listed(right.map(says))}.`,
     wrong.length &&
       `Dreameater guesses wrong: ${listed(wrong.map(says))} (${misses} in the game).`,
-    misses >= MISSES && !isST && 'That is the third, so the Dreameater dies.',
+    misses >= MISSES &&
+      !isST &&
+      (misses > MISSES
+        ? 'That is one more than three, so they die.'
+        : 'That is the third, so the Dreameater dies.'),
   ]
     .filter(Boolean)
     .join(' ');

@@ -15,6 +15,7 @@ import {
   TARGETING,
   nightmareRedirect,
   ST,
+  works,
   type Task,
 } from '../rules/shared.ts';
 import { withVerdict } from '../eligibility.ts';
@@ -89,7 +90,10 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   // Where tonight's Nightmare redirect lands is never greyed out: the haunted
   // player didn't choose it.
   const judged = pickJudge(g, t, p);
-  const targets = ps.map(judged);
+  // What the player Wukong visited would learn is about that player alone.
+  const targets = (
+    t.lesson ? ps.filter((o) => o.value === choice?.target) : ps
+  ).map(judged);
   // Lines the Storyteller's page says in its own way.
   const known: string[] = [];
   const say = (line: string) => {
@@ -101,6 +105,12 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       healthy(p)
         ? 'Acting player is healthy.'
         : 'Acting player is feared or drunk: their ability fails, but you may still give (false) information.',
+    );
+  if (p && healthy(p) && !works(g, t, p))
+    notes.push(
+      t.lesson
+        ? 'The visit failed, so you choose what they learn from it.'
+        : 'They gained this ability on a visit that failed, so it fails whenever they use it.',
     );
   if (p && p.id !== ST) rulesFor(g).curseNotes?.(p, notes);
   if (p?.role === 'lostsoul')
@@ -118,6 +128,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
         'medium',
         'exorcist',
         'hexer',
+        'wukong',
       ].includes(r) ||
       r === 'werewolf' ||
       (r === 'nightmare' && !!s.nightmare?.bound);
@@ -140,7 +151,9 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     ...(choice?.guesses ?? []).map((x) => x.player),
   ].map((id) => (p && rulesFor(g).redirect?.(g, p, r, id)?.id) || id);
   const feared =
-    p && fearedVisits(g, p, r).find((x) => visited.includes(x.target));
+    p &&
+    !t.lesson &&
+    fearedVisits(g, p, r).find((x) => visited.includes(x.target));
   if (feared)
     notes.push(
       `${p.name} is feared by ${feared.by} for visiting ${nameOf(g, feared.target)}, so their ability fails or gives false information.`,

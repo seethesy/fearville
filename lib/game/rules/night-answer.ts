@@ -9,7 +9,7 @@ import {
   type TrueAnswer,
 } from '../night-answers.ts';
 import { fearedVisits } from './feared-visits.ts';
-import { actorOf, ok, seats, type Task } from './shared.ts';
+import { actorOf, seats, works, type Task } from './shared.ts';
 
 /** What a script says about one role's answer. */
 export type AnswerParts = Pick<NightAnswer, 'kind' | 'label'> &
@@ -62,7 +62,7 @@ export function nightAnswer(g: Game, t: Task): NightAnswer | null {
       if (!options.some((o) => o.value === id))
         options.push({ value: id, label: nameOf(g, id) });
   // A visit to one of these players fears the visitor before the answer.
-  const fears = fearedVisits(g, p, t.role);
+  const fears = t.lesson ? [] : fearedVisits(g, p, t.role);
   const feared = !fears.length
     ? []
     : seats(g).flatMap((q) => {
@@ -78,7 +78,7 @@ export function nightAnswer(g: Game, t: Task): NightAnswer | null {
     when: null,
     ...rest,
     options,
-    fails: !ok(p),
+    fails: !works(g, t, p),
     fearedAt: feared.map((x) => x.seat),
     ...(feared.length && { fearedBy: feared[0].by }),
     truths: { ...truths, ...rest.truths },

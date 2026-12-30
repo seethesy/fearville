@@ -32,6 +32,7 @@ import { spent } from './quasar.ts';
 import { lokiChooses } from './loki.ts';
 import { learnsLover } from './star-crossed.ts';
 import { listTask, roundOf } from './vayu.ts';
+import { wukongSteps } from './wukong.ts';
 // ---------------------------------------------------------------- tasks
 
 export function canAct(g: Game, p: Player, r: string) {
@@ -49,7 +50,7 @@ export function canAct(g: Game, p: Player, r: string) {
     r === 'grimreaper' &&
     !g.done.includes(r + ':' + p.id) &&
     !g.players.some(
-      (q) => q.alive && !q.departed && q.id !== p.id && !knownMark(g, q.id),
+      (q) => q.alive && !q.departed && q.id !== p.id && !knownMark(g, p, q.id),
     )
   )
     return false;
@@ -120,7 +121,7 @@ export function hmsTasks(g: Game): Task[] {
   for (const p of seats(g))
     if (p.curse === 'fractured' && p.fractured && (p.alive || reached(p)))
       special('fractured:' + p.id, 'Fractured · ' + p.name, p.id);
-  for (const r of order) {
+  for (const [at, r] of order.entries()) {
     if (r === 'minioninfo' || r === 'demoninfo') {
       if (g.players.length >= 7)
         special(
@@ -165,6 +166,9 @@ export function hmsTasks(g: Game): Task[] {
         special('deaths', 'Resolve night deaths');
       continue;
     }
+    // Wukong's own step, and the abilities it opened for tonight.
+    out.push(...wukongSteps(g, order, at));
+    if (r === 'wukong') continue;
     // A Fractured player acts only once told tonight's role (hofActs). A
     // Gravedigger's adopted ability acts in its own slot.
     // A Vayu whose ability fails is shown what the Storyteller picks.

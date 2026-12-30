@@ -76,12 +76,12 @@ export const celestials: ScriptRules = {
   questionSheets,
   dawn: celestialDawn,
   endDiscovery(g, now) {
-    const doomed = eclipsedToday(g);
-    if (!doomed) return '';
-    eclipseFalls(g, { action: 'advance' }, now);
-    return pendingDeath(g)
-      ? `Choose “${doomed.name} dies now” first. Their death leaves you something to pick.`
-      : '';
+    for (const { id, name } of eclipsedToday(g)) {
+      eclipseFalls(g, { action: 'advance', player: id }, now);
+      if (pendingDeath(g))
+        return `Choose “${name} dies now” first. Their death leaves you something to pick.`;
+    }
+    return '';
   },
   roles: HMS_ROLES,
   deathMarks: true,

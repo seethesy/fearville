@@ -389,6 +389,7 @@ for (const id of [
   'dreameater',
   'vayu',
   'isis',
+  'wukong',
 ])
   void test(`a Loki who became the ${role(id)!.name} plays the next night as one`, () => {
     const g = become(id);

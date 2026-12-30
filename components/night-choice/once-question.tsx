@@ -55,9 +55,10 @@ export function OnceQuestion({
               .replace('{pick}', () => bare(pick))}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {once.from === 2
-              ? 'You can choose a second player once per game.'
-              : 'You can do this once per game.'}
+            {once.note ??
+              (once.from === 2
+                ? 'You can choose a second player once per game.'
+                : 'You can do this once per game.')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {clock && <Fuse clock={clock} />}

@@ -50,6 +50,7 @@ import { aftermathFields, nightFields, type ChoiceTask } from './night.ts';
 import { recapFields } from './recaps.ts';
 import { rulingFields, skipHint } from './ruling.ts';
 import { deadRoles } from '../hms/loki.ts';
+import { wukongList, wukongPage } from '../hms/wukong.ts';
 import { executedJester } from '../hof/jester.ts';
 import { voteFields } from './votes.ts';
 import { onlineView } from '../online.ts';
@@ -185,6 +186,8 @@ function seatFields(g: Game, a: Actor) {
             statuses: seatStatuses(g, p),
             // What they last declared to the whole table, and on which day.
             declared: declaredBy(g, p),
+            // The roles Wukong last named for everybody, right or wrong.
+            guessed: wukongList(g, p),
           }
         : {}),
       nominated: g.nominees.includes(p.id),
@@ -311,6 +314,8 @@ export function view(
     character: characterView(g, a, me),
     // Loki's own list of who the dead were.
     deadRoles: deadRoles(g, me),
+    // What Wukong holds, and the list of roles they sent in. Theirs alone.
+    wukong: wukongPage(g, me),
     ...storytellerFields(g, a),
     ...voteFields(g, a),
     ...feedFields(g, a),

@@ -51,6 +51,8 @@ export type NightAnswer = {
   by?: { field: string; values: string[] };
   /** False where no false answer is suggested: the Storyteller picks it. */
   suggest?: false;
+  /** Asked only of a player whose ability fails: the truth needs no answer. */
+  failing?: true;
 };
 
 /** One key for a set of picked seats, whatever their order. */

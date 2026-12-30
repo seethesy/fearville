@@ -16,7 +16,7 @@ import { mayBeWoken } from '../rules/curses.ts';
 import { hash, nextRole } from '../rules/identity.ts';
 import { skipsNight } from '../rules/nightfall.ts';
 import { settledAnswer } from '../rules/answers.ts';
-import { actsAs, clean, hms, seats } from '../rules/shared.ts';
+import { actsAs, clean, hms, seats, type Task } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
 import { answerPart, words } from '../message-card.ts';
 import {
@@ -275,6 +275,25 @@ export const tonightsQuestions = (g: Game, p: Player) => {
   return tonight?.night === g.night ? tonight.questions : [];
 };
 
+/** The questions this step may answer: the three an Oracle is asked to choose
+ * from, or for Wukong, who asks nothing, any the bank has for tonight. One that
+ * names two players, or a player and a role, is left out. */
+export function questionsFor(g: Game, t: Task, p: Player): OracleQuestion[] {
+  if (!t.from) return tonightsQuestions(g, p);
+  const sheet = { roles: askableRoles(g, p), asked: [] };
+  const others = seats(g).filter((q) => q.id !== p.id);
+  return Object.keys(ORACLE_BANK)
+    .filter((id) => ORACLE_BANK[id].from <= g.night && canAsk(g, id))
+    .flatMap((id) => fillings(g, id, sheet))
+    .flatMap((q) => {
+      const blanks = blanksOf(q.id);
+      if (!blanks.includes('player')) return [q];
+      return blanks.length > 1
+        ? []
+        : others.map((o) => ({ ...q, player: o.id }));
+    });
+}
+
 export function oracleSpec(
   g: Game,
   me: Player,
@@ -300,19 +319,26 @@ export function oracleSpec(
 
 export function resolveOracle(
   g: Game,
+  t: Task,
   c: Command,
   context: ResolveAbilityContext,
 ): string {
   const { p, fine, send } = context;
-  const picked = clean(c.question) || context.choice?.pick || NO_QUESTION;
+  const picked =
+    clean(c.question) || context.choice?.pick || (t.from ? '' : NO_QUESTION);
   if (picked === NO_QUESTION) {
     context.came?.({ answer: 'No question' });
     const text = 'You asked no question tonight, so you learn nothing.';
     send(text, [words(text)]);
     return 'Oracle asked nothing.';
   }
-  const q = tonightsQuestions(g, p).find((x) => questionKey(x) === picked);
-  requireThat(q, 'Choose one of tonight’s three questions.');
+  const q = questionsFor(g, t, p).find((x) => questionKey(x) === picked);
+  requireThat(
+    q,
+    t.from
+      ? 'Choose the question they get an answer to.'
+      : 'Choose one of tonight’s three questions.',
+  );
   const text = questionText(q, (id) => nameOf(g, id));
   const truth = trueAnswer(g, p, q);
   const told = settledAnswer(g, p, fine, c, {
@@ -326,5 +352,5 @@ export function resolveOracle(
     untrue: !!truth && told !== truth,
   });
   send(`${text} ${told}.`, [answerPart(told, text)]);
-  return `Oracle asks “${text}”: ${told}.`;
+  return `${t.from ? `${p.name} learns` : 'Oracle asks'} “${text}”: ${told}.`;
 }

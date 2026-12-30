@@ -16,6 +16,7 @@ import {
   livingNeighbors,
   isMoon,
   freeMarks,
+  marksOf,
   werewolfCap,
   actsAs,
   registersEvil,
@@ -37,6 +38,7 @@ import { fracturedFields, curseVisitFields } from '../rules/fields.ts';
 import { check, select, none, roleList, text, usedField } from './fields.ts';
 import { oracleFields } from './oracle.ts';
 import { prophetFields } from './prophet.ts';
+import { taughtFields, wukongFields } from './wukong.ts';
 // One Villager role a night. The true answer stands ready for a player whose
 // ability works; a player who may be told something false gets no role
 // filled in.
@@ -141,11 +143,12 @@ function countedNeighbors(
  * mark without a visit. */
 function markFields(
   g: Game,
+  p: Player | null,
   choice: NightChoice | undefined,
   fields: Field[],
   notes: string[],
 ) {
-  for (const q of freeMarks(g))
+  for (const q of freeMarks(g, p))
     fields.push(
       check(
         'also_' + q.id,
@@ -153,15 +156,11 @@ function markFields(
         !!choice?.also?.includes(q.id),
       ),
     );
-  const marked = g.players.filter((q) => q.marked && q.alive);
+  const marked = marksOf(g, p).map(({ player: { name }, free }) =>
+    free ? `${name} (free)` : name,
+  );
   if (marked.length)
-    notes.push(
-      `Marked already: ${marked
-        .map((q) =>
-          hms(g).freeMarks?.includes(q.id) ? `${q.name} (free)` : q.name,
-        )
-        .join(', ')}.`,
-    );
+    notes.push(`Marked already: ${[...new Set(marked)].join(', ')}.`);
 }
 // A row for each guess the Dreameater sent. The page adds more from the first.
 function dreameaterFields(
@@ -195,6 +194,39 @@ function dreameaterFields(
     `Wrong guesses so far: ${misses} of ${MISSES}. A guess is right when it names their real role, whatever curse, mask or adopted ability they have.`,
   );
 }
+// What the Storyteller reads beside a visit to a dead player. The use is spent
+// as it is sent in; the wrong kind of dead player means nothing happens.
+const DEAD_VISITS: Record<string, string> = {
+  priest:
+    'A dead Villager returns at dawn as themselves. Anyone else: nothing happens.',
+  necromancer:
+    'A dead Haunt returns at dawn as themselves. Anyone else: nothing happens.',
+  gravedigger:
+    'At dawn they adopt a dead Villager’s night information or protection ability, or the Sunlight’s, and keep their own role. Any other pick: nothing happens.',
+  medium:
+    'Once per game. A dead Villager gets a private chat and, if their ability is a night information or protection ability that isn’t spent, may use it tonight. Anyone else: nothing happens.',
+};
+/** The Storyteller picks the three players. */
+function constellationFields(
+  g: Game,
+  p: Player | null,
+  ps: Option[],
+  fields: Field[],
+  notes: string[],
+) {
+  const others = ps.filter((o) => o.value !== p?.id);
+  for (const [i, key] of ['star1', 'star2', 'star3'].entries())
+    fields.push(
+      select(key, `Constellation player ${i + 1}`, none.concat(others), ''),
+    );
+  const evil = g.players
+    .filter((q) => q.id !== p?.id && registersEvil(g, q))
+    .map((q) => q.name);
+  notes.push(
+    `Registering as Evil: ${evil.join(', ') || 'nobody'}. The true answer has exactly one of them.`,
+    'Pick three other players. An impaired Constellation may be shown any three.',
+  );
+}
 export function celestialFields(
   g: Game,
   t: Task,
@@ -211,6 +243,7 @@ export function celestialFields(
   if (p) sentNotes(g, p, r, chosen, notes);
   // An answer is read from the player the visit reaches.
   const lands = p ? landing(g, p, r, chosen) : chosen;
+  if (DEAD_VISITS[r]) notes.push(DEAD_VISITS[r]);
   switch (r) {
     case 'vayu':
       if (p) vayuFields(g, t, p, choice, fields, notes);
@@ -248,25 +281,15 @@ export function celestialFields(
     case 'starcrossed':
       starCrossedFields(g, p, ps, fields, notes);
       break;
-    case 'asterism': {
-      // The Storyteller picks the three players.
-      const others = ps.filter((o) => o.value !== p?.id);
-      for (const [i, key] of ['star1', 'star2', 'star3'].entries())
-        fields.push(
-          select(key, `Constellation player ${i + 1}`, none.concat(others), ''),
-        );
-      const evil = g.players
-        .filter((q) => q.id !== p?.id && registersEvil(g, q))
-        .map((q) => q.name);
-      notes.push(
-        `Registering as Evil: ${evil.join(', ') || 'nobody'}. The true answer has exactly one of them.`,
-        'Pick three other players. An impaired Constellation may be shown any three.',
-      );
+    case 'asterism':
+      constellationFields(g, p, ps, fields, notes);
       break;
-    }
     case 'quasar':
-      fields.push(usedField('Quasar used', choice), text('info', 'Visits'));
-      notes.push('Once per game. The use is spent even if impaired.');
+      if (!t.lesson) {
+        fields.push(usedField('Quasar used', choice));
+        notes.push('Once per game. The use is spent even if impaired.');
+      }
+      fields.push(text('info', 'Visits'));
       break;
     case 'nova': {
       fields.push(usedField('Nova used', choice));
@@ -277,7 +300,7 @@ export function celestialFields(
       break;
     }
     case 'grimreaper':
-      markFields(g, choice, fields, notes);
+      markFields(g, p, choice, fields, notes);
       break;
     case 'supernova':
       notes.push(
@@ -287,36 +310,18 @@ export function celestialFields(
       );
       break;
     case 'oracle':
-      if (p) oracleFields(g, p, choice, fields, notes);
+      if (p) oracleFields(g, t, p, choice, fields, notes);
       break;
     case 'prophet':
-      if (p) prophetFields(g, p, choice, ps, fields, notes);
+      if (t.lesson) taughtFields(g, p, ps, fields);
+      else if (p) prophetFields(g, p, choice, ps, fields, notes);
       break;
-    // The use is spent on submission; the wrong kind of dead
-    // player means nothing happens.
-    case 'priest':
-      notes.push(
-        'A dead Villager returns at dawn as themselves. Anyone else: nothing happens.',
-      );
-      break;
-    case 'necromancer':
-      notes.push(
-        'A dead Haunt returns at dawn as themselves. Anyone else: nothing happens.',
-      );
-      break;
-    case 'gravedigger':
-      notes.push(
-        'At dawn the Gravedigger adopts a dead Villager’s night information or protection ability, or the Polestar’s, and stays the Gravedigger. Any other pick: nothing happens.',
-      );
+    case 'wukong':
+      if (p) wukongFields(g, p, choice, lands[0], fields, notes);
       break;
     case 'loki':
       notes.push(
         `At dawn ${p?.name ?? 'Loki'} becomes this player’s role, with its team, ability and win. Nobody is told but them, and the Evil team if they join it at a table of 7 or more.`,
-      );
-      break;
-    case 'medium':
-      notes.push(
-        'Once per game. A dead Villager gets a private chat and, if their ability is a night information or protection ability that isn’t spent, may use it tonight. Anyone else: nothing happens.',
       );
       break;
     case 'illomen':

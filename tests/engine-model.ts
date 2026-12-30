@@ -745,7 +745,7 @@ function suggested(fields: Field[], random?: Random) {
 
 // Every command the engine knows, and the keys their arguments go by.
 const ACTIONS =
-  'addDummy removeDummy setScript setRoleDistribution resetRoleDistribution correctVote moveSeat assignRole setPlayerStatus randomAssign choosePreset setRoleSet shuffleRoles configure saveSetup edit start pause resume extend advance dawn announceDawn night nightSkip nightDefer finishDay noExecution withdrawNomination clearVote fillVotes undo rewind end overridePhase revoke resolveDeath soberFools execute claimSeat leaveSeat mvpVote saveNotebook setAvatar returnLobby nightChoice reopenChoice chat readMessages setRanked nominate vote newTarget automaticRite automaticListening directorRetry cancelRound startAutomatic configureRite riteForce riteRedeal ritePassTurn riteNotes riteGridSubmit riteRitualPerform riteRitualPick riteLabBallot ritePass riteBoardMove riteLabPour riteLabCall bodyguardAccept bodyguardDecline ruleClaim recordClaim eclipseFalls redTulip tulipHolder newLover isisRevives dyingStar vigilante vigilanteDeclare magistrate magistrateDeclare researcherDeclare hagDeclare astrophage amaterasu reap polestar fateweaverPref toString'.split(
+  'addDummy removeDummy setScript setRoleDistribution resetRoleDistribution correctVote moveSeat assignRole setPlayerStatus randomAssign choosePreset setRoleSet shuffleRoles configure saveSetup edit start pause resume extend advance dawn announceDawn night nightSkip nightDefer finishDay noExecution withdrawNomination clearVote fillVotes undo rewind end overridePhase revoke resolveDeath soberFools execute claimSeat leaveSeat mvpVote saveNotebook setAvatar returnLobby nightChoice reopenChoice chat readMessages setRanked nominate vote newTarget automaticRite automaticListening directorRetry cancelRound startAutomatic configureRite riteForce riteRedeal ritePassTurn riteNotes riteGridSubmit riteRitualPerform riteRitualPick riteLabBallot ritePass riteBoardMove riteLabPour riteLabCall bodyguardAccept bodyguardDecline ruleClaim recordClaim eclipseFalls redTulip tulipHolder newLover isisRevives dyingStar vigilante vigilanteDeclare magistrate magistrateDeclare researcherDeclare hagDeclare astrophage amaterasu reap wukongGuess polestar fateweaverPref toString'.split(
     ' ',
   );
 const ONLINE =
@@ -794,6 +794,10 @@ const ARGUMENTS = {
   guesses: (g, random) => [
     { player: player(g, random), role: character(g, random) },
   ],
+  use: (g, random) => ({
+    role: character(g, random),
+    target: player(g, random),
+  }),
   pick: character,
   pass: coin,
   seconds: (_, random) => Math.floor(random() * 100),

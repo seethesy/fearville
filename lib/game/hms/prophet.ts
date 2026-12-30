@@ -11,7 +11,7 @@ import type { ResolveAbilityContext } from '../engine/script.ts';
 import { requireThat } from '../engine/shared.ts';
 import { isAmnesiac } from '../rules/identity.ts';
 import { requireSettled } from '../rules/answers.ts';
-import { clean, enforce, roleName } from '../rules/shared.ts';
+import { clean, enforce, roleName, team } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
 import { answerPart, playersPart, roleAnswer, words } from '../message-card.ts';
 import { NAMED } from '../types/night.ts';
@@ -55,6 +55,45 @@ export const prophetSpec = (
 function told(g: Game, c: Command) {
   const [role, player = clean(c.learnplayer)] = clean(c.learn).split(':');
   return { role, player: g.players.find((q) => q.id === player) };
+}
+
+/** Tells them who has this role. */
+const tellRole = (
+  { send }: ResolveAbilityContext,
+  player: Player,
+  role: string,
+) =>
+  send(
+    `${player.name} is the ${roleName(role)}.`,
+    [playersPart([player]), roleAnswer(role, 'They are the')],
+    [
+      `${player.name}: ${roleName(role)}`,
+      [playersPart([player]), roleAnswer(role)],
+    ],
+  );
+/** The Villagers a visit to the Prophet may name to Wukong. */
+export const teachable = (g: Game) =>
+  g.players.filter(
+    (q) => !q.departed && team(q.role) === 'townsfolk' && q.role !== 'prophet',
+  );
+/** Wukong names no roles: the Storyteller picks the one they learn. */
+export function teachRole(
+  g: Game,
+  c: Command,
+  context: ResolveAbilityContext,
+): string {
+  const { p, fine, came } = context;
+  const { role, player } = told(g, c);
+  requireSettled(g, p, fine, role);
+  requireThat(
+    team(role) === 'townsfolk' && player,
+    'Choose a Villager role and the player they are told has it.',
+  );
+  const holds = player!.role === role;
+  enforce(!fine || holds, `${player!.name} does not have that role.`, c);
+  came?.({ to: [player!.id], answer: roleName(role), untrue: !holds });
+  tellRole(context, player!, role);
+  return `${p.name} learns that ${player!.name} is the ${roleName(role)}.`;
 }
 
 export function resolveProphet(
@@ -109,13 +148,6 @@ export function resolveProphet(
     answer: roleName(role),
     untrue: !holds,
   });
-  send(
-    `${player!.name} is the ${roleName(role)}.`,
-    [playersPart([player!]), roleAnswer(role, 'They are the')],
-    [
-      `${player!.name}: ${roleName(role)}`,
-      [playersPart([player!]), roleAnswer(role)],
-    ],
-  );
+  tellRole(context, player!, role);
   return `Prophet named ${names}: learns that ${player!.name} is the ${roleName(role)}.`;
 }

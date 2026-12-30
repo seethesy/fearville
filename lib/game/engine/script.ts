@@ -17,7 +17,7 @@ import type {
   Actor,
   Field,
 } from '../types.ts';
-import type { Task } from '../rules/shared.ts';
+import type { Ledger, Task } from '../rules/shared.ts';
 import type { DawnNews } from '../dawn-news.ts';
 import type { DawnChoices, DawnTarget } from '../dawn-plan.ts';
 import type { OracleSheet } from '../oracle.ts';
@@ -51,7 +51,7 @@ export type ResolveAbilityContext = {
   isST: boolean;
   pass: boolean;
   once: () => void;
-  holder: Player; // whose limited uses this ability spends
+  holder: Ledger; // whose limited uses this ability spends
   count: number;
   // What the task came to, for the Storyteller's path of the night.
   came?: (result: NightResult) => void;

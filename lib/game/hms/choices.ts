@@ -8,6 +8,7 @@ import {
   actsAs,
   freeMarks,
   knownMark,
+  taskFor,
   werewolfCap,
 } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
@@ -15,6 +16,7 @@ import { cursePick } from '../rules/curses.ts';
 import { oracleSpec } from './oracle.ts';
 import { prophetSpec } from './prophet.ts';
 import { vayuSpec } from './vayu.ts';
+import { wukongSpec } from './wukong.ts';
 export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
   const s = hms(g);
   const me = g.players.find((p) => p.id === t.player);
@@ -51,6 +53,10 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
       return prophetSpec(g, me, base, lost);
     case 'vayu':
       return vayuSpec(g, me, base);
+    case 'wukong':
+      return wukongSpec(g, me, base, (role) =>
+        choiceSpec(g, taskFor(role, me, [])),
+      );
     case 'sunspot': {
       const near = livingNeighbors(g, me);
       return {
@@ -165,20 +171,22 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         label: 'Choose a player to infect with the plague.',
         eligible: (q) => living(q) && notMe(q),
       };
-    case 'grimreaper':
+    case 'grimreaper': {
+      const free = freeMarks(g, me);
       return {
         ...base,
         label: 'Choose a player to mark for death.',
-        eligible: (q) => living(q) && notMe(q) && !knownMark(g, q.id),
-        ...(freeMarks(g).length && {
+        eligible: (q) => living(q) && notMe(q) && !knownMark(g, me, q.id),
+        ...(free.length && {
           min: 0,
           also: {
             label:
               'Mark revived players too, without a visit. You may leave this empty.',
-            eligible: (q) => freeMarks(g).includes(q),
+            eligible: (q) => free.includes(q),
           },
         }),
       };
+    }
     case 'solareclipse':
       return {
         ...base,

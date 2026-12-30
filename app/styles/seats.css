@@ -352,6 +352,37 @@
   font-weight: 600;
   list-style: none;
 }
+.seat-sheet-named {
+  display: grid;
+  gap: 8px;
+}
+.seat-sheet-named h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.seat-sheet-named ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seat-sheet-named li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: 10px;
+}
+.seat-sheet-named strong {
+  overflow-wrap: anywhere;
+}
+.seat-sheet-named li > svg:last-child {
+  width: 18px;
+  height: 18px;
+}
+.seat-sheet-named li:not([data-right]) > svg:last-child {
+  color: var(--soft);
+}
 .seat-sheet-note {
   margin: 0;
   text-align: center;

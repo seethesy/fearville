@@ -582,6 +582,7 @@ tasks: array
 timerLength: number
 version: number
 winner: string
+wukong: null
 
 [storyteller]
 active: null | object
@@ -934,6 +935,7 @@ players[].dummy: boolean
 players[].feared: boolean
 players[].fractured: null | string
 players[].ghost: boolean
+players[].guessed: null
 players[].hasNominated: boolean
 players[].id: string
 players[].name: string
@@ -1318,3 +1320,4 @@ waitingClaim.said: string
 waitingClaim.text: string
 waitingClaim.verdict: string
 winner: string
+wukong: null

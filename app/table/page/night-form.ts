@@ -89,7 +89,9 @@ const ONLY_WITH: Record<string, (v: Values, fields: Field[]) => boolean> = {
   fracturedRole: (v) => v.curse === 'fractured',
   learnplayer: (v) => !!v.learn && v.learn !== 'none',
 };
-const BESIDE = /^also_/;
+// What stands with no visit too: whom the ability reaches without one, and the
+// ability Wukong uses in place of it.
+const BESIDE = /^(also_|use$)/;
 // Roles named alone wait for the ability to be used.
 const GUESSED_ROLE = /^g\d+role$/;
 
@@ -172,7 +174,10 @@ export function nightForm(
   );
   const options = (pickFields[0]?.options ?? []).filter((o) => o.value);
   const mayPass = !!step.mayPass && pickFields.length > 0;
-  const passed = mayPass && (draft.passed ?? !!step.choice?.pass);
+  const sent = pickFields.map((f) => String(f.value ?? '')).filter(Boolean);
+  // A choice may leave the visit out without passing.
+  const stays = !!step.choice && !sent.length;
+  const passed = mayPass && (draft.passed ?? stays);
   const touched =
     draft.passed !== undefined || pickFields.some((f) => f.key in draft.values);
   const optionOf = (id: string) => options.find((o) => o.value === id);
@@ -183,11 +188,10 @@ export function nightForm(
         const o = optionOf(id);
         return !!id && (!touched || (!!o && choosable(o, override)));
       });
-  const sent = pickFields.map((f) => String(f.value ?? '')).filter(Boolean);
   const overruled =
     !!step.choice &&
     touched &&
-    (passed !== !!step.choice.pass ||
+    (passed !== stays ||
       sent.length !== picked.length ||
       sent.some((id) => !picked.includes(id)));
 
@@ -208,7 +212,6 @@ export function nightForm(
   const fields = control.fields
     .filter(
       (f) =>
-        // Whom the ability reaches without a visit stands with no visit too.
         (!passed || BESIDE.test(f.key)) &&
         f.type !== 'hidden' &&
         f.key !== 'override' &&
@@ -226,7 +229,7 @@ export function nightForm(
 
   const least = step.mayPickFewer ? 1 : pickFields.length;
   const enough = passed || picked.length >= least;
-  const answer =
+  const asked =
     spec &&
     !passed &&
     enough &&
@@ -234,6 +237,7 @@ export function nightForm(
     (!spec.by || spec.by.values.includes(String(values[spec.by.field])))
       ? answerForm(game, spec, picked, values, draft)
       : null;
+  const answer = asked?.unwell || !spec?.failing ? asked : null;
 
   const blocked = picked
     .map(optionOf)

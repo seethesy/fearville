@@ -74,6 +74,7 @@ const playerActions = new Set([
   'astrophage',
   'amaterasu',
   'reap',
+  'wukongGuess',
   'redTulip',
   'fateweaverPref',
   'magistrateDeclare',

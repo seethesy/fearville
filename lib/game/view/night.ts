@@ -3,7 +3,7 @@
 import { masksTaskKey, shownTaskKey } from '../engine/shared.ts';
 import { cardKind } from '../ability-kinds.ts';
 import { role, type Game, type Actor, type Player } from '../types.ts';
-import { tasks, nameOf, healthy, type nightChoiceTask } from '../engine.ts';
+import { tasks, nameOf, type nightChoiceTask } from '../engine.ts';
 import { ST, nightChoiceDeadlineFor, pendingDeath } from '../hms.ts';
 import { rulesFor } from '../engine/script.ts';
 import { dawnPlan } from '../engine/announce.ts';
@@ -11,7 +11,7 @@ import { NO_CHOICES } from '../dawn-plan.ts';
 import { nightAnswer } from '../rules/night-answer.ts';
 import { isAmnesiac } from '../rules/identity.ts';
 import { finalChoice } from '../rules/curses.ts';
-import { mayPass, mayPickFewer } from '../rules/shared.ts';
+import { mayPass, mayPickFewer, works } from '../rules/shared.ts';
 /** The night choice open for a viewer (`nightChoiceTask`). */
 export type ChoiceTask = ReturnType<typeof nightChoiceTask>;
 /** The night's cards: a player's own, or the Storyteller's current step. */
@@ -122,6 +122,23 @@ function ownNightChoice(
         name: nameOf(g, v.id),
       })),
     }),
+    // The abilities Wukong may use tonight, each with what it asks for.
+    ...(choiceTask.uses && {
+      uses: choiceTask.uses.map(({ role: r, label, once, asks }) => ({
+        role: r,
+        name: role(r)?.name ?? r,
+        label,
+        ...(once && { once }),
+        asks: asks && {
+          count: asks.count,
+          min: asks.min ?? null,
+          guesses: asks.guesses,
+          ...(asks.guessRoles && { guessRoles: asks.guessRoles }),
+          ...(asks.also && { also: asks.also }),
+          options: asks.options,
+        },
+      })),
+    }),
     label: 'label' in choiceTask ? (choiceTask.label ?? '') : '',
     options: choiceTask.options.map((p) => ({
       ...p,
@@ -159,7 +176,7 @@ function nightConfirmation(g: Game, a: Actor) {
     impaired:
       !!actingPlayer &&
       ((!actingPlayer.alive && !rulesFor(g).woken?.(g, actingPlayer)) ||
-        !healthy(actingPlayer)),
+        !works(g, currentTask, actingPlayer)),
     ability: role(currentTask.role)?.description ?? '',
     statuses:
       actingPlayer && actingPlayer.id !== ST
@@ -170,7 +187,7 @@ function nightConfirmation(g: Game, a: Actor) {
     // what may be said instead.
     answer: nightAnswer(g, currentTask),
     // Nobody need be chosen: the player keeps the ability.
-    mayPass: mayPass(g, currentTask.role),
+    mayPass: mayPass(g, currentTask.role, actingPlayer),
     // One player is enough where the ability may choose several.
     mayPickFewer: mayPickFewer(currentTask.role),
   };

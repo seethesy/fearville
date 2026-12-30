@@ -9,6 +9,7 @@ import { revealKind } from '@/lib/game/ability-kinds';
 import { GlossaryText } from '@/components/glossary-text';
 import { RoleAbility, RoleName } from '@/components/role-text';
 import { RoleTipsPanel } from '@/components/role-tips';
+import { WukongCard, type Holdings } from '@/components/wukong-card';
 import { useReducedMotion } from '@/hooks/use-motion';
 import type { GameView } from '@/lib/game/view';
 import { role } from '@/lib/game/types';
@@ -44,6 +45,8 @@ const TIMING = {
 export function RoleRevealCard({
   character,
   dead,
+  held,
+  onNameRoles,
   script,
   open,
   dealt = false,
@@ -56,6 +59,10 @@ export function RoleRevealCard({
   character: Character;
   /** Who the dead players were, for a character that learns it (Loki). */
   dead?: DeadRoles;
+  /** The abilities and lives a character has gained (Wukong). */
+  held?: Holdings | null;
+  /** Opens the list they name everybody's role in. */
+  onNameRoles?: () => void;
   /** The table's script, whose tips for the role can be edited. */
   script?: string;
   open: boolean;
@@ -179,7 +186,10 @@ export function RoleRevealCard({
             >
               {faceShown && (
                 <>
-                  <CardFace id={faceId} {...{ character, dead, script }} />
+                  <CardFace
+                    id={faceId}
+                    {...{ character, dead, held, onNameRoles, script }}
+                  />
                   <div className="role-reveal-actions">
                     {onRules && (
                       <button
@@ -247,11 +257,15 @@ function CardFace({
   id,
   character,
   dead,
+  held,
+  onNameRoles,
   script,
 }: {
   id: string;
   character: Character;
   dead?: DeadRoles;
+  held?: Holdings | null;
+  onNameRoles?: () => void;
   script?: string;
 }) {
   const icons = character.roles?.map((r) => r.id) ?? [character.id];
@@ -314,6 +328,7 @@ function CardFace({
         </section>
       )}
       {dead && <TheDead dead={dead} />}
+      {held && <WukongCard {...{ held, onNameRoles }} />}
       <RoleTipsPanel
         tips={character.tips}
         script={script}

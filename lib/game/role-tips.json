@@ -214,6 +214,10 @@
       "Tell the players you brought back what happens if you die. They will keep you alive.",
       "After your third revival you only need one good dawn."
     ],
+    "wukong": [
+      "Visit players who learn things: you get their answer at once and can still use another ability.",
+      "A visit that gives you nothing means that player’s ability is always on."
+    ],
     "necromancer": [
       "A returned Haunt is someone the town thinks is gone. Wait for the moment it hurts most."
     ],

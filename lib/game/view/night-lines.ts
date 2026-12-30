@@ -2,7 +2,7 @@
 // finished task came to, or what its player has chosen while it waits. Host
 // only: both name what players do at night.
 import { curseDef, type Game } from '../types.ts';
-import { guessLine, nameOf } from '../engine/shared.ts';
+import { guessLine, nameOf, usedLine } from '../engine/shared.ts';
 import { choiceSpec, type Task } from '../hms.ts';
 
 const names = (g: Game, ids: (string | undefined)[]) =>
@@ -47,6 +47,7 @@ export function sentLine(g: Game, t: Task): string | undefined {
       ...(c.guesses ?? []).map((x) => guessLine(g, x)),
       c.text && `“${c.text}”`,
       c.flag && 'hidden',
+      c.use && usedLine(g, c.use),
     ]
       .filter(Boolean)
       .join(' · ') || 'to use it tonight'

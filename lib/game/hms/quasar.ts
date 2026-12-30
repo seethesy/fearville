@@ -4,7 +4,14 @@ import type { ResolveAbilityContext } from '../engine/script.ts';
 import { requireThat } from '../engine/shared.ts';
 import { listed } from '../listed.ts';
 import { requireSettled } from '../rules/answers.ts';
-import { clean, enforce, hms, seats, ST } from '../rules/shared.ts';
+import {
+  clean,
+  enforce,
+  hms,
+  seats,
+  ST,
+  type Ledger,
+} from '../rules/shared.ts';
 import { answerPart, words } from '../message-card.ts';
 import { visitPair } from '../night-answers.ts';
 import { usedTonight } from './used.ts';
@@ -112,4 +119,4 @@ export function resolveQuasar(
 
 /** Whether a Quasar has used the ability. A game saved with one of two checks
  * used counts it as spent. */
-export const spent = (p: Player) => p.used || !!p.uses;
+export const spent = (p: Ledger) => p.used || !!p.uses;

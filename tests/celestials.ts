@@ -147,6 +147,7 @@ export function resolve(g: Game, c: Record<string, unknown> = {}) {
       'quasar',
       'comet',
       'medium',
+      'wukong',
     ].includes(t.role)
   )
     keys.forEach((k, i) => {

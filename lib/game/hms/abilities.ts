@@ -50,13 +50,14 @@ import { resolveBlackHole } from './black-hole.ts';
 import { suggestions } from './suggestions.ts';
 import { resolveLoki } from './loki.ts';
 import { resolveOracle, showQuestions } from './oracle.ts';
-import { resolveProphet } from './prophet.ts';
+import { resolveProphet, teachRole } from './prophet.ts';
 import { resolveDreameater } from './dreameater.ts';
 import { resolveQuasar, spent } from './quasar.ts';
 import { resolveSolarEclipse } from './solar-eclipse.ts';
 import { resolveStarCrossed } from './star-crossed.ts';
 import { usedTonight } from './used.ts';
 import { resolveVayu } from './vayu.ts';
+import { leaveMarks, resolveWukong } from './wukong.ts';
 import {
   answerPart,
   messageCard,
@@ -642,16 +643,17 @@ function resolveShinigami(
   c: Command,
   context: ResolveAbilityContext,
 ): string {
-  const { s, fine, send, pass } = context;
+  const { s, p, fine, send, pass } = context;
   const [visited, told] = pass ? [[], []] : [context.H, context.told];
-  const free = freeMarks(g).filter(
+  const free = freeMarks(g, p).filter(
     (q) => c['also_' + q.id] === true && !visited.includes(q),
   );
   requireThat(
     visited.length || free.length,
     'Choose at least one player to mark.',
   );
-  if (fine) {
+  if (fine && p.role === 'wukong') leaveMarks(g, p, visited, told, free);
+  else if (fine) {
     (s.pendingMarks ??= []).push(...[...visited, ...free].map((q) => q.id));
     (s.freeMarks ??= []).push(...free.map((q) => q.id));
     visited.forEach((q, i) => {
@@ -665,7 +667,7 @@ function resolveShinigami(
   send(`You mark ${listed(named.map((q) => q.name))}.`, [
     playersPart(named, 'You mark'),
   ]);
-  return `Shinigami marks ${[
+  return `${p.role === 'wukong' ? 'Wukong' : 'Shinigami'} marks ${[
     ...visited.map((q) => q.name),
     ...free.map((q) => `${q.name} (free)`),
   ].join(', ')} from dawn.${fine ? '' : ' Impaired: no mark.'}`;
@@ -796,6 +798,8 @@ export function resolveAbility(
       return resolveFractured(g, p, c, now, send);
     case 'vayu':
       return resolveVayu(g, t, c, now, context);
+    case 'wukong':
+      return resolveWukong(g, c, context);
     case 'stargazer':
       return resolveStargazer(g, t, c, context);
     case 'astrologist':
@@ -815,12 +819,14 @@ export function resolveAbility(
     case 'eclipse':
       return resolveEclipse(g, context);
     case 'oracle':
-      return resolveOracle(g, c, context);
+      return resolveOracle(g, t, c, context);
     case 'halo':
     case 'comet':
       return resolveReading(g, t, c, context);
     case 'prophet':
-      return resolveProphet(g, c, context);
+      return t.lesson
+        ? teachRole(g, c, context)
+        : resolveProphet(g, c, context);
     case 'quasar':
       return resolveQuasar(g, c, context);
     case 'asterism':

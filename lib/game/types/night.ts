@@ -85,6 +85,7 @@ export const HMS_FIRST = [
   'solareclipse', // feared before they learn anything
   'sunspot',
   'blackhole', // before anyone learns something
+  'wukong', // before whatever their visit opens (hms/wukong.ts)
   'illomen',
   'stargazer',
   'astrologist',
@@ -110,6 +111,7 @@ export const HMS_OTHER = [
   'solareclipse',
   'sunspot',
   'blackhole',
+  'wukong',
   'illomen',
   'nightmarediscovery',
   'medium',

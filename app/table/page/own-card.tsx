@@ -10,6 +10,7 @@ import { SphinxGlimpse } from '@/components/sphinx-glimpse';
 import { useTutorialBlocker } from '@/components/tutorials/provider';
 import type { GameView } from '@/lib/game/view';
 import type { TableContext } from './display.tsx';
+import { EveryRole } from './every-role.tsx';
 import { ownRulesAnchor } from './player-pages.tsx';
 import { useOwnCard } from './turned-card.ts';
 
@@ -45,9 +46,11 @@ export function OwnCard({
   revealed,
   setRevealed,
   openOwnRules,
+  refresh,
   held,
 }: Reveal & {
   openOwnRules: TableContext['openOwnRules'];
+  refresh: () => Promise<void>;
   /** A moment plays over the page: a dealt card waits for it. */
   held: boolean;
 }) {
@@ -55,14 +58,21 @@ export function OwnCard({
   // The dealt card the player put away unseen; the small card still opens it.
   const [putAway, setPutAway] = useState<number | null>(null);
   const dealt = card.dealt && !revealed && !held && putAway !== card.seal;
-  useTutorialBlocker('own-card', dealt || revealed);
+  // Wukong's list of everybody's roles opens as the card is put away.
+  const [naming, setNaming] = useState(false);
+  useTutorialBlocker('own-card', dealt || revealed || naming);
   if (game.host || !game.character) return null;
-  return (
+  const own = (
     <RoleRevealCard
       // A changed card is a new one, dealt face down.
       key={card.seal}
       character={game.character}
       dead={game.deadRoles}
+      held={game.wukong}
+      onNameRoles={() => {
+        setRevealed(false);
+        setNaming(true);
+      }}
       script={game.script}
       open={dealt || (revealed && !(card.dealt && held))}
       dealt={dealt}
@@ -75,6 +85,17 @@ export function OwnCard({
       }}
       finalFocus={smallCard}
     />
+  );
+  if (!game.wukong) return own;
+  return (
+    <>
+      {own}
+      <EveryRole
+        {...{ game, refresh }}
+        open={naming}
+        onClose={() => setNaming(false)}
+      />
+    </>
   );
 }
 

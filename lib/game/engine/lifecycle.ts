@@ -13,6 +13,7 @@ import {
 } from '../types.ts';
 import { hmsTasks } from '../rules/tasks.ts';
 import {
+  type ChoiceSpec,
   choiceTasks,
   choiceSpec,
   choiceWindow,
@@ -137,6 +138,28 @@ export function tasks(g: Game) {
   };
   return defer(hmsTasks(g));
 }
+/** The players a choice is made from, and any named beside the visit. */
+function asksFor(g: Game, { count, min, guesses, ...spec }: ChoiceSpec) {
+  const here = g.players.filter((p) => !p.departed);
+  return {
+    count,
+    min,
+    guesses,
+    guessRoles: spec.guessRoles,
+    also: spec.also && {
+      label: spec.also.label,
+      players: here.filter((p) => spec.also!.eligible(p)).map((p) => p.id),
+    },
+    options: here
+      .sort((a, b) => a.seat - b.seat)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        seat: p.seat,
+        eligible: spec.eligible(p),
+      })),
+  };
+}
 export function nightChoiceTask(g: Game, player?: string) {
   if (g.phase !== 'night') return null;
 
@@ -154,11 +177,8 @@ export function nightChoiceTask(g: Game, player?: string) {
     // the ordinary window, no longer fits.
     round:
       choiceWindow(g, task.key)?.id ?? (opened ? round + ':' + opened : round),
-    count: spec.count,
-    min: spec.min,
+    ...asksFor(g, spec),
     text: spec.text,
-    guesses: spec.guesses,
-    guessRoles: spec.guessRoles,
     members: spec.members,
     optional: spec.optional,
     label: spec.label,
@@ -167,21 +187,10 @@ export function nightChoiceTask(g: Game, player?: string) {
     once: spec.once,
     barred: spec.barred,
     visitors: spec.visitors,
-    also: spec.also && {
-      label: spec.also.label,
-      players: g.players
-        .filter((p) => !p.departed && spec.also!.eligible(p))
-        .map((p) => p.id),
-    },
-    options: g.players
-      .filter((p) => !p.departed)
-      .sort((a, b) => a.seat - b.seat)
-      .map((p) => ({
-        id: p.id,
-        name: p.name,
-        seat: p.seat,
-        eligible: spec.eligible(p),
-      })),
+    uses: spec.uses?.map(({ spec: own, ...use }) => ({
+      ...use,
+      asks: own && asksFor(g, own),
+    })),
   };
 }
 /**

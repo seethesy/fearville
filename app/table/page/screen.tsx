@@ -289,7 +289,7 @@ export function TableScreen({
               )}
               <TableMoments
                 key={game.code + game.me}
-                {...{ game, revealed, setRevealed, openOwnRules }}
+                {...{ game, revealed, setRevealed, openOwnRules, refresh }}
               />
               <TableSounds
                 key={'sounds:' + game.code + game.me}

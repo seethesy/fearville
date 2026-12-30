@@ -6,6 +6,7 @@ import {
   type Game,
   type Player,
   type Command,
+  type HeldUse,
   type NightChoice,
 } from '../types.ts';
 import { requireThat } from '../engine/shared.ts';
@@ -36,7 +37,8 @@ export type ChoiceSpec = {
   // A use of an ability the player has once per game: what they are asked
   // before it is spent, with {who} and {pick} for the choice. `from` is the
   // fewest picks that spend it (the Supernova's second player).
-  once?: { ask: string; from?: number };
+  // `note`: what stands under the question in place of “once per game”.
+  once?: { ask: string; from?: number; note?: string };
   flag?: string; // label of an optional yes/no the player may tick
   // A list the player picks one value from (Voodoo Doctor: the curse).
   // `open` shows every option as a row instead of behind a button.
@@ -51,6 +53,14 @@ export type ChoiceSpec = {
   also?: { label: string; eligible: (q: Player) => boolean };
   // Vayu: who is visiting them, and where each of those may be sent instead.
   visitors?: { id: string; to: string[] }[];
+  // Wukong: the abilities they may use tonight, beside the visit or instead of
+  // it, and what each asks for. One that names nobody asks for nothing.
+  uses?: {
+    role: string;
+    label: string;
+    once?: ChoiceSpec['once'];
+    spec: ChoiceSpec | null;
+  }[];
   // What everybody who can't be chosen is marked with, in place of a reason of
   // their own: telling the cases apart would say something the player must not
   // be told.
@@ -283,9 +293,47 @@ function sendsFrom(
   );
   return sends;
 }
+/** The ability Wukong uses tonight, asked for what its own card would ask. */
+function heldUseFrom(
+  g: Game,
+  uses: NonNullable<ChoiceSpec['uses']>,
+  sent: unknown,
+): HeldUse | undefined {
+  if (!sent || typeof sent !== 'object') return undefined;
+  const asked = sent as Partial<Record<keyof HeldUse, unknown>>;
+  const use = uses.find((u) => u.role === clean(asked.role));
+  requireThat(use, 'Choose an ability you can use tonight.');
+  if (!use.spec) return { role: use.role };
+  const { target, guesses, also } = choiceFrom(g, use.spec, {
+    action: 'nightChoice',
+    target: asked.target,
+    guesses: asked.guesses,
+    also: asked.also,
+  });
+  return {
+    role: use.role,
+    ...(target && { target }),
+    ...(guesses && { guesses }),
+    ...(also?.length && { also }),
+  };
+}
 export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
   const spec = choiceSpec(g, t);
   requireThat(spec, 'This night choice is no longer available.');
+  const choice = choiceFrom(g, spec, c);
+  if (spec.uses) {
+    const use = heldUseFrom(g, spec.uses, c.use);
+    if (use) choice.use = use;
+    requireThat(
+      choice.target || use,
+      spec.uses.length
+        ? 'Choose a player to visit or an ability to use.'
+        : 'Choose a player to visit.',
+    );
+  }
+  return choice;
+}
+function choiceFrom(g: Game, spec: ChoiceSpec, c: Command): NightChoice {
   const choice: NightChoice = { id: uuid(), target: '', target2: '' };
   if (c.pass === true) {
     requireThat(spec.optional, 'This choice cannot be skipped.');

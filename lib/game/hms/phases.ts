@@ -21,11 +21,13 @@ import { askAtDawn, lapseTulips } from './red-tulip.ts';
 import { forgetEclipsed } from './solar-eclipse.ts';
 import { lossesAtDawn } from './star-crossed.ts';
 import { vayuAtDawn } from './vayu.ts';
+import { stateOf, wukongAtDawn, wukongAtNightfall } from './wukong.ts';
 import { enqueueDeath } from '../rules/night.ts';
 
 export function celestialNight(g: Game, now: number) {
   const s = hms(g);
   openQuestions(g);
+  wukongAtNightfall(g);
   tellEvilOfCelestial(g, now);
   lokiWaits(g, now);
   // An infection on a player who has since died expires.
@@ -49,6 +51,7 @@ export function celestialDawn(g: Game, now: number) {
   closeBlackHoles(g);
   lapseTulips(g, now);
   forgetEclipsed(g);
+  wukongAtDawn(g);
   for (const { kind, player, by } of s.dawnChanges)
     if (kind === 'revive') (s.revived ??= []).push({ player, by });
   const returned = isisAtDawn(g);
@@ -63,7 +66,14 @@ export function celestialDawn(g: Game, now: number) {
     // the ability and keeps their own role, alignment and curse. Its uses stay
     // the source player's.
     if (ch.kind === 'copy') {
-      p.copy = { role: ch.role, from: ch.from ?? '' };
+      // Wukong holds it like any other they gained, spent if it is.
+      if (p.role === 'wukong')
+        stateOf(g, p).held.push({
+          role: ch.role,
+          night: g.night,
+          ...usesOf(g.players.find((q) => q.id === ch.from)),
+        });
+      else p.copy = { role: ch.role, from: ch.from ?? '' };
       tell(g, p.id, copyText(p, ch.role), copyCard(p, ch.role), now);
       log(
         g,
@@ -209,6 +219,11 @@ function cometNews(g: Game, now: number): CometNews[] {
   }
   return news;
 }
+/** Whether a player has used up their own ability. */
+const usesOf = (p: Player | undefined) => ({
+  ...(p?.used && { used: true }),
+  ...(p?.uses && { uses: p.uses }),
+});
 /** The same as a card, which hides as much. */
 function copyCard(p: Player, adopted: string): MessageCard {
   const title = inherits(p) ? 'You gain an ability' : 'You adopt an ability';

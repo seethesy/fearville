@@ -16,7 +16,6 @@ import {
   isGood,
   clean,
   actorOf,
-  ok,
   ST,
   targetCount,
   TARGETING,
@@ -26,6 +25,7 @@ import {
   targetLifeVerdict,
   mayPass,
   mayPickFewer,
+  works,
   nightmareRedirect,
 } from './shared.ts';
 import { checkPick } from '../eligibility.ts';
@@ -80,7 +80,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   }
   const p = actorOf(g, t.player);
   const choice = g.nightChoices?.[t.key];
-  let fine = ok(p);
+  let fine = works(g, t, p);
   const isST = p.id === ST;
   // A Lost Soul (retired) and an Amnesiac get only the raw answer.
   const lost = p.role === 'lostsoul' || p.curse === 'amnesiac';
@@ -94,7 +94,8 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   // The Nightmare's redirect is optional, like once-per-game picks.
   const redirecting = r === 'nightmare' && !!s.nightmare?.bound;
   const pass =
-    c.pass === true || (count > 0 && chosen.every((x) => !x) && mayPass(g, r));
+    c.pass === true ||
+    (count > 0 && chosen.every((x) => !x) && mayPass(g, r, p));
   const hits = chosen.slice();
   let redirectNote = '';
   let movedNote = '';
@@ -138,8 +139,9 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     });
     // A Wraith may choose not to be detected visiting.
     const hidden = r === 'wraith' && c.hidden === true;
-    // Choosing where the haunted player's visit goes isn't a visit.
-    if (TARGETING.includes(r) && !redirecting)
+    // Choosing where the haunted player's visit goes isn't a visit, and what a
+    // player Wukong visited would learn belongs to that visit.
+    if (TARGETING.includes(r) && !redirecting && !t.lesson)
       hits.forEach((h) => visit(g, p.id, h, r, hidden));
   }
   const H = hits.map((h) => g.players.find((q) => q.id === h)!);
@@ -147,6 +149,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   // ability resolves (hidden visits count). The fear ends at dawn.
   if (
     !redirecting &&
+    !t.lesson &&
     fearedVisits(g, p, r).some((x) => hits.includes(x.target))
   ) {
     fearUntilDawn(g, p);
@@ -159,8 +162,9 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   let info = '';
   let summary = '';
   // The answer to a choice the player made on their Tonight card names
-  // that card, so it shows there too.
-  const onCard = g.nightChoiceTasks?.some((x) => x.key === t.key);
+  // that card, so it shows there too. A step Wukong's opened belongs to theirs.
+  const asked = t.from ?? t.key;
+  const onCard = g.nightChoiceTasks?.some((x) => x.key === asked);
   const send: SendResult = (text, parts, raw) => {
     const [delivered, shown] = lost && raw ? raw : [text, parts];
     if (!isST) {
@@ -173,13 +177,14 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
           shown,
           lost ? [] : abilityHints(r),
         );
-      if (onCard) g.messages.at(-1)!.answers = choiceAnswerKey(g, p, t.key);
+      if (onCard) g.messages.at(-1)!.answers = choiceAnswerKey(g, p, asked);
       else keepStartInformation(g, p.id, t.key, delivered);
     }
     info = delivered;
   };
-  // An adopted ability spends the source player's uses.
-  const holder = isST ? p : usageHolder(g, p, r);
+  // An adopted ability spends the source player's uses. What a player would
+  // learn spends nothing.
+  const holder = isST ? p : t.lesson ? {} : usageHolder(g, p, r);
   const once = () => {
     if (isST) s.stUsed = true;
     else holder.used = true;

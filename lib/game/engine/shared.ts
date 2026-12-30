@@ -2,6 +2,7 @@ import {
   role,
   uuid,
   type Game,
+  type HeldUse,
   type Command,
   type MessageCard,
   type Player,
@@ -21,6 +22,17 @@ export const nameOf = (g: Game, id: string) =>
 export const guessLine = (g: Game, x: { player: string; role: string }) =>
   (x.player ? `${nameOf(g, x.player)} as ` : '') +
   (role(x.role)?.name ?? x.role);
+/** "uses Priest: Wren": the ability Wukong uses, and on whom. */
+export function usedLine(g: Game, use: HeldUse) {
+  const on = [
+    use.target && nameOf(g, use.target),
+    use.also?.length &&
+      `free: ${use.also.map((id) => nameOf(g, id)).join(', ')}`,
+    ...(use.guesses ?? []).map((x) => guessLine(g, x)),
+  ].filter(Boolean);
+  const name = role(use.role)?.name ?? use.role;
+  return `uses ${name}${on.length ? `: ${on.join(', ')}` : ''}`;
+}
 // A Drunk curse impairs for the whole game; a Fractured player is impaired on
 // nights they use the role they were not dealt (Horrors of Fearville).
 export const healthy = (p: Player) =>

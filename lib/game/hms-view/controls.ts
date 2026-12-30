@@ -1,6 +1,7 @@
 // Storyteller and player controls for Divine Celestials.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
-import { actsAs, stActor, team } from '../rules/shared.ts';
+import { actsAs, marksOf, stActor, team } from '../rules/shared.ts';
+import { mayReap } from '../hms/actions.ts';
 import { holdsClaim } from '../rules/claims.ts';
 import { declarationControls } from '../rules/fields.ts';
 import { eclipsedToday } from '../hms/solar-eclipse.ts';
@@ -99,13 +100,12 @@ export function hmsControls(
           `More players died at the same time than ${over.p.name} (Isis) can bring back. Those you pick are alive again at the next dawn. The others stay dead.`,
           isisFields(g, over),
         );
-      const eclipsed = eclipsedToday(g);
-      if (eclipsed)
+      for (const eclipsed of eclipsedToday(g))
         add(
           'eclipseFalls',
           `${eclipsed.name} dies now`,
           `The Solar Eclipse visited ${eclipsed.name} last night, and they die during this Discovery. Choose the moment. Everyone hears who died, not why. If you start Discussion first, they die before it opens.`,
-          [],
+          [{ key: 'player', label: '', type: 'hidden', value: eclipsed.id }],
           true,
         );
       if (
@@ -158,7 +158,7 @@ export function hmsControls(
       'The Horror killed you. These curses are in play. Choose one to break before the next dawn.',
       [curseField(tulip.curses)],
     );
-  if (me.role === 'astrophage' && me.alive && !me.used && day && living > 4)
+  if (day && living > 4 && holdsClaim(g, me, 'astrophage'))
     add(
       'astrophage',
       'End the day early',
@@ -174,21 +174,15 @@ export function hmsControls(
       confirm('Skip tonight'),
       true,
     );
-  if (
-    me.role === 'grimreaper' &&
-    me.alive &&
-    day &&
-    g.players.some((p) => p.marked && p.alive)
-  )
+  // Whom they chose, not where another role's power sent the visit.
+  const marked = day && mayReap(g, me) ? marksOf(g, me) : [];
+  if (marked.length)
     add(
       'reap',
       'Reap your marks',
-      `Marked: ${g.players
-        .filter((p) => p.marked && p.alive)
-        .map((p) => p.name)
-        .join(
-          ', ',
-        )}. Every marked player dies now and all marks clear. Nobody learns it was you.`,
+      `Marked: ${[...new Set(marked.map((m) => m.known.name))].join(
+        ', ',
+      )}. Every marked player dies now and all marks clear. Nobody learns it was you.${me.role === 'wukong' ? ' It is the one ability you may use today.' : ''}`,
       confirm('Kill every marked player'),
       true,
     );

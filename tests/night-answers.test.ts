@@ -57,6 +57,7 @@ const INFORMATION: [RoleScript, string, number][] = [
     'asterism',
     'quasar',
     'comet',
+    'wukong',
     'oracle',
     'halo',
     'insomniac',
@@ -70,6 +71,7 @@ const INFORMATION: [RoleScript, string, number][] = [
     'astrologist',
     'starcrossed',
     'stargazer',
+    'wukong',
     'insomniac',
   ].map((r): [RoleScript, string, number] => ['celestialsPlus', r, 2]),
 ];
@@ -287,7 +289,10 @@ for (const [script, role, n] of INFORMATION) {
       if (state === 'drunk') g.players[0].curse = 'drunk';
       else g.players[0][state] = true;
       if (answer!.kind === 'fields') {
-        const said = run(g, { ...pickAll(g, form(g).c), ...picks });
+        // A visit that failed reads as one that gave the same ability.
+        const seen = g.players.find((p) => p.id === c.target)?.role;
+        const gain = role === 'wukong' ? { gain: seen } : {};
+        const said = run(g, { ...pickAll(g, form(g).c), ...picks, ...gain });
         assert.deepEqual(layout(said), layout(truthful));
         continue;
       }

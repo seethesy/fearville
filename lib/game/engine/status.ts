@@ -25,6 +25,7 @@ import {
   missingPicksText,
 } from '../rules/setup.ts';
 import { CHARGED } from '../rules/identity.ts';
+import { maxLives } from '../rules/shared.ts';
 import { tellTarget } from '../rules/target.ts';
 import { messageCard } from '../message-card.ts';
 import { riteSetupCheck } from '../../rite/engine.ts';
@@ -219,9 +220,11 @@ export function statusCommand(
       rulesFor(g).editSeat(g, p, c);
       p.marked = !!c.marked;
       const lives = Number(c.extraLife ?? 0);
+      // A seat that stops being Wukong keeps the lives it had.
+      const most = Math.max(maxLives(p), p.extraLife ?? 0);
       requireThat(
-        Number.isInteger(lives) && lives >= 0 && lives <= 3,
-        'Extra lives must be 0–3.',
+        Number.isInteger(lives) && lives >= 0 && lives <= most,
+        `Extra lives must be 0–${most}.`,
       );
       p.extraLife = lives;
       requireThat(

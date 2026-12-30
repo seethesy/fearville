@@ -20,6 +20,7 @@ import {
 import { isisDied, isisReceives } from './isis.ts';
 import { lokiFollows } from './loki.ts';
 import { missingList, tulipDeath, tulipDied } from './red-tulip.ts';
+import { dropMarks } from './wukong.ts';
 import { keptByLover, loverLost, LOVER_LIVES } from './star-crossed.ts';
 export function prevent(g: Game, d: DeathItem) {
   const v = person(g, d.player);
@@ -175,6 +176,7 @@ export function afterKill(
   lokiFollows(g, v, now);
   tulipDied(g, v, d, c, now);
   auroraDied(g, v, d, c, now);
+  dropMarks(g, v.id);
   if (v.role === 'moonshiner')
     log(g, 'The Moonshiner died: you may sober up the Fools at any time.', now);
   vengefulDied(g, v, d, now);

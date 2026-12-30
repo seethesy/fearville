@@ -13,7 +13,7 @@ import { claimCommand, recordClaim } from '../rules/claims.ts';
 import { recapOfDeath } from '../rules/death.ts';
 import { pendingDeath } from '../rules/night.ts';
 import { riteAction } from '../../rite/engine.ts';
-import { requireThat, guessLine, nameOf, clean } from './shared.ts';
+import { requireThat, guessLine, nameOf, clean, usedLine } from './shared.ts';
 import { missingForNight } from '../rules/nightfall.ts';
 import { rulesFor } from './script.ts';
 import { NIGHT_SKIPPED } from '../dawn-news.ts';
@@ -374,6 +374,8 @@ function executeLogged(
     if (choice?.text) text += `\nQuestion: ${choice.text}`;
     if (choice?.guesses?.length)
       text += `\nGuesses: ${choice.guesses.map((guess) => guessLine(g, guess)).join('; ')}.`;
+    if (choice?.use)
+      text += `\n${nameOf(g, actor.id)} ${usedLine(g, choice.use)}.`;
   }
   if (
     ballot &&

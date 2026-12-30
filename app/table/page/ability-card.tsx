@@ -36,6 +36,22 @@ function madeLines(
     const name = prompt.options.find((p) => p.id === to)?.name;
     lines.push(name ? `${v.name} goes to ${name}.` : `${v.name} comes to you.`);
   }
+  const use = choice.use;
+  if (use) {
+    const name = (id?: string) =>
+      prompt.options.find((p) => p.id === id)?.name ?? '';
+    const on = [
+      name(use.target),
+      ...(use.guesses ?? []).map((x) =>
+        x.player ? `${name(x.player)} as ${nameOf(x.role)}` : nameOf(x.role),
+      ),
+      ...(use.also ?? []).map(name),
+    ].filter(Boolean);
+    const says = [nameOf(use.role), on.join(', ')].filter(Boolean).join(': ');
+    lines.push(
+      `${choice.target ? 'If the visit leaves you free, you' : 'You'} use ${says}.`,
+    );
+  }
   if (choice.text) lines.push(`“${choice.text}”`);
   if (choice.flag && prompt.flag) lines.push(prompt.flag);
   if (!lines.length && !chosenPlayers(choice).length && !choice.guesses?.length)

@@ -91,6 +91,7 @@ const moments = (game: GameView) => (
     revealed
     setRevealed={() => {}}
     openOwnRules={() => {}}
+    refresh={async () => {}}
   />
 );
 

@@ -98,6 +98,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   loki:          { card: 'curse-or-control', other: 'learn' }, // see the dead's roles, then become one of them
   vayu:          { card: 'curse-or-control', other: 'learn' }, // see tonight's visitors, then send them elsewhere
   isis:          { other: 'passive' },                       // + the first three to die return, and die with her
+  wukong:        { card: 'learn' },                          // + gain the ability of a player, and use one a night
   necromancer:   { card: 'protect' },                        // + a dead Haunt returns to life
   nightmare:     { card: 'learn', later: 'curse-or-control' },// + learn a role; later redirect a visit
   asterism:      { other: 'start-knowledge' },               // + three players, exactly one Evil

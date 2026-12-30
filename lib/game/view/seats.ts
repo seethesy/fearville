@@ -14,6 +14,8 @@ import {
 import { formatTimer } from '../timer-format.ts';
 import { withVerdict } from '../eligibility.ts';
 import { eclipsedToday } from '../hms/solar-eclipse.ts';
+import { wukongNotes } from '../hms/wukong.ts';
+import { maxLives, marksOf } from '../rules/shared.ts';
 import { chargeKind } from '../rules/charges.ts';
 import { sinfulByBlackHole } from '../rules/identity.ts';
 import { chargeVerdict } from '../rules/picks.ts';
@@ -59,11 +61,15 @@ export function seatStatuses(g: Game, p: Player): SeatStatus[] {
   add(p.protected, 'Protected');
   add(p.drunk && p.role !== 'drunk' && p.curse !== 'drunk', 'Drunk');
   add(p.marked, g.hms?.freeMarks?.includes(p.id) ? 'Marked (free)' : 'Marked');
+  for (const w of g.players)
+    if (w.role === 'wukong' && marksOf(g, w).some((m) => m.player.id === p.id))
+      add(true, `Wukong’s mark (${w.name})`);
   // By day only: at night the death can still come from elsewhere.
-  add(eclipsedToday(g)?.id === p.id, 'Dies in Discovery');
+  add(eclipsedToday(g).includes(p), 'Dies in Discovery');
   add(g.hms?.nightmare?.bound === p.id, 'Haunted');
   if (p.extraLife)
     add(true, p.extraLife === 1 ? 'Extra life' : `${p.extraLife} extra lives`);
+  for (const note of wukongNotes(g, p)) add(true, note);
   add(p.used, 'Ability used');
   add(
     p.charge,
@@ -239,7 +245,13 @@ export function hostSeatControls(
                   !!p.drunk,
                 ),
                 check('marked', 'Marked by the Shinigami', !!p.marked),
-                num('extraLife', 'Extra lives', p.extraLife ?? 0, 0, 3),
+                num(
+                  'extraLife',
+                  'Extra lives',
+                  p.extraLife ?? 0,
+                  0,
+                  maxLives(p),
+                ),
               ]
             : []),
           check('alive', 'Alive', p.alive),

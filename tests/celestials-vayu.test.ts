@@ -123,6 +123,12 @@ void test('the Shinigami goes on believing Vayu is marked', () => {
     options.find((o) => o.id === P(g, seat).id)!.eligible;
   assert.equal(free(1), false, 'they marked Vayu, as far as they know');
   assert.equal(free(5), true, 'and nothing says that seat 5 is marked');
+  finishNight(g);
+  g.phase = 'discovery';
+  const reap = own(g, 8).controls.find((c) => c.action === 'reap')!;
+  const text = JSON.stringify(reap);
+  assert.match(text, /P1/, 'the page still names Vayu');
+  assert.doesNotMatch(text, /P5/, 'and not who the mark is on');
 });
 
 void test('visits that come take effect on Vayu', () => {

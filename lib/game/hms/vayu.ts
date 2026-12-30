@@ -17,8 +17,16 @@ import {
   TARGETING,
   type Task,
 } from '../rules/shared.ts';
+import { roleNow } from '../rules/identity.ts';
 import { winTraveler } from '../rules/traveler-wins.ts';
-import type { Command, Game, Player, VayuRound } from '../types.ts';
+import type {
+  Command,
+  Game,
+  NightChoice,
+  Player,
+  VayuRound,
+} from '../types.ts';
+import { isLesson } from './wukong.ts';
 
 /** The least time Vayu has to decide, in seconds. */
 export const VAYU_SECONDS = 45;
@@ -43,6 +51,14 @@ export function roundOf(g: Game, p: Player): VayuRound | undefined {
 /** Whether this ability reaches the players it picks by visiting them. */
 const visits = (r: string) =>
   r !== 'nightmare' && (TARGETING.includes(r) || r === 'dreameater');
+/** Whom the ability that Wukong uses visits: with a visit of their own as well
+ * only if that one leaves it to be used. */
+function usedOn(g: Game, { target, use }: NightChoice) {
+  const visited = g.players.find((q) => q.id === target);
+  if (!use || !visits(use.role) || (visited && !isLesson(roleNow(g, visited))))
+    return [];
+  return [use.target ?? '', ...(use.guesses ?? []).map((x) => x.player)];
+}
 /** Tonight's visits as their players chose them, before Vayu moves any. */
 export function plannedVisits(g: Game): { from: string; to: string }[] {
   return (g.nightChoiceTasks ?? []).flatMap((t) => {
@@ -53,6 +69,7 @@ export function plannedVisits(g: Game): { from: string; to: string }[] {
     return [
       ...chosenTargets(g, t),
       ...(choice.guesses ?? []).map((x) => x.player),
+      ...usedOn(g, choice),
     ]
       .filter(Boolean)
       .map((to) => ({ from: from.id, to }));

@@ -173,6 +173,13 @@ export type NightChoice = {
   also?: string[];
   /** Where Vayu sends each visitor who is not to come. */
   sends?: { visitor: string; to: string }[];
+  /** The held ability Wukong uses tonight, and what it asks for. With a visit
+   * as well it is used only if that visit leaves the night's action free. */
+  use?: HeldUse;
+};
+export type HeldUse = Pick<NightChoice, 'guesses' | 'pick' | 'also'> & {
+  role: string;
+  target?: string;
 };
 export type DeathItem = {
   id: string;
@@ -202,6 +209,8 @@ export type Claim = {
   // The claim was real when it was made, and spent the ability. Storyteller
   // only: it says whether the claim is true.
   spent?: boolean;
+  /** Wukong made it with an ability that a failed visit gave them. */
+  hollow?: true;
 };
 export type DawnChange = {
   id: string;
@@ -243,6 +252,44 @@ export type VayuRound = {
   /** The visits that were moved, once their step is done. */
   sent?: { visitor: string; to: string }[];
 };
+/** An ability Wukong gained from a player they visited. */
+export type Held = {
+  role: string;
+  /** The night of that visit. They can use it from the next day on. */
+  night: number;
+  used?: boolean;
+  uses?: number;
+  /** The visit failed, so this does too. Only the Storyteller knows. */
+  hollow?: true;
+};
+/** What a Wukong's own page says of what they hold. */
+export type WukongHoldings = {
+  lives: number;
+  abilities: {
+    role: string;
+    /** How many uses are left, or null for any number. */
+    left: number | null;
+  }[];
+  /** Wrong guesses so far, once they hold the Dreameater's ability. */
+  misses: number | null;
+};
+export type WukongState = {
+  held: Held[];
+  /** Lives that failed visits seemed to give. They prevent no death. */
+  hollowLives?: number;
+  /** The day they last used a held ability on. */
+  day?: number;
+  /** What tonight's step opened: the answer of the player they visited, false
+   * (`hollow`) where that visit failed, and the held ability they use. */
+  tonight?: { night: number; lesson?: string; hollow?: true; use?: string };
+  /** Players they marked with the Shinigami's ability, and since which night.
+   * `as`: whom they take that player for, where Vayu sent the visit on. */
+  marks?: { player: string; night: number; free?: true; as?: string }[];
+  /** The latest list of everybody's roles they sent in. */
+  list?: { roles: { player: string; role: string }[]; right: boolean };
+  /** Their page as the night began: the night changes it only at dawn. */
+  page?: WukongHoldings;
+};
 export type HmsState = {
   /** How many played when the game began. Tables saved by an older version
    * have none, and keep the rules they started with. */
@@ -275,9 +322,9 @@ export type HmsState = {
   /** What the Comets found tonight, announced to everyone at dawn. */
   comet?: { player: string; evil: boolean; alignment?: Allegiance }[];
   eclipse?: { target: string; night: number }; // tonight's Eclipse shield
-  /** Whom the Solar Eclipse visited that night: they die in the next
+  /** Whom each Solar Eclipse visited that night: they die in the next
    * Discovery. Only the Storyteller knows. */
-  eclipsed?: { player: string; night: number };
+  eclipsed?: { player: string; night: number }[];
   nova?: { players: string[]; night: number }; // tonight's Nova saves
   // Whom each Black Hole chose. The Villagers among them are Sinful while it
   // works.
@@ -336,6 +383,7 @@ export type HmsState = {
    * same for players who died at the same time. */
   isis?: Record<string, { player: string; act: string }[]>;
   vayu?: Record<string, VayuRound>;
+  wukong?: Record<string, WukongState>;
   /** The player each Stargazer takes the watched one for: the one they picked,
    * where Vayu sent that visit on. */
   watchedAs?: Record<string, string>;

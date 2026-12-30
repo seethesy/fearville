@@ -246,6 +246,7 @@ export const CELESTIALS_RATINGS: Readonly<Record<string, RoleRating>> = {
   loki: traveler(3, 'Neutral'),
   vayu: traveler(3, 'Neutral'),
   isis: traveler(4, 'Neutral', true),
+  wukong: traveler(5, 'Neutral', true),
   // Haunts
   sunspot: haunt(3, 'Disruption', [0, 3, 0, 0]),
   blackhole: haunt(3, 'Deception', [0, 0, 3, 0]),

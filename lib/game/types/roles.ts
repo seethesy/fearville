@@ -27,6 +27,7 @@ const DC_PLUS = [
   'aurora',
   'dyingstar',
   'isis',
+  'wukong',
 ];
 // Never dealt, offered as a mask or Fractured role at smaller tables
 // (the Comet and the rest).
@@ -39,6 +40,7 @@ const DC_MIN: Record<string, number> = {
   gravedigger: 10,
   necromancer: 11,
   isis: 11,
+  wukong: 11,
 };
 // Divine Celestials characters (the Standard script id stays 'holyMoonStars'
 // so saved tables load; Plus is 'celestialsPlus'). Wording follows the
@@ -181,6 +183,12 @@ export const HMS_ROLES: RoleDef[] = [
     'Isis',
     'traveler',
     'The first 3 players to die are revived. When you die, they all die too. You win if all 3 are alive at once.',
+  ],
+  [
+    'wukong',
+    'Wukong',
+    'traveler',
+    'Every night, visit a player to gain their ability and an extra life. You can use one ability each night and one each day, this one included. You win if you correctly guess every player’s role.',
   ],
   [
     'necromancer',

@@ -587,6 +587,50 @@ function vayuViews() {
   g.nightChoiceDeadline = now - 1;
   return { waiting, open, sent, teller: view(g, host, 1, now) };
 }
+/** A Wukong in seat 1 who holds five abilities: choosing, once they have sent a
+ * visit with an ability beside it, their page by day, and the Storyteller's. */
+function wukongViews() {
+  const { g, task } = night('celestialsPlus', 'wukong', 3);
+  const [me, long, ...rest] = g.players;
+  const now = Date.now();
+  long.name = 'Maximilian of the Northern Gate';
+  const dead = rest.find((p) => p.role === 'halo') ?? rest[0];
+  Object.assign(dead, { alive: false, publicAlive: false });
+  me.extraLife = 2;
+  hms(g).nightStartDead = [dead.id];
+  const held = ['priest', 'dreameater', 'grimreaper', 'solareclipse'];
+  hms(g).wukong = {
+    [me.id]: {
+      held: [
+        ...held.map((role) => ({ role, night: 1 })),
+        { role: 'comet', night: 1, used: true },
+        { role: 'polestar', night: 2, hollow: true },
+      ],
+      hollowLives: 1,
+      list: {
+        roles: g.players
+          .slice(1)
+          .map((p, i) => ({ player: p.id, role: i % 3 ? p.role : 'oracle' })),
+        right: false,
+      },
+    },
+  };
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  const seat = () => view(g, { id: me.id, host: false }, 1, now);
+  const open = seat();
+  g.nightChoices = {
+    [task.key]: {
+      id: 'sent',
+      target: long.id,
+      target2: '',
+      use: { role: 'priest', target: dead.id },
+    },
+  };
+  const sent = seat();
+  g.nightChoiceDeadline = now - 1;
+  return { open, sent, dead: dead.name, teller: view(g, host, 1, now) };
+}
 /** A Red Tulip in seat 1 whom the Horror killed by day, with every curse in
  * play: that day and the night after it before they have chosen, and once they
  * have. */
@@ -641,6 +685,7 @@ const tables = () => ({
     redTulip: redTulipViews(),
     loki: lokiViews(),
     vayu: vayuViews(),
+    wukong: wukongViews(),
   },
   jester: jesterViews(),
   exorcist: secondNight('exorcist'),

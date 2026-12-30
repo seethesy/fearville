@@ -49,7 +49,7 @@ test('whoever dies in Discovery outlives its timer, and not the tap that ends it
     timed(game, now);
     // Nothing shields a Haunt.
     doomed = game.players.find((p) => p.role === 'necromancer')!.id;
-    game.hms!.eclipsed = { player: doomed, night: game.night };
+    game.hms!.eclipsed = [{ player: doomed, night: game.night }];
   });
   const victim = async () =>
     (await table.stored())!.game.players.find((p) => p.id === doomed)!;

@@ -43,6 +43,7 @@ const NAMES: Record<string, string> = {
   polestar: 'A player declares a shield',
   dyingStar: 'A player declares a supernova',
   amaterasu: 'A player skips the night',
+  wukongGuess: 'A player names every role',
   hagDeclare: 'A Vengeful player declares',
   researcherDeclare: 'The Researcher declares',
   configureRite: RITE_RUN,
