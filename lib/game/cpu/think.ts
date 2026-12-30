@@ -407,6 +407,29 @@ function deaths(s: Scales) {
       );
 }
 
+/**
+ * What came of the nights on which this player, a Monster, feared somebody.
+ * A feared Horror kills nobody, so a quiet night points at whom they feared
+ * and a death clears them. For a Monster who was not told who the Horror is.
+ */
+function ownFears(s: Scales, { mind, view }: Sight) {
+  if (mind.boss) return;
+  for (const { night, seats, role } of mind.visits) {
+    if (role !== 'basilisk' || night < 2) continue;
+    if (view.phase === 'night' && night >= view.night) continue;
+    const quiet = !diedOn(s.record, night).length;
+    for (const id of seats)
+      s.add(
+        id,
+        (quiet ? 0.9 : -2.5) * s.use.own,
+        0,
+        quiet
+          ? `nobody died on night ${night}, when I feared them`
+          : `somebody died on night ${night}, though I feared them`,
+      );
+  }
+}
+
 function votes(s: Scales, sight: Sight) {
   const w = s.use.votes;
   if (!w) return;
@@ -480,6 +503,7 @@ export function think(sight: Sight): Thought {
   clashes(s);
   accusations(s, CROWD[mind.cpu.archetype] ?? 1);
   results(s, sight);
+  ownFears(s, sight);
   votes(s, sight);
   // Whoever stays silent about their role looks a little worse each day.
   if (s.use.doubt && sight.view.day > 1)

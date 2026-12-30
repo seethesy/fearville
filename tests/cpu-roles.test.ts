@@ -506,3 +506,34 @@ void test('an able Vigilante waits on the first day, and shoots the favorite whe
   const late = shot(3);
   assert.equal(late.value?.target, 's7', late.why);
 });
+
+void test('a Monster who was not told who the Horror is learns it from their own fears', () => {
+  const m = dealt(
+    'horrors',
+    ['doctor', 'basilisk', 'monster', 'detective', 'judge', 'watchman'],
+    'own-fears',
+  );
+  until(m, (x) => x.game.phase === 'discussion' && x.game.day === 2);
+  const { view, open, mind: monster } = sightOf(m, 's2');
+  assert.equal(monster.boss, '', 'nobody told them');
+  const chance = (feared: string[], died: string[]) =>
+    think({
+      view,
+      open: {
+        ...open,
+        deaths: died.map((seat) => ({
+          seat,
+          n: 2,
+          at: 'night' as const,
+          cause: 'night' as const,
+        })),
+      },
+      mind: {
+        ...monster,
+        visits: [{ night: 2, seats: feared, role: 'basilisk' }],
+      },
+    }).horror.s3;
+  // A feared Horror kills nobody.
+  assert.ok(chance(['s3'], []) > chance([], []));
+  assert.ok(chance(['s3'], ['s1']) < chance([], ['s1']));
+});
