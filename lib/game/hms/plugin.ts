@@ -14,6 +14,12 @@ import { celestialClaims } from './claims.ts';
 import { celestialDawn, celestialNight } from './phases.ts';
 import { hmsTasks } from './tasks.ts';
 import { choiceSpec } from './choices.ts';
+import {
+  approveQuestions,
+  keepApproved,
+  questionSheets,
+  questionsWaiting,
+} from './oracle.ts';
 import { reach, reachedTonight, resolveAbility } from './abilities.ts';
 import { mediumReaches } from './medium.ts';
 import {
@@ -22,6 +28,7 @@ import {
   validateTriggers,
   afterKill,
 } from './death.ts';
+import { celestialSettled } from './settled.ts';
 import { hmsControls } from '../hms-view/controls.ts';
 
 export const celestials: ScriptRules = {
@@ -32,7 +39,11 @@ export const celestials: ScriptRules = {
     wake: reach,
   },
   setupChecks: hofSetupChecks,
-  start: hofStartState,
+  start(g, c) {
+    const approved = g.hms?.oracle;
+    hofStartState(g, c);
+    keepApproved(g, approved);
+  },
   tasks: hmsTasks,
   choice: choiceSpec,
   resolve: resolveAbility,
@@ -40,9 +51,15 @@ export const celestials: ScriptRules = {
   shield: celestialShield,
   validateDeath: validateTriggers,
   afterKill,
-  action: celestialAction,
+  action: (g, actor, c, now) =>
+    c.action === 'approveQuestions'
+      ? approveQuestions(g, c, now)
+      : celestialAction(g, actor, c, now),
   claims: celestialClaims,
   beginNight: celestialNight,
+  settled: celestialSettled,
+  nightWaits: questionsWaiting,
+  questionSheets,
   dawn: celestialDawn,
   roles: HMS_ROLES,
   deathMarks: true,

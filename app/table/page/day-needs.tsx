@@ -5,6 +5,7 @@ import { useMessagePreferences } from '@/components/message-preferences';
 import type { Control } from '@/lib/game/types';
 import { type TableContext } from './display.tsx';
 import { NewTarget } from './new-target.tsx';
+import { NightQuestions } from './oracle-questions.tsx';
 import { controlValues } from './pending.ts';
 
 /**
@@ -23,9 +24,11 @@ export function DayNeeds({
   submit,
   controlPending,
   socket,
+  refresh,
 }: Pick<
   TableContext,
   | 'game'
+  | 'refresh'
   | 'open'
   | 'setChatPlayer'
   | 'setActiveTab'
@@ -52,7 +55,13 @@ export function DayNeeds({
     (c) => c.waiting && c !== rule && !targets.includes(c),
   );
   const abilities = controls.filter((c) => !c.waiting);
-  if (!controls.length && !unread.length && !hints.length) return null;
+  if (
+    !controls.length &&
+    !unread.length &&
+    !hints.length &&
+    !game.oracleSheets?.length
+  )
+    return null;
   return (
     <section className="panel day-needs" aria-labelledby="day-needs-title">
       <h2 id="day-needs-title">For you now</h2>
@@ -70,6 +79,7 @@ export function DayNeeds({
           {...{ game, submit, controlPending, socket }}
         />
       ))}
+      <NightQuestions {...{ game, refresh, socket }} />
       {(waiting.length > 0 || unread.length > 0) && (
         <ul className="need-rows">
           {waiting.map((c) => (

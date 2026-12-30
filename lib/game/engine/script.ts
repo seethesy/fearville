@@ -18,6 +18,8 @@ import type {
   Field,
 } from '../types.ts';
 import type { Task } from '../rules/shared.ts';
+import type { OracleSheet } from '../oracle.ts';
+import type { NightFields } from '../rules/settled.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
 import type { AnswerParts } from '../rules/night-answer.ts';
 /**
@@ -121,6 +123,18 @@ export interface ScriptRules {
   tasks(g: Game): Task[];
   choice(g: Game, t: Task): ChoiceSpec | null;
   beginNight?(g: Game): void;
+  /** What the Storyteller still has to settle before the coming night. */
+  nightWaits?(g: Game): string;
+  /** Whether a night task of the script's own needs nothing from the
+   * Storyteller; undefined leaves it to the shared rules. */
+  settled?(
+    g: Game,
+    t: Task,
+    p: Player,
+    fields: NightFields,
+  ): boolean | undefined;
+  /** The Oracles' questions to approve before the coming night. */
+  questionSheets?(g: Game): OracleSheet[];
   /** The Medium, whose choice wakes a dead player the moment it is known. */
   medium?: MediumRules;
   keepVisits?: boolean;

@@ -21,6 +21,7 @@ import {
 } from '../rules/shared.ts';
 import { fracturedPlayers, missingNextRoles } from '../rules/curses.ts';
 import { nextRole } from '../rules/identity.ts';
+import { nightWaits } from '../rules/nightfall.ts';
 import { fracturedRoles } from '../rules/setup.ts';
 import { NOBODY, select, type AddControl } from './fields.ts';
 
@@ -115,6 +116,7 @@ export function rulingControls(g: Game, result: Control[], add: AddControl) {
       missingNextRoles(g) || 'The next night begins.',
       nextRoleFields(g),
     );
+    result.at(-1)!.reason = nightWaits(g);
     return;
   }
   const { leader } = dayLeader(g);

@@ -110,7 +110,6 @@ export const TARGET_LIFE: Record<string, 'living' | 'dead'> = {
   sunspot: 'living',
   blackhole: 'living',
   illomen: 'living',
-  oracle: 'dead',
   halo: 'living',
   comet: 'living',
   supernova: 'living',
@@ -182,7 +181,6 @@ export const TARGETING = [
   'sunspot',
   'blackhole',
   'illomen',
-  'oracle',
   'halo',
   'comet',
   'supernova',
@@ -262,6 +260,7 @@ export const targetCount = (r: string, g: Game, p?: Player | null) =>
                 'astronaut',
                 'prophet',
                 'quasar',
+                'oracle',
                 'dreameater',
               ].includes(r)
             ? 0
@@ -339,8 +338,11 @@ export const livingNeighbors = (g: Game, p: Player) =>
  * The nearest player on each side who was alive when the night began, so a
  * death earlier tonight never moves a count or a protection to someone else.
  */
-export function duskNeighbors(g: Game, p: Player) {
-  const dead = hms(g).nightStartDead;
+export function duskNeighbors(
+  g: Game,
+  p: Player,
+  dead = g.hms?.nightStartDead ?? [],
+) {
   return nearest(g, p, (q) => !dead.includes(q.id));
 }
 export function seatNeighbors(g: Game, p: Player) {

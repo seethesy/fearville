@@ -14,6 +14,7 @@ import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { settled } from './night-answer.ts';
+import { approveQuestions } from './end-day.ts';
 import { tonightPicks } from '../lib/staging/fixtures.ts';
 
 export const host = { id: 'host', host: true };
@@ -80,6 +81,7 @@ export function game(
           .map((r) => r.id)
       : [];
   prepare?.(g);
+  approveQuestions(g, later());
   execute(
     g,
     host,
@@ -220,6 +222,7 @@ export function toNight(g: Game, execution?: number) {
     );
     while (pendingDeath(g)) deaths(g);
   }
+  approveQuestions(g, later());
   execute(
     g,
     host,

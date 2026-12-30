@@ -891,7 +891,7 @@ const VILLAGER_TEXT: Record<string, string> = {
   insomniac:
     'Every night, learn which players visited you and how many of your living neighbors visited someone else.',
   oracle:
-    'Every night after the first, visit a dead player. Learn their registered alignment.',
+    'Every night, choose 1 of 3 yes or no questions and learn the answer. You never see the same question twice.',
   halo: 'Every night, visit a player. Learn how many of their living neighbors are Evil.',
   comet:
     'Once per game, at night, visit a player. At dawn, everyone learns whether that player registers as Evil.',
@@ -1146,27 +1146,6 @@ const SEEKERS = [
   'astrophage',
   'dreameater',
 ];
-void test('the Oracle visits only the dead and reads a dead Sinful Villager as Evil', () => {
-  const g = game(SEEKERS);
-  P(g, 6).curse = 'sinful';
-  assert.ok(!tasks(g).some((t) => t.role === 'oracle'), 'not on night 1');
-  finishNight(g);
-  toNight(g, 6);
-  assert.throws(
-    () => choose(g, 2, { target: P(g, 5).id }),
-    /eligible player/,
-    'a living player',
-  );
-  choose(g, 2, { target: P(g, 6).id });
-  finishNight(g);
-  assert.ok(
-    g.messages.some((m) => m.to === P(g, 2).id && m.text === 'P6 is Evil.'),
-  );
-  // A revived player is no longer dead.
-  P(g, 6).alive = P(g, 6).publicAlive = true;
-  toNight(g, 5);
-  assert.throws(() => choose(g, 2, { target: P(g, 6).id }), /eligible/);
-});
 void test('the Halo counts the visited player’s Evil living neighbors', () => {
   const g = game(SEEKERS);
   // P7 (Astrophage) and P5 (Astronaut) sit beside P6.
@@ -1758,6 +1737,7 @@ void test('the night orders match the Standard and Plus script', () => {
     'asterism',
     'prophet',
     'comet',
+    'oracle',
     'halo',
     'miasma',
     'grimreaper',
@@ -1815,10 +1795,10 @@ void test('the Grim Reaper gets no task when every other living player is marked
   for (const p of g.players) p.marked = p.role !== 'grimreaper';
   assert.ok(!tasks(g).some((t) => t.role === 'grimreaper'));
 });
-void test('a Nightmare redirect onto a living player makes the Medium or Oracle visit harmless', () => {
+void test('a Nightmare redirect onto a living player makes the Medium’s visit harmless', () => {
   const g = game([
     'medium',
-    'oracle',
+    'halo',
     'stargazer',
     'insomniac',
     'astronaut',
@@ -1832,16 +1812,10 @@ void test('a Nightmare redirect onto a living player makes the Medium or Oracle 
   s.nightmareRedirectTarget = P(g, 4).id;
   s.nightmareRedirectNight = g.night;
   choose(g, 1, { target: P(g, 3).id });
-  choose(g, 2, { target: P(g, 3).id });
   while (tasks(g).find((t) => !t.done)!.role !== 'medium') step(g);
   resolve(g);
   assert.ok(!s.channel || s.channel.night !== g.night, 'no channel opens');
   assert.match(lastMessage(g, 1), /P3/, 'the Medium is told their own pick');
-  // The Oracle reads where the visit lands but is told their own pick.
-  s.nightmare.bound = P(g, 2).id;
-  while (tasks(g).find((t) => !t.done)!.role !== 'oracle') step(g);
-  resolve(g);
-  assert.match(lastMessage(g, 2), /^P3 is (Good|Evil)\./);
 });
 
 // --------------------------------------------------------------- Villager

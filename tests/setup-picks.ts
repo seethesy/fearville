@@ -15,8 +15,10 @@ import {
 import { view } from '../lib/game/view.ts';
 import { execute } from '../lib/game/engine.ts';
 import { chargeVerdict } from '../lib/game/rules/picks.ts';
+import { isHms } from '../lib/game/rules/shared.ts';
 import { randomRoleSet } from '../lib/game/random-role-set.ts';
 import { dealCommands, placeCommands } from '../lib/staging/role-set.ts';
+import { approveQuestions } from './end-day.ts';
 
 // Curses in the order tests place them: the ones that change least first.
 const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
@@ -93,7 +95,7 @@ export function startForm(g: Game) {
   return view(g, host, 1, 1).controls.find((c) => c.action === 'start')!;
 }
 
-export function storytellerPicks(g: Game) {
+export function chosenPicks(g: Game) {
   const fields = startForm(g).fields;
   const values: Record<string, unknown> = Object.fromEntries(
     fields.map((f) => [f.key, f.value]),
@@ -162,6 +164,18 @@ export function storytellerPicks(g: Game) {
       values.redHerring = sinful.options?.find(
         (o) => o.value && !o.disabled,
       )?.value;
+  }
+  return values;
+}
+
+// The same picks, with what else a start waits for already done: the page
+// saves the picks as they are made, and an Oracle's questions are approved for
+// the table as saved.
+export function storytellerPicks(g: Game) {
+  const values = chosenPicks(g);
+  if (isHms(g)) {
+    execute(g, host, { ...values, action: 'saveSetup' }, 1);
+    approveQuestions(g, 1);
   }
   return values;
 }

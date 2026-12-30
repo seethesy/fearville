@@ -4,6 +4,7 @@ import type { ActionAnswer, Body, Command, GameView, Reply } from './api.ts';
 import { randomBytes } from 'node:crypto';
 import { hostFixtureFetch } from './host-fixture.ts';
 import { claimSeats } from './claim-seats.ts';
+import { approvals } from '../lib/staging/oracle-questions.ts';
 import { dealRoles, nightPicks, startPicks } from './start-picks.ts';
 import { closeNightChoices } from './wait-for.ts';
 // Divine Celestials over HTTP: script selection, private night choices,
@@ -114,6 +115,11 @@ function defaults(fields: GameView['controls'][number]['fields'], all = false) {
     ]),
   );
 }
+// Approves every Oracle's questions, which the coming night waits for.
+async function approve(t: Table) {
+  t.state = (await call('/api/game', t.host)).data;
+  for (const c of approvals(t.state.oracleSheets)) await t.action(c);
+}
 // The Storyteller confirms the next night task or death with the form's
 // values, filling empty lists only if the server asks for a pick. It waits
 // while a player's choice timer is still running.
@@ -221,6 +227,7 @@ void test('An eight-player Divine Celestials table', async (context) => {
           bluff2: 'prophet',
           bluff3: 'priest',
         });
+        await approve(t);
         // A fixed deal need not match the count table, so the start overrides it.
         await t.action({
           action: 'start',
@@ -287,6 +294,7 @@ void test('An eight-player Divine Celestials table', async (context) => {
       assert.ok(t.state.controls.some((c) => c.action === 'resolveDeath'));
       await confirmNext(t);
       assert.equal(t.state.players.find((p) => p.id === ids[6])!.alive, false);
+      await approve(t);
       await t.action({
         action: 'finishDay',
         ruling: 'continue',
@@ -387,7 +395,11 @@ void test('An eight-player Divine Celestials table', async (context) => {
       [],
       `${size}: every seat has a role`,
     );
-    await t.action({ action: 'start', ...startPicks(t.state) });
+    // The page saves the picks as they are made, before the start.
+    const picks = startPicks(t.state);
+    await t.action({ action: 'saveSetup', ...picks });
+    await approve(t);
+    await t.action({ action: 'start', ...picks });
     assert.equal(t.state.phase, 'night', `${size}: the game starts`);
     for (let round = 0; round < 12 && t.state.phase !== 'ended'; round++) {
       // Night: open prompts first, then the Storyteller works through tasks.
@@ -454,7 +466,8 @@ void test('An eight-player Divine Celestials table', async (context) => {
       t.state = (await call('/api/game', t.host)).data;
       // The Storyteller announces a side the rules name; the game never ends
       // by itself.
-      if (t.state.phase === 'dayReview')
+      if (t.state.phase === 'dayReview') {
+        if (!t.state.rulesWinner) await approve(t);
         await t.action(
           t.state.rulesWinner
             ? { action: 'end', winner: t.state.rulesWinner.toLowerCase() }
@@ -465,6 +478,7 @@ void test('An eight-player Divine Celestials table', async (context) => {
                 reason: 'integration',
               },
         );
+      }
     }
     assert.equal(t.state.phase, 'ended', `${size}: reaches a game end`);
     assert.match(t.state.winner, /^(Good|Evil)/, `${size}: has a winner`);

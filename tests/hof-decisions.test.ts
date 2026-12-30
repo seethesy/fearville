@@ -22,6 +22,13 @@ import {
 } from '../lib/game/storyteller/setups.ts';
 import { controls } from '../lib/game/view.ts';
 
+const CELESTIALS_ACTIONS = [
+  'astrophage',
+  'reap',
+  'polestar',
+  'fateweaverPref',
+  'approveQuestions',
+];
 const source = (path: string) =>
   readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const cells = source('docs/horrors-decisions.md')
@@ -348,11 +355,8 @@ void test('command handlers and saved choice and death shapes cannot add unclass
       true,
     );
     const action = (name: string) => {
-      if (
-        file === 'hms/actions' &&
-        ['astrophage', 'reap', 'polestar', 'fateweaverPref'].includes(name)
-      )
-        return;
+      // Divine Celestials alone has these.
+      if (CELESTIALS_ACTIONS.includes(name)) return;
       assert.ok(actions.has(name), file + ': unclassified action ' + name);
     };
     function visit(node: ts.Node, task?: string) {

@@ -81,6 +81,7 @@ async function teller(game: View) {
       setActiveTab={() => {}}
       submit={submit as never}
       controlPending={() => 'idle'}
+      refresh={async () => {}}
       socket={{ connected: true } as never}
     />,
   );

@@ -29,6 +29,7 @@ import {
 
 import { fracturedFields, curseVisitFields } from '../rules/fields.ts';
 import { select, none, roleList, text, usedField } from './fields.ts';
+import { oracleFields } from './oracle.ts';
 import { prophetFields } from './prophet.ts';
 // One Villager role a night. The true answer stands ready for a player whose
 // ability works; a player who may be told something false gets no role
@@ -117,7 +118,6 @@ export function celestialFields(
     case 'stargazer':
       if (count) break;
     // falls through: later nights learn who visited the watched player
-    case 'oracle':
     case 'halo':
     case 'comet':
     case 'astronaut':
@@ -172,6 +172,9 @@ export function celestialFields(
           ? 'One kill tonight; the second kill is spent.'
           : 'One kill, or two once per game (the second is spent when chosen, even if impaired).',
       );
+      break;
+    case 'oracle':
+      if (p) oracleFields(g, p, choice, fields, notes);
       break;
     case 'prophet':
       if (p) prophetFields(g, p, choice, ps, fields, notes);

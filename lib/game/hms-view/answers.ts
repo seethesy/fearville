@@ -18,6 +18,7 @@ import {
 } from '../rules/night-answer.ts';
 import { insomniacReport, suggestions } from '../hms/suggestions.ts';
 import { NO_VISITS, visitsTonight } from '../hms/quasar.ts';
+import { oracleAnswer } from './oracle.ts';
 import { prophetAnswer } from './prophet.ts';
 
 const choice = (value: string, label = value): Option => ({ value, label });
@@ -32,7 +33,7 @@ export function celestialAnswer(
   t: Task,
   p: Player,
 ): AnswerParts | null {
-  // The Oracle, Halo and Comet read the player they visit.
+  // The Halo and Comet read the player they visit.
   const reads = {
     picks: 1 as const,
     tell: ([q]: Player[]) => ({
@@ -51,12 +52,7 @@ export function celestialAnswer(
         tell: () => ({ values: visitsTonight(g) }),
       };
     case 'oracle':
-      return {
-        kind: 'choice',
-        label: 'Their alignment',
-        options: [choice('Good'), choice('Evil')],
-        ...reads,
-      };
+      return oracleAnswer(g, p);
     case 'comet':
       return {
         kind: 'choice',

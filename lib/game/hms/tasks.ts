@@ -47,11 +47,9 @@ export function canAct(g: Game, p: Player, r: string) {
       ))
   )
     return false;
-  // One prophecy, one Quasar, one Comet, the Oracle from night 2 when
-  // someone is dead.
+  // One prophecy, one Quasar, one Comet.
   if (r === 'quasar' && spent(u)) return false;
   if (['comet', 'prophet'].includes(r) && u.used) return false;
-  if (r === 'oracle' && (g.night < 2 || !s.nightStartDead.length)) return false;
   if (r === 'eclipse' && g.night < 2) return false;
   if (r === 'dreameater' && g.night < 2) return false;
   if (r === 'nova' && (g.night < 2 || u.used)) return false;

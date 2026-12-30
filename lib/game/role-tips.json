@@ -214,7 +214,8 @@
       "Anyone who visited but says they slept is lying."
     ],
     "oracle": [
-      "The dead can’t lie to you. Check the players whose deaths the town argued about."
+      "Questions get stronger as the nights pass, so stay alive.",
+      "The two you leave are gone for good. Take the one that settles an argument."
     ],
     "halo": [
       "A 0 clears two players at once, so start beside the loudest voices.",

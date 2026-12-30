@@ -17,6 +17,10 @@ export const nameOf = (g: Game, id: string) =>
   id === 'storyteller'
     ? 'the Storyteller'
     : g.players.find((p) => p.id === id)?.name || 'Nobody';
+/** A guess in words: "Player 3 as Halo", or the role alone. */
+export const guessLine = (g: Game, x: { player: string; role: string }) =>
+  (x.player ? `${nameOf(g, x.player)} as ` : '') +
+  (role(x.role)?.name ?? x.role);
 // A Drunk curse impairs for the whole game; a Fractured player is impaired on
 // nights they use the role they were not dealt (Horrors of Fearville).
 export const healthy = (p: Player) =>

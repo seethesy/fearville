@@ -4,7 +4,7 @@ import type { Game } from '../types.ts';
 import { choiceSpec } from './choices.ts';
 import { hexable } from './curses.ts';
 import { chosenTargets } from './night-fields.ts';
-import { holdersOf, namedRoles } from '../hms/prophet.ts';
+import { NO_QUESTION } from '../oracle.ts';
 import {
   astrologistOptions,
   carpenterGap,
@@ -78,6 +78,13 @@ const ANSWERS = [
   'prophet',
 ];
 
+/** The field a role's pick from a list is sent in: which visit a Nightmare
+ * moves, an Oracle's question. Any other names a curse. */
+const PICKED: Record<string, string> = {
+  nightmare: 'pick',
+  oracle: 'question',
+};
+
 /** A player's submitted choice, field for field, as the engine reads it. */
 export function choiceFields(g: Game, t: Task): NightFields {
   const c = g.nightChoices?.[t.key];
@@ -93,10 +100,7 @@ export function choiceFields(g: Game, t: Task): NightFields {
         ? { pass: true }
         : { target, target2, ...(target3 && { target3 }) }),
     ...(c.flag !== undefined && { hidden: c.flag }),
-    // Which visit a Nightmare moves, or the curse a player places.
-    ...(c.pick !== undefined && {
-      [t.role === 'nightmare' ? 'pick' : 'curse']: c.pick,
-    }),
+    ...(c.pick !== undefined && { [PICKED[t.role] ?? 'curse']: c.pick }),
     ...Object.fromEntries(
       (c.guesses ?? []).flatMap((x, i) => [
         ...(x.player ? [[`g${i + 1}player`, x.player]] : []),
@@ -120,6 +124,8 @@ export function settledFields(g: Game, t: Task): NightFields | null {
   if (!answers && !EFFECTS.includes(t.role)) return null;
   const choice = g.nightChoices?.[t.key];
   const count = targetCount(t.role, g, p);
+  // An Oracle who submits nothing learns nothing.
+  if (t.role === 'oracle' && !choice) return { question: NO_QUESTION };
   if (!choice && (count || choiceSpec(g, t))) return null;
   const fields = choiceFields(g, t);
   if (choice?.pass) return fields;
@@ -133,6 +139,8 @@ export function settledFields(g: Game, t: Task): NightFields | null {
     [fields.target, fields.target2].includes(wanderer.target)
   )
     return null;
+  const own = rulesFor(g).settled?.(g, t, p, fields);
+  if (own !== undefined) return own ? fields : null;
   switch (t.role) {
     // Picking whom to watch tells them nothing yet.
     case 'stargazer':
@@ -148,17 +156,6 @@ export function settledFields(g: Game, t: Task): NightFields | null {
         ? { ...fields, reveal1: options[0] ?? 'none' }
         : null;
     }
-    // With several right guesses, which one they learn is a decision; so is
-    // naming an Amnesiac's own role.
-    case 'prophet': {
-      const right = holdersOf(g, namedRoles(choice));
-      return healthy(p) && right.length < 2 && right[0]?.id !== p.id
-        ? fields
-        : null;
-    }
-    // Sent to a living player, the Oracle has nothing to read.
-    case 'oracle':
-      return healthy(p) && !target?.alive ? fields : null;
     // With fewer than two Evil players no number is the true one.
     case 'carpenter':
       return healthy(p) && carpenterGap(g) !== null ? fields : null;

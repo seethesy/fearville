@@ -190,7 +190,10 @@ export function kill(
   v.marked = false;
   v.nightDeath = g.phase === 'night' ? g.night : 0;
   if (g.phase !== 'night') v.publicAlive = false;
-  if (d.cause === 'execution') v.executed = true;
+  if (d.cause === 'execution') {
+    v.executed = true;
+    (hms(g).executed ??= []).push(v.id);
+  }
   // Who took whose place at a declared kill is the Storyteller's to know.
   if (d.claim && d.redirected) log(g, `${v.name} died.`, now, true);
   log(

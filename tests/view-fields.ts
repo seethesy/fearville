@@ -45,6 +45,7 @@ import {
   type FixtureId,
   type FixtureScript,
 } from '../lib/staging/fixtures.ts';
+import { approveQuestions } from './end-day.ts';
 import { dealRoles, storytellerPicks } from './setup-picks.ts';
 
 /** Path to types (`null | string`), for each kind of viewer. */
@@ -227,6 +228,7 @@ function nights(show: Show, script: FixtureScript, offset: number) {
     run({ action: 'dawn' });
     show(g, now);
     run({ action: 'overridePhase', phase: 'dayReview' });
+    approveQuestions(g, now);
     run({ action: 'finishDay' });
   }
   run({ action: 'end', winner: 'evil' });

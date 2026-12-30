@@ -246,9 +246,11 @@ export function TableNightChoice({
       ? `${picked.length} players`
       : picked.map(nameFor).filter(Boolean).join(' and ');
   const chosenPick = pickList?.options.find((o) => o.value === pick)?.label;
-  const confirm = ['Confirm', [named, chosenPick].filter(Boolean).join(', ')]
-    .filter(Boolean)
-    .join(' ');
+  const confirm = pickList?.open
+    ? 'Confirm'
+    : ['Confirm', [named, chosenPick].filter(Boolean).join(', ')]
+        .filter(Boolean)
+        .join(' ');
   const passed = !!prompt.choice?.pass && !picked.length;
   // The Medium wakes a player at once, so their choice is sent only once. A
   // player who has not been told the role reads only what the button does.
@@ -337,17 +339,19 @@ export function TableNightChoice({
         </section>
       )}
       {pickList && (
-        <BubblePicker
-          label={pickList.label}
-          options={pickList.options}
-          value={pick}
-          kind="plain"
-          disabled={busy}
-          onChange={(v) => {
-            setPick(v);
-            setError('');
-          }}
-        />
+        <div className={pickList.open && 'night-rows'}>
+          <BubblePicker
+            label={pickList.label}
+            options={pickList.options}
+            value={pick}
+            kind="plain"
+            disabled={busy}
+            onChange={(v) => {
+              setPick(v);
+              setError('');
+            }}
+          />
+        </div>
       )}
       {prompt.flag && (
         <label className="panel check-field night-flag">

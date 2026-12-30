@@ -3,7 +3,7 @@
 import type { Field, Game, NightChoice, Option, Player } from '../types.ts';
 import { ok, roleName, type Task } from '../rules/shared.ts';
 import type { AnswerParts } from '../rules/night-answer.ts';
-import { NAMED } from '../choices.ts';
+import { NAMED } from '../types/night.ts';
 import { holdersOf, namedRoles, prophetRoles } from '../hms/prophet.ts';
 import { none, roleList, select, usedField } from './fields.ts';
 

@@ -63,7 +63,7 @@ for (const script of ['horrors', 'holyMoonStars'] as const)
             'stargazer',
             'halo',
             'medium',
-            'oracle',
+            'eclipse',
             'sunspot',
             'miasma',
           ];

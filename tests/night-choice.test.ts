@@ -241,6 +241,8 @@ void test('every once-per-game night choice carries the question asked before it
     nightmare: 'Send Player 5’s visit to {who}?',
     nova: 'Save both of your living neighbors tonight?',
     priest: 'Visit {who}?',
+    prophet: 'Name {pick}?',
+    quasar: 'Learn who every player visited tonight?',
     // Only with a second player.
     supernova: 'Visit {who}?',
   });

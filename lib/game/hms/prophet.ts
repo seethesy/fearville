@@ -14,7 +14,7 @@ import { requireSettled } from '../rules/answers.ts';
 import { clean, enforce, roleName } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
 import { answerPart, playersPart, roleAnswer, words } from '../message-card.ts';
-import { NAMED } from '../choices.ts';
+import { NAMED } from '../types/night.ts';
 import { usedTonight } from './used.ts';
 
 /**

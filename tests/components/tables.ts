@@ -22,6 +22,7 @@ import {
 import { newGame, newOnline, newPlayer, type Game } from '../../lib/game/types';
 import { view, type GameView } from '../../lib/game/view';
 import { buildFixture, type FixtureId } from '../../lib/staging/fixtures';
+import { oracleApprovals } from '../../lib/staging/oracle-questions';
 import { aiSettings, play } from '../ai-table';
 import { night } from '../night-answer';
 
@@ -417,6 +418,46 @@ function quasarViews() {
   const seat = (id: string) => view(g, { id, host: false }, 1, Date.now());
   return { teller, seat: seat(g.players[0].id), other: seat(g.players[1].id) };
 }
+/** An Oracle at a table of nine: the lobby and a later day, each with
+ * questions to approve, and the night as the Oracle and their neighbor see it. */
+function oracleViews() {
+  const roles = [
+    'oracle',
+    'halo',
+    'astronaut',
+    'stargazer',
+    'quasar',
+    'comet',
+    'insomniac',
+    'astrophage',
+    'miasma',
+  ];
+  const g = newGame('ORACLE', 'Host');
+  g.script = 'holyMoonStars';
+  g.players = roles.map((id, i) => ({
+    ...newPlayer('P' + (i + 1), i + 1),
+    role: id,
+    shown: id,
+  }));
+  const now = Date.now();
+  const teller = () => view(g, host, 1, now);
+  const lobby = teller();
+  for (const c of oracleApprovals(g)) execute(g, host, c, now);
+  const approved = teller();
+  g.night = 0;
+  g.bluffs = ['medium', 'eclipse', 'polestar'];
+  execute(g, host, { action: 'start', override: true, reason: 'testing' }, now);
+  const seat = (i: number) =>
+    view(g, { id: g.players[i].id, host: false }, 1, now);
+  const night = seat(0);
+  const other = seat(1);
+  // The fourth night comes next, with nobody named yet.
+  g.phase = 'dayReview';
+  g.night = g.day = 3;
+  g.nightChoiceTasks = [];
+  execute(g, host, { action: 'noExecution' }, now);
+  return { lobby, approved, night, other, day: teller() };
+}
 const NAMED = ['halo', 'comet', 'medium'].map((role) => ({ player: '', role }));
 
 const tables = () => ({
@@ -428,6 +469,7 @@ const tables = () => ({
       'feared',
     ),
     quasar: quasarViews(),
+    oracle: oracleViews(),
   },
   jester: jesterViews(),
   exorcist: secondNight('exorcist'),

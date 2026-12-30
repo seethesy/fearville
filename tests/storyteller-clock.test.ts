@@ -425,7 +425,7 @@ void test('every day phase of both scripts has its next step, with or without a 
     'astrologist',
     'halo',
     'polestar',
-    'oracle',
+    'eclipse',
     'comet',
   ];
   for (const [roles, script] of [

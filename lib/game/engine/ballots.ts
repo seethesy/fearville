@@ -10,7 +10,8 @@ import {
 import { hmsAction } from '../rules/actions.ts';
 import { pendingDeath, requireNoPendingDeath } from '../rules/night.ts';
 import { dropClaims } from '../rules/claims.ts';
-import { missingNextRoles, takeNextRoles } from '../rules/curses.ts';
+import { takeNextRoles } from '../rules/curses.ts';
+import { missingForNight } from '../rules/nightfall.ts';
 import { polestarShielded, requireNoWaitingClaim } from '../rules/shared.ts';
 import { requireThat, person, enforce, nameOf, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
@@ -37,7 +38,7 @@ export function finishDay(
   if (!g.director) {
     settleDay(g, now);
     takeNextRoles(g, c);
-    const missing = missingNextRoles(g);
+    const missing = missingForNight(g);
     requireThat(!missing, missing);
     beginNight(g, now);
     return 'Begin the next night.';

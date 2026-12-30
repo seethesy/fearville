@@ -103,7 +103,7 @@ export const HMS_ROLES: RoleDef[] = [
     'oracle',
     'Oracle',
     'townsfolk',
-    'Every night after the first, visit a dead player. Learn their registered alignment.',
+    'Every night, choose 1 of 3 yes or no questions and learn the answer. You never see the same question twice.',
   ],
   [
     'halo',

@@ -1,5 +1,6 @@
 import { type Team, type Curse } from './roles.ts';
 import { type RoleScript } from './setup.ts';
+import type { OracleQuestion } from '../oracle.ts';
 export type Phase =
   | 'lobby'
   | 'night'
@@ -208,6 +209,8 @@ export type Visit = {
   night?: number;
   hidden?: boolean; // a Wraith chose not to be detected
 };
+/** Three questions for one night. */
+export type OracleNight = { night: number; questions: OracleQuestion[] };
 export type HmsState = {
   visits: Visit[];
   nightStartDead: string[];
@@ -245,6 +248,16 @@ export type HmsState = {
   // Fear that ends at the dawn after `night` (Black Hole, plague,
   // Red Giant), kept apart from `poisonUntil`, which ends at a dusk.
   fearUntilDawn?: { player: string; night: number }[];
+  // The Oracles' questions: every one shown (by `questionKey`), tonight's
+  // three, and those approved for the coming night.
+  oracle?: Record<
+    string,
+    { asked: string[]; tonight?: OracleNight; next?: OracleNight }
+  >;
+  // The night just finished: Villagers feared, the visits as they landed, and
+  // who was dead when it began.
+  lastNight?: { feared: string[]; visits: Visit[]; dead: string[] };
+  revived?: string[]; // everyone brought back to life this game
   // Which of a multi-target player's visits the Nightmare moves.
   nightmareRedirectSlot?: number;
   questions: Record<string, string>; // Diviner questions this night
@@ -285,7 +298,7 @@ export type HmsState = {
     string,
     { guesses: { player: string; role: string }[]; correct: boolean }
   >;
-  executed?: string[]; // everyone executed this game (Executioner)
+  executed?: string[]; // everyone executed this game, in order
   // the dead player the Medium woke on this night
   woken?: { medium: string; target: string; night: number };
   travelerWins?: string[]; // Travelers who have won, or have met their goal while the game runs

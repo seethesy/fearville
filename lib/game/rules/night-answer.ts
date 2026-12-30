@@ -89,6 +89,6 @@ export function nightAnswer(g: Game, t: Task): NightAnswer | null {
     options,
     fails: !ok(p),
     fearedAt: feared === undefined ? [] : [feared],
-    truths,
+    truths: { ...truths, ...rest.truths },
   };
 }

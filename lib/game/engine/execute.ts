@@ -1,11 +1,10 @@
 import { UserError } from '../../http/response.ts';
 import { role, uuid, type Game, type Actor, type Command } from '../types.ts';
 import { nightChoicesReady } from '../rules/choices.ts';
-import { guessLine } from '../view/night-lines.ts';
 import { hmsAction } from '../rules/actions.ts';
 import { riteAction } from '../../rite/engine.ts';
-import { requireThat, nameOf, clean } from './shared.ts';
-import { missingNextRoles } from '../rules/curses.ts';
+import { requireThat, guessLine, nameOf, clean } from './shared.ts';
+import { missingForNight } from '../rules/nightfall.ts';
 import { INTRODUCTIONS } from '../rules/waking.ts';
 import { snapshot, setPhase, beginNight, tasks } from './lifecycle.ts';
 import { executeSeatCommand } from './seats.ts';
@@ -164,6 +163,7 @@ export function executeCommand(
     'revoke',
     'resolveDeath',
     'newTarget',
+    'approveQuestions',
     'soberFools',
     'execute',
     'withdrawNomination',
@@ -195,12 +195,12 @@ export function executeCommand(
     );
   const result = hmsAction(g, actor, c, now);
   if (result === 'END_DAY') {
-    // The night waits for the roles the Storyteller still has to pick. The
+    // The night waits for what the Storyteller still has to pick. The
     // day is over all the same: nothing is left to rule on in its review.
-    if (missingNextRoles(g)) {
+    if (missingForNight(g)) {
       setPhase(g, 'dayReview', now);
       if (!g.execution) g.noExecution = { day: g.day };
-      return 'The day ends early. Pick tonight’s roles to begin the night.';
+      return 'The day ends early. Settle what tonight needs to begin the night.';
     }
     beginNight(g, now);
     return 'The day ends early. Night begins.';

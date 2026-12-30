@@ -37,6 +37,11 @@ export type NightAnswer = {
   truth: string;
   /** Asked only while this field has this value. */
   when: { field: string; value: string } | null;
+  /** The answer is to what this field picks, one of `values`: `truths` is
+   * keyed by it, and without one there is no answer. */
+  by?: { field: string; values: string[] };
+  /** False where no false answer is suggested: the Storyteller picks it. */
+  suggest?: false;
 };
 
 /** One key for a set of picked seats, whatever their order. */
@@ -125,6 +130,7 @@ export function suggestedAnswer(
   a: NightAnswer,
   truth: AnswerPick | undefined,
 ): AnswerPick | null {
+  if (a.suggest === false) return null;
   if (a.kind === 'choice' && a.options.length === 2 && truth) {
     const other = a.options.find((o) => o.value !== truth.values[0]);
     return other ? { values: [other.value] } : null;

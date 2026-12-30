@@ -128,7 +128,6 @@ export function hofAfterKill(
   const s = hms(g);
   const working = healthy(v);
   if (d.cause === 'execution') {
-    (s.executed ??= []).push(v.id);
     for (const q of g.players.filter(
       (q) => q.role === 'executioner' && q.charge === v.id,
     ))

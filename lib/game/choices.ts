@@ -1,10 +1,8 @@
+import { NAMED } from './types/night.ts';
 import type { Control, Field } from './types.ts';
 import type { GameView } from './view.ts';
 import { withVerdict } from './eligibility.ts';
 import { pickConflict } from './hof/picks.ts';
-
-/** The Prophet's three roles, on the Storyteller's form. */
-export const NAMED = ['g1role', 'g2role', 'g3role'];
 
 // Only the Storyteller receives actual roles. Keep calculated choice lists in
 // their view; never add role information to a player's payload.

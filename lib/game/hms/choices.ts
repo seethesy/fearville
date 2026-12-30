@@ -10,6 +10,7 @@ import {
 } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
 import { cursePick } from '../rules/curses.ts';
+import { oracleSpec } from './oracle.ts';
 import { prophetSpec } from './prophet.ts';
 export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
   const s = hms(g);
@@ -96,13 +97,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         eligible: () => false,
       };
     case 'oracle':
-      return {
-        ...base,
-        label: lost
-          ? pick(1)
-          : 'Choose a dead player to learn their alignment.',
-        eligible: dead,
-      };
+      return oracleSpec(g, me, base);
     case 'halo':
       return {
         ...base,

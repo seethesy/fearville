@@ -207,6 +207,7 @@ nightChoice.options[].name: string
 nightChoice.options[].seat: number
 nightChoice.pick: null | object
 nightChoice.pick.label: string
+nightChoice.pick.open: boolean
 nightChoice.pick.options: array
 nightChoice.pick.options[]: object
 nightChoice.pick.options[].label: string
@@ -748,6 +749,10 @@ nightChoicePaused: null
 nightConfirmation: null | object
 nightConfirmation.ability: string
 nightConfirmation.answer: null | object
+nightConfirmation.answer.by: object
+nightConfirmation.answer.by.field: string
+nightConfirmation.answer.by.values: array
+nightConfirmation.answer.by.values[]: string
 nightConfirmation.answer.counts: null | object
 nightConfirmation.answer.counts.label: string
 nightConfirmation.answer.counts.options: array
@@ -766,6 +771,7 @@ nightConfirmation.answer.options: array
 nightConfirmation.answer.options[]: object
 nightConfirmation.answer.options[].label: string
 nightConfirmation.answer.options[].value: string
+nightConfirmation.answer.suggest: boolean
 nightConfirmation.answer.truth: string
 nightConfirmation.answer.truths: object
 nightConfirmation.answer.truths{}: object
@@ -842,6 +848,30 @@ online.square.send: boolean
 online.transcript: string
 online.visit: null
 online.warning: boolean
+oracleSheets: array
+oracleSheets[]: object
+oracleSheets[].approved: boolean
+oracleSheets[].asked: array
+oracleSheets[].kinds: array
+oracleSheets[].kinds[]: object
+oracleSheets[].kinds[].id: string
+oracleSheets[].kinds[].role: string
+oracleSheets[].need: object
+oracleSheets[].need.count: number
+oracleSheets[].need.from: number
+oracleSheets[].night: number
+oracleSheets[].player: string
+oracleSheets[].players: array
+oracleSheets[].players[]: string
+oracleSheets[].questions: array
+oracleSheets[].questions[]: object
+oracleSheets[].questions[].id: string
+oracleSheets[].questions[].role: string
+oracleSheets[].roles: array
+oracleSheets[].roles[]: object
+oracleSheets[].roles[].id: string
+oracleSheets[].roles[].inPlay: boolean
+oracleSheets[].roles[].side: string
 ownDeclaration: null
 pendingBodyguard: null | string
 pendingDeaths: number

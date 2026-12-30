@@ -1,8 +1,8 @@
 // One line for each lantern on the Storyteller's path of the night: what a
 // finished task came to, or what its player has chosen while it waits. Host
 // only: both name what players do at night.
-import { curseDef, role, type Game } from '../types.ts';
-import { nameOf } from '../engine/shared.ts';
+import { curseDef, type Game } from '../types.ts';
+import { guessLine, nameOf } from '../engine/shared.ts';
 import { choiceSpec, type Task } from '../hms.ts';
 
 const names = (g: Game, ids: (string | undefined)[]) =>
@@ -27,11 +27,6 @@ export function resultLine(g: Game, key: string): string | undefined {
       .join(' · ') || undefined
   );
 }
-
-/** A guess in words: "Player 3 as Halo", or the role alone. */
-export const guessLine = (g: Game, x: { player: string; role: string }) =>
-  (x.player ? `${nameOf(g, x.player)} as ` : '') +
-  (role(x.role)?.name ?? x.role);
 
 /** What the task's player has chosen and sent, while the task waits. */
 export function sentLine(g: Game, t: Task): string | undefined {

@@ -21,7 +21,9 @@ import {
 } from '../game/types.ts';
 import { CHARGED } from '../game/hof.ts';
 import { fracturedPlayers } from '../game/rules/curses.ts';
+import { isHms } from '../game/rules/shared.ts';
 import { configureRite } from '../rite/engine.ts';
+import { oracleApprovals } from './oracle-questions.ts';
 import { dealCommands } from './role-set.ts';
 import { DEFAULT_CONFIG, type Pattern } from '../rite/types.ts';
 
@@ -257,6 +259,9 @@ class Driver {
     }))
       this.run(c);
   }
+  approve() {
+    for (const c of oracleApprovals(this.g)) this.run(c);
+  }
   start(prepare?: () => void) {
     this.deal();
     prepare?.();
@@ -340,7 +345,12 @@ class Driver {
       bluff3: bluffs[2],
       redHerring: sinful || g.redHerring,
     });
-    this.run({ action: 'start', ...charges, ...curses, ...hidden });
+    // The page saves these before the start, and an Oracle's questions are
+    // approved for the table as saved.
+    const picks = { ...charges, ...curses, ...hidden };
+    if (isHms(g)) this.run({ action: 'saveSetup', ...picks });
+    this.approve();
+    this.run({ action: 'start', ...picks });
     // Evil meets as the first night falls, as at any table.
     introduce(g, this.t);
   }
@@ -369,6 +379,7 @@ class Driver {
   finishDay() {
     this.toNominations();
     this.run({ action: 'advance' }); // nomination -> dayReview
+    this.approve();
     this.run({ action: 'finishDay', ...tonightPicks(this.g) });
   }
 }

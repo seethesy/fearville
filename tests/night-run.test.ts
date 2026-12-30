@@ -258,6 +258,7 @@ function night(g: Game, pick: () => number, tally: Tally, label: string) {
 
   // By the app, which stops where the Storyteller has to decide.
   const before = views(g, later);
+  let reached = g.hms?.channel?.night === g.night;
   const told = g.messages.length;
   for (let i = 0; ; i++) {
     assert.ok(i < 60, `${label}: the app's night ends`);
@@ -267,7 +268,16 @@ function night(g: Game, pick: () => number, tally: Tally, label: string) {
     assert.equal(JSON.stringify(g), saved);
     if (tasksFinished(g)) break;
     // Nobody can tell that a task was finished, or by whom, or who is next.
-    assert.deepEqual(views(g, later), before, label);
+    // Only a Medium who had to wait for a Sunspot's or a Nightmare's visit
+    // reaches somebody this late, which the two of them see.
+    const { channel } = g.hms ?? {};
+    const now = views(g, later);
+    if (channel?.night === g.night && !reached) {
+      reached = true;
+      for (const [i, p] of g.players.entries())
+        if ([channel.a, channel.b].includes(p.id)) before[i] = now[i];
+    }
+    assert.deepEqual(now, before, label);
     const task = tasks(g).find((t) => !t.done)!;
     const me = g.players.find((p) => p.id === task.player);
     const open = !THEIRS.includes(task.role) && me && healthy(me);

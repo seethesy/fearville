@@ -58,7 +58,8 @@ import {
   TOKEN,
   type Secret,
 } from './leak-checks.ts';
-import { seeded, storytellerPicks } from './setup-picks.ts';
+import { chosenPicks, seeded } from './setup-picks.ts';
+import { oracleApprovals } from '../lib/staging/oracle-questions.ts';
 
 /** The engine as the model calls it; a test can plant a fault in it. */
 export type Engine = Pick<typeof engine, 'execute' | 'tick'> &
@@ -410,8 +411,13 @@ class Table {
         player: open.id,
         role: roles.find((id) => !g.players.some((p) => p.role === id)),
       });
+    const picks = chosenPicks(g);
+    if (oracleApprovals(g).length) {
+      this.send(HOST, { ...picks, action: 'saveSetup' });
+      if (this.questions()) return true;
+    }
     return (
-      this.send(HOST, { ...storytellerPicks(g), action: 'start' }) ||
+      this.send(HOST, { ...picks, action: 'start' }) ||
       // Changed counts or an edited seat no longer fit: draw again.
       (this.send(HOST, { action: 'resetRoleDistribution' }) && this.draw())
     );
@@ -559,12 +565,21 @@ class Table {
       this.use(HOST, ['ruleClaim']) ||
       (random() < 0.5 && this.use(HOST, ['newTarget'])) ||
       this.announceWinner() ||
+      this.questions() ||
       this.use(HOST, ['finishDay']) ||
       this.rule() ||
       this.use(HOST, ['advance']) ||
       // Vigils that no longer fit their settings have to be placed before the
       // Rite opens.
       (riteSetupIssues(g).length > 0 && this.vigils())
+    );
+  }
+
+  /** An Oracle's questions wait for the Storyteller before the night. */
+  private questions(): boolean {
+    const [next] = oracleApprovals(this.g);
+    return (
+      !!next && !!this.look(HOST).oracleSheets?.length && this.send(HOST, next)
     );
   }
 

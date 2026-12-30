@@ -471,6 +471,11 @@ export function missingSetupPicks(g: Game) {
     }
     if (detectiveInPlay(g) && !g.players.some((p) => p.id === g.redHerring))
       missing.push('the Detective’s Sinful Villager');
+    for (const sheet of rulesFor(g).questionSheets?.(g) ?? [])
+      if (!sheet.approved)
+        missing.push(
+          `${nameOf(g, sheet.player)}’s questions for the first night`,
+        );
   }
   if (!g.players.some((p) => p.role === 'atheist')) {
     const need = bluffsNeeded(

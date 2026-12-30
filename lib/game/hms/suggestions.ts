@@ -51,8 +51,6 @@ export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
   const target = g.players.find((q) => q.id === choice?.target);
   switch (t.role) {
     // The answer for the visited player.
-    case 'oracle':
-      return target ? (registersEvil(g, target) ? 'Evil' : 'Good') : '';
     case 'halo':
       return target ? String(haloReport(g, target).evil.length) : '';
     case 'comet':

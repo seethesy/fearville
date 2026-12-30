@@ -107,7 +107,7 @@ export function StorytellerDay({
         controls={others}
         hints={won ? game.hints.slice(1) : game.hints}
         {...{ game, open, setChatPlayer, setActiveTab }}
-        {...{ submit, controlPending, socket }}
+        {...{ submit, controlPending, socket, refresh }}
       />
     </div>
   );

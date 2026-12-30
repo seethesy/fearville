@@ -205,8 +205,9 @@ export function nightForm(
     spec &&
     !passed &&
     enough &&
-    (!spec.when || String(values[spec.when.field]) === spec.when.value)
-      ? answerForm(game, spec, picked, draft)
+    (!spec.when || String(values[spec.when.field]) === spec.when.value) &&
+    (!spec.by || spec.by.values.includes(String(values[spec.by.field])))
+      ? answerForm(game, spec, picked, values, draft)
       : null;
 
   const blocked = picked
@@ -287,6 +288,7 @@ function answerForm(
   game: GameView,
   spec: NightAnswer,
   picked: string[],
+  values: Values,
   draft: NightDraft,
 ): AnswerForm {
   const seats = picked.map(
@@ -294,8 +296,9 @@ function answerForm(
   );
   const byVisit = !spec.fails && seats.some((s) => spec.fearedAt.includes(s));
   const unwell = spec.fails || byVisit;
-  const truth = spec.truths[seatsKey(seats)] ?? spec.truths[''];
-  const key = `${seatsKey(seats)}:${unwell}`;
+  const at = spec.by ? String(values[spec.by.field]) : seatsKey(seats);
+  const truth = spec.truths[at] ?? spec.truths[''];
+  const key = `${at}:${unwell}`;
   const theirs = draft.answer?.for === key ? draft.answer : null;
   // Who visited whom starts from the truth, which the Storyteller changes
   // line by line.

@@ -45,6 +45,7 @@ import {
 import { enqueueDeath, visit } from '../rules/night.ts';
 import { requireSettled, settledAnswer } from '../rules/answers.ts';
 import { suggestions } from './suggestions.ts';
+import { resolveOracle, showQuestions } from './oracle.ts';
 import { resolveProphet } from './prophet.ts';
 import { resolveQuasar, spent } from './quasar.ts';
 import { usedTonight } from './used.ts';
@@ -296,7 +297,7 @@ function resolveEclipse(g: Game, context: ResolveAbilityContext): string {
   );
   return `Eclipse shields ${H[0].name} tonight.${fine ? '' : ' Impaired: no shield.'}`;
 }
-// The Oracle, Halo and Comet read the player they visit. The
+// The Halo and Comet read the player they visit. The
 // Storyteller may give false information only when the player is impaired.
 function resolveReading(
   g: Game,
@@ -310,13 +311,6 @@ function resolveReading(
     return `${role(r)?.name} passed.`;
   }
   const target = H[0];
-  // The pick must be dead; a Nightmare redirect may still land the
-  // visit on a living player, whose alignment the Oracle then reads.
-  if (r === 'oracle')
-    requireThat(!told[0].alive, 'The Oracle must visit a dead player.');
-  // A visit redirected where the ability can't work lands, and
-  // the effect fails: the Storyteller may give anything.
-  const works = fine && !(r === 'oracle' && target.alive);
   if (r === 'comet') once();
   const suggested = suggestions(g, t, {
     id: '',
@@ -326,7 +320,6 @@ function resolveReading(
   const given = settledAnswer(g, p, fine, c, {
     truth: suggested,
     differs: DIFFERS,
-    open: !works,
   });
   context.came?.({
     answer:
@@ -348,14 +341,8 @@ function resolveReading(
     );
     return `Comet reads ${target.name}: ${given}, announced at dawn.`;
   }
-  const text =
-    r === 'oracle'
-      ? `${name} is ${given}.`
-      : `${given} of ${name}’s living neighbors ${given === '1' ? 'is' : 'are'} Evil.`;
-  const answer =
-    r === 'oracle'
-      ? answerPart(given)
-      : answerPart(given, 'Evil living neighbors');
+  const text = `${given} of ${name}’s living neighbors ${given === '1' ? 'is' : 'are'} Evil.`;
+  const answer = answerPart(given, 'Evil living neighbors');
   send(text, [playersPart([told[0]]), answer], [given, [answerPart(given)]]);
   return text;
 }
@@ -524,6 +511,7 @@ export function reach(
   if (!can) return;
   giveNextRole(g, target, now);
   const r = hofActs(target);
+  if (r === 'oracle') showQuestions(g, target);
   if (r) openRoleChoice(g, target, r, now, deadline);
 }
 // Once per game, a dead Villager. The use is spent on submission; anything
@@ -825,6 +813,7 @@ export function resolveAbility(
     case 'eclipse':
       return resolveEclipse(g, context);
     case 'oracle':
+      return resolveOracle(g, c, context);
     case 'halo':
     case 'comet':
       return resolveReading(g, t, c, context);

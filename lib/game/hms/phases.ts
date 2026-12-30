@@ -11,10 +11,12 @@ import {
   alignment,
 } from '../engine/shared.ts';
 import { hms, roleName, team } from '../rules/shared.ts';
+import { openQuestions } from './oracle.ts';
 import { enqueueDeath } from '../rules/night.ts';
 
 export function celestialNight(g: Game) {
   const s = hms(g);
+  openQuestions(g);
   // An infection on a player who has since died expires.
   if (
     s.infected &&

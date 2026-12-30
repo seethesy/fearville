@@ -11,7 +11,8 @@ export type DecisionKind =
   | 'fractured'
   | 'firstNight'
   | 'sinful'
-  | 'charge';
+  | 'charge'
+  | 'questions';
 
 export type SetupDecision = {
   kind: DecisionKind;
@@ -38,6 +39,7 @@ export type SetupDecision = {
 };
 
 type DecisionGame = Pick<GameView, 'controls' | 'players'> & {
+  oracleSheets?: GameView['oracleSheets'];
   roleSet?: { curses: readonly string[] } | null;
 };
 
@@ -189,6 +191,24 @@ export function setupDecisions(game: DecisionGame): SetupDecision[] {
       done: !!picked,
       chip: picked ? nameOf(picked) : 'Not chosen',
       missing: picked ? '' : `Choose ${holder.name}’s ${kind}.`,
+    });
+  }
+
+  // The three questions each Oracle is shown on the first night.
+  for (const sheet of game.oracleSheets ?? []) {
+    const name = nameOf(sheet.player);
+    result.push({
+      kind: 'questions',
+      key: 'questions_' + sheet.player,
+      title: 'Oracle’s questions',
+      holder: { id: sheet.player, name },
+      note: `${name} is shown these three on night 1 and has one answered. Change any of them, then approve them.`,
+      options: [],
+      values: [],
+      need: 1,
+      done: sheet.approved,
+      chip: sheet.approved ? 'Approved' : 'Not approved',
+      missing: sheet.approved ? '' : `Approve ${name}’s three questions.`,
     });
   }
   return result;

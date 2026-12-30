@@ -16,6 +16,7 @@ import { inRoleOrder } from '@/lib/game/role-order';
 import { role, type Option } from '@/lib/game/types';
 import { cn } from '@/lib/utils';
 import { type TableContext } from './display.tsx';
+import { OracleQuestions } from './oracle-questions.tsx';
 import { setupDecisions, type SetupDecision } from './setup-decisions.ts';
 
 // The start form has three mask fields.
@@ -77,6 +78,10 @@ export function SetupDecisionCards({
   const body = (d: SetupDecision) => {
     const busy = !socket.connected || !!saving[d.key];
     if (d.waiting) return <p className="muted">{d.waiting}</p>;
+    if (d.kind === 'questions') {
+      const sheet = game.oracleSheets?.find((x) => x.player === d.holder?.id);
+      return sheet && <OracleQuestions {...{ sheet, game, refresh, socket }} />;
+    }
     if (d.kind === 'masks') {
       const full = d.values.length >= MAX_MASKS;
       return (

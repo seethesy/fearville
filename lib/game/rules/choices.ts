@@ -40,7 +40,12 @@ export type ChoiceSpec = {
   once?: { ask: string; from?: number };
   flag?: string; // label of an optional yes/no the player may tick
   // A list the player picks one value from (Voodoo Doctor: the curse).
-  pick?: { label: string; options: { value: string; label: string }[] };
+  // `open` shows every option as a row instead of behind a button.
+  pick?: {
+    label: string;
+    options: { value: string; label: string }[];
+    open?: true;
+  };
   eligible: (q: Player) => boolean;
   // What everybody who can't be chosen is marked with, in place of a reason of
   // their own: telling the cases apart would say something the player must not

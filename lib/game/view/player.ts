@@ -35,6 +35,7 @@ import {
   ownWindowDeadline,
 } from '../hms.ts';
 import { isRated } from '../../social/progression.ts';
+import { rulesFor } from '../engine/script.ts';
 import { fracturedRoles } from '../rules/setup.ts';
 import { shownFace, shownTold } from '../rules/night-results.ts';
 import { roleTips } from '../role-tips.ts';
@@ -206,6 +207,9 @@ function storytellerFields(g: Game, a: Actor) {
     ...(a.host && {
       rulesWinner: g.phase === 'lobby' ? null : rulesWinner(g),
       waitingClaim: waitingClaimView(g),
+      // Questions to approve before the coming night: with the setup picks, and
+      // once the day is ruled on. Storyteller only.
+      oracleSheets: rulesFor(g).questionSheets?.(g) ?? [],
     }),
   };
 }

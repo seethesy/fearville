@@ -1,0 +1,34 @@
+// Which of the Celestials' own night tasks the app may finish by itself.
+import type { Game, Player } from '../types.ts';
+import { healthy } from '../engine/shared.ts';
+import type { NightFields } from '../rules/settled.ts';
+import type { Task } from '../rules/shared.ts';
+import { questionKey } from '../oracle.ts';
+import { tonightsQuestions } from './oracle.ts';
+import { trueAnswer } from './oracle-bank.ts';
+import { holdersOf, namedRoles } from './prophet.ts';
+
+/** False when something about the task is the Storyteller's to decide, and
+ * undefined where the shared rules say. */
+export function celestialSettled(
+  g: Game,
+  t: Task,
+  p: Player,
+  fields: NightFields,
+): boolean | undefined {
+  switch (t.role) {
+    // With several right guesses, which one they learn is a decision; so is
+    // naming an Amnesiac's own role.
+    case 'prophet': {
+      const right = holdersOf(g, namedRoles(g.nightChoices?.[t.key]));
+      return healthy(p) && right.length < 2 && right[0]?.id !== p.id;
+    }
+    // Whether a Sinful Villager counts as the Horror is a decision.
+    case 'oracle': {
+      const asked = tonightsQuestions(g, p).find(
+        (q) => questionKey(q) === fields.question,
+      );
+      return healthy(p) && !!asked && !!trueAnswer(g, p, asked);
+    }
+  }
+}

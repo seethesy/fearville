@@ -6,6 +6,17 @@ import { hms, team, fearedToDawn, forgetClaims } from './shared.ts';
 export function hmsDawn(g: Game, now: number) {
   const s = hms(g);
   requireThat(!s.deathQueue.length, 'Resolve every queued death before dawn.');
+  // What was true of the night, for questions asked on the next one.
+  s.lastNight = {
+    feared: g.players
+      .filter((p) => team(p.role) === 'townsfolk' && (p.poisoned || p.feared))
+      .map((p) => p.id),
+    visits: s.visits,
+    dead: s.nightStartDead,
+  };
+  for (const { kind, player } of s.dawnChanges)
+    if (kind === 'revive' && !s.revived?.includes(player))
+      (s.revived ??= []).push(player);
   // The role a Fractured player was given lasts through the day.
   delete s.dayRoles;
   forgetClaims(g);

@@ -135,21 +135,25 @@ const MEDIUMS = ['hofmedium', 'medium'];
  * Fractured players whose role for the coming night the Storyteller picks as
  * it starts: the living, and a dead one a Medium in play may wake.
  */
-export function fracturedPlayers(g: Game) {
-  const medium = (p: Player) =>
-    p.alive &&
-    !p.departed &&
-    [p.role, p.fractured ?? ''].some(
-      (r) => r === 'hofmedium' || (r === 'medium' && !p.used),
-    );
-  return g.players.filter(
+export const fracturedPlayers = (g: Game) =>
+  g.players.filter(
     (p) =>
       p.curse === 'fractured' &&
       p.fractured &&
       !p.departed &&
-      (p.alive || g.players.some((q) => q !== p && medium(q))),
+      (p.alive || mayBeWoken(g, p)),
   );
-}
+/** Whether a living Medium could give this dead player tonight back. */
+export const mayBeWoken = (g: Game, dead: Player) =>
+  g.players.some(
+    (p) =>
+      p !== dead &&
+      p.alive &&
+      !p.departed &&
+      [p.role, p.fractured ?? ''].some(
+        (r) => r === 'hofmedium' || (r === 'medium' && !p.used),
+      ),
+  );
 /** The Medium's choice is final: whoever it reaches is woken at once. */
 export const finalChoice = (r: string) => MEDIUMS.includes(r);
 /** Keeps the picks a command carries, one `fractured_<player>` for each. */

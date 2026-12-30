@@ -87,6 +87,7 @@ export const HMS_FIRST = [
   'asterism', // the Plus Constellation
   'prophet',
   'comet',
+  'oracle',
   'halo',
   'miasma',
   'grimreaper',
@@ -122,3 +123,5 @@ export const HMS_OTHER = [
   'quasar', // after every visit of the night
   'deaths',
 ];
+/** The Prophet's three roles, on the Storyteller's form. */
+export const NAMED = ['g1role', 'g2role', 'g3role'];
