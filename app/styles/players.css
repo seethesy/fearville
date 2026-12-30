@@ -181,6 +181,30 @@
 .player-row > button {
   flex: none;
 }
+/* A curse's warning takes a line of its own under the row. */
+.player-row.has-slot {
+  flex-wrap: wrap;
+}
+/* A curse that suits a role badly (components/curse-warning.tsx). */
+.curse-warning {
+  display: flex;
+  flex-basis: 100%;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--gold);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.curse-warning:empty {
+  position: absolute;
+}
+.curse-warning svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
 /* The player picked to move, and the row that what is held lands on. */
 .player-row.is-picked {
   background: var(--amber);

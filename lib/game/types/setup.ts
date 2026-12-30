@@ -1,4 +1,5 @@
 import {
+  type Curse,
   type Team,
   type RoleDef,
   HMS_LEFT_ROLES,
@@ -134,6 +135,9 @@ export const SETUP_STEPS = ['roles', 'seats', 'setup', 'rite'] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 /** One unmet setup requirement and the step where it is fixed. */
 export type SetupCheck = { step: SetupStep; text: string };
+/** A curse that suits a role badly, and why. Without a `role` it is any
+ * Villager. It only warns the Storyteller and blocks nothing. */
+export type CurseWarning = { curse: Curse; role?: string; text: string };
 // Listed in the order the lobby offers them. Each script has a Standard
 // version and a Plus version: all of Standard plus the Plus-only roles.
 export const SCRIPTS = {

@@ -667,6 +667,28 @@ function redTulipViews() {
   );
   return { night: atNight, day: byDay, after: seat() };
 }
+/** The Storyteller's lobby and second night at a table where seat 1, Sunlight,
+ * is Drunk and seat 2, a Priest, is Sinful. */
+function curseWarningViews() {
+  const now = Date.now();
+  const put = (g: Game) => {
+    for (const [i, role, curse] of [
+      [0, 'polestar', 'drunk'],
+      [1, 'priest', 'sinful'],
+    ] as const)
+      Object.assign(g.players[i], { role, shown: role, curse });
+    return view(g, host, 1, now);
+  };
+  const lobby = newGame('WARN', 'Host');
+  lobby.script = 'celestialsPlus';
+  lobby.players = Array.from({ length: 9 }, (_, i) =>
+    newPlayer('P' + (i + 1), i + 1),
+  );
+  return {
+    lobby: put(lobby),
+    night: put(night('celestialsPlus', 'halo', 2).g),
+  };
+}
 const NAMED = ['halo', 'comet', 'priest'].map((role) => ({ player: '', role }));
 
 const tables = () => ({
@@ -683,6 +705,7 @@ const tables = () => ({
     dreameater: dreameaterViews(),
     shinigami: shinigamiView(),
     redTulip: redTulipViews(),
+    curseWarnings: curseWarningViews(),
     loki: lokiViews(),
     vayu: vayuViews(),
     wukong: wukongViews(),

@@ -219,6 +219,8 @@ function storytellerFields(g: Game, a: Actor) {
     ...(a.host && {
       rulesWinner: g.phase === 'lobby' ? null : rulesWinner(g),
       waitingClaim: waitingClaimView(g),
+      // Shown beside a seat until its curse or its role changes.
+      curseWarnings: rulesFor(g).curseWarnings?.(g),
       // Questions to approve before the coming night: with the setup picks, and
       // once the day is ruled on. Storyteller only.
       oracleSheets: rulesFor(g).questionSheets?.(g) ?? [],

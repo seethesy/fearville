@@ -707,6 +707,11 @@ controls[].notes[]: string
 controls[].reason: string
 controls[].title: string
 controls[].waiting: boolean
+curseWarnings: array
+curseWarnings[]: object
+curseWarnings[].curse: string
+curseWarnings[].role: string
+curseWarnings[].text: string
 cursedCount: number
 customRoleDistribution: boolean
 dawnAnnouncement: null | object

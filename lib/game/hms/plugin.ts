@@ -20,6 +20,7 @@ import { celestialClaims } from './claims.ts';
 import { celestialDawn, celestialNight } from './phases.ts';
 import { hmsTasks } from './tasks.ts';
 import { choiceSpec } from './choices.ts';
+import { curseWarnings } from './curse-warnings.ts';
 import {
   approveQuestions,
   keepApproved,
@@ -74,6 +75,7 @@ export const celestials: ScriptRules = {
   dawnWaits: (g) => holderWaits(g) || isisWaits(g),
   dawnPicks: isisPicks,
   questionSheets,
+  curseWarnings,
   dawn: celestialDawn,
   endDiscovery(g, now) {
     for (const { id, name } of eclipsedToday(g)) {

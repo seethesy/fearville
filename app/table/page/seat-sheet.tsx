@@ -7,6 +7,7 @@ import { Check, Minus, Plus, X } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
 import { BubblePicker } from '@/components/bubble-picker';
 import { CurseMark } from '@/components/curse-mark';
+import { CurseWarning } from '@/components/curse-warning';
 import { CurseIcon, RoleIcon } from '@/components/role-icon';
 import { RoleName } from '@/components/role-text';
 import { GlossaryText } from '@/components/glossary-text';
@@ -287,6 +288,11 @@ function SeatFields({
           </span>
         </p>
       )}
+      <CurseWarning
+        warnings={game.curseWarnings}
+        curse={curse?.id}
+        role={character?.id}
+      />
       {seatPicks(control, values).map(draw)}
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A named group of buttons, not form fields. */}
       <div className="seat-life" role="group" aria-label="Life">

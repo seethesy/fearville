@@ -10,6 +10,7 @@
 // tab; nobody is removed here.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { curseLabel } from '@/components/curse-mark';
+import { CurseWarning } from '@/components/curse-warning';
 import {
   PlaceChip,
   ToPlace,
@@ -297,12 +298,19 @@ export function LobbySeatGrid({
     );
   };
 
-  /** Each player's role with the curse under it. */
+  /** Each player's role with the curse under it, and what speaks against it. */
   const slot = (p: Player) => (
-    <span className="place-slot">
-      {p.role ? chip({ kind: 'role', id: p.role, from: p.id }, p) : empty(p)}
-      {p.curse && chip({ kind: 'curse', id: p.curse, from: p.id }, p)}
-    </span>
+    <>
+      <span className="place-slot">
+        {p.role ? chip({ kind: 'role', id: p.role, from: p.id }, p) : empty(p)}
+        {p.curse && chip({ kind: 'curse', id: p.curse, from: p.id }, p)}
+      </span>
+      <CurseWarning
+        warnings={game.curseWarnings}
+        curse={p.curse}
+        role={p.role}
+      />
+    </>
   );
 
   const say =

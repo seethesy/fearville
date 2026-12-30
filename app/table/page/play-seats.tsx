@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { CurseNote } from '@/components/curse-warning';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { RoleIcon } from '@/components/role-icon';
 import { role } from '@/lib/game/types';
@@ -27,7 +28,7 @@ export function LifeState({ alive }: { alive: boolean }) {
 }
 
 /** Every status of a seat, wrapping inside its cell; none is hidden. */
-function SeatStatuses({ player }: { player: Player }) {
+function SeatStatuses({ game, player }: { game: GameView; player: Player }) {
   const statuses = player.statuses ?? [];
   return (
     <span className="seat-statuses">
@@ -44,6 +45,11 @@ function SeatStatuses({ player }: { player: Player }) {
       ) : (
         <span className="muted">None</span>
       )}
+      <CurseNote
+        warnings={game.curseWarnings}
+        curse={player.curse}
+        role={player.role}
+      />
       {player.notes && <span className="seat-notes">{player.notes}</span>}
     </span>
   );
@@ -149,7 +155,7 @@ export function StorytellerSeats({
                   {vigilOf?.(p.id) && <small>{vigilOf(p.id)}</small>}
                 </span>
                 {(!!p.statuses?.length || p.notes) && (
-                  <SeatStatuses player={p} />
+                  <SeatStatuses game={game} player={p} />
                 )}
               </button>
             </li>
@@ -200,7 +206,7 @@ export function StorytellerSeats({
                     <LifeState alive={p.alive} />
                   </td>
                   <td>
-                    <SeatStatuses player={p} />
+                    <SeatStatuses game={game} player={p} />
                   </td>
                   {vigilOf && <td>{vigilOf(p.id)}</td>}
                   <td>

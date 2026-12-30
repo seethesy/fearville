@@ -8,6 +8,7 @@ import type {
   HmsState,
   NightChoice,
   NightResult,
+  CurseWarning,
   SetupCheck,
   DeathItem,
   Nomination,
@@ -147,6 +148,9 @@ export interface ScriptRules {
     p: Player,
     fields: NightFields,
   ): boolean | undefined;
+  /** Curses that suit a role badly at this table. The Storyteller alone reads
+   * them, and they block nothing. */
+  curseWarnings?(g: Game): CurseWarning[];
   /** The Oracles' questions to approve before the coming night. */
   questionSheets?(g: Game): OracleSheet[];
   /** The Medium, whose choice wakes a dead player the moment it is known. */
