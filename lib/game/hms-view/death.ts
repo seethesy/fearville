@@ -14,6 +14,7 @@ import { fateweaverFor } from '../rules/death.ts';
 import { redGiantOptions } from '../hms/death.ts';
 import { AURORA_FIELD, auroraCount, auroraDeath } from '../hms/aurora.ts';
 import { celestialDrunkOptions, isWorkingCelestial } from '../hms/celestial.ts';
+import { isisSaves, livesHeld } from '../hms/isis.ts';
 import { listKey, tulipDeath } from '../hms/red-tulip.ts';
 
 import { select, none, check, roleList, yesNo } from './fields.ts';
@@ -124,6 +125,11 @@ export function celestialDeathFields(
       `The Aurora is impaired, so the number is yours to choose. The true one is ${count.evil}.`,
     );
   }
+  const held = v.role === 'isis' ? livesHeld(g, v) : [];
+  if (held.length)
+    notes.push(
+      `${held.map((p) => p.name).join(', ')} came back to life through ${v.name} (Isis)${healthy(v) ? ' and will die too' : ', who is impaired, so they live on'}.`,
+    );
   if (weaver)
     notes.push(
       `${weaver.name} is the Fateweaver next to them and may redirect this death once.`,
@@ -147,6 +153,10 @@ export function celestialDeathNotes(
       notes.push(
         `${v.name} is the lover of ${p.name} (Star-crossed), who can be killed once they are gone.`,
       );
+  for (const p of isisSaves(g, v))
+    notes.push(
+      `${p.name} (Isis) brings ${v.name} back at the next dawn${healthy(p) ? '' : ', but they are impaired now, so they don’t'}.`,
+    );
   // The Guardian Angel's ward returns once.
   const angel = g.players.find(
     (q) =>

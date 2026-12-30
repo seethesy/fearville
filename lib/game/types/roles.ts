@@ -26,6 +26,7 @@ const DC_PLUS = [
   'redtulip',
   'aurora',
   'dyingstar',
+  'isis',
 ];
 // Never dealt, offered as a mask or Fractured role at smaller tables
 // (the Comet and the rest).
@@ -37,6 +38,7 @@ const DC_MIN: Record<string, number> = {
   dreameater: 8,
   gravedigger: 10,
   necromancer: 11,
+  isis: 11,
 };
 // Divine Celestials characters (the Standard script id stays 'holyMoonStars'
 // so saved tables load; Plus is 'celestialsPlus'). Wording follows the
@@ -167,6 +169,12 @@ export const HMS_ROLES: RoleDef[] = [
     'Loki',
     'traveler',
     'You see the role of every dead player. On Night 3, choose a dead player and become their role, win condition included. If no one is dead, you become the role of the first player to die.',
+  ],
+  [
+    'isis',
+    'Isis',
+    'traveler',
+    'The first 3 players to die are revived. When you die, they all die too. You win if all 3 are alive at once.',
   ],
   [
     'necromancer',

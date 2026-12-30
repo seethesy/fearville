@@ -5,6 +5,7 @@ import { holdsClaim } from '../rules/claims.ts';
 import { declarationControls } from '../rules/fields.ts';
 import { eclipsedToday } from '../hms/solar-eclipse.ts';
 import { choosing, undecided } from '../hms/red-tulip.ts';
+import { isisFields, overLimit } from '../hms/isis.ts';
 import { awaitingLover } from '../hms/star-crossed.ts';
 import { curseLabel } from '../rules/curses.ts';
 import { nameOf } from '../engine/shared.ts';
@@ -89,6 +90,14 @@ export function hmsControls(
               true,
             ),
           ],
+        );
+      const over = overLimit(g);
+      if (over)
+        add(
+          'isisRevives',
+          `Choose who ${over.p.name} revives`,
+          `More players died at the same time than ${over.p.name} (Isis) can bring back. Those you pick are alive again at the next dawn. The others stay dead.`,
+          isisFields(g, over),
         );
       const eclipsed = eclipsedToday(g);
       if (eclipsed)

@@ -14,6 +14,7 @@ import {
 import { hms, roleName, team } from '../rules/shared.ts';
 import { closeBlackHoles } from './black-hole.ts';
 import { tellEvilOfCelestial } from './celestial.ts';
+import { isisAtDawn, isisNews } from './isis.ts';
 import { lokiAtDawn, lokiWaits } from './loki.ts';
 import { openQuestions } from './oracle.ts';
 import { askAtDawn, lapseTulips } from './red-tulip.ts';
@@ -47,6 +48,9 @@ export function celestialDawn(g: Game, now: number) {
   closeBlackHoles(g);
   lapseTulips(g, now);
   forgetEclipsed(g);
+  for (const { kind, player, by } of s.dawnChanges)
+    if (kind === 'revive') (s.revived ??= []).push({ player, by });
+  const returned = isisAtDawn(g);
   for (const ch of s.dawnChanges) {
     const p = person(g, ch.player);
     // A Gravedigger, or a Star-crossed player who lost their lover, takes on
@@ -113,12 +117,12 @@ export function celestialDawn(g: Game, now: number) {
       p.curse === 'amnesiac' || p.curse === 'fractured'
         ? hofCharacterText(g, p)
         : null;
-    const returned = ch.kind === 'revive';
+    const revived = ch.kind === 'revive';
     tell(
       g,
       p.id,
       `${ch.kind === 'revive' ? 'You have returned to life. ' : ''}${masked ?? `Your character is now ${roleName(ch.role)}. Your alignment is ${alignment(p)}.\n${role(ch.role)?.description}`}${evilTeam}`,
-      messageCard(returned ? 'You have returned to life' : 'Your new role', [
+      messageCard(revived ? 'You have returned to life' : 'Your new role', [
         ...characterParts(p),
         ...(others.length ? [playersPart(others, 'The Evil team', true)] : []),
         ...(converted && !others.length
@@ -134,6 +138,7 @@ export function celestialDawn(g: Game, now: number) {
     );
   }
   s.dawnChanges = [];
+  isisNews(g, returned, now);
   lossesAtDawn(g, now);
   // The Shinigami's marks take effect at dawn; marks on the dead fall away.
   for (const id of s.pendingMarks ?? []) {

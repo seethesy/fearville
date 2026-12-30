@@ -148,16 +148,16 @@ export function DawnScreen({
           ];
         })}
       </PlayerTiles>
-      {plan.targets?.map(({ player, ask }) => (
+      {plan.targets?.map(({ player, ask, title, text }) => (
         <section
-          key={player}
+          key={player + ask.key}
           className="dawn-note"
           data-open={!ask.value || undefined}
-          aria-label={`New target for ${name(player)}`}
+          aria-label={title ?? `New target for ${name(player)}`}
         >
           <p>
-            <strong>{name(player)}</strong> is the Executioner and their target
-            is gone.
+            <strong>{name(player)}</strong>{' '}
+            {text ?? 'is the Executioner and their target is gone.'}
           </p>
           <TargetTiles
             ask={ask}

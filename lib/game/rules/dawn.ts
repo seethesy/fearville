@@ -17,9 +17,6 @@ export function hmsDawn(g: Game, now: number, played = true) {
       visits: s.visits,
       dead: s.nightStartDead,
     };
-  for (const { kind, player } of s.dawnChanges)
-    if (kind === 'revive' && !s.revived?.includes(player))
-      (s.revived ??= []).push(player);
   // The role a Fractured player was given lasts through the day.
   if (played) {
     delete s.dayRoles;

@@ -534,7 +534,7 @@ function dreameaterViews() {
 function shinigamiView() {
   const { g, task } = night('celestialsPlus', 'grimreaper', 2);
   const now = Date.now();
-  hms(g).revived = [g.players[2].id, g.players[4].id];
+  hms(g).revived = [2, 4].map((i) => ({ player: g.players[i].id, by: '' }));
   g.nightChoiceTasks = [task];
   g.nightChoiceDeadline = now + 60_000;
   return view(g, { id: g.players[0].id, host: false }, 1, now);

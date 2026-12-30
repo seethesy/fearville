@@ -96,6 +96,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   redtulip:      { other: 'triggered' },                     // + killed by the Horror: break a curse
   aurora:        { other: 'triggered' },                     // + executed: how many Evil players voted for them
   loki:          { card: 'curse-or-control', other: 'learn' }, // see the dead's roles, then become one of them
+  isis:          { other: 'passive' },                       // + the first three to die return, and die with her
   necromancer:   { card: 'protect' },                        // + a dead Haunt returns to life
   nightmare:     { card: 'learn', later: 'curse-or-control' },// + learn a role; later redirect a visit
   asterism:      { other: 'start-knowledge' },               // + three players, exactly one Evil

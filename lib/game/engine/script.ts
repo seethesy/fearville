@@ -19,6 +19,7 @@ import type {
 } from '../types.ts';
 import type { Task } from '../rules/shared.ts';
 import type { DawnNews } from '../dawn-news.ts';
+import type { DawnChoices, DawnTarget } from '../dawn-plan.ts';
 import type { OracleSheet } from '../oracle.ts';
 import type { NightFields } from '../rules/settled.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
@@ -132,6 +133,12 @@ export interface ScriptRules {
   nightWaits?(g: Game): string;
   /** The same before the next dawn, whether or not the night is played. */
   dawnWaits?(g: Game): string;
+  /** What the dawn screen asks besides the deaths, with what is picked so far,
+   * and the command that settles it once nothing is missing. */
+  dawnPicks?(
+    g: Game,
+    picks: DawnChoices['picks'],
+  ): { asks: DawnTarget[]; command?: Command };
   /** Whether a night task of the script's own needs nothing from the
    * Storyteller; undefined leaves it to the shared rules. */
   settled?(

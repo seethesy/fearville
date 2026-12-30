@@ -17,6 +17,7 @@ import {
   isWorkingCelestial,
   keptByCelestial,
 } from './celestial.ts';
+import { isisDied, isisReceives } from './isis.ts';
 import { lokiFollows } from './loki.ts';
 import { missingList, tulipDeath, tulipDied } from './red-tulip.ts';
 import { keptByLover, loverLost, LOVER_LIVES } from './star-crossed.ts';
@@ -44,6 +45,7 @@ const KEPT: Record<string, string> = {
 /** Several deaths by one act are judged as things stood before the first. */
 export function judgeTogether(g: Game, deaths: readonly DeathItem[]) {
   for (const d of deaths) {
+    d.act = deaths[0].id;
     const kept = KEPT[prevent(g, d)];
     if (kept) d.spare = kept;
   }
@@ -93,7 +95,7 @@ export function afterKill(
   if (con?.linked && con.members.includes(v.id))
     for (const m of con.members)
       if (m !== v.id && c['link_' + m] === true && person(g, m).alive)
-        enqueueDeath(g, m, 'Constellation link', { ready: true });
+        enqueueDeath(g, m, 'Constellation link', { ready: true, act: d.id });
   // The Zealot's death always grants the Storyteller an ability, even drunk.
   if (v.role === 'zealot') {
     const granted = clean(c.zealotRole);
@@ -167,6 +169,8 @@ export function afterKill(
       now,
     );
   }
+  judgeTogether(g, isisDied(g, v, d, now));
+  isisReceives(g, v, d, now);
   loverLost(g, v, now);
   lokiFollows(g, v, now);
   tulipDied(g, v, d, c, now);

@@ -315,7 +315,10 @@ void test('a player due back at the next dawn returns at this one', () => {
   assert.equal(back.alive, true);
   assert.equal(back.publicAlive, true);
   assert.match(lastMessage(g, 1), /You have returned to life/);
-  assert.deepEqual(g.hms!.revived, [back.id]);
+  assert.deepEqual(
+    g.hms!.revived!.map((r) => r.player),
+    [back.id],
+  );
 });
 
 void test('the day an Astrophage ends early leads into the skipped night too', () => {

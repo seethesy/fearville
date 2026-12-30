@@ -1694,6 +1694,7 @@ void test('the night orders match the Standard and Plus script', () => {
       'amaterasu',
       'redtulip',
       'aurora',
+      'isis',
       'dyingstar',
       'redgiant',
       'astrophage',

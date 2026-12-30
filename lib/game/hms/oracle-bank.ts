@@ -11,6 +11,7 @@ import {
   seatNeighbors,
   seats,
   team,
+  wasRevived,
 } from '../rules/shared.ts';
 import { checkedAlignment, sinfulDecides } from '../rules/identity.ts';
 import type { OracleQuestion } from '../oracle.ts';
@@ -96,9 +97,7 @@ const RULES: Record<string, Rule> = {
   hauntDied: {
     answer: (g) =>
       g.players.some(
-        (p) =>
-          team(p.role) === 'minion' &&
-          (!p.alive || !!g.hms?.revived?.includes(p.id)),
+        (p) => team(p.role) === 'minion' && (!p.alive || wasRevived(g, p.id)),
       ),
   },
   evilVisitor: {

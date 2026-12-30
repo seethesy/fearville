@@ -268,6 +268,17 @@ function settleTargets(
   });
 }
 
+/** The picks of the script's own that these deaths leave. */
+function settlePicks(
+  g: Game,
+  { picks }: DawnChoices,
+  run: RunStep,
+): DawnTarget[] {
+  const own = rulesFor(g).dawnPicks?.(g, picks);
+  if (own?.command) run(own.command);
+  return own?.asks ?? [];
+}
+
 /** What tonight's Doctor, Eclipse or Pastor does for a player not attacked. */
 function shieldsOf(g: Game) {
   const by = g.players.find((p) => role(p.role)?.team === 'demon')?.role;
@@ -310,13 +321,14 @@ export function dawnPlan(
   const events = settleDeaths(sim, choices, run);
   const targets = settleTargets(sim, choices, run);
   const open = targets.find((t) => !t.ask.value);
+  const asked = [...targets, ...settlePicks(sim, choices, run)];
   const dead = sim.players.filter((p) => !p.alive);
   // Something still missing holds the announcement up, not the plan.
   const waits = dawnWaits(sim);
   dawnBreaks(sim, now);
   return {
     events,
-    ...(targets.length && { targets }),
+    ...(asked.length && { targets: asked }),
     announced: sim.dawnAnnouncement?.playerIds ?? [],
     ...(sim.dawnAnnouncement?.comets && {
       comets: sim.dawnAnnouncement.comets,
@@ -371,5 +383,6 @@ export function announceDawn(
   );
   settleDeaths(g, choices, run);
   settleTargets(g, choices, run);
+  settlePicks(g, choices, run);
   return run({ action: 'dawn' });
 }

@@ -409,6 +409,9 @@ export const stargazerVisitors = (g: Game, p: Player) =>
   stargazerVisitorIds(g, p)?.map((id) =>
     id === ST ? 'an unseen visitor' : person(g, id).name,
   ) ?? null;
+/** Whether this player has come back to life during this game. */
+export const wasRevived = (g: Game, id: string) =>
+  !!g.hms?.revived?.some((r) => r.player === id);
 /** Whom the Shinigami may mark without a visit: everyone living who came back
  * to life during this game and is not marked. */
 export const freeMarks = (g: Game) =>
@@ -418,7 +421,7 @@ export const freeMarks = (g: Game) =>
       !p.departed &&
       !p.marked &&
       p.role !== 'grimreaper' &&
-      !!g.hms?.revived?.includes(p.id),
+      wasRevived(g, p.id),
   );
 // Where the Nightmare sends the haunted player's visit tonight.
 export function nightmareRedirect(g: Game) {

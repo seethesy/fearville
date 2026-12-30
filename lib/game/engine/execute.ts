@@ -181,6 +181,7 @@ export function executeCommand(
     'newTarget',
     'tulipHolder',
     'newLover',
+    'isisRevives',
     'approveQuestions',
     'soberFools',
     'execute',

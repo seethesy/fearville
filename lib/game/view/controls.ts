@@ -199,8 +199,9 @@ export function controls(g: Game, a: Actor, now = Date.now()): Control[] {
 
 // What the table waits for: a declaration a player has made, the one a
 // Vengeful player owes, the new target of an Executioner, the lover of a new
-// Star-crossed player, and whose curse a Red Tulip breaks. A form that only
-// records what might still be declared is not one.
+// Star-crossed player, whose curse a Red Tulip breaks, and whom Isis revives
+// where too many died at once. A form that only records what might still be
+// declared is not one.
 const waitsForStoryteller = (c: Control) =>
   [
     'ruleClaim',
@@ -209,6 +210,7 @@ const waitsForStoryteller = (c: Control) =>
     'eclipseFalls',
     'tulipHolder',
     'newLover',
+    'isisRevives',
   ].includes(c.action);
 
 type Add = (

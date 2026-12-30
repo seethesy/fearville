@@ -188,6 +188,7 @@ export type DeathItem = {
   spare?: string; // suggested reason the death does not happen
   certain?: boolean; // nothing prevents it (the Dreameater's third miss)
   claim?: boolean; // a declaration's kill: its end is told in one public line
+  act?: string; // the same for every death of one act, such as a reap
 };
 /** A public declaration that waits for the Storyteller's ruling. The role is
  * the one the player says they are, never proof that they are. */
@@ -316,7 +317,11 @@ export type HmsState = {
   // The night just finished: Villagers feared, the visits as they landed, and
   // who was dead when it began.
   lastNight?: { feared: string[]; visits: Visit[]; dead: string[] };
-  revived?: string[]; // everyone brought back to life this game
+  /** Everyone brought back to life this game, and by whom. */
+  revived?: { player: string; by: string }[];
+  /** The deaths each Isis undoes at the next dawn, oldest first. `act` is the
+   * same for players who died at the same time. */
+  isis?: Record<string, { player: string; act: string }[]>;
   // Which of a multi-target player's visits the Nightmare moves.
   nightmareRedirectSlot?: number;
   questions: Record<string, string>; // Diviner questions this night

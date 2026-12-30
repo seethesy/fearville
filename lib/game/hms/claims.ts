@@ -85,7 +85,10 @@ function explode(
   const both = [player, target].map((id) => person(g, id));
   const voted = g.ballots.map((b) => b.id);
   const [first] = both.map((p) =>
-    enqueueDeath(g, p.id, SUPERNOVA, { ready: true }),
+    enqueueDeath(g, p.id, SUPERNOVA, {
+      ready: true,
+      act: `${SUPERNOVA} ${player}`,
+    }),
   );
   settleDeath(g, first, both[0], { ...c, outcome: undefined }, now);
   const dead = both.filter((p) => !p.alive);

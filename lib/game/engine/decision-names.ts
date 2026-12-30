@@ -28,6 +28,7 @@ const NAMES: Record<string, string> = {
   redTulip: 'Choose a curse to break',
   tulipHolder: 'Choose whose curse breaks',
   newLover: 'Choose a lover',
+  isisRevives: 'Choose who Isis revives',
   finishDay: 'End the day',
   noExecution: 'No execution',
   resolveDeath: 'Resolve a death',
