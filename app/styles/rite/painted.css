@@ -633,3 +633,113 @@
       url('/rite/scenes/altar-landscape.webp');
   }
 }
+
+/* Lost Souls and Seal of Warding share a stone setting. Keep its bevel
+   outside the grid so that the whole grid still maps to pointer positions. */
+.stone-frame {
+  display: flow-root;
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+  border-radius: 4.4%;
+  background: linear-gradient(
+    135deg,
+    #e1b970,
+    #705535 14%,
+    #37291d 28%,
+    #a57c44 50%,
+    #342a20 72%,
+    #bb945c 93%,
+    #584022
+  );
+  box-shadow:
+    0 0 0 2px #16120f,
+    0 14px 38px #0009,
+    0 2px 8px #000a;
+  --stone-texture: url('/puzzle-room/stone.webp');
+}
+.stone-frame::before,
+.stone-frame::after,
+.stone-grid::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.stone-frame::before {
+  inset: 2px;
+  background:
+    linear-gradient(45deg, #191d20b9, #0b1213ac),
+    var(--stone-texture) center/150%;
+  border-radius: 4%;
+  box-shadow:
+    inset 0 0 8px #000,
+    inset 0 0 0 3px #382918;
+}
+.stone-frame::after {
+  inset: 1.55%;
+  border: 1px solid #c498576b;
+  border-radius: 2.9%;
+}
+.stone-stud {
+  position: absolute;
+  width: 5%;
+  height: 5%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  pointer-events: none;
+}
+.stone-frame .stone-grid {
+  position: relative;
+  margin: 3.4%;
+  width: 93.2%;
+  border-radius: 2%;
+  box-shadow:
+    0 0 0 2px #ad844e,
+    0 0 0 4px #0b0e11,
+    0 0 10px #000;
+  overflow: hidden;
+  background: #080b0e;
+  -webkit-tap-highlight-color: transparent;
+}
+.stone-grid::after {
+  inset: 0;
+  box-shadow: inset 0 0 22px #03080992;
+}
+.stone-grid button {
+  background-image:
+    linear-gradient(150deg, #233b4c3d, #07121a70), var(--stone-texture);
+  background-size: auto, 772%;
+  background-color: #162429;
+  box-shadow:
+    inset 1px 1px 1px #a2c4cd33,
+    inset -1px -1px 1px #0006;
+  border: none;
+  border-radius: 0;
+}
+.stone-grid button:disabled {
+  opacity: 1;
+}
+.stone-grid .seal-stone {
+  background-image:
+    linear-gradient(145deg, #402c48a8, #1a1526ca), var(--stone-texture);
+  box-shadow:
+    inset 1px 1px 1px #e6bb8645,
+    inset -1px -1px 1px #0c0715b5;
+}
+.stone-grid .stone-effects,
+.stone-grid canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+.souls-diamond {
+  fill: #8ea3a5;
+  opacity: 0.51;
+}
+.seal-tray > span {
+  background: #1d1724ed;
+  border: 1px solid #a4875d88;
+}

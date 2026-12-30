@@ -1,3 +1,4 @@
+import '../../app/styles/rite/painted.css';
 import '../../app/styles/souls.css';
 import { useState } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -57,7 +58,7 @@ test('reverse burst includes the grave and travels from the soul when parked', a
   localStorage.removeItem('fearville-motion');
   await render(<Game entry />);
   expect(calls('souls-switch')).toBe(1);
-  const shade = document.querySelector('.souls-shade')!;
+  const shade = document.querySelector('[data-effect="souls-switch"]')!;
   expect(shade.getAnimations()[0].effect!.getComputedTiming().endTime).toBe(
     710,
   );
@@ -73,12 +74,14 @@ test('reverse burst includes the grave and travels from the soul when parked', a
   await expect.element(page.getByText('2 / 2 souls guided')).toBeVisible();
   expect(calls('souls-step')).toBe(10);
   expect(calls('souls-win')).toBe(1);
-  const stars = document.querySelectorAll('.souls-rise');
-  expect(stars).toHaveLength(2);
-  for (const star of stars)
-    expect(
-      star.getAnimations()[0].effect!.getComputedTiming().endTime,
-    ).toBeCloseTo(2000);
+  const finale = document.querySelector('[data-effect="souls-win"]')!;
+  expect(finale.getAnimations()[0].effect!.getComputedTiming().endTime).toBe(
+    2000,
+  );
+  expect(document.querySelectorAll('.souls-diamond path')).toHaveLength(6);
+  expect(document.querySelectorAll('[data-mark] radialGradient')).toHaveLength(
+    8,
+  );
 });
 
 test('keyboard and taps park, resume and correct a route with no idle sounds', async () => {

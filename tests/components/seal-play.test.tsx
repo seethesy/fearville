@@ -1,3 +1,4 @@
+import '../../app/styles/rite/painted.css';
 import { useState } from 'react';
 import { expect, test, vi, afterEach } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -168,13 +169,15 @@ test('entry, reset, finale and undo use the actual transition once', async () =>
   await screen.rerender(view(draft));
   await screen.rerender(view(initial));
   expect(heard().at(-1)).toBe('seal-back');
-  expect(document.querySelectorAll('[data-effect="back"]')).toHaveLength(1);
+  expect(document.querySelectorAll('[data-effect="seal-back"]')).toHaveLength(
+    1,
+  );
   await screen.rerender(view(draft));
   await screen.rerender(view(initial, 1));
-  expect(time('.seal-uncoil')).toBe(525);
+  expect(time('[data-effect="seal-reset"]')).toBe(525);
   await screen.rerender(view(full, 1));
   await screen.rerender(view(full, 1));
-  expect(time('.seal-halo')).toBe(2000);
+  expect(time('[data-effect="seal-win"]')).toBe(2000);
   expect(heard().filter((c) => c === 'seal-win')).toHaveLength(1);
 });
 
@@ -191,4 +194,44 @@ test('a mouse click leaves Extend and starts a separate draft next to the first'
   expect(stone('0:0')).toHaveAttribute('data-status', 'Draft');
   expect(stone('1:0')).toHaveAttribute('data-status', 'Free');
   expect(stone('4:0')).toHaveAttribute('data-status', 'Free');
+});
+
+test('wards keep the engraved marks and their legend colors through formation and lift', async () => {
+  const board: SealBoard = {
+    game: 'seal',
+    version: 1,
+    mask: ['####'],
+    sigils: [
+      { sigil: 'moon', cells: ['0:0', '2:0'] },
+      { sigil: 'star', cells: ['1:0', '3:0'] },
+    ],
+  };
+  await render(<Game board={board} />);
+  const symbols = () =>
+    [...document.querySelectorAll('.seal-grid .seal-sigil')].map(
+      (el) => getComputedStyle(el).color,
+    );
+  const legend = [...document.querySelectorAll('.seal-legend .seal-sigil')].map(
+    (el) => getComputedStyle(el).color,
+  );
+  expect(symbols()).toEqual([...legend, ...legend]);
+  expect(document.querySelectorAll('.ward-jewel')).toHaveLength(2);
+  expect(
+    document.querySelectorAll('.seal-grid .seal-sigil circle'),
+  ).toHaveLength(4);
+  await userEvent.dragAndDrop(stone('0:0'), stone('1:0'));
+  await expect.element(page.getByText('Barrier · 50%')).toBeVisible();
+  expect(symbols()).toEqual([...legend, ...legend]);
+  expect(
+    document.querySelector('.ward-charge')?.getAttribute('stroke-dasharray'),
+  ).toBe('0.5 2');
+  expect(
+    stone('0:0').querySelector('.seal-zone path')?.getAttribute('d'),
+  ).not.toContain('M96');
+  await control('Lift ward').click();
+  expect(symbols()).toEqual([...legend, ...legend]);
+  expect(
+    document.querySelector('.ward-charge')?.getAttribute('stroke-dasharray'),
+  ).toBe('0 2');
+  expect(document.querySelector('.stone-effects canvas')).toBeNull();
 });

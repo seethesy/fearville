@@ -1,3 +1,4 @@
+import '../../app/styles/rite/painted.css';
 import '../../app/styles/puzzles.css';
 import '../../app/styles/souls.css';
 import '../../app/styles/seal.css';

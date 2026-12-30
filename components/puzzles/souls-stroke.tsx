@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { SoulsBoard } from '@/lib/puzzles/boards/boards';
 import { SOUL_MARKS } from '@/lib/puzzles/boards/marks';
-import { soulsSolved, type SoulsPlay } from '@/lib/puzzles/souls/play';
+import { SoulMark } from '@/components/rite/art/stone-marks';
+import type { SoulsPlay } from '@/lib/puzzles/souls/play';
 import { placeOf, type Cell, type Grid } from '@/lib/puzzles/boards/mask';
 
 function center(cell: Cell) {
@@ -29,7 +30,11 @@ function SoulsStroke({
   completed: boolean;
 }) {
   const stroke = useRef<SVGPolylineElement>(null);
+  const core = useRef<SVGPolylineElement>(null);
   const tip = useRef<SVGGElement>(null);
+  const trail = useRef<SVGPolylineElement>(null);
+  const arc = useRef<SVGCircleElement>(null);
+  const orb = useRef<SVGGElement>(null);
   const flow = useRef<Flow>({ path, head: path.length - 1 });
   useLayoutEffect(() => {
     const line = stroke.current;
@@ -50,25 +55,85 @@ function SoulsStroke({
         : 0;
     let frame = 0;
     let last = performance.now();
+    const start = last;
+    const back = goal < head;
+    const travelling = moving && head !== goal;
+    let arrival = 0;
+    function at(position: number) {
+      const i = Math.floor(position);
+      const a = center(route[i]);
+      const b = center(route[i + 1] ?? route[i]);
+      return {
+        x: a.x + (b.x - a.x) * (position - i),
+        y: a.y + (b.y - a.y) * (position - i),
+      };
+    }
+    function idle(now: number) {
+      vibrate(now);
+      frame = requestAnimationFrame(idle);
+    }
+    function vibrate(now: number) {
+      // The pearl and the short gold cut follow the same fractional head
+      // as the stroke, even when the player reverses between two squares.
+      if (orb.current && moving) {
+        const a = now * 0.077;
+        orb.current.setAttribute(
+          'transform',
+          `translate(${0.82 * Math.sin(a)} ${0.82 * Math.cos(a * 1.35)})`,
+        );
+      }
+    }
     function draw(now: number) {
+      vibrate(now);
       const left = goal - head;
-      const speed = Math.max(0.016, Math.abs(left) * 0.012);
+      const speed = Math.max(
+        completed ? 0.024 : 0.016,
+        Math.abs(left) * (completed ? 0.022 : 0.012),
+      );
       head +=
         Math.sign(left) *
         Math.min(Math.abs(left), speed * Math.max(0, Math.min(55, now - last)));
       last = now;
       const i = Math.floor(head);
-      const a = center(route[i]);
-      const b = center(route[i + 1] ?? route[i]);
-      const x = a.x + (b.x - a.x) * (head - i);
-      const y = a.y + (b.y - a.y) * (head - i);
-      line!.setAttribute(
-        'points',
-        [...route.slice(0, i + 1).map(coordinates), x + ',' + y].join(' '),
-      );
+      const { x, y } = at(head);
+      const points = [
+        ...route.slice(0, i + 1).map(coordinates),
+        x + ',' + y,
+      ].join(' ');
+      line!.setAttribute('points', points);
+      core.current?.setAttribute('points', points);
+      if (head === goal && !arrival) arrival = now;
+      const fading = travelling && (!arrival || now - arrival < 174);
+      if (trail.current && arc.current) {
+        const opacity = fading
+          ? Math.min(
+              1,
+              (now - start) / 48,
+              arrival ? 1 - (now - arrival) / 174 : 1,
+            )
+          : 0;
+        arc.current.style.opacity = trail.current.style.opacity =
+          String(opacity);
+        if (fading) {
+          const extent = (back ? 0.52 : -0.7) * Math.min(1, (now - start) / 98);
+          const to = Math.max(0, Math.min(route.length - 1, head + extent));
+          const tail = [x + ',' + y];
+          if (Math.floor(to) !== i)
+            tail.push(coordinates(route[Math.max(i, Math.floor(to))]));
+          const end = at(to);
+          tail.push(end.x + ',' + end.y);
+          trail.current.setAttribute('points', tail.join(' '));
+          arc.current.setAttribute('r', back ? '11' : '14');
+          arc.current.setAttribute(
+            'transform',
+            'rotate(' + (now * 0.009 * 180) / Math.PI + ')',
+          );
+        }
+      }
       pearl!.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
       flow.current = { path: head === goal ? path : route, head };
-      if (head !== goal) frame = requestAnimationFrame(draw);
+      if (fading) frame = requestAnimationFrame(draw);
+      else if (moving && active) frame = requestAnimationFrame(idle);
       group.style.visibility =
         completed && head === goal ? 'hidden' : 'visible';
       pair.toggleAttribute('data-arriving', completed && head !== goal);
@@ -78,15 +143,39 @@ function SoulsStroke({
       cancelAnimationFrame(frame);
       pair.removeAttribute('data-arriving');
     };
-  }, [path, moving, completed]);
+  }, [path, moving, completed, active]);
   if (!path.length) return null;
   return (
     <g opacity={active || completed ? 1 : 0.55}>
       <polyline ref={stroke} className="souls-trace" />
+      <polyline ref={core} className="souls-heart" />
+      <polyline
+        ref={trail}
+        className="souls-cut"
+        fill="none"
+        stroke="var(--gold-top)"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
       <g ref={tip}>
+        <circle
+          ref={arc}
+          fill="none"
+          stroke="var(--gold-top)"
+          strokeWidth="2.2"
+          pathLength="6.283"
+          strokeDasharray="4 2.283"
+        />
         {active ? (
-          <g className="souls-pearl">
-            <circle r="11" fill="currentColor" />
+          <g ref={orb} className="souls-pearl">
+            <circle
+              r="10"
+              stroke="var(--bright)"
+              fill="none"
+              strokeWidth="1.25"
+              opacity=".76"
+            />
+            <circle r="7.6" fill="currentColor" />
             <circle r="5" fill="var(--bright)" />
           </g>
         ) : (
@@ -109,13 +198,11 @@ function GuidedPath({
   soul,
   pair,
   pulse,
-  linked,
 }: {
   path: readonly Cell[];
   soul: Cell;
   pair: number;
   pulse: boolean;
-  linked: boolean;
 }) {
   const ordered = path[0] === soul ? path : [...path].reverse();
   const line = 'M' + ordered.map(coordinates).join(' L');
@@ -133,14 +220,6 @@ function GuidedPath({
     <g className="souls-guided-path" opacity={pulse ? 1 : 0.72}>
       <path d={line} className="souls-trace" />
       <path d={line} className="souls-heart" />
-      {linked && (
-        <path
-          key={'link' + line}
-          d={line}
-          pathLength="1"
-          className="souls-stitch"
-        />
-      )}
       {pulse && (
         <circle
           key={line}
@@ -173,58 +252,10 @@ function GuidedPath({
   );
 }
 
-function SoulMark({ mark, grave }: { mark: string; grave: boolean }) {
-  const icon: Record<string, string> = {
-    moon: 'M5 -13 A14 14 0 1 0 12 7 A12 12 0 0 1 5 -13Z',
-    star: 'M0 -16 L4 -5 15 -5 6 2 10 14 0 7 -10 14 -6 2 -15 -5 -4 -5Z',
-    sun: 'M-8 0A8 8 0 1 0 8 0A8 8 0 1 0 -8 0M0 -17V-13M0 17V13M-17 0H-13M17 0H13M-12 -12L-9 -9M12 -12L9 -9M12 12L9 9M-12 12L-9 9',
-    eye: 'M-16 0 Q0 -20 16 0 Q0 20 -16 0ZM-4 0 A4 4 0 1 0 4 0 A4 4 0 1 0 -4 0',
-    leaf: 'M-10 10 Q-21 -10 13 -14 Q15 19 -10 10 L5 -6 M-10 10 L-16 16',
-    diamond: 'M0 -16L13 0 0 16 -13 0Z',
-    flame: 'M-3 -16 Q13 -8 11 5 Q10 16 0 16 Q-16 15 -11 -6 L-5 0Q0 -4 -3 -16Z',
-  };
+export function soulColor(board: SoulsBoard, i: number) {
   return (
-    <g>
-      {grave ? (
-        <g strokeWidth="3" fill="var(--slate)" stroke="var(--edge)">
-          <path d="M-28 31V-8A28 28 0 0 1 28 -8V31Z" />
-          <path d="M-33 31H33V37H-33Z" />
-          <path
-            d="M-22 24V-8A22 22 0 0 1 22 -8V24"
-            stroke="currentColor"
-            opacity=".46"
-          />
-        </g>
-      ) : (
-        <g>
-          <path
-            fill="currentColor"
-            d="M-38 14Q-27 5 -28 -9A28 28 0 0 1 28 -9Q28 5 38 14L27 10 Q28 26 11 31 L-24 38Q-12 32 -23 20L-27 10Z"
-          />
-          <g fill="var(--night)">
-            <ellipse cx="-9" cy="-15" rx="4" ry="7" />
-            <ellipse cx="9" cy="-15" rx="4" ry="7" />
-            <circle cy="10" r="17" />
-          </g>
-        </g>
-      )}
-      <g transform={grave ? 'translate(0 1)' : 'translate(0 10) scale(.78)'}>
-        {Object.hasOwn(icon, mark) ? (
-          <path
-            d={icon[mark]}
-            stroke="currentColor"
-            strokeWidth="3.5"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            fill="none"
-          />
-        ) : (
-          <text fill="currentColor" fontSize="26" textAnchor="middle" y="9">
-            {mark[0]}
-          </text>
-        )}
-      </g>
-    </g>
+    SOUL_MARKS.find((m) => m.mark === board.pairs[i].mark)?.color ??
+    SOUL_MARKS[i % SOUL_MARKS.length].color
   );
 }
 
@@ -236,7 +267,6 @@ export function SoulsArt({
   disabled,
   linked,
   drawing,
-  finale,
 }: {
   board: SoulsBoard;
   grid: Grid;
@@ -245,21 +275,35 @@ export function SoulsArt({
   disabled: boolean;
   linked?: number;
   drawing: boolean;
-  finale: boolean;
 }) {
   const { paths, drafts, active } = state;
-  const solved = soulsSolved(state);
+  const occupied = new Set([
+    ...paths.routes.flat(),
+    ...drafts.flat(),
+    ...board.pairs.flatMap((p) => [p.soul, p.grave]),
+  ]);
   return (
     <svg
       viewBox={'0 0 ' + grid.width * 100 + ' ' + grid.height * 100}
       aria-hidden="true"
     >
+      <g className="souls-diamond">
+        {grid.cells.map((cell) => {
+          if (occupied.has(cell)) return null;
+          const { x, y } = center(cell);
+          return (
+            <path
+              key={cell}
+              transform={`translate(${x} ${y})`}
+              d="M0 -5L5 0 0 5 -5 0Z"
+            />
+          );
+        })}
+      </g>
       {board.pairs.map(({ mark, soul, grave }, i) => {
         const route = paths.routes[i];
         const draft = drafts[i];
-        const color =
-          SOUL_MARKS.find((m) => m.mark === mark)?.color ??
-          SOUL_MARKS[i % SOUL_MARKS.length].color;
+        const color = soulColor(board, i);
         return (
           <g key={mark} data-route={i} color={'var(--sigil-' + color + ')'}>
             {route && (
@@ -267,7 +311,7 @@ export function SoulsArt({
                 path={route}
                 soul={soul}
                 pair={i}
-                linked={motion && linked === i && !draft.length}
+
                 pulse={motion && !disabled && !draft.length}
               />
             )}
@@ -284,55 +328,12 @@ export function SoulsArt({
                   <g data-mark={cell}>
                     <SoulMark mark={mark} grave={cell === grave} />
                   </g>
-                  <circle
-                    data-orbit={cell}
-                    r="44"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    opacity="0"
-                    strokeDasharray="65 15"
-                  />
-                  {motion && finale && solved && cell === grave && (
-                    <g
-                      className="souls-rise"
-                      style={{
-                        animationDelay: i * 65 + 'ms',
-                        animationDuration: 2000 - i * 65 + 'ms',
-                      }}
-                    >
-                      <path
-                        fill="currentColor"
-                        d="M0 -24L5 -5 19 0 5 5 0 30 -5 5 -19 0 -5 -5Z"
-                      />
-                    </g>
-                  )}
                 </g>
               );
             })}
           </g>
         );
       })}
-      {Array.from({ length: grid.width }, (_, i) => (
-        <g key={i} className="souls-shade" opacity="0">
-          <rect
-            x={i * 100}
-            width="101"
-            height={grid.height * 100}
-            fill="var(--night)"
-          />
-          <path
-            d={'M' + i * 100 + ' 0h100'}
-            stroke="var(--sigil-cyan)"
-            strokeWidth="2"
-          />
-          <path
-            transform={'translate(' + (i * 100 + 50) + ' 0)'}
-            d="M0 -12L3 -3 16 0 3 3 0 12 -3 3 -16 0 -3 -3Z"
-            fill="var(--bright)"
-          />
-        </g>
-      ))}
     </svg>
   );
 }
