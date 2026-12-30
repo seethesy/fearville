@@ -59,13 +59,12 @@ import {
 } from '../message-card.ts';
 // Whether the Medium can give a dead Villager this role's ability tonight:
 // an active night ability whose limited uses are not spent.
-function grantableTonight(g: Game, target: Player, r: string) {
+function grantableTonight(target: Player, r: string) {
   return (
     GRANTABLE.includes(r) &&
     !(r === 'comet' && target.used) &&
     !(r === 'nova' && target.used) &&
-    !(r === 'quasar' && (target.uses ?? 0) >= 2) &&
-    !(r === 'astrologist' && g.night > 5)
+    !(r === 'quasar' && (target.uses ?? 0) >= 2)
   );
 }
 /** Tells the player whom they picked: "You fear Ana." */
@@ -583,7 +582,7 @@ export function reach(
   const fractured = target.curse === 'fractured' && !!target.fractured;
   // A Fractured Villager's roles both count.
   const roles = fractured ? [target.role, target.fractured!] : [actsAs(target)];
-  const can = roles.some((r) => grantableTonight(g, target, r));
+  const can = roles.some((r) => grantableTonight(target, r));
   delete s.medium;
   if (can) s.medium = { medium: medium.id, target: target.id, night: g.night };
   if (medium.id !== ST)

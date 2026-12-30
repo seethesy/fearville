@@ -62,8 +62,6 @@ export function canAct(g: Game, p: Player, r: string) {
   )
     return false;
   if (r === 'illomen' && p.used) return false;
-  // The Astrologist learns on the first 5 nights only.
-  if (r === 'astrologist' && g.night > 5) return false;
   if (p.alive) return true;
   return (
     s.medium?.night === g.night &&

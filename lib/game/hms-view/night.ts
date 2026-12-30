@@ -46,8 +46,8 @@ function astrologistFields(
   );
   notes.push(
     sug
-      ? `Night ${g.night} of 5: show a Villager role in play, not their own and not shown before.`
-      : `Night ${g.night} of 5: no Villager role is left to show, so show nothing.`,
+      ? 'Show a Villager role in play, not their own and not shown before.'
+      : 'No Villager role is left to show, so the stars show nothing.',
   );
 }
 // An Angel whose ability fails may be told another Villager role.

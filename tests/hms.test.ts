@@ -539,26 +539,66 @@ void test('an executed Celestial makes a picked Villager Drunk and fears nobody'
   toNight(g);
   assert.equal(P(g, 4).curse, 'drunk', 'the Drunk curse stays');
 });
-void test('the Astrologist sees 5 different in-play Villager roles over nights 1 to 5', () => {
-  const g = game(EIGHT);
-  for (let night = 1; night <= 5; night++) {
-    assert.ok(
-      tasks(g).some((t) => t.role === 'astrologist'),
-      `night ${night}`,
-    );
+void test('the Astrologist learns a new in-play Villager role every night until none is left', () => {
+  const g = game([
+    'stargazer',
+    'astrologist',
+    'gravedigger',
+    'astronaut',
+    'prophet',
+    'insomniac',
+    'halo',
+    'eclipse',
+    'nightmare',
+    'miasma',
+  ]);
+  const others = g.players
+    .map((p) => p.role)
+    .filter((r) => r !== 'astrologist' && role(r)?.team === 'townsfolk');
+  // A dead player's role still counts, a departed player's does not.
+  P(g, 7).alive = P(g, 7).publicAlive = false;
+  P(g, 8).departed = true;
+  const learnable = others.filter((r) => r !== 'eclipse');
+  const answers: string[] = [];
+  for (let night = 1; night <= learnable.length + 1; night++) {
+    assert.equal(g.night, night);
     finishNight(g);
+    answers.push(
+      g.messages
+        .filter((m) => m.to === P(g, 2).id && /The stars show/.test(m.text))
+        .at(-1)!.text,
+    );
     toNight(g);
   }
   const seen = g.hms!.astrologist[P(g, 2).id];
-  assert.equal(seen.length, 5);
-  assert.equal(new Set(seen).size, 5);
-  assert.ok(!seen.includes('astrologist'));
-  const inPlay = g.players.map((p) => p.role);
-  assert.ok(
-    seen.every((r) => inPlay.includes(r) && role(r)?.team === 'townsfolk'),
+  assert.ok(seen.length > 5, 'learns past Night 5');
+  assert.deepEqual([...seen].sort(), [...learnable].sort());
+  assert.equal(answers.at(-1), 'The stars show you nothing tonight.');
+  assert.equal(answers.filter((a) => /nothing/.test(a)).length, 1);
+  // The Storyteller's step says that nothing is left.
+  upTo(g, 'astrologist');
+  assert.match(
+    view(g, host, 1, clock).controls.find((c) => c.action === 'night')!
+      .description!,
+    /no villager role is left to show/i,
   );
-  assert.equal(g.night, 6);
-  assert.ok(!tasks(g).some((t) => t.role === 'astrologist'));
+  // A Villager role that comes into play later can still be learned.
+  P(g, 9).role = P(g, 9).shown = 'polestar';
+  resolve(g);
+  assert.match(lastMessage(g, 2), /The stars show you the Polestar\./);
+});
+void test('a Gravedigger who took the Astrologist’s ability keeps their own list', () => {
+  const g = game(AFTERLIFE.map((r) => (r === 'halo' ? 'astrologist' : r)));
+  finishNight(g);
+  const source = g.hms!.astrologist[P(g, 4).id];
+  assert.equal(source.length, 1);
+  toNight(g, 4);
+  choose(g, 1, { target: P(g, 4).id });
+  finishNight(g);
+  toNight(g);
+  finishNight(g);
+  assert.equal(g.hms!.astrologist[P(g, 1).id].length, 1);
+  assert.deepEqual(g.hms!.astrologist[P(g, 4).id], source);
 });
 void test('the Stargazer learns every non-hidden visitor to the watched player from night 2', () => {
   const g = game([
@@ -1144,7 +1184,7 @@ void test('an Amnesiac gets generic prompts and raw results', () => {
 // The Villagers' text is the Standard and Plus script's, verbatim.
 const VILLAGER_TEXT: Record<string, string> = {
   astrologist:
-    'Each of the first five nights, learn a different Villager role in play, other than your own.',
+    'Every night, learn another Villager role in play, until you know them all.',
   astronaut:
     'At the start of the game, learn how many seats away the nearest player who registers as Evil sits.',
   stargazer:

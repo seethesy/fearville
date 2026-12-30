@@ -111,7 +111,7 @@ export const HMS_OTHER = [
   'comet',
   'oracle',
   'halo',
-  'astrologist', // to night 5
+  'astrologist',
   'miasma',
   'grimreaper',
   'werewolf',

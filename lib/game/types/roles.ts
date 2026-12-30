@@ -43,7 +43,7 @@ export const HMS_ROLES: RoleDef[] = [
     'astrologist',
     'Astrologist',
     'townsfolk',
-    'Each of the first five nights, learn a different Villager role in play, other than your own.',
+    'Every night, learn another Villager role in play, until you know them all.',
   ],
   [
     'astronaut',
