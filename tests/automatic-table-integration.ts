@@ -16,6 +16,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { waitFor } from './wait-for.ts';
+import { POLICY_VERSION } from '../lib/game/storyteller/score.ts';
 
 const root = path.resolve('dist/server');
 const files = fs
@@ -418,7 +419,7 @@ void test('Tables run by the AI Storyteller', async (t) => {
         );
         assert.equal(
           await stored(second.code, '$.director.policy'),
-          'clue-utility-2',
+          POLICY_VERSION,
         );
         assert.equal((await flip('ai.scoring', 'off')).status, 200);
         // The seat with a choice tonight answers it: the table wakes.

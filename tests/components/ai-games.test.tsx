@@ -1,195 +1,26 @@
-// The AI games of the Admin console in a phone's width, against a stand-in for
-// their addresses that keeps what it is told. The game they show was played by
-// the same code the server plays them with.
-import '../../app/admin.css';
-import '../../app/styles/ai-games.css';
-import { afterEach, beforeEach, expect, inject, test, vi } from 'vitest';
+// The AI games of the Admin console in a phone's width.
+import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
-import { AiGames } from '@/components/admin/ai-games';
-import type { Figures, GameRow } from '@/lib/ai-games/library';
-import type { GameLog } from '@/lib/ai-games/log';
-import type { RunSettings } from '@/lib/ai-games/settings';
-
-const RUN = '00000000-0000-4000-8000-000000000001';
-const log = inject('aiGame');
-const { events, seats } = log;
-const rowOf = (id: number, over: Partial<GameRow> = {}): GameRow => ({
-  id,
-  run: RUN,
-  place: 1,
-  seed: 'shown',
-  script: 'horrors',
-  players: 5,
-  style: 'balanced',
-  speed: 8,
-  state: 'won',
-  winner: 'good',
-  day: 3,
-  reason: 'the Horror is dead',
-  enjoyment: 6.5,
-  checks_tried: 100,
-  checks_failed: 0,
-  app: 'test',
-  policy: 'test',
-  started: 1,
-  ended: 2,
-  real_ms: 1,
-  table_ms: 1,
-  ...over,
-});
-const line = (key: string, games: number, wins: number, seats = games) => ({
-  key,
-  games,
+import { PARTS } from '@/lib/ai-games/enjoyment';
+import {
+  added,
+  button,
+  events,
+  felt,
+  fits,
+  heading,
+  lines,
+  log,
+  open,
+  posted,
+  rowOf,
   seats,
-  wins,
-  enjoyment: 6.5,
-});
-const figuresOf = (games: readonly GameRow[]): Figures => {
-  const won = (w: string) => games.filter((g) => g.winner === w).length;
-  return {
-    games: games.length,
-    good: won('good'),
-    evil: won('evil'),
-    jester: won('jester'),
-    days: 3,
-    enjoyment: 6.5,
-    checks: { tried: 100, failed: 0 },
-    styles: [line('balanced', 40, 10)],
-    players: [line('5', 40, 10)],
-    roles: [line('monster', 12, 9), line('doctor', 40, 10)],
-    curses: [line('sinful', 40, 10)],
-    archetypes: [line('Sleuth', 40, 30, 60)],
-    skills: [line('Expert', 40, 30, 60)],
-  };
-};
+  segment,
+  server,
+  standIn,
+} from './ai-console';
 
-type Sent = { path: string; body?: Record<string, unknown> };
-/** The addresses, and what they were asked. */
-const server = {
-  sent: [] as Sent[],
-  games: [] as GameRow[],
-  /** How much of the game that is on has happened. Null once it is over. */
-  shown: null as number | null,
-  speed: 8,
-  state: 'running',
-  log: log as GameLog | null,
-  fails: '',
-};
-function answer({ path, body }: Sent): Response {
-  const url = new URL(path, 'http://here');
-  const query = url.searchParams;
-  const at = url.pathname.replace('/api/admin/ai-games', '');
-  if (server.fails)
-    return Response.json({ error: server.fails }, { status: 400 });
-  if (at === '/run') {
-    if (server.shown === null)
-      return Response.json(
-        { error: 'This AI game is over.', code: 'AI_GAME_OVER' },
-        { status: 404 },
-      );
-    if (body) {
-      if (body.action === 'speed') server.speed = Number(body.speed);
-      if (body.action === 'pause') server.state = 'paused';
-      if (body.action === 'resume') server.state = 'running';
-      if (body.action === 'stop') server.shown = null;
-      return Response.json({ ok: true });
-    }
-    const last = events[server.shown - 1];
-    const seen = query.get('game') === '147' ? Number(query.get('after')) : 0;
-    return Response.json({
-      id: RUN,
-      state: server.state,
-      place: 1,
-      games: 2,
-      speed: server.speed,
-      script: 'horrors',
-      game: {
-        id: 147,
-        phase: last.phase,
-        cycle: last.cycle,
-        at: last.at,
-        seats: seats.map((s) => ({ ...s, alive: true })),
-        events: events.slice(0, server.shown).filter((e) => e.n > seen),
-      },
-    });
-  }
-  if (at === '/game') {
-    if (body) {
-      server.games = server.games.filter((g) => g.id !== body.id);
-      return Response.json({ ok: true });
-    }
-    const row = server.games.find((g) => String(g.id) === query.get('id'));
-    return Response.json({ row: row ?? rowOf(147), log: server.log });
-  }
-  if (body) {
-    server.shown = 5;
-    return Response.json({ id: RUN });
-  }
-  const winner = query.get('winner');
-  const before = Number(query.get('before') ?? Infinity);
-  const found = server.games.filter((g) => !winner || g.winner === winner);
-  const older = found.filter((g) => g.id < before);
-  return Response.json({
-    figures: figuresOf(found),
-    games: older.slice(0, 50),
-    more: older.length > 50,
-    live:
-      server.shown === null
-        ? []
-        : [
-            {
-              id: RUN,
-              games: 2,
-              place: 1,
-              speed: server.speed,
-              state: server.state,
-              script: 'horrors',
-              players: 5,
-              game: { id: 147, phase: 'night', cycle: 1 },
-            },
-          ],
-  });
-}
-beforeEach(() => {
-  Object.assign(server, {
-    sent: [],
-    games: [],
-    shown: null,
-    speed: 8,
-    state: 'running',
-    log,
-    fails: '',
-  });
-  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
-    const sent: Sent = {
-      path,
-      ...(typeof init?.body === 'string' && {
-        body: JSON.parse(init.body) as Record<string, unknown>,
-      }),
-    };
-    server.sent.push(sent);
-    return answer(sent);
-  });
-});
-afterEach(() => vi.unstubAllGlobals());
-
-const open = () =>
-  render(
-    <div className="admin-shell">
-      <AiGames />
-    </div>,
-  );
-const button = (name: string | RegExp) =>
-  page.getByRole('button', { name, exact: typeof name === 'string' });
-const heading = (name: string) =>
-  page.getByRole('heading', { name, exact: true });
-const lines = () => document.querySelectorAll('.ai-log > li').length;
-const fits = () =>
-  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
-    window.innerWidth,
-  );
-const posted = () => server.sent.filter((s) => s.body).map((s) => s.body);
+standIn();
 
 test('a game is set up and started from the keyboard, exactly as the page shows it', async () => {
   await open();
@@ -205,8 +36,9 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   };
   const focus = (locator: { element: () => Element }) =>
     (locator.element() as HTMLElement).focus();
-  // Tab goes from the heading over Cancel to the version, and on from there.
-  await press('{Tab}{Tab}');
+  // Tab goes from the heading over Cancel and Save as template to the version,
+  // and on from there.
+  await press('{Tab}{Tab}{Tab}');
   await expect
     .element(page.getByRole('radio', { name: 'Standard' }))
     .toHaveFocus();
@@ -217,7 +49,8 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   await expect
     .element(page.getByLabelText('Games', { exact: true }))
     .toHaveFocus();
-  await press('{Backspace}{Backspace}2{Tab}{Tab}{ArrowLeft}');
+  // The speed has the button for what it means before it.
+  await press('{Backspace}{Backspace}2{Tab}{Tab}{Tab}{ArrowLeft}');
   await expect.element(page.getByRole('radio', { name: '4x' })).toBeChecked();
   await press('{Tab}{ArrowLeft}');
   await expect
@@ -262,7 +95,7 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
       .filter((o) => o.disabled)
       .map((o) => o.text),
   ).toEqual(['Monster']);
-  focus(page.getByRole('slider', { name: 'Randomness, Bram' }));
+  focus(page.getByRole('slider', { name: 'Hunches, Bram' }));
   await press('{End}');
   focus(page.getByRole('slider', { name: 'Variety' }));
   await press('{ArrowRight}{ArrowRight}');
@@ -273,7 +106,7 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   focus(start);
   await press('{Enter}');
   await expect.element(heading('Game 147')).toBeVisible();
-  const run = posted()[0] as RunSettings;
+  const [[run]] = added();
   expect(run).toMatchObject({
     script: 'horrors',
     speed: 4,
@@ -286,7 +119,7 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   });
   expect(run.seats.map((s) => s.role)).toEqual(['', 'monster', '', '', '']);
   expect(run.seats.map((s) => s.cpu.skill)).toEqual(Array(5).fill('Expert'));
-  expect(run.seats[1].cpu.randomness).toBe(100);
+  expect(run.seats[1].cpu.hunches).toBe(100);
   // 30, 30, 15, 15 and 20: each one's share of 110.
   expect(run.storyteller).toEqual({
     style: 'custom',
@@ -397,26 +230,30 @@ test('the record counts, narrows, lists and downloads the games', async () => {
   fits();
   const figures = () =>
     [...document.querySelectorAll('.ai-stats > div')].map((d) => d.textContent);
-  expect(figures()).toEqual([
+  expect(figures().slice(0, 7)).toEqual([
     'Games60',
-    'Good wins25%',
-    'Evil wins75%',
-    'Jester wins0%',
-    'Days3.0',
-    'Enjoyment6.5',
-    'Rule checks failed0',
+    'Good wins25% of 60 games',
+    'Evil wins75% of 60 games',
+    'Jester wins0% of 60 games',
+    'Days3.0 of 60 games',
+    'Enjoyment (estimate)6.5 of 60 games',
+    'Rule checks failed0 of 60 games',
   ]);
+  // What the score is made of stands under it, on average.
+  expect(figures().slice(7)).toEqual(
+    Object.values(PARTS).map(({ name }, i) => name + felt[i + 1]),
+  );
   // Fewer than 20 games: the rate says how many. In the script's own order.
   const rows = () =>
     [...document.querySelectorAll('.statistics-table tbody tr')].map((r) =>
       [...r.children].map((c) => c.textContent),
     );
   expect(rows()).toEqual([
-    ['Doctor', '40', '25%', '6.5'],
-    ['Monster', '12', '75% (12 games)', '6.5'],
+    ['Doctor', '40', '25%', ...felt],
+    ['Monster', '12', '75% (12 games)', ...felt],
   ]);
-  await page.getByText('Skill', { exact: true }).click();
-  expect(rows()).toEqual([['Expert', '40', '60', '50%', '6.5']]);
+  await segment('By', 'Skill').click();
+  expect(rows()).toEqual([['Expert', '40', '60', '50%', ...felt]]);
 
   const listed = () => document.querySelectorAll('.ai-list > li').length;
   expect(listed()).toBe(50);
@@ -424,19 +261,36 @@ test('the record counts, narrows, lists and downloads the games', async () => {
   await expect.poll(listed).toBe(60);
   await expect.element(button('Load older')).not.toBeInTheDocument();
 
-  const all = page.getByRole('link', { name: 'Download all' });
+  const taken = page.getByRole('link', { name: 'Download', exact: true });
+  await button('Download all').click();
+  await expect.element(heading('Download 60 games')).toBeVisible();
   await expect
-    .element(all)
-    .toHaveAttribute('href', '/api/admin/ai-games/download');
-  await page.getByText('Good', { exact: true }).first().click();
+    .element(taken)
+    .toHaveAttribute('href', '/api/admin/ai-games/download?bots=1&by=900');
+  await button('Close').first().click();
+  await userEvent.selectOptions(page.getByLabelText('Winner'), 'Good');
   await expect.poll(() => figures()[0]).toBe('Games15');
-  expect(figures()[1]).toBe('Good wins100% (15 games)');
+  expect(figures()[1]).toBe('Good wins100% of 15 games');
   expect(listed()).toBe(15);
+  await button('Download all').click();
   await expect
-    .element(all)
-    .toHaveAttribute('href', '/api/admin/ai-games/download?winner=good');
+    .element(taken)
+    .toHaveAttribute(
+      'href',
+      '/api/admin/ai-games/download?winner=good&bots=1&by=900',
+    );
+  // The questions for an LLM go with it when they are asked for.
+  await page.getByRole('dialog').getByRole('checkbox').click();
   await expect
-    .element(page.getByRole('link', { name: 'Download game 160' }))
+    .element(taken)
+    .toHaveAttribute(
+      'href',
+      '/api/admin/ai-games/download?winner=good&bots=1&by=900&questions=1',
+    );
+  await button('Close').first().click();
+  await button('Download game 160').click();
+  await expect
+    .element(taken)
     .toHaveAttribute('href', '/api/admin/ai-games/download?game=160');
 });
 
@@ -456,6 +310,27 @@ test('deleting a game asks once, and takes it out of the list and the figures', 
   await expect
     .poll(() => document.querySelector('.ai-stats dd')?.textContent)
     .toBe('1');
+});
+
+test('a score of the old way says so, in the game and beside the averages', async () => {
+  server.games = [
+    rowOf(12, { formula: null, enjoyment: 4.2, suspense: null }),
+    rowOf(11),
+  ];
+  server.log = null;
+  await open();
+  await expect
+    .element(
+      page.getByText(
+        'On average, of 1 game. Scored the old way, and in no average here: 1 game.',
+      ),
+    )
+    .toBeVisible();
+  await button('View game 12').click();
+  await expect
+    .element(page.getByText('Scored the old way: 4.2 from five other parts.'))
+    .toBeVisible();
+  await expect.element(page.getByText('Suspense')).not.toBeInTheDocument();
 });
 
 test('a finished game opens to its whole log, and has the figures of its players', async () => {
@@ -481,20 +356,33 @@ test('a finished game opens to its whole log, and has the figures of its players
   await expect.poll(() => more.open).toBe(true);
   expect(more.textContent).toMatch(/legal choice[^]*Also considered/);
 
+  // How it felt to each player and to the table, part by part.
+  const table = (i: number) =>
+    [
+      ...document
+        .querySelectorAll('.statistics-table')
+        [i].querySelectorAll('tbody tr'),
+    ].map((r) => [...r.children].map((c) => c.textContent));
+  expect(table(0)).toEqual([
+    ...seats.map((s) => [s.name, ...felt]),
+    ['The table', ...felt],
+  ]);
+
   await page.getByText('Stats', { exact: true }).click();
   await expect
-    .poll(() => document.querySelectorAll('.statistics-table tbody tr').length)
-    .toBe(5);
+    .poll(() => document.querySelectorAll('.statistics-table').length)
+    .toBe(2);
+  expect(table(1)).toHaveLength(5);
+  await button('Download').click();
   await expect
     .element(page.getByRole('link', { name: 'Download' }))
     .toHaveAttribute('href', '/api/admin/ai-games/download?game=147');
+  await button('Close').first().click();
 
-  // One that could not be saved says so, and has nothing to download.
+  // One that could not be saved says so.
   await button('All games').click();
   await expect.element(button('View game 146')).toBeVisible();
-  await expect
-    .element(page.getByRole('link', { name: 'Download game 146' }))
-    .not.toBeInTheDocument();
+  await expect.element(page.getByText('5 players · no log')).toBeVisible();
   server.log = null;
   await button('View game 146').click();
   await expect

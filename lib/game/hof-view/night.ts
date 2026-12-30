@@ -94,8 +94,9 @@ function mayorFields(
 ) {
   const held = p ? mayorGoodRoles(g, p) : [];
   const villagers = none.concat(roles((x) => x === 'townsfolk'));
+  // A second role a Voodoo Doctor's curse brought can also be a mask.
   const [first = '', second = '', mask = ''] = works
-    ? [held[0], held[1], g.bluffs[0]]
+    ? [held[0], held[1], g.bluffs.find((id) => !held.includes(id))]
     : [];
   fields.push(
     select('good1', 'Good player’s role', villagers, first, true),

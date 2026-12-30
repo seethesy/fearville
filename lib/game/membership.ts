@@ -1,5 +1,6 @@
 import type { Actor, Game } from './types.ts';
 import { requireThat, log, finishVotingIfReady } from './engine.ts';
+import { loseTarget } from './rules/target.ts';
 import { riteMemberLeft } from '../rite/engine.ts';
 
 export function renameMember(
@@ -55,6 +56,7 @@ export function removeMember(
     delete g.messageReads?.[p.id];
   } else {
     p.departed = true;
+    loseTarget(g, p.id);
     riteMemberLeft(g, p.id, now);
   }
   // An organizer who leaves gives up the table's organizer rights for

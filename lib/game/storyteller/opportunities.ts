@@ -156,7 +156,7 @@ export function opportunityReport(games: readonly OpportunityGame[]): string {
     '  a recorded public act. Rehearsed seats never make a clue public, so',
     '  this stays at zero until such an act is recorded.',
     '',
-    'An impaired recipient’s clue follows the neutral rule over untrue clues',
+    'An impaired recipient’s clue is weighed by what helps Evil, true or not,',
     'and is counted as a choice only. A game with no available choice is',
     'reported as such; nothing is made up for it.',
   ];

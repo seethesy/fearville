@@ -24,7 +24,10 @@ export function migratedD1() {
     params,
     bind: (...values: unknown[]) => statement(sql, values as Value[]),
     run: async () => changes(sql, params),
-    first: async () => (sqlite.prepare(sql).get(...params) ?? null) as never,
+    first: async (column?: string) => {
+      const row = sqlite.prepare(sql).get(...params) ?? null;
+      return (row && column ? row[column] : row) as never;
+    },
     all: async () => ({
       results: sqlite.prepare(sql).all(...params) as never[],
     }),

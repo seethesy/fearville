@@ -171,7 +171,7 @@ void test('searching the reference for a role’s name finds the role', () => {
 
 const TRAVELER_TEXTS = {
   executioner:
-    'At the start of the game, the Storyteller picks your target, who is never the Horror. You win if your target is executed.',
+    'At the start of the game, the Storyteller picks your target, who is never the Horror. You win if your target is executed. If your target dies another way, the Storyteller gives you a new one.',
   guardian:
     'At the start of the game, the Storyteller picks your ward, who is never the Horror. Whenever your ward would die, you die in their place. You win if your ward is alive at the end of the game.',
   juror: 'You win if you vote yes on the execution of 2 other players.',
@@ -211,7 +211,7 @@ void test('the Executioner and the Guardian are told of their target and ward in
     assert.match(told.text, new RegExp(`^Your ${word} is ${other.name}\\.`));
     assert.equal(told.card!.title, `Your ${word}`);
     assert.ok(role(id)!.description.includes(`your ${word}`));
-    const [win] = role(id)!.description.match(/You win if .*$/)!;
+    const [win] = role(id)!.description.match(/You win if .*?\.(?= |$)/)!;
     assert.ok(told.text.endsWith(win), told.text);
   }
 });

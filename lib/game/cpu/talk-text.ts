@@ -66,6 +66,8 @@ export function sentence(claim: Claim, by: string, name: Names): string {
       return claim.target === by
         ? 'I am not Evil.'
         : `I do not think ${name(claim.target)} is Evil.`;
+    case 'dare':
+      return 'If you doubt me, execute me.';
     case 'ask':
       return claim.about === 'role'
         ? `${name(claim.target)}, what is your role?`
@@ -86,6 +88,8 @@ export function claimKey(c: Claim): string {
       return `accuse ${c.target} ${c.of}`;
     case 'defend':
       return 'defend ' + c.target;
+    case 'dare':
+      return 'dare';
     case 'ask':
       return `ask ${c.target} ${c.about}`;
     case 'vote':

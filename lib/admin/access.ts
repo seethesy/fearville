@@ -7,6 +7,12 @@ export function adminAllowlist() {
     .ADMIN_EMAIL_ALLOWLIST;
   return typeof value === 'string' ? value.trim() : '';
 }
+/** What an admin is called, or null once the account is gone. */
+export const adminName = (id: string) =>
+  database()
+    .prepare('SELECT name FROM accounts WHERE id=?')
+    .bind(id)
+    .first<string>('name');
 export async function requirePlayerAccount(id: string) {
   const a = await database()
     .prepare('SELECT role,google_email,email,banned FROM accounts WHERE id=?')

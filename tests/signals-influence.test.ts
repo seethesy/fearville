@@ -132,9 +132,10 @@ void test('evidence moves nothing but a working Librarian’s or Teacher’s clu
   const kinds = new Map<string, number>();
   let moved = 0;
   // Every turn of a game, worked out with and without it.
-  const turn: typeof ENGINE.turn = (g, d, revision, now, evidence) => {
-    const alone = d && propose(g, d, revision, now);
-    const with_ = d && propose(g, d, revision, now, undefined, evidence);
+  const turn: typeof ENGINE.turn = (g, d, revision, now, evidence, talk) => {
+    const at = (heard?: typeof evidence) =>
+      d && propose(g, d, revision, now, undefined, heard, talk);
+    const [alone, with_] = [at(), at(evidence)];
     if (alone && 'step' in alone && with_ && 'step' in with_) {
       const kind =
         alone.step.kind === 'night-task'
@@ -152,9 +153,9 @@ void test('evidence moves nothing but a working Librarian’s or Teacher’s clu
         assert.equal(with_.fact!.sound, true);
       }
     } else assert.deepEqual(with_, alone);
-    return ENGINE.turn(g, d, revision, now, evidence);
+    return ENGINE.turn(g, d, revision, now, evidence, talk);
   };
-  for (const seed of ['trial-20', 'trial-15']) {
+  for (const seed of ['trial-6', 'trial-10']) {
     const t = play({ seed, seats: 10, refresh: true, influence: true, turn });
     assert.equal(t.faults, 0);
     assert.ok(t.clues.every((c) => c.sound || !c.moved));

@@ -162,6 +162,7 @@ export function executeCommand(
     'overridePhase',
     'revoke',
     'resolveDeath',
+    'newTarget',
     'soberFools',
     'execute',
     'withdrawNomination',

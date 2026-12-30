@@ -7,7 +7,9 @@ import { dawnLine } from './dawn-form.ts';
 import { DawnScreen } from './dawn-screen.tsx';
 import { type TableContext } from './display.tsx';
 import { NightCard } from './night-card.tsx';
+import { NewTarget } from './new-target.tsx';
 import { NO_DRAFT, type NightDraft } from './night-form.ts';
+import { controlValues } from './pending.ts';
 import {
   lanternLine,
   lanternState,
@@ -26,6 +28,7 @@ const ORDER_ACTIONS = [
   'nightSkip',
   'dawn',
   'resolveDeath',
+  'newTarget',
 ];
 
 /**
@@ -150,6 +153,15 @@ export function StorytellerNight({
               clock={clock}
             />
           )}
+          {core
+            .filter((c) => c.action === 'newTarget')
+            .map((c) => (
+              <NewTarget
+                key={controlValues(c).player as string}
+                control={c}
+                {...{ game, ...table }}
+              />
+            ))}
           <div className="night-count">
             <span className="figure">
               <span aria-hidden="true">

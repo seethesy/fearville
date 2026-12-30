@@ -74,6 +74,7 @@ function dealt(
   pins: Partial<Omit<Deal, 'setup' | 'roles'>> = {},
   timers: Record<string, number> = {},
   seed = SEED,
+  scored = true,
 ) {
   const setup = setupById(setupId)!;
   const g = standardLobby(setup.players);
@@ -92,7 +93,7 @@ function dealt(
   };
   applyDeal(g, deal, 1);
   const original = structuredClone(g);
-  const table = FakeTable.automatic(seed, g);
+  const table = FakeTable.automatic(seed, g, scored);
   ORIGINAL.set(table, original);
   return table;
 }
@@ -239,12 +240,10 @@ void test('an executed Banshee fears every Villager that night, so the Doctor’
 
 // ---- Basilisk, Lamplighter, Detective (Fear and fire) ----------------------
 
-void test('a Basilisk’s fear makes the Detective’s answer a coin; the Lamplighter learns it; no ability acts before its first night', async () => {
+void test('a Basilisk’s fear makes the Detective’s answer a coin where nothing is scored; the Lamplighter learns it; no ability acts before its first night', async () => {
   const roles = ['carpenter', 'detective', 'apothecary', 'basilisk', 'monster'];
-  const table = dealt('horrors-5-fear-and-fire', roles, {
-    sinfulRole: 'apothecary',
-    sinfulSeat: 3,
-  });
+  const pins = { sinfulRole: 'apothecary', sinfulSeat: 3 };
+  const table = dealt('horrors-5-fear-and-fire', roles, pins, {}, SEED, false);
   const script: PlayScript = {
     nights: { 1: { 4: [2], 2: [1, 3], 3: [2] } },
     days: {},

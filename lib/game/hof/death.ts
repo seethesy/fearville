@@ -34,6 +34,7 @@ import {
 import { messageCard, words } from '../message-card.ts';
 import { hms, seats, team, livingNeighbors } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
+import { loseTarget } from '../rules/target.ts';
 import { clean, roleName } from './shared.ts';
 export const savedTonight = (g: Game, id: string) =>
   !!g.hms?.saves?.includes(id);
@@ -163,7 +164,7 @@ export function hofAfterKill(
         now,
       );
     }
-  }
+  } else loseTarget(g, v.id);
   if (v.role === 'hag') {
     (s.hag ??= {})[v.id] = working;
     log(

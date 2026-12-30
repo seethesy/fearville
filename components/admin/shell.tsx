@@ -9,11 +9,18 @@ import { RemoteSwitches } from './switches';
 import { FeedbackAdmin, FeedbackSummary } from './feedback';
 import { PuzzleTuning } from './puzzles';
 import { AiGames } from './ai-games';
+import { LeaveSets } from './ai-games/setups';
+import { keepAddress } from '@/lib/page-change';
 type Entry = { command: string; output: unknown };
+/** The tab an address opens. AI games keeps its filters there. */
+const tabNow = () =>
+  new URLSearchParams(window.location.search).get('tab') === 'ai'
+    ? 'ai'
+    : 'console';
 export default function AdminShell() {
   const { refresh } = useAccount();
   const text = useTextEditor();
-  const [tab, setTab] = useState('console'),
+  const [tab, setTab] = useState(tabNow),
     [input, setInput] = useState(''),
     [entries, setEntries] = useState<Entry[]>([]),
     [commands, setCommands] = useState<string[]>([]),
@@ -28,10 +35,20 @@ export default function AdminShell() {
     [from, setFrom] = useState(''),
     [to, setTo] = useState(''),
     [offset, setOffset] = useState(0);
+  /** The sets of AI games that leaving their tab would lose, and where to. */
+  const [held, setHeld] = useState(0),
+    [asked, setAsked] = useState<string | null>(null);
   useEffect(() => {
     const timer = setInterval(() => void refresh(), 30000);
     return () => clearInterval(timer);
   }, [refresh]);
+  function open(t: string) {
+    setAsked(null);
+    if (t !== tab)
+      keepAddress(window.location.pathname + (t === 'ai' ? '?tab=ai' : ''));
+    setTab(t);
+    if (t === 'audit') void loadAudit();
+  }
   async function run(command: string, confirmed = false) {
     setBusy(true);
     setError('');
@@ -120,10 +137,7 @@ export default function AdminShell() {
             key={t}
             className={tab === t ? 'primary' : 'secondary'}
             aria-current={tab === t ? 'page' : undefined}
-            onClick={() => {
-              setTab(t);
-              if (t === 'audit') void loadAudit();
-            }}
+            onClick={() => (held && t !== tab ? setAsked(t) : open(t))}
           >
             {t === 'console'
               ? 'Developer console'
@@ -158,7 +172,14 @@ export default function AdminShell() {
         <FeedbackSummary onOpen={() => setTab('feedback')} />
       )}
       {tab === 'puzzles' && <PuzzleTuning />}
-      {tab === 'ai' && <AiGames />}
+      {tab === 'ai' && <AiGames onHold={setHeld} />}
+      {asked && (
+        <LeaveSets
+          sets={held}
+          onLeave={() => open(asked)}
+          onClose={() => setAsked(null)}
+        />
+      )}
       {tab === 'console' && (
         <section className="panel">
           <h2>Developer console</h2>

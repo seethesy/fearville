@@ -669,6 +669,12 @@
 .dawn-note .bubble-field-wrap {
   margin: 12px 0 0;
 }
+.new-target .full {
+  margin-top: 12px;
+}
+.night-path-page .new-target {
+  margin-bottom: 14px;
+}
 .dawn-line,
 .dawn-wins {
   display: block;

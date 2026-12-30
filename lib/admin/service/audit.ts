@@ -13,6 +13,11 @@ export type Plan = {
   before?: unknown;
   after?: unknown;
   output: unknown;
+  /**
+   * An id for the entry. A change made in steps gives the same one at each,
+   * and is written down once, with the first.
+   */
+  entry?: string;
 };
 export type Args = Record<string, string | number>;
 export const db = database;
@@ -24,13 +29,14 @@ export function auditStatement(
   result: string,
   before?: unknown,
   after?: unknown,
+  entry: string = crypto.randomUUID(),
 ) {
   return db()
     .prepare(
-      'INSERT INTO admin_audit(id,at,admin,action,target,parameters,result,before_value,after_value) VALUES (?,?,?,?,?,?,?,?,?)',
+      'INSERT INTO admin_audit(id,at,admin,action,target,parameters,result,before_value,after_value) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING',
     )
     .bind(
-      crypto.randomUUID(),
+      entry,
       Date.now(),
       admin,
       action,
@@ -65,7 +71,20 @@ export async function commit(
       'success',
       plan.before,
       plan.after,
+      plan.entry,
     ),
+    // The entry of an earlier step has to be of this very change.
+    ...(plan.entry
+      ? [
+          assertSQL(
+            'EXISTS (SELECT 1 FROM admin_audit WHERE id=? AND admin=? AND action=? AND parameters=?)',
+            plan.entry,
+            admin.id,
+            action,
+            JSON.stringify(auditParameters(parameters)),
+          ),
+        ]
+      : []),
     db().prepare('DELETE FROM admin_assertions'),
   ]);
   await Promise.allSettled(
@@ -75,6 +94,15 @@ export async function commit(
   if (action.startsWith('text ')) dropPublishedText();
   return { output: plan.output };
 }
+/** Whether a change with this entry of its own was made. */
+export const isLogged = async (entry: string) =>
+  !!(await db()
+    .prepare('SELECT 1 AS yes FROM admin_audit WHERE id=?')
+    .bind(entry)
+    .first());
+/** Refuses the batch it is in once a change with this entry was made. */
+export const unlessLogged = (entry: string) =>
+  assertSQL('NOT EXISTS (SELECT 1 FROM admin_audit WHERE id=?)', entry);
 /**
  * Rethrows a failed admin write. A database refusal (an `assertSQL` guard
  * whose target changed) becomes the public "data changed" message; anything

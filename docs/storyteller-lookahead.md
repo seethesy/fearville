@@ -2,7 +2,7 @@
 
 # One-step lookahead against the live clue policy
 
-Offline only. The live policy (`clue-utility-2`) ranks each
+Offline only. The live policy (`clue-utility-3`) ranks each
 Librarian or Teacher clue on its own and gives the best. This report
 replays the same recorded choices under a one-step lookahead (`lookahead-1`)
 to see whether looking past a choice to the next one gives players
@@ -57,7 +57,7 @@ with a Librarian or Teacher.
 | ------ | ------- | ------------------ | ------------------- | ----------------- | -------------- |
 | lab | 14 | 14 | 5 | 0 | 9 |
 | rehearsal | 154 | 154 | 41 | 0 | 113 |
-| rite | 14 | 14 | 5 | 6 | 3 |
+| rite | 15 | 15 | 5 | 6 | 4 |
 
 ## Results
 
@@ -68,9 +68,9 @@ the chance that the next clue names a seat this one named.
 
 | Personality | Looked past | Changed | Worth, live → lookahead | Story links per pair, live → lookahead | Same seat twice, live → lookahead | Own score given up | Rankings per choice (mean, most) | Candidates scored (mean, most) | Budget ran out |
 | ----------- | ----------- | ------- | ----------------------- | -------------------------------------- | --------------------------------- | ------------------ | -------------------------------- | ------------------------------ | -------------- |
-| `measured-1` | 57 | 27 (47%) | 0.874 → 0.891 | 0.342 → 0.516 | 0.508 → 0.729 | 0.002 | 3.6, 15 | 26.7, 444 | 0 |
-| `mystery-1` | 57 | 27 (47%) | 0.792 → 0.817 | 0.392 → 0.565 | 0.508 → 0.729 | 0.003 | 3.6, 15 | 26.7, 444 | 0 |
-| `plain-1` | 57 | 26 (46%) | 0.958 → 0.968 | 0.342 → 0.509 | 0.508 → 0.723 | 0.000 | 3.6, 15 | 26.7, 444 | 0 |
+| `measured-1` | 57 | 27 (47%) | 0.874 → 0.891 | 0.342 → 0.516 | 0.508 → 0.729 | 0.002 | 3.6, 15 | 26.5, 444 | 0 |
+| `mystery-1` | 57 | 27 (47%) | 0.792 → 0.817 | 0.392 → 0.565 | 0.508 → 0.729 | 0.003 | 3.6, 15 | 26.5, 444 | 0 |
+| `plain-1` | 57 | 26 (46%) | 0.958 → 0.968 | 0.342 → 0.509 | 0.508 → 0.723 | 0.000 | 3.6, 15 | 26.5, 444 | 0 |
 
 The live policy runs one ranking per choice. Worth and story links are
 read from the same features the lookahead weighs, under fixed priors:
@@ -84,7 +84,7 @@ Why each pick connects, for every choice with a clue.
 | Connection | `measured-1` live | `measured-1` lookahead | `mystery-1` live | `mystery-1` lookahead | `plain-1` live | `plain-1` lookahead |
 | ---------- | --- | --- | --- | --- | --- | --- |
 | `no-prior-evidence` | 122 | 122 | 122 | 122 | 122 | 122 |
-| `unrelated` | 37 | 37 | 35 | 35 | 37 | 37 |
+| `unrelated` | 38 | 38 | 36 | 36 | 38 | 38 |
 | `opens-comparison` | 19 | 19 | 20 | 20 | 19 | 19 |
 | `repeats-pair` | 2 | 2 | 3 | 3 | 2 | 2 |
 | `develops-thread` | 1 | 1 | 1 | 1 | 1 | 1 |
@@ -96,7 +96,7 @@ The kind of role each pick names.
 | ---------- | --- | --- | --- | --- | --- | --- |
 | Villagers | 150 | 153 | 152 | 155 | 150 | 152 |
 | Fools | 0 | 0 | 0 | 0 | 0 | 0 |
-| Haunts | 12 | 11 | 12 | 11 | 12 | 11 |
+| Haunts | 13 | 12 | 13 | 12 | 13 | 12 |
 | Horrors | 8 | 8 | 7 | 7 | 8 | 8 |
 
 ## Where the branches end
@@ -135,7 +135,7 @@ The first 10 for `measured-1`, in case order:
 
 ## Verdict
 
-Keep the live policy (`clue-utility-2`). For `measured-1`, the chance that both clues name the same seat rose by 0.221, from 0.508 to 0.729 (at most 0.05 is allowed): the gain in story links comes from aiming both clues at one player.
+Keep the live policy (`clue-utility-3`). For `measured-1`, the chance that both clues name the same seat rose by 0.221, from 0.508 to 0.729 (at most 0.05 is allowed): the gain in story links comes from aiming both clues at one player.
 
 Personality variants and live search each need an independent release
 decision. No weight or prior here is learned from players.

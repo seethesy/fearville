@@ -4,11 +4,12 @@ import { ActionLabel } from '@/components/action-label';
 import { useMessagePreferences } from '@/components/message-preferences';
 import type { Control } from '@/lib/game/types';
 import { type TableContext } from './display.tsx';
+import { NewTarget } from './new-target.tsx';
 import { controlValues } from './pending.ts';
 
 /**
  * What the table wants from the Storyteller now, above the town:
- * a declaration waiting for its ruling and unread private messages first, then
+ * a declaration waiting for its ruling, a new target to pick and unread private messages first, then
  * the day abilities they can record, and the day's reminders as text. Null
  * when there is nothing.
  */
@@ -46,7 +47,10 @@ export function DayNeeds({
     }))
     .filter((p) => p.unread);
   const rule = controls.find((c) => c.action === 'ruleClaim');
-  const waiting = controls.filter((c) => c.waiting && c !== rule);
+  const targets = controls.filter((c) => c.action === 'newTarget');
+  const waiting = controls.filter(
+    (c) => c.waiting && c !== rule && !targets.includes(c),
+  );
   const abilities = controls.filter((c) => !c.waiting);
   if (!controls.length && !unread.length && !hints.length) return null;
   return (
@@ -59,6 +63,13 @@ export function DayNeeds({
           {...{ game, open, submit, controlPending, socket }}
         />
       )}
+      {targets.map((c) => (
+        <NewTarget
+          key={controlValues(c).player as string}
+          control={c}
+          {...{ game, submit, controlPending, socket }}
+        />
+      ))}
       {(waiting.length > 0 || unread.length > 0) && (
         <ul className="need-rows">
           {waiting.map((c) => (

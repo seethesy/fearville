@@ -2,9 +2,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, Square } from 'lucide-react';
 import { clock } from '@/lib/ai-games/entries';
+import { capital } from '@/lib/ai-games/figures';
 import type { RunOrder, RunView } from '@/lib/ai-games/keeper';
+import { roughly, takesStill } from '@/lib/ai-games/pace';
+import type { RunPage } from '@/lib/ai-games/service';
+import { FAST, speedName } from '@/lib/ai-games/settings';
 import { joined, phaseText } from '@/lib/ai-games/watch';
 import { PageTitle, Seg, SPEED_CHOICES } from './controls';
+import { FastGames } from './fast';
+import { What } from './key';
 import { LogView } from './log-view';
 import { ask, reason, Refused } from './request';
 import { Seats } from './seats';
@@ -12,6 +18,45 @@ import { Seats } from './seats';
 /** How often the page asks what is new, in milliseconds. */
 const LOOK = 1000;
 const LOOK_PAUSED = 4000;
+
+/** How fast it plays, and what is left of it at that pace. */
+function Pace({
+  view,
+  busy,
+  onSpeed,
+}: {
+  view: RunView;
+  busy: boolean;
+  onSpeed: (speed: RunView['speed']) => void;
+}) {
+  const { speed, next } = view;
+  const last = view.place === view.games;
+  // To or from Fast it changes with the next game, so the last one has to
+  // stay on its own side.
+  const choices = SPEED_CHOICES.filter(
+    (c) => !last || (c.id === FAST) === (speed === FAST),
+  );
+  const left = roughly(takesStill({ ...view, at: view.game?.at ?? null }));
+  return (
+    <>
+      {choices.length > 1 && (
+        <Seg
+          label="Speed"
+          help={<What topic="speed" />}
+          options={choices}
+          value={next ?? speed}
+          disabled={busy}
+          onChange={onSpeed}
+        />
+      )}
+      <output className="hint">
+        {next &&
+          `This game goes on at ${speedName(speed)}, and the next one starts at ${speedName(next)}. `}
+        {capital(left)} left, an estimate.
+      </output>
+    </>
+  );
+}
 
 /** AI games as they are played: the game that is on, and what can be done. */
 export function Run({
@@ -23,7 +68,7 @@ export function Run({
   onGame: (id: number) => void;
   onRecord: () => void;
 }) {
-  const [view, setView] = useState<RunView | null>(null);
+  const [view, setView] = useState<RunPage | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -44,7 +89,7 @@ export function Run({
           game: String(seen?.id ?? 0),
           after: String(last?.n ?? 0),
         });
-        const next = await ask<RunView>(`/run?${query}`);
+        const next = await ask<RunPage>(`/run?${query}`);
         if (!here) return;
         if (seen && next.game && next.game.id !== seen.id) setPrevious(seen.id);
         shown.current = joined(seen, next.game);
@@ -86,6 +131,7 @@ export function Run({
 
   const game = view?.game;
   const paused = view?.state === 'paused';
+  const fast = view?.speed === FAST;
   return (
     <>
       <div className="ai-top">
@@ -97,11 +143,13 @@ export function Run({
                 ? 'Over'
                 : paused
                   ? 'Paused'
-                  : game
+                  : game && !fast
                     ? phaseText(game.phase, game.cycle)
-                    : 'Starting'}
+                    : fast
+                      ? 'Running'
+                      : 'Starting'}
             </output>
-            {game && (
+            {game && !fast && (
               <span className="ai-place">
                 <span className="sr-only">Table time </span>
                 {clock(game.at)}
@@ -154,12 +202,10 @@ export function Run({
             {paused ? <Play /> : <Pause />}
             {paused ? 'Resume' : 'Pause'}
           </button>
-          <Seg
-            label="Speed"
-            options={SPEED_CHOICES}
-            value={view.speed}
-            disabled={busy}
-            onChange={(speed) => void order({ action: 'speed', speed })}
+          <Pace
+            view={view}
+            busy={busy}
+            onSpeed={(speed) => void order({ action: 'speed', speed })}
           />
           <button
             type="button"
@@ -174,7 +220,16 @@ export function Run({
       ) : (
         !error && <p className="muted">Loading…</p>
       )}
-      {game && (
+      {fast && !over && (
+        <FastGames
+          place={view.place}
+          games={view.games}
+          paused={paused}
+          results={view.results ?? []}
+          onGame={onGame}
+        />
+      )}
+      {game && !fast && (
         <div className="ai-cols">
           <section className="panel">
             <h3>Players</h3>

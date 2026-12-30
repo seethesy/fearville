@@ -2,7 +2,8 @@
 // as Village Square text, so there is a table's talk to study without any
 // person's. The AI Storyteller plays by its mechanics alone, or, in the
 // second game of a matched pair, with the evidence the talk gave.
-import { defaultSeat, type GameSettings } from '../lib/ai-games/settings.ts';
+import type { GameSettings } from '../lib/ai-games/settings.ts';
+import { settledSeat } from './ai-table.ts';
 import { startMatch, step } from '../lib/ai-games/match.ts';
 import type { MatchEvent } from '../lib/ai-games/events.ts';
 import { ENGINE, type Engine } from '../lib/ai-games/state.ts';
@@ -58,7 +59,7 @@ export type TrialOptions = {
 const settingsOf = (o: TrialOptions): GameSettings => ({
   seed: o.seed,
   script: o.script ?? 'horrors',
-  seats: Array.from({ length: o.seats ?? 8 }, (_, i) => defaultSeat(i)),
+  seats: Array.from({ length: o.seats ?? 8 }, (_, i) => settledSeat(i)),
   roles: { from: 'random' },
   storyteller: styleOf('balanced'),
 });
@@ -100,8 +101,9 @@ export function play(o: TrialOptions): Trial {
         return said;
       },
     }),
-    turn(g, d, revision, now) {
-      if (o.listen === false || !d) return ENGINE.turn(g, d, revision, now);
+    turn(g, d, revision, now, _none, talk) {
+      if (o.listen === false || !d)
+        return ENGINE.turn(g, d, revision, now, null, talk);
       const evidence = project(g, observations);
       const scene = sceneOf(g, d, evidence, now);
       const turn = (o.turn ?? ENGINE.turn)(
@@ -110,6 +112,7 @@ export function play(o: TrialOptions): Trial {
         revision,
         now,
         o.influence ? evidence : null,
+        talk,
       );
       if (turn?.faults || turn?.game.director?.pause) faults++;
       if (!scene) return turn;

@@ -243,8 +243,22 @@
     {
       "idx": 34,
       "version": "6",
-      "when": 1798589642659,
-      "tag": "0034_spell_letters",
+      "when": 1798592064645,
+      "tag": "0034_ai_games_console",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1798594335060,
+      "tag": "0035_ai_game_hunches",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1798599669504,
+      "tag": "0036_spell_letters",
       "breakpoints": true
     }
   ]

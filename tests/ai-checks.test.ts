@@ -150,7 +150,8 @@ const BROKEN: Record<Exclude<CheckName, 'views'>, Partial<Engine>> = {
 for (const [name, broken] of Object.entries(BROKEN))
   void test(`a broken rule is caught and named: ${CHECKS[name as CheckName]}`, () => {
     const engine = { ...ENGINE, ...broken };
-    const settings = breakers('broken', 8);
+    // A game that goes on for more than two days.
+    const settings = breakers('broken-1', 8);
     const m = startMatch(settings);
     const events = playOut(m, engine);
     const failed = m.checks.failed.find((f) => f.check === name);

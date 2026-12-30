@@ -29,8 +29,12 @@ not pass through `worker.ts` and so lack these headers.
 
 The Worker's `scheduled()` handler runs once an hour (the cron trigger in
 `wrangler.jsonc`, the same in every environment) and deletes lapsed D1 rows:
-`pruneExpired` in [lib/runtime/expiry.ts](../lib/runtime/expiry.ts). It is
-the only scheduled work; table timers are Durable Object alarms
+`pruneExpired` in [lib/runtime/expiry.ts](../lib/runtime/expiry.ts). It then
+sees that the queue of AI games moves ([ai-games.md](ai-games.md#the-queue)) and
+carries on for up to 20 seconds with saved AI games that need a new score
+([ai-games.md](ai-games.md#enjoyment)). One job that fails holds up none of the
+others ([lib/runtime/cron.ts](../lib/runtime/cron.ts)). There is no other
+scheduled work; table timers are Durable Object alarms
 ([realtime.md](realtime.md)).
 
 Bindings ([wrangler.jsonc](../wrangler.jsonc), local:

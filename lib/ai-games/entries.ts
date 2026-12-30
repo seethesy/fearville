@@ -3,7 +3,8 @@
 // the same everywhere.
 import { STYLE_PARTS } from '../game/storyteller/styles.ts';
 import { curseDef as curseOf, role as roleOf } from '../game/types.ts';
-import type { Archetype, Skill } from '../game/cpu/types.ts';
+import { TELL_TEXT } from '../game/cpu/tells.ts';
+import type { Archetype, HunchKind, Skill } from '../game/cpu/types.ts';
 import {
   CHECKS,
   type Effect,
@@ -28,8 +29,21 @@ export type LogSeat = {
   charge: string;
   archetype: Archetype;
   skill: Skill;
+  /** How often they follow a hunch. None for a player of a game from before
+   * there were hunches, whose figure is `randomness`. */
+  hunches?: number | null;
   randomness: number;
 };
+type Leaning = Pick<LogSeat, 'hunches' | 'randomness'>;
+/** Whether these players follow hunches or, in an older game, chance. The two
+ * are never one figure. */
+export const leaningName = (seats: readonly Leaning[]) =>
+  seats.some((s) => typeof s.hunches === 'number') ? 'Hunches' : 'Randomness';
+/** How often a player does not take the option they think best. */
+export const leaning = (s: Leaning) =>
+  typeof s.hunches === 'number'
+    ? `${s.hunches}% hunches`
+    : `${s.randomness}% random`;
 
 /** What the log can be filtered by. Headings and clocks belong to none. */
 export const KINDS = {
@@ -97,9 +111,18 @@ export function span(ms: number): string {
 }
 const figure = (n: number | null | undefined) =>
   typeof n === 'number' ? n.toFixed(2) : '';
+export const HUNCH_NAMES: Record<HunchKind, string> = {
+  near: 'near miss',
+  gut: 'gut feeling',
+  first: 'first suspicion',
+  follow: 'following the table',
+  slip: 'slip of memory',
+};
 /** How a CPU's choice stood among the others: "Scored 0.44 among 4 legal choices." */
 export function standing(c: Weighed): string {
   const legal = `${c.legal} legal ${c.legal === 1 ? 'choice' : 'choices'}`;
+  if (c.hunch)
+    return `A hunch (${HUNCH_NAMES[c.hunch.kind]}): scored ${figure(c.score)}, ${figure(c.hunch.cost)} below the best of ${legal}.`;
   if (!c.random) return `Scored ${figure(c.score)} among ${legal}.`;
   const score = c.score === null ? '' : ` Its score was ${figure(c.score)}.`;
   return `Drawn at random from ${legal}.${score}`;
@@ -121,6 +144,16 @@ export function answersTable(
     return {
       head: ['Option', 'Given'],
       rows: options.map((o) => [o.label, o.chosen ? 'yes' : '']),
+    };
+  // What helps Evil is one figure, with no parts to it.
+  if (!options.some((o) => o.parts))
+    return {
+      head: ['Option', 'Given', 'Score'],
+      rows: options.map((o) => [
+        o.label,
+        o.chosen ? 'yes' : '',
+        figure(o.score),
+      ]),
     };
   const taken = options.some((o) => o.penalty);
   return {
@@ -282,7 +315,9 @@ function voteRow(v: Vote, { name }: Telling): string[] {
     name(v.seat),
     v.yes === null ? 'no answer' : v.yes ? 'yes' : 'no',
     clock(v.at),
-    c.random ? `${figure(c.score)} (random)`.trim() : figure(c.score),
+    [figure(c.score), c.random ? '(random)' : c.hunch && '(hunch)']
+      .filter(Boolean)
+      .join(' '),
     c.why,
     c.considered.map((x) => `${x.label} (${figure(x.score)})`).join(', '),
   ];
@@ -349,6 +384,50 @@ function beliefs(
   };
 }
 
+/** Evil's whisper. Nobody else at the table knows of it. */
+const pact = (
+  e: MatchEvent & { type: 'pact' },
+  { name }: Telling,
+): Omit<Entry, 'n' | 'at'> => ({
+  kind: 'talk',
+  who: 'Evil',
+  did: 'agrees who will claim what.',
+  said: [
+    ...e.plans.map(({ seat, roles: [first, ...rest] }) => {
+      const other = rest.length
+        ? `, or else the ${rest.map(roleName).join(' or the ')}`
+        : '';
+      return `${name(seat)}: the ${roleName(first)}${other}.`;
+    }),
+    'Known to Evil only.',
+  ].join(' '),
+});
+function saying(
+  e: MatchEvent & { type: 'say' },
+  { name, seat }: Telling,
+): Omit<Entry, 'n' | 'at'> {
+  const lie = seat(e.seat);
+  const honest =
+    e.honest === undefined
+      ? ''
+      : e.honest
+        ? '(Honest)'
+        : `(Lie: ${lie?.name} is the ${roleName(lie?.role ?? '')})`;
+  return {
+    kind: 'talk',
+    who: name(e.seat),
+    did: e.claim ? 'says:' : 'says nothing.',
+    said: [
+      e.text,
+      honest,
+      e.tell && `Everybody can see that ${name(e.seat)} ${TELL_TEXT[e.tell]}.`,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    choice: e.choice,
+  };
+}
+
 const DECLARES = {
   kill: ['declares a kill on', 'keeps their kill.'],
   pardon: ['pardons', 'pardons nobody.'],
@@ -356,7 +435,7 @@ const DECLARES = {
 } as const;
 
 function one(e: MatchEvent, t: Telling): Omit<Entry, 'n' | 'at'> | null {
-  const { name, seat } = t;
+  const { name } = t;
   switch (e.type) {
     case 'visit':
       return visit(e, t);
@@ -386,22 +465,10 @@ function one(e: MatchEvent, t: Telling): Omit<Entry, 'n' | 'at'> | null {
         choice: e.choice,
       };
     }
-    case 'say': {
-      const lie = seat(e.seat);
-      return {
-        kind: 'talk',
-        who: name(e.seat),
-        did: e.claim ? 'says:' : 'says nothing.',
-        said:
-          e.text +
-          (e.honest === undefined
-            ? ''
-            : e.honest
-              ? ' (Honest)'
-              : ` (Lie: ${lie?.name} is the ${roleName(lie?.role ?? '')})`),
-        choice: e.choice,
-      };
-    }
+    case 'say':
+      return saying(e, t);
+    case 'pact':
+      return pact(e, t);
     case 'tell':
       return telling(e, t);
     case 'death':

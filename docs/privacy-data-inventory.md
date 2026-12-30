@@ -63,7 +63,7 @@ and a message of theirs that someone reported, which stays in the report
 under the seat's name and id until a moderator removes it. A guest's own
 reports keep the seat id as the reporter.
 
-Tables that hold no personal data: `cosmetics` (the shop catalogue), `puzzle_generation_versions` (puzzle generator settings), `ai_runs`, `ai_games`, `ai_game_seats` and `ai_game_logs` (games between computer players, [ai-games.md](ai-games.md)) and `admin_assertions` (an empty scratch table for admin checks).
+Tables that hold no personal data: `cosmetics` (the shop catalogue), `puzzle_generation_versions` (puzzle generator settings), `ai_queue`, `ai_templates`, `ai_runs`, `ai_games`, `ai_game_seats`, `ai_game_marks` and `ai_game_logs` (games between computer players, [ai-games.md](ai-games.md)) and `admin_assertions` (an empty scratch table for admin checks). An admin's account id is kept with their answers in `ai_game_pairs`, which are deleted with the account, and in `ai_games.log_by` for a log they removed and `ai_runs.admin` for games they started, which are cleared with it.
 
 ### Feedback forms
 

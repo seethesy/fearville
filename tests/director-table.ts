@@ -99,9 +99,9 @@ export class FakeTable {
     this.parts = new ObjectParts(storage);
   }
   /** A dealt Lanterns game handed to the server. */
-  static automatic(seed = SEED, game = organizedLanterns()) {
+  static automatic(seed = SEED, game = organizedLanterns(), scored = true) {
     const table = new FakeTable();
-    const director = enableAutomatic(game, seed);
+    const director = enableAutomatic(game, seed, scored);
     table.game = game;
     table.meta = {
       code: game.code,

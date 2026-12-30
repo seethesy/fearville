@@ -40,10 +40,10 @@ whatever stopped it.
 | ----- | ------ | ----- | -------- | ------ | -------------------------- | ------------------------ | ------- |
 | 5 | 3 | 24 | 24 | 0 (0%) | 1.5, 1, 3 | 1.5, 1, 3 | Evil 12, Good 12 |
 | 6 | 3 | 24 | 24 | 0 (0%) | 2, 1, 4 | 2, 1, 4 | Evil 12, Good 12 |
-| 7 | 3 | 24 | 24 | 0 (0%) | 2.3, 1, 5 | 2.3, 1, 5 | Evil 12, Good 12 |
+| 7 | 3 | 24 | 24 | 0 (0%) | 2.1, 1, 5 | 2.1, 1, 5 | Evil 12, Good 12 |
 | 8 | 3 | 24 | 24 | 0 (0%) | 2.6, 1, 6 | 2.6, 1, 6 | Evil 12, Good 12 |
-| 9 | 3 | 24 | 24 | 0 (0%) | 2.8, 1, 6 | 2.8, 1, 6 | Evil 12, Good 12 |
-| 10 | 3 | 24 | 24 | 0 (0%) | 3.2, 1, 7 | 3.2, 1, 7 | Evil 12, Good 12 |
+| 9 | 3 | 24 | 24 | 0 (0%) | 2.7, 1, 6 | 2.7, 1, 6 | Evil 12, Good 12 |
+| 10 | 3 | 24 | 24 | 0 (0%) | 3, 1, 7 | 3, 1, 7 | Evil 12, Good 12 |
 
 ## Role coverage
 
@@ -53,23 +53,23 @@ acts only at the start of the game or never at night shows its deals.
 
 | Role | 5 seats | 6 seats | 7 seats | 8 seats | 9 seats | 10 seats |
 | ---- | ----- | ----- | ----- | ----- | ----- | ----- |
-| Doctor (townsfolk) | 8 dealt, 1 steps | 16 dealt, 11 steps (2) | 8 dealt, 7 steps (2) | 16 dealt, 18 steps (6) | 16 dealt, 10 steps (2) | 8 dealt, 11 steps (4) |
-| Detective (townsfolk) | 16 dealt, 24 steps (2) | 16 dealt, 25 steps (3) | 16 dealt, 30 steps (2) | 16 dealt, 34 steps | 16 dealt, 24 steps (2) | 16 dealt, 44 steps (3) |
-| Watchman (townsfolk) | - | - | 8 dealt, 4 steps | 8 dealt, 7 steps (2) | 8 dealt, 8 steps (2) | 16 dealt, 19 steps |
-| Judge (townsfolk) | 8 dealt, 10 steps | - | 8 dealt, 10 steps (3) | 8 dealt, 17 steps (7) | 16 dealt, 31 steps (4) | 16 dealt, 34 steps (7) |
-| Mortician (townsfolk) | - | 16 dealt, 11 steps (1) | 8 dealt, 7 steps (1) | 8 dealt, 12 steps | 16 dealt, 21 steps (3) | 24 dealt, 37 steps (6) |
+| Doctor (townsfolk) | 8 dealt, 1 steps | 16 dealt, 11 steps (2) | 8 dealt, 7 steps (2) | 16 dealt, 17 steps (5) | 16 dealt, 10 steps (2) | 8 dealt, 11 steps (4) |
+| Detective (townsfolk) | 16 dealt, 24 steps (2) | 16 dealt, 25 steps (3) | 16 dealt, 29 steps (3) | 16 dealt, 34 steps | 16 dealt, 24 steps (2) | 16 dealt, 42 steps (4) |
+| Watchman (townsfolk) | - | - | 8 dealt, 4 steps | 8 dealt, 7 steps (2) | 8 dealt, 8 steps (2) | 16 dealt, 18 steps |
+| Judge (townsfolk) | 8 dealt, 10 steps | - | 8 dealt, 10 steps (3) | 8 dealt, 18 steps (8) | 16 dealt, 28 steps (5) | 16 dealt, 35 steps (10) |
+| Mortician (townsfolk) | - | 16 dealt, 11 steps (2) | 8 dealt, 6 steps (1) | 8 dealt, 10 steps | 16 dealt, 18 steps (3) | 24 dealt, 35 steps (5) |
 | Vigilante (townsfolk) | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps |
 | Librarian (townsfolk) | 8 dealt, 8 steps | 8 dealt, 8 steps | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (1) | 24 dealt, 24 steps (3) |
 | Teacher (townsfolk) | - | 8 dealt, 8 steps | 16 dealt, 16 steps (1) | 16 dealt, 16 steps (3) | 16 dealt, 16 steps | 24 dealt, 23 steps (3) |
 | Carpenter (townsfolk) | 16 dealt, 16 steps (2) | - | 16 dealt, 16 steps (1) | 8 dealt, 9 steps (1) | - | - |
-| Lamplighter (townsfolk) | 8 dealt, 10 steps (4) | 16 dealt, 28 steps (2) | 8 dealt, 15 steps (2) | 8 dealt, 16 steps (4) | 16 dealt, 33 steps (1) | 24 dealt, 53 steps (12) |
+| Lamplighter (townsfolk) | 8 dealt, 10 steps (4) | 16 dealt, 28 steps (2) | 8 dealt, 15 steps (2) | 8 dealt, 15 steps (3) | 16 dealt, 33 steps (1) | 24 dealt, 49 steps (11) |
 | Pastor (townsfolk) | - | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 16 dealt, 0 steps | 8 dealt, 0 steps |
 | Executioner (traveler) | - | - | - | 16 dealt, 0 steps | 16 dealt, 0 steps | 16 dealt, 0 steps |
 | Jester (traveler) | - | - | - | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps |
 | Banshee (minion) | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | 8 dealt, 0 steps | - | 8 dealt, 0 steps |
-| Basilisk (minion) | 8 dealt, 12 steps | 8 dealt, 14 steps | 8 dealt, 15 steps | 8 dealt, 18 steps | 16 dealt, 33 steps | 8 dealt, 15 steps |
-| Succubus (minion) | 8 dealt, 11 steps | 8 dealt, 14 steps | 8 dealt, 17 steps | 8 dealt, 13 steps | 8 dealt, 17 steps (2) | 8 dealt, 15 steps |
-| Monster (demon) | 16 dealt, 9 steps (2) | 16 dealt, 17 steps (6) | 16 dealt, 21 steps (7) | 16 dealt, 28 steps (12) | 16 dealt, 29 steps (5) | 16 dealt, 36 steps (8) |
+| Basilisk (minion) | 8 dealt, 12 steps | 8 dealt, 14 steps | 8 dealt, 14 steps (1) | 8 dealt, 18 steps | 16 dealt, 33 steps | 8 dealt, 15 steps |
+| Succubus (minion) | 8 dealt, 11 steps | 8 dealt, 14 steps | 8 dealt, 16 steps | 8 dealt, 13 steps | 8 dealt, 17 steps (1) | 8 dealt, 15 steps |
+| Monster (demon) | 16 dealt, 9 steps (2) | 16 dealt, 17 steps (4) | 16 dealt, 18 steps (3) | 16 dealt, 27 steps (9) | 16 dealt, 26 steps (1) | 16 dealt, 32 steps (1) |
 | Wraith (demon) | 8 dealt, 4 steps | 8 dealt, 6 steps | 8 dealt, 9 steps | 8 dealt, 11 steps | 8 dealt, 14 steps (6) | 8 dealt, 16 steps |
 
 ## Legal opportunities
@@ -78,13 +78,13 @@ Rule events the server settled, by table size.
 
 | Event | 5 seats | 6 seats | 7 seats | 8 seats | 9 seats | 10 seats |
 | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
-| Night deaths settled | 54 | 69 | 83 | 99 | 113 | 122 |
+| Night deaths settled | 54 | 67 | 79 | 96 | 109 | 115 |
 | Deaths prevented | 0 | 2 | 3 | 4 | 5 | 4 |
-| Monster's fear picked | 7 | 9 | 14 | 16 | 22 | 26 |
-| Fractured role told | 0 | 0 | 0 | 45 | 44 | 76 |
+| Monster's fear picked | 7 | 11 | 15 | 18 | 23 | 29 |
+| Fractured role told | 0 | 0 | 0 | 45 | 44 | 75 |
 | Evil introductions | 0 | 0 | 48 | 48 | 48 | 48 |
-| Executions | 37 | 44 | 49 | 58 | 63 | 68 |
-| Vengeful declarations made | 0 | 0 | 3 | 0 | 4 | 3 |
+| Executions | 37 | 42 | 48 | 56 | 62 | 65 |
+| Vengeful declarations made | 0 | 0 | 4 | 0 | 4 | 3 |
 | Vigilante's kills declared | 4 | 4 | 4 | 4 | 4 | 4 |
 
 ## Seat concentration

@@ -20,7 +20,7 @@ import type { Lean } from './lean.ts';
 export type Scene = {
   task: string;
   category: OpportunityCategory;
-  /** Impaired: the answer follows the neutral rule and is never weighed. */
+  /** Impaired: the answer need not be true and evidence never moves it. */
   impaired: boolean;
   /** Legal, truthful clues. */
   options: number;

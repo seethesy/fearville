@@ -4,10 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startMatch, playOut, step } from '../lib/ai-games/match.ts';
 import { readRun } from '../lib/ai-games/settings.ts';
+import { ENGINE, type Engine } from '../lib/ai-games/state.ts';
+import { healthy } from '../lib/game/engine.ts';
+import { propose } from '../lib/game/storyteller/director.ts';
 import {
   NEUTRAL_POLICY,
   POLICIES,
   POLICY_VERSION,
+  SECOND_POLICY,
 } from '../lib/game/storyteller/score.ts';
 import {
   scaled,
@@ -163,4 +167,73 @@ void test('Neutral scores nothing and draws every answer', () => {
     assert.notEqual(e.choice!.how, 'scored');
     for (const o of e.choice!.options) assert.equal(o.score, undefined);
   }
+});
+
+/** Games of ten with an engine that sees each turn before it is taken. */
+function watched(seed: string, see: Engine['turn']) {
+  const settings = aiSettings('horrors', 10, seed);
+  return playOut(startMatch(settings), {
+    ...ENGINE,
+    turn: (...asked) => {
+      see(...asked);
+      return ENGINE.turn(...asked);
+    },
+  });
+}
+
+void test('a failed ability’s answer is weighed for Evil, and the log gives the others', () => {
+  const told = only(
+    watched('failed-1', () => null),
+    'tell',
+  ).filter((e) => e.impaired && e.true !== undefined);
+  assert.ok(told.length);
+  for (const { choice } of told) {
+    assert.equal(choice!.how, 'scored');
+    assert.match(choice!.why, /^Their ability is not working, .+\.$/);
+    assert.match(choice!.why, /Helps Evil most of|Evil is far ahead|hurts it/);
+    assert.ok(choice!.options.length > 1);
+    assert.equal(choice!.options.filter((o) => o.chosen).length, 1);
+    assert.ok(choice!.options.every((o) => typeof o.score === 'number'));
+  }
+});
+
+void test('a working ability is told what it was before failed ones were weighed', () => {
+  let same = 0;
+  watched('failed-2', (g, d, revision, now) => {
+    const before = d && {
+      ...d,
+      policy: SECOND_POLICY,
+      tuning: { ...d.tuning!, favor: undefined },
+    };
+    const [then, today] = [before, d].map(
+      (x) =>
+        x &&
+        propose(
+          { ...g, director: { ...g.director!, policy: x.policy } },
+          x,
+          revision,
+          now,
+        ),
+    );
+    const step = today && 'step' in today && today.step;
+    if (!step || step.kind !== 'night-task') return null;
+    const p = g.players.find((q) => step.task.endsWith(':' + q.id));
+    if (p && !healthy(p)) return null;
+    assert.ok(then && 'step' in then);
+    assert.deepEqual(then.step, step);
+    same++;
+    return null;
+  });
+  assert.ok(same > 10);
+});
+
+void test('a game begun before failed answers were weighed plays to its end', () => {
+  const m = startMatch(aiSettings('horrors', 10, 'failed-1'));
+  delete m.director!.tuning!.favor;
+  m.director!.policy = m.game.director!.policy = SECOND_POLICY;
+  const told = only(playOut(m), 'tell').filter(
+    (e) => e.impaired && e.true !== undefined,
+  );
+  assert.equal(m.ending?.kind, 'won');
+  assert.ok(told.length && told.every((e) => e.choice?.how !== 'scored'));
 });

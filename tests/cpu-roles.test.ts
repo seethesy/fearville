@@ -1,5 +1,5 @@
 // How each role is played: one test for every role in Standard and Plus. An
-// able player with no randomness holds the role over a few games, and what
+// able player with no hunches holds the role over a few games, and what
 // it chose is held against what the role is for.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,8 +8,14 @@ import type { MatchEvent } from '../lib/ai-games/events.ts';
 import type { Match } from '../lib/ai-games/match.ts';
 import { resultIn } from '../lib/game/cpu/read.ts';
 import { resultText } from '../lib/game/cpu/talk-text.ts';
+import { drawsFor } from '../lib/game/cpu/draw.ts';
+import { declareDecision } from '../lib/game/cpu/day.ts';
+import { nightDecision } from '../lib/game/cpu/night.ts';
+import { think } from '../lib/game/cpu/think.ts';
+import type { CpuSettings, Draw, Skill } from '../lib/game/cpu/types.ts';
 import { role } from '../lib/game/types.ts';
 import { aiSettings, only, play } from './ai-table.ts';
+import { dealt, forget, says, sightOf, until } from './cpu-seat.ts';
 
 const SEAT = 's1';
 type Game = { match: Match; events: MatchEvent[]; id: string };
@@ -22,7 +28,7 @@ function withRole(id: string): Game[] {
     id,
     ...play(
       aiSettings('horrorsPlus', 10, `role-${id}-${i}`, {
-        cpu: { skill: 'Expert', randomness: 0, archetype: 'Leader' },
+        cpu: { skill: 'Expert', hunches: 0, archetype: 'Leader' },
         seats: { 1: { role: id } },
       }),
     ),
@@ -124,6 +130,10 @@ const saysRole = (id: string) => () => {
 };
 const votesOn = (g: Game, target: string) =>
   mine(only(g.events, 'vote')).filter((e) => e.target === target);
+/** When the Executioner was last told of a new target, or 0. */
+const newTargetAt = (g: Pick<Game, 'events'>) =>
+  mine(only(g.events, 'tell')).findLast((e) => e.role === 'executioner')?.n ??
+  0;
 const playsNeutral =
   (id: string, check: (g: Game, target: string) => number) => () => {
     let seen = 0;
@@ -157,7 +167,10 @@ const PLAYS: Record<string, () => void> = {
       'no Vigilante ever killed',
     );
     assert.ok(
-      made.some((e) => !e.target && /surer/.test(e.choice.why)),
+      made.some(
+        (e) =>
+          !e.target && /surer|only the first day|not wait/.test(e.choice.why),
+      ),
       'no Vigilante ever waited',
     );
   },
@@ -169,7 +182,7 @@ const PLAYS: Record<string, () => void> = {
     for (const e of made) assert.match(e.choice.why, /the Horror/);
   },
   executioner: playsNeutral('executioner', (g, charge) => {
-    const votes = votesOn(g, charge);
+    const votes = votesOn(g, charge).filter((e) => e.n > newTargetAt(g));
     for (const e of votes) assert.equal(e.yes, true, e.choice.why);
     return votes.length;
   }),
@@ -190,10 +203,10 @@ const PLAYS: Record<string, () => void> = {
       !said.some((e) => e.claim?.kind === 'role' && e.claim.role === 'jester'),
       'a Jester hides what they are',
     );
-    assert.ok(
-      !said.some((e) => e.claim?.kind === 'defend' && e.claim.target === SEAT),
-      'a Jester does not plead for their life',
-    );
+    // The best of them deny it as anybody would, and say to themselves why.
+    for (const e of said)
+      if (e.claim?.kind === 'defend' && e.claim.target === SEAT)
+        assert.match(e.choice.why, /they will wonder why/);
     return mine(only(g.events, 'vote')).length;
   }),
   basilisk: sparesEvil('basilisk', /fear spoils it/),
@@ -247,7 +260,7 @@ const PLAYS: Record<string, () => void> = {
     for (let i = 0; i < 12; i++) {
       const { events } = play(
         aiSettings('horrorsPlus', 10, `idle-${i}`, {
-          cpu: { skill: 'Skilled', randomness: 0 },
+          cpu: { skill: 'Skilled', hunches: 0 },
           seats: { 1: { role: 'ghoul' } },
         }),
       );
@@ -278,7 +291,7 @@ void test('each curse changes how its player plays', () => {
   const all = Array.from({ length: 40 }, (_, i) =>
     play(
       aiSettings('horrors', 9, `curse-${i}`, {
-        cpu: { skill: 'Expert', randomness: 0 },
+        cpu: { skill: 'Expert', hunches: 0 },
       }),
     ),
   );
@@ -353,4 +366,174 @@ void test('the Lamplighter’s answer is about fear alone, also in a saved game'
     resultText(2, { ...yes, yes: false }, () => 'Mara'),
     'On night 2 Mara was not feared.',
   );
+});
+
+void test('an Executioner given a new target plays for that one', () => {
+  for (let i = 0; i < 60; i++) {
+    const { match, events } = play(
+      aiSettings('horrorsPlus', 10, `role-executioner-${i}`, {
+        cpu: { skill: 'Expert', hunches: 0, archetype: 'Leader' },
+        seats: { 1: { role: 'executioner' } },
+      }),
+    );
+    const told = newTargetAt({ events });
+    if (!told) continue;
+    const { charge } = match.minds.find((x) => x.seat === SEAT)!;
+    assert.equal(
+      charge,
+      match.game.players.find((p) => p.id === SEAT)!.charge,
+      'they know the new name',
+    );
+    const votes = mine(only(events, 'vote')).filter(
+      (e) => e.n > told && e.target === charge,
+    );
+    for (const e of votes) assert.equal(e.yes, true, e.choice.why);
+    if (votes.length) return;
+  }
+  assert.fail('no Executioner ever voted on a new target');
+});
+
+const PLUS = [
+  'hexer',
+  'detective',
+  'doctor',
+  'pastor',
+  'teacher',
+  'hunter',
+  'vigilante',
+  'mayor',
+  'jester',
+  'monster',
+];
+/** A Voodoo Doctor in seat 1 on the first night, with the Horror in seat 10. */
+function doctorOfCurses(cpu: Partial<CpuSettings> = {}, seed = 'curse') {
+  const m = dealt('horrorsPlus', PLUS, seed, cpu);
+  return until(m, () => !!sightOf(m, SEAT).view.nightChoice);
+}
+/** Whom the card lets them choose: living Villagers with no curse. */
+const free = (m: Match) =>
+  sightOf(m, SEAT)
+    .view.nightChoice!.options.filter((o) => o.eligible)
+    .map((o) => o.id);
+const curseBy = (m: Match, draw: Draw = () => 0.5) => {
+  const sight = sightOf(m, SEAT);
+  return nightDecision(sight, think(sight), draw)!;
+};
+
+void test('a Voodoo Doctor makes a Drunk of the one player known to learn something every night', () => {
+  for (const role of ['detective', 'judge', 'watchman', 'tracker']) {
+    const m = doctorOfCurses();
+    const [one] = free(m);
+    says(m, one, { kind: 'role', role });
+    const d = curseBy(m);
+    assert.deepEqual(d.value, { targets: [one], pick: 'drunk' }, d.why);
+    assert.match(d.why, /claims the .+Everything they learn may be false/);
+  }
+});
+
+void test('a Voodoo Doctor leaves alone whoever the town will execute next', () => {
+  const m = doctorOfCurses();
+  const [best, next, ...others] = free(m);
+  says(m, best, { kind: 'role', role: 'detective' });
+  says(m, next, { kind: 'role', role: 'doctor' });
+  assert.deepEqual(curseBy(m).value.targets, [best]);
+  // They change their claim twice, and everybody is after them.
+  for (const by of [next, ...others])
+    says(m, by, { kind: 'accuse', target: best, of: 'horror' });
+  says(m, best, { kind: 'role', role: 'judge' });
+  says(m, best, { kind: 'role', role: 'detective' });
+  assert.notEqual(curseBy(m).value.targets[0], best);
+});
+
+void test('with nothing to go by, an able Voodoo Doctor sometimes waits one night, and Amnesiac comes last', () => {
+  const picks = (skill: Skill) => {
+    const seen: Record<string, number> = {};
+    for (let i = 0; i < 40; i++) {
+      const m = doctorOfCurses({ skill }, 'nothing');
+      const d = curseBy(m, drawsFor(`pick-${i}`, 'night'));
+      seen[d.value.pick ?? 'wait'] = (seen[d.value.pick ?? 'wait'] ?? 0) + 1;
+      assert.ok(d.why);
+    }
+    return seen;
+  };
+  const able = picks('Skilled');
+  assert.ok(able.wait > 0 && able.wait < 30, JSON.stringify(able));
+  assert.equal(picks('Skilled').amnesiac ?? 0, 0);
+  assert.equal(picks('Expert').amnesiac ?? 0, 0);
+  const kinds = (seen: Record<string, number>) =>
+    Object.keys(seen).filter((k) => k !== 'wait').length;
+  // A new player takes any of them.
+  assert.ok(kinds(picks('New')) > kinds(picks('Expert')));
+});
+
+void test('an able Vigilante waits on the first day, and shoots the favorite when the next death loses', () => {
+  const m = forget(
+    until(
+      dealt(
+        'horrors',
+        [
+          'vigilante',
+          'detective',
+          'doctor',
+          'pastor',
+          'teacher',
+          'basilisk',
+        ].concat('monster'),
+        'last-shot',
+      ),
+      (x) =>
+        x.game.phase === 'discovery' && !!sightOf(x, 's1').view.controls.length,
+    ),
+  );
+  // Seat 7 is the favorite: two claims that cannot both be true.
+  says(m, 's7', { kind: 'role', role: 'detective' });
+  says(m, 's7', { kind: 'role', role: 'doctor' });
+  for (const by of ['s2', 's3'])
+    says(m, by, { kind: 'accuse', target: 's7', of: 'horror' });
+  const shot = (living: number) => {
+    const sight = sightOf(m, 's1');
+    const last = ['s1', 's7', 's2', 's3', 's4', 's5', 's6'].slice(0, living);
+    const players = sight.view.players.map((p) => ({
+      ...p,
+      publicAlive: last.includes(p.id),
+    }));
+    const seen = { ...sight, view: { ...sight.view, players } };
+    return declareDecision(seen, think(seen), () => 0.5)!;
+  };
+  const early = shot(7);
+  assert.equal(early.value, null);
+  assert.match(early.why, /only the first day/);
+  const late = shot(3);
+  assert.equal(late.value?.target, 's7', late.why);
+});
+
+void test('a Monster who was not told who the Horror is learns it from their own fears', () => {
+  const m = dealt(
+    'horrors',
+    ['doctor', 'basilisk', 'monster', 'detective', 'judge', 'watchman'],
+    'own-fears',
+  );
+  until(m, (x) => x.game.phase === 'discussion' && x.game.day === 2);
+  const { view, open, mind: monster } = sightOf(m, 's2');
+  assert.equal(monster.boss, '', 'nobody told them');
+  const chance = (feared: string[], died: string[]) =>
+    think({
+      view,
+      open: {
+        ...open,
+        deaths: died.map((seat) => ({
+          seat,
+          n: 2,
+          at: 'night' as const,
+          cause: 'night' as const,
+        })),
+      },
+      mind: {
+        ...monster,
+        visits: [{ night: 2, seats: feared, role: 'basilisk' }],
+      },
+    }).horror.s3;
+  // A feared Horror kills nobody.
+  assert.ok(chance(['s3'], []) > chance([], []));
+  assert.ok(chance(['s3'], ['s1']) < chance([], ['s1']));
 });

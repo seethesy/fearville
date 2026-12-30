@@ -4,6 +4,7 @@
 // after a restart from where its storage has it. It has no players to
 // connect, no row among the tables and no account: nothing it does can reach
 // a real game, a push or anybody's stats.
+import { BOTS_VERSION } from '../game/cpu/version.ts';
 import { POLICY_VERSION } from '../game/storyteller/score.ts';
 import { SerialQueue } from '../game/serial.ts';
 import { logTableFault } from '../http/response.ts';
@@ -12,30 +13,46 @@ import type { MatchEvent } from './events.ts';
 import { logOf, seatsOf } from './log.ts';
 import { nextAt, startMatch, step } from './match.ts';
 import {
-  abandonRun,
+  failRun,
   openGame,
   saveGame,
   saveRun,
   type RunState,
 } from './record.ts';
-import type { RunSettings, Speed } from './settings.ts';
+import {
+  FAST,
+  gameOf,
+  seedOf,
+  type RunSettings,
+  type Speed,
+} from './settings.ts';
 import { STARTS_AT, type Match } from './state.ts';
 
 /** The name of the object that plays a run. No table code has a colon. */
 export const runName = (id: string) => 'ai:' + id;
 
-/** The shortest time between two wakes. What falls due in it comes at once. */
+/**
+ * The shortest time between two wakes. What falls due in it comes at once, as
+ * nearly everything does at Fast.
+ */
 const REST = 1000;
 /**
  * The most moments played in one wake, so that a big table never holds up
- * the thread for long. One that is behind wakes again at once.
+ * the thread for long: they take a tenth of a second at 20 players. One that
+ * is behind rests all the same, so that real tables have their turn.
  */
 const MOST_STEPS = 16;
-const CATCH_UP = 100;
+const CATCH_UP = 200;
 /** A wake later than this was no wake: the server was away, and time stood. */
 const LATE = 5000;
-/** How often what cannot be saved is tried again before the run is given up. */
-const MOST_TRIES = 12;
+/**
+ * How often a run that cannot go on is tried again before it is given up, and
+ * why it failed then. A build that cannot play a game seldom can the next time.
+ */
+const GIVES_UP = {
+  play: { after: 3, why: 'this version of the app cannot play it' },
+  save: { after: 12, why: 'it could not be saved' },
+} as const;
 const PART = 400_000;
 
 type Run = {
@@ -45,6 +62,8 @@ type Run = {
   /** Which game is on, from 1. */
   place: number;
   speed: Speed;
+  /** The speed from the next game on, when it is another one. */
+  next?: Speed;
   /** Table time read `table` at real time `real`. It stands while paused. */
   clock: { real: number; table: number };
   /** The game that is on, from when it has its number. */
@@ -63,7 +82,12 @@ type Run = {
 };
 type Storage = Pick<
   DurableObjectStorage,
-  'sql' | 'transactionSync' | 'setAlarm' | 'deleteAlarm' | 'deleteAll'
+  | 'sql'
+  | 'transactionSync'
+  | 'getAlarm'
+  | 'setAlarm'
+  | 'deleteAlarm'
+  | 'deleteAll'
 >;
 /** What the page of a running game shows. Everything after event `after`. */
 export type RunView = {
@@ -72,8 +96,14 @@ export type RunView = {
   place: number;
   games: number;
   speed: Speed;
+  /** The speed from the next game on, when it is another one. */
+  next: Speed | null;
   script: RunSettings['script'];
-  /** Null between two games. */
+  players: number;
+  /**
+   * Null between two games. Nobody can follow one at Fast: it comes without
+   * its players and events, which are read once it is over.
+   */
   game: {
     id: number;
     phase: Match['game']['phase'];
@@ -98,16 +128,22 @@ export class RunKeeper {
   private db: () => D1Database;
   private app: string;
   private now: () => number;
+  private moveOn: () => Promise<void>;
+  /** What it was at when something was thrown. */
+  private at: keyof typeof GIVES_UP = 'save';
   constructor(
     storage: Storage,
     db: () => D1Database,
     app: string,
     now: () => number = () => Date.now(),
+    /** Tells the queue that a lane is free. */
+    moveOn: () => Promise<void> = async () => {},
   ) {
     this.storage = storage;
     this.db = db;
     this.app = app;
     this.now = now;
+    this.moveOn = moveOn;
   }
 
   // ------------------------------------------------------- what is kept
@@ -246,10 +282,11 @@ export class RunKeeper {
   private async begin(now: number) {
     const run = this.run!;
     const { settings } = run;
-    // Its own seed, and the same one if this is tried again.
-    const seed = `${run.id.replaceAll('-', '').slice(0, 10)}-${run.place}`;
-    const { games: _, speed: __, ...game } = settings;
-    const match = startMatch({ ...game, seed });
+    // The same one if this is tried again.
+    const seed = seedOf(run.id, run.place, settings);
+    this.at = 'play';
+    const match = startMatch(gameOf(settings, seed));
+    this.at = 'save';
     const id = await openGame(
       this.db(),
       {
@@ -262,6 +299,7 @@ export class RunKeeper {
         speed: run.speed,
         app: this.app,
         policy: POLICY_VERSION,
+        bots: BOTS_VERSION,
       },
       now,
     );
@@ -308,6 +346,8 @@ export class RunKeeper {
           realMs: spent,
           app: apps.join(', then '),
           policy: match.director?.policy ?? POLICY_VERSION,
+          // After a deploy, the bots that finished it.
+          bots: BOTS_VERSION,
           stopped,
         }),
         now,
@@ -315,12 +355,18 @@ export class RunKeeper {
     }
     const last = run.state === 'stopped' || run.place >= run.settings.games;
     if (last && run.state !== 'stopped') run.state = 'done';
-    if (!last) run.place++;
+    if (!last) {
+      run.place++;
+      run.speed = run.next ?? run.speed;
+      delete run.next;
+    }
     await saveRun(this.db(), run.id, run).run();
     delete this.match;
     delete run.game;
     run.tries = 0;
     if (!last) return this.keep();
+    // Before anything is forgotten: if it fails, the same end is tried again.
+    await this.moveOn();
     // D1 has it all. What the object kept is no use to anybody.
     this.run = undefined;
     await this.storage.deleteAlarm();
@@ -351,7 +397,9 @@ export class RunKeeper {
     }
     if (!this.match) await this.begin(now);
     if (!this.match!.ending) {
+      this.at = 'play';
       const { events, behind } = this.play(now);
+      this.at = 'save';
       run.tries = 0;
       if (this.match!.ending) this.tally(now);
       this.keep(events);
@@ -374,12 +422,17 @@ export class RunKeeper {
     const kept = this.load();
     if (!kept) return;
     kept.tries = tries;
-    if (tries > MOST_TRIES) {
-      // Given up: nothing more is played. The record says so now, or when
-      // somebody next asks for the run and finds that nothing keeps it.
-      await abandonRun(this.db(), kept.id, now).catch((e: unknown) =>
-        logTableFault(e, 'AiGames.giveUp', runName(kept.id)),
-      );
+    const { after, why } = GIVES_UP[this.at];
+    this.at = 'save';
+    if (tries > after) {
+      // Given up: nothing more of it is played. The queue says so now, or
+      // when it is next looked at and nothing keeps the run.
+      try {
+        await failRun(this.db(), kept.id, why, now);
+        await this.moveOn();
+      } catch (e) {
+        logTableFault(e, 'AiGames.giveUp', runName(kept.id));
+      }
       await this.storage.deleteAlarm();
       await this.storage.deleteAll();
       this.run = undefined;
@@ -417,10 +470,16 @@ export class RunKeeper {
           this.keep();
           break;
         case 'speed':
-          this.rewind(now);
-          run.speed = o.speed;
-          if (game && game.speeds.at(-1) !== o.speed) game.speeds.push(o.speed);
-          await this.schedule(now);
+          delete run.next;
+          // A game can be followed from its start to its end, or not at all.
+          if (game && (o.speed === FAST) !== (run.speed === FAST))
+            run.next = o.speed;
+          else if (o.speed !== run.speed) {
+            this.rewind(now);
+            run.speed = o.speed;
+            game?.speeds.push(o.speed);
+            await this.schedule(now);
+          }
           this.keep();
           break;
         case 'stop':
@@ -441,6 +500,20 @@ export class RunKeeper {
     });
   }
 
+  /**
+   * Whether it has a run to play. One that lost its alarm goes on: an alarm
+   * that failed too often is not sent again.
+   */
+  keeps(): Promise<boolean> {
+    return this.queue.run(async () => {
+      const run = this.load();
+      if (!run) return false;
+      if (run.state !== 'paused' && (await this.storage.getAlarm()) === null)
+        await this.wakeAt(this.now());
+      return true;
+    });
+  }
+
   /** The run as its page shows it, or null once it is over. */
   view(game: number, after: number): Promise<RunView | null> {
     return this.queue.run(async () => {
@@ -448,13 +521,16 @@ export class RunKeeper {
       if (!run) return null;
       const { match } = this;
       const { settings } = run;
+      const fast = run.speed === FAST;
       return {
         id: run.id,
         state: run.state,
         place: run.place,
         games: settings.games,
         speed: run.speed,
+        next: run.next ?? null,
         script: settings.script,
+        players: settings.seats.length,
         game:
           match && run.game
             ? {
@@ -465,12 +541,16 @@ export class RunKeeper {
                     ? match.game.night
                     : match.game.day,
                 at: Math.max(0, this.tableTime(this.now()) - STARTS_AT),
-                seats: seatsOf(match).map((s, i) => ({
-                  ...s,
-                  alive: match.game.players[i].alive,
-                })),
+                seats: fast
+                  ? []
+                  : seatsOf(match).map((s, i) => ({
+                      ...s,
+                      alive: match.game.players[i].alive,
+                    })),
                 // The page asks for what it has not got, of the game it shows.
-                events: this.events(game === run.game.id ? after : 0),
+                events: fast
+                  ? []
+                  : this.events(game === run.game.id ? after : 0),
               }
             : null,
       };

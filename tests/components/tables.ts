@@ -54,9 +54,17 @@ function nightView(
 }
 
 const host = { id: 'host', host: true };
-/** The end of a night in which seat 3 was attacked, with this role there. */
-function dawnGame(role: string) {
+/**
+ * The end of a night in which seat 3 was attacked, with this role there. They
+ * may be the target of an Executioner in seat 4.
+ */
+function dawnGame(role: string, target = false) {
   const { g } = night('horrorsPlus', 'tracker', 2);
+  if (target) {
+    const executioner = g.players[3];
+    executioner.role = executioner.shown = 'executioner';
+    executioner.charge = g.players[2].id;
+  }
   const victim = g.players[2];
   victim.role = victim.shown = role;
   enqueueDeath(g, victim.id, 'Wraith', { by: 'wraith' });
@@ -80,6 +88,37 @@ function dawnView(role: string, haunt?: number) {
       { ...NO_CHOICES, picks: { [g.players[2].id]: { hunterHaunt } } },
       now,
     ),
+  };
+}
+/**
+ * The target of an Executioner dies: the night's end with the pick still
+ * ahead, what the server answers once seat 5 is picked, and the same table by
+ * day after a kill, with the pick on the page.
+ */
+function newTargetViews() {
+  const now = Date.now();
+  const atDawn = dawnGame('judge', true);
+  atDawn.done = tasks(atDawn)
+    .filter((t) => t.key !== 'deaths')
+    .map((t) => t.key);
+  const [, , , executioner, next] = atDawn.players;
+  const picks = { [executioner.id]: { target: next.id } };
+  const byDay = dawnGame('judge', true);
+  byDay.phase = 'discussion';
+  const [death] = byDay.hms!.deathQueue;
+  death.ready = true;
+  execute(
+    byDay,
+    host,
+    { action: 'resolveDeath', death: death.id, spare: '' },
+    now,
+  );
+  return {
+    dawn: {
+      game: view(atDawn, host, 1, now),
+      picked: dawnPlan(atDawn, { ...NO_CHOICES, picks }, now),
+    },
+    day: view(byDay, host, 1, now),
   };
 }
 /** Tonight's deaths are next, and seat 1's task was put off until after. */
@@ -333,7 +372,13 @@ const tables = () => ({
   /** A night of fourteen tasks, one view for each step. */
   longNight: longNight(),
   /** The end of the night, with a death to announce. */
-  dawns: { judge: dawnView('judge'), hunter: dawnView('hunter', 5) },
+  dawns: {
+    judge: dawnView('judge'),
+    hunter: dawnView('hunter', 5),
+    target: newTargetViews().dawn,
+  },
+  /** By day, an Executioner's target was killed. */
+  newTarget: newTargetViews().day,
 });
 
 /** The whole log of an AI game of five CPU players. */
@@ -347,6 +392,7 @@ function aiGame() {
     realMs: 300_000,
     app: 'test',
     policy: 'test',
+    bots: 1,
   });
 }
 

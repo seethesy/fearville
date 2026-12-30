@@ -260,6 +260,26 @@ test('a dying Hunter’s Haunt is asked for under the Hunter, and dies with them
   });
 });
 
+test('an Executioner whose target dies gets the next one before the morning', async () => {
+  const { game, sent } = await dawn('target');
+  await expect.element(announce).toBeDisabled();
+  const names = tiles('Who is P4’s new target?');
+  expect(
+    names.element().querySelectorAll('[aria-pressed="true"]'),
+  ).toHaveLength(0);
+  // Nobody the rules bar is offered: not the Executioner, not the dead.
+  for (const barred of [/^P3/, /^P4/])
+    await expect
+      .element(names.getByRole('button', { name: barred }))
+      .not.toBeInTheDocument();
+  await names.getByRole('button', { name: /^P5/ }).click();
+  await announce.click();
+  expect(sent()[1]).toMatchObject({
+    picks: { [game.players[3].id]: { target: game.players[4].id } },
+    deaths: [game.players[2].id],
+  });
+});
+
 test('a tap keeps a player alive, and what the server refuses stands by the button', async () => {
   const { game, submit, asked } = await dawn('judge', {
     refuse: 'The Night Rite window is still open.',

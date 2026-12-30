@@ -14,6 +14,7 @@ import {
 } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { execute } from '../lib/game/engine.ts';
+import { chargeVerdict } from '../lib/game/rules/picks.ts';
 import { randomRoleSet } from '../lib/game/random-role-set.ts';
 import { dealCommands, placeCommands } from '../lib/staging/role-set.ts';
 
@@ -189,7 +190,7 @@ export function fillRequiredPicks(g: Game) {
       !g.players.some((q) => q.id === p.charge)
     )
       p.charge = g.players.find(
-        (q) => q.id !== p.id && team(q.role) !== 'demon',
+        (q) => q.id !== p.id && !chargeVerdict(p, q),
       )?.id;
     if (p.curse === 'fractured' && !p.fractured)
       p.fractured = good.find((r) => r.team === 'townsfolk' && !used(r.id))?.id;
