@@ -107,7 +107,7 @@ export function beginNight(g: Game, at: number) {
   g.nightChoiceDeadline = g.sandbox
     ? Number.MAX_SAFE_INTEGER
     : at + (g.timers.nightChoice ?? 60) * 1000;
-  hmsBeginNight(g);
+  hmsBeginNight(g, at);
   // A Fractured player learns tonight's role with everybody else's nightfall,
   // so its choice opens beside theirs.
   for (const p of g.players) if (p.alive && !p.departed) giveNextRole(g, p, at);

@@ -308,6 +308,7 @@ online.visit.house: string
 online.visit.id: string
 online.visit.session: string
 online.warning: boolean
+ownCurses: number
 ownDeclaration: null | object
 ownDeclaration.target: string
 ownDeclaration.what: string
@@ -905,6 +906,7 @@ oracleSheets[].roles[]: object
 oracleSheets[].roles[].id: string
 oracleSheets[].roles[].inPlay: boolean
 oracleSheets[].roles[].side: string
+ownCurses: number
 ownDeclaration: null
 pendingBodyguard: null | string
 pendingDeaths: number
@@ -1242,6 +1244,16 @@ ruling.about: string
 ruling.executions: array
 ruling.executions[]: object
 ruling.executions[].fields: array
+ruling.executions[].fields[]: object
+ruling.executions[].fields[].key: string
+ruling.executions[].fields[].label: string
+ruling.executions[].fields[].options: array
+ruling.executions[].fields[].options[]: object
+ruling.executions[].fields[].options[].label: string
+ruling.executions[].fields[].options[].value: string
+ruling.executions[].fields[].required: boolean
+ruling.executions[].fields[].type: string
+ruling.executions[].fields[].value: string
 ruling.executions[].guardian: string
 ruling.executions[].notes: array
 ruling.executions[].player: string

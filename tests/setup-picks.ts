@@ -6,9 +6,15 @@
 // Sinful Villager.
 import {
   cursedCount,
+  curseKey,
+  curseKeys,
+  FIRST_NIGHTS,
+  ownCurses,
+  takeCurses,
   dealShortage,
   role,
   scriptRoles,
+  SECOND_ROLES,
   setupCounts,
   type Game,
 } from '../lib/game/types.ts';
@@ -37,7 +43,7 @@ export function dealRoles(g: Game, now: number, offset = 0) {
       players: g.players,
       roleDistribution: g.roleDistribution ?? null,
       customRoleDistribution: !!g.roleDistribution,
-      cursedCount: cursedCount(g),
+      ownCurses: ownCurses(g),
     },
     offset,
   ))
@@ -82,7 +88,7 @@ export function randomizeRoles(g: Game, now: number, seed: number | string) {
       script: g.script,
       players: g.players.length,
       counts,
-      cursed: cursedCount(g),
+      cursed: ownCurses(g),
       random: seeded(seed),
     });
   if (!set) throw Error(dealShortage(g) ?? 'No role set fits this table.');
@@ -129,28 +135,28 @@ export function chosenPicks(g: Game) {
     const want = cursedCount(g);
     // A role set's curses are the only (required) curse fields.
     const planned = curses.every((f) => f.required)
-      ? curses.map((f) => f.key.slice('curse_'.length))
-      : TEST_CURSES.slice(0, want);
-    planned.forEach((id, i) => {
-      values['curse_' + id] = villagers[i];
+      ? curses.map((f) => f.key)
+      : curseKeys(takeCurses(TEST_CURSES, ownCurses(g), want));
+    planned.forEach((key, i) => {
+      values[key] = villagers[i];
     });
-    if (values.curse_fractured && !values.fracturedRole) {
+    SECOND_ROLES.forEach((key, copy) => {
+      const holder = values[curseKey('fractured', copy)];
+      if (!holder || values[key]) return;
       const second = fields.find((f) => f.key === 'fracturedRole');
       // Not one of the Horror masks just chosen.
-      values.fracturedRole = second?.options?.find(
+      values[key] = second?.options?.find(
         (o) =>
           o.value && !o.disabled && !Object.values(values).includes(o.value),
       )?.value;
-      values.fracturedNext = g.players.find(
-        (p) => p.id === values.curse_fractured,
-      )?.role;
-    }
+      values[FIRST_NIGHTS[copy]] = g.players.find((p) => p.id === holder)?.role;
+    });
     const sinful = fields.find((f) => f.key === 'redHerring');
     // One saved before the curses were dealt may carry one by now.
     if (
       sinful &&
       (!values.redHerring ||
-        planned.some((id) => values['curse_' + id] === values.redHerring))
+        planned.some((key) => values[key] === values.redHerring))
     )
       values.redHerring = villagers.find(
         (id) =>

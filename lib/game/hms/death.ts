@@ -7,16 +7,15 @@ import {
   type Command,
 } from '../types.ts';
 import { person, log, nameOf, requireThat, healthy } from '../engine/shared.ts';
-import {
-  hms,
-  team,
-  clean,
-  roleName,
-  isGood,
-  fearUntilDawn,
-} from '../rules/shared.ts';
+import { hms, clean, roleName, fearUntilDawn } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
 import { vengefulDied } from '../rules/vengeful.ts';
+import {
+  CELESTIAL,
+  celestialDrunkOptions,
+  isWorkingCelestial,
+  keptByCelestial,
+} from './celestial.ts';
 import { keptByLover, loverLost, LOVER_LIVES } from './star-crossed.ts';
 export function prevent(g: Game, d: DeathItem) {
   const v = person(g, d.player);
@@ -29,14 +28,15 @@ export function prevent(g: Game, d: DeathItem) {
   if (d.night && nova?.night === g.night && nova.players.includes(v.id))
     return 'the Nova';
   if (keptByLover(g, v, d)) return LOVER_LIVES;
+  if (keptByCelestial(g, v, d)) return CELESTIAL;
   if ((v.extraLife ?? 0) > 0) return 'an extra life';
-  if (!d.night && isGood(v) && celestialShield(g, v)) return 'the Celestial';
   return '';
 }
 /** What keeps a player alive, as the Storyteller reads it, where one act may
  * kill whoever does it. */
 const KEPT: Record<string, string> = {
   [LOVER_LIVES]: 'their lover was alive',
+  [CELESTIAL]: 'the Celestial was alive',
 };
 /** Several deaths by one act are judged as things stood before the first. */
 export function judgeTogether(g: Game, deaths: readonly DeathItem[]) {
@@ -45,33 +45,9 @@ export function judgeTogether(g: Game, deaths: readonly DeathItem[]) {
     if (kept) d.spare = kept;
   }
 }
-// A living, healthy Celestial saves the first other Good player who
-// would die by day, once per game (the Celestial's `used`).
-export function celestialShield(g: Game, v: Player) {
-  return g.players.find(
-    (q) =>
-      q.role === 'celestial' &&
-      q.id !== v.id &&
-      q.alive &&
-      healthy(q) &&
-      !q.used,
-  );
-}
-// The Priest never returns themselves.
 // Players an executed Red Giant may fear.
 export function redGiantOptions(g: Game, v: Player) {
   return g.players.filter((q) => q.id !== v.id && q.alive && !q.departed);
-}
-// Villagers an executed Celestial may make Drunk: uncursed, alive.
-export function celestialDrunkOptions(g: Game, v: Player) {
-  return g.players.filter(
-    (q) =>
-      q.id !== v.id &&
-      q.alive &&
-      !q.departed &&
-      team(q.role) === 'townsfolk' &&
-      !q.curse,
-  );
 }
 export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {
   if (v.role === 'zealot')
@@ -90,7 +66,7 @@ export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {
     );
   }
   const drunk = clean(c.celestialDrunk);
-  if (v.role === 'celestial' && d.cause === 'execution' && healthy(v)) {
+  if (d.cause === 'execution' && isWorkingCelestial(g, v)) {
     const options = celestialDrunkOptions(g, v);
     requireThat(
       drunk ? options.some((q) => q.id === drunk) : !options.length,
@@ -128,9 +104,8 @@ export function afterKill(
       now,
     );
   }
-  if (v.role === 'celestial' && d.cause === 'execution' && healthy(v)) {
-    // One uncursed Villager the Storyteller picks gets
-    // the Drunk curse. Nobody else is feared.
+  if (d.cause === 'execution' && isWorkingCelestial(g, v)) {
+    // Nobody is told, the new Drunk included.
     const drunk = clean(c.celestialDrunk);
     if (drunk) person(g, drunk).curse = 'drunk';
     log(

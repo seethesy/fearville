@@ -13,7 +13,6 @@ export type RoleDef = {
 const DC_PLUS = [
   'prophet',
   'gravedigger',
-  'celestial',
   'priest',
   'necromancer',
   'nightmare',
@@ -35,7 +34,6 @@ const DC_MIN: Record<string, number> = {
   werewolf: 8,
   dreameater: 8,
   gravedigger: 10,
-  celestial: 10,
   necromancer: 11,
 };
 // Divine Celestials characters (the Standard script id stays 'holyMoonStars'
@@ -94,7 +92,7 @@ export const HMS_ROLES: RoleDef[] = [
     'celestial',
     'Celestial',
     'townsfolk',
-    'While you are alive, the first time another Good player would die during the day, they survive instead. If you are executed, the Storyteller makes one eligible uncursed Villager Drunk. Evil knows whether a Celestial is in play.',
+    'While you are alive, other Good players can’t die during the day. If you are executed, the Storyteller makes one Villager Drunk. Evil knows if a Celestial is in play, and 2 more Villagers start the game cursed.',
   ],
   [
     'starcrossed',

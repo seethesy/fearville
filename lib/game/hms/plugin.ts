@@ -24,12 +24,7 @@ import {
 import { reach, reachedTonight, resolveAbility } from './abilities.ts';
 import { horrorWaitNote } from './horror-wait.ts';
 import { mediumReaches } from './medium.ts';
-import {
-  prevent,
-  celestialShield,
-  validateTriggers,
-  afterKill,
-} from './death.ts';
+import { prevent, validateTriggers, afterKill } from './death.ts';
 import { celestialSettled } from './settled.ts';
 import { loverLost } from './star-crossed.ts';
 import { eclipseFalls, eclipsedToday } from './solar-eclipse.ts';
@@ -52,7 +47,6 @@ export const celestials: ScriptRules = {
   choice: choiceSpec,
   resolve: resolveAbility,
   prevent,
-  shield: celestialShield,
   validateDeath: validateTriggers,
   afterKill,
   action: (g, actor, c, now) =>

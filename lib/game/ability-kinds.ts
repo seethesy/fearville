@@ -83,7 +83,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   medium:        { card: 'curse-or-control' },               // a dead Villager may act tonight
   gravedigger:   { card: 'learn' },                          // + adopt a dead Villager's ability
   priest:        { card: 'protect' },                        // + a dead Villager returns to life
-  celestial:     { other: 'passive' },                       // + the first Good day death is prevented
+  celestial:     { other: 'passive' },                       // + other Good players can't die by day
   starcrossed:   { other: 'passive' },                       // + can't die before their lover, then take on their ability
   quasar:        { card: 'learn' },                          // once per game, learn who every player visited
   oracle:        { card: 'learn' },                          // one of three yes or no questions a night

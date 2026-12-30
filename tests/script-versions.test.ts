@@ -278,7 +278,6 @@ void test('the admin switch can turn Plus off without affecting Standard', () =>
 const DC_PLUS_ONLY = [
   'prophet',
   'gravedigger',
-  'celestial',
   'priest',
   'necromancer',
   'nightmare',
@@ -295,7 +294,6 @@ const DC_MIN: Record<string, number> = {
   werewolf: 8,
   dreameater: 8,
   gravedigger: 10,
-  celestial: 10,
   necromancer: 11,
 };
 

@@ -23,11 +23,18 @@ async function open(
     roleSet,
     online = true,
     script,
-  }: { roleSet?: RoleSet; online?: boolean; script?: GameView['script'] } = {},
+    ownCurses,
+  }: {
+    roleSet?: RoleSet;
+    online?: boolean;
+    script?: GameView['script'];
+    ownCurses?: number;
+  } = {},
 ) {
   const { lobby } = inject('tables');
   const table = {
     ...lobby,
+    ownCurses: ownCurses ?? lobby.ownCurses,
     roleSet: roleSet ?? null,
     script: script ?? lobby.script,
   };
@@ -206,6 +213,46 @@ const VILLAGERS = [
   'doctor',
   'vigilante',
 ];
+
+test('a Celestial asks for two more curses, never Drunk, as it is chosen', async () => {
+  const { sent } = await open(() => Response.json({}), {
+    script: 'celestialsPlus',
+    ownCurses: 0,
+  });
+  await expect.element(heading(/^Curses · 0 \/ 0$/)).toBeVisible();
+  await tile('Celestial').click();
+  await expect.element(heading(/^Curses · 0 \/ 2$/)).toBeVisible();
+  const drunk = tile('Drunk, hidden curse');
+  await expect.element(drunk).toHaveAttribute('aria-disabled', 'true');
+  await drunk.click({ force: true });
+  await expect
+    .element(page.getByRole('note', { name: 'Drunk card' }))
+    .toHaveTextContent('The 2 curses a Celestial adds are never Drunk.');
+  await tile('Sinful, hidden curse').click();
+  await expect.poll(() => sent.at(-1)?.curses).toEqual(['sinful']);
+});
+
+test('a curse is chosen twice only when there are too few, and a third tap takes both out', async () => {
+  const { sent } = await open(() => Response.json({}), {
+    script: 'celestialsPlus',
+    ownCurses: 4,
+    roleSet: {
+      preset: null,
+      roles: ['celestial'],
+      curses: ['drunk', 'sinful', 'vengeful', 'fractured'],
+    },
+  });
+  await tile('Amnesiac, known curse').click();
+  await expect.element(heading(/^Curses · 5 \/ 6$/)).toBeVisible();
+  await tile('Vengeful, known curse').click();
+  const twice = tile('Vengeful, known curse, chosen 2 times');
+  await expect.element(twice).toHaveTextContent('×2');
+  await expect.element(heading(/^Curses · 6 \/ 6$/)).toBeVisible();
+  await twice.click();
+  await expect
+    .poll(() => sent.at(-1)?.curses)
+    .toEqual(['drunk', 'sinful', 'fractured', 'amnesiac']);
+});
 
 test('the tiles stand by main category, then from the weakest to the strongest', async () => {
   const table = { ...inject('tables').lobby, script: 'horrors' as const };

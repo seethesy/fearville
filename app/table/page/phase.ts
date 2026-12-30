@@ -4,6 +4,7 @@ import {
   TEAM_ORDER,
   isCelestialsScript,
 } from '../../../lib/game/types/setup.ts';
+import { CELESTIAL_CURSES } from '../../../lib/game/types/curse-count.ts';
 import { dayStep } from '../../../lib/game/types/state.ts';
 import type { GameView } from '@/lib/game/view';
 
@@ -126,11 +127,22 @@ export function phaseClock({
 type SetupGame = Pick<
   GameView,
   'script' | 'roleDistribution' | 'customRoleDistribution' | 'cursedCount'
->;
+> &
+  Partial<Pick<GameView, 'host'>>;
 
 /** "Standard" or "Custom": whether the role counts are the script's own. */
 export function setupKind(game: SetupGame) {
   return game.customRoleDistribution ? 'Custom' : 'Standard';
+}
+
+/**
+ * " (2 Cursed)". A Celestial in the game adds to it, which only the Storyteller
+ * may know: a player reads both numbers.
+ */
+function cursedText({ script, cursedCount: own, host }: SetupGame) {
+  if (!isCelestialsScript(script) || host) return own ? ` (${own} Cursed)` : '';
+  const more = `${own + CELESTIAL_CURSES} ${own ? '' : 'Cursed '}with a Celestial`;
+  return own ? ` (${own} Cursed, ${more})` : ` (${more})`;
 }
 
 /**
@@ -148,7 +160,7 @@ export function distributionText(game: SetupGame): string | null {
   )
     .map(
       (t) =>
-        `${counts[t]} ${counts[t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}${t === 'townsfolk' && game.cursedCount ? ` (${game.cursedCount} Cursed)` : ''}`,
+        `${counts[t]} ${counts[t] === 1 ? TEAM_NAMES[t].replace(/s$/, '') : TEAM_NAMES[t]}${t === 'townsfolk' ? cursedText(game) : ''}`,
     )
     .join(' · ');
 }

@@ -7,6 +7,16 @@ import {
   setupCounts,
   cursedCount,
   CURSES,
+  CELESTIAL_CURSES,
+  CURSE_PICKS,
+  curseHolders,
+  curseKey,
+  curseKeys,
+  curseRepeats,
+  ownCurses,
+  SECOND_ROLES,
+  FIRST_NIGHTS,
+  isCelestialsScript,
   TEAM_ORDER,
   TEAM_NAMES,
   playerRange,
@@ -214,8 +224,10 @@ export function hostPhaseControls(
                 ? [
                     num(
                       'cursed',
-                      'of which Cursed',
-                      cursedCount(g),
+                      isCelestialsScript(g.script)
+                        ? `of which Cursed (a Celestial adds ${CELESTIAL_CURSES})`
+                        : 'of which Cursed',
+                      ownCurses(g),
                       0,
                       CURSES.length,
                     ),
@@ -293,17 +305,26 @@ export function hostPhaseControls(
           const fromSet =
             planned.length === cursed &&
             planned.every((id) => CURSES.some((k) => k.id === id));
-          for (const k of CURSES.filter(
-            (k) => !fromSet || planned.includes(k.id),
+          // A curse is offered a second time only where the table needs more
+          // than there are.
+          const offered = fromSet
+            ? curseKeys(planned)
+            : CURSE_PICKS.filter(
+                ({ copy, curse }) =>
+                  (!copy || curseRepeats(ownCurses(g), cursed) > 0) &&
+                  (curse.id !== 'drunk' || ownCurses(g) > 0),
+              ).map(({ key }) => key);
+          for (const { key, copy, curse } of CURSE_PICKS.filter((k) =>
+            offered.includes(k.key),
           ))
             setupFields.push(
               select(
-                'curse_' + k.id,
-                `${k.name} curse (${k.hidden ? 'hidden' : 'known'}) · Villager`,
+                key,
+                `${copy ? 'Second ' : ''}${curse.name} curse (${curse.hidden ? 'hidden' : 'known'}) · Villager`,
                 none.concat(curseOptions),
                 pickable(
                   curseOptions,
-                  g.players.find((p) => p.curse === k.id)?.id,
+                  curseHolders(g.players, curse.id)[copy]?.id,
                 ),
                 fromSet,
               ),
@@ -316,35 +337,36 @@ export function hostPhaseControls(
               fracturedRoleVerdict(g, r.id),
             ),
           );
-          setupFields.push(
-            select(
-              'fracturedRole',
-              'Fractured player’s second role (an out-of-play Villager)',
-              none.concat(secondRoles),
-              pickable(
-                secondRoles,
-                g.players.find((p) => p.curse === 'fractured')?.fractured,
-              ),
-            ),
-          );
-          // One of their two roles, so there is none until both are known.
-          const holder = g.players.find(
-            (p) => p.curse === 'fractured' && p.fractured,
-          );
-          if (holder)
+          const fractured = curseHolders(g.players, 'fractured');
+          for (const [copy, key] of SECOND_ROLES.entries()) {
+            const holder = fractured[copy];
+            if (copy && !holder && !offered.includes(curseKey('fractured', 1)))
+              continue;
+            const whose = copy ? 'Second Fractured player' : 'Fractured player';
             setupFields.push(
               select(
-                'fracturedNext',
-                'Which role the Fractured player has on the first night',
-                none.concat(
-                  fracturedRoles(holder).map((r) => ({
-                    value: r.id,
-                    label: r.name,
-                  })),
-                ),
-                nextRole(holder),
+                key,
+                `${whose}’s second role (an out-of-play Villager)`,
+                none.concat(secondRoles),
+                pickable(secondRoles, holder?.fractured),
               ),
             );
+            // One of their two roles, so there is none until both are known.
+            if (holder?.fractured)
+              setupFields.push(
+                select(
+                  FIRST_NIGHTS[copy],
+                  `Which role the ${whose} has on the first night`,
+                  none.concat(
+                    fracturedRoles(holder).map((r) => ({
+                      value: r.id,
+                      label: r.name,
+                    })),
+                  ),
+                  nextRole(holder),
+                ),
+              );
+          }
         }
         if (
           rulesFor(g).detective &&

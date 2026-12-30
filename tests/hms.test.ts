@@ -4,6 +4,8 @@ import {
   newGame,
   newPlayer,
   cursedCount,
+  curseKeys,
+  ownCurses,
   standardCounts,
   scriptRoles,
   HMS_RETIRED_ROLES,
@@ -32,7 +34,6 @@ import {
   finishNight,
   toNight,
   lastMessage,
-  dayExecute,
   upTo,
 } from './celestials.ts';
 
@@ -208,52 +209,6 @@ void test('Werewolf deaths wait until after the Insomniac, then pass through pre
   assert.deepEqual(g.dawnAnnouncement!.names, ['P4']);
 });
 
-void test('the Celestial saves only the first Good player who would die by day', () => {
-  const g = game([
-    'celestial',
-    'astronaut',
-    'insomniac',
-    'prophet',
-    'medium',
-    'astrophage',
-    'grimreaper',
-  ]);
-  finishNight(g);
-  execute(
-    g,
-    host,
-    { action: 'overridePhase', phase: 'dayReview', reason: 'testing' },
-    later(),
-  );
-  execute(
-    g,
-    host,
-    {
-      action: 'execute',
-      target: P(g, 2).id,
-      override: true,
-      reason: 'testing',
-    },
-    later(),
-  );
-  assert.match(
-    view(g, host, 1, clock).controls.find((c) => c.action === 'resolveDeath')!
-      .description,
-    /Celestial/,
-  );
-  deaths(g);
-  assert.equal(P(g, 2).alive, true);
-  assert.equal(P(g, 1).used, true, 'the shield is spent');
-  execute(
-    g,
-    host,
-    { action: 'finishDay', override: true, reason: 'testing' },
-    later(),
-  );
-  finishNight(g);
-  dayExecute(g, 3);
-  assert.equal(P(g, 3).alive, false, 'the second Good player dies');
-});
 void test('an executed Celestial makes a picked Villager Drunk and fears nobody', () => {
   const g = game([
     'celestial',
@@ -581,7 +536,7 @@ void test('each table size needs its curses, Haunts and Horrors before dealing',
       minion: haunts,
       demon: horrors,
     });
-    assert.equal(cursedCount(g), cursed);
+    assert.equal(ownCurses(g), cursed);
     const issues = view(g, host, 1, 1).issues.join(' ');
     assert.match(
       issues,
@@ -590,10 +545,12 @@ void test('each table size needs its curses, Haunts and Horrors before dealing',
       ),
     );
     randomizeRoles(g, 1, n);
-    if (cursed) {
+    // A Celestial in the set adds two.
+    const placed = cursed + (g.roleSet!.roles.includes('celestial') ? 2 : 0);
+    if (placed) {
       assert.throws(
         () => execute(g, host, { action: 'start' }, 2),
-        new RegExp(`Place exactly ${cursed} curses?`),
+        new RegExp(`Place exactly ${placed} curses?`),
       );
       // The start form has one field per curse of the role set.
       const form = view(g, host, 1, 1).controls.find(
@@ -602,15 +559,15 @@ void test('each table size needs its curses, Haunts and Horrors before dealing',
       assert.deepEqual(
         form.fields
           .filter((f) => f.key.startsWith('curse_'))
-          .map((f) => f.key.slice('curse_'.length))
+          .map((f) => f.key)
           .sort(),
-        [...g.roleSet!.curses].sort(),
+        curseKeys(g.roleSet!.curses).sort(),
       );
-      assert.equal(g.roleSet!.curses.length, cursed);
+      assert.equal(g.roleSet!.curses.length, placed);
     }
     execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
     assert.equal(g.phase, 'night');
-    assert.equal(g.players.filter((p) => p.curse).length, cursed);
+    assert.equal(g.players.filter((p) => p.curse).length, placed);
   }
 });
 
@@ -888,7 +845,7 @@ const VILLAGER_TEXT: Record<string, string> = {
   guardianangel:
     'At the start of the game, the Storyteller chooses another Villager and tells you their role. The first time they die while you are alive, they return at the next dawn.',
   celestial:
-    'While you are alive, the first time another Good player would die during the day, they survive instead. If you are executed, the Storyteller makes one eligible uncursed Villager Drunk. Evil knows whether a Celestial is in play.',
+    'While you are alive, other Good players can’t die during the day. If you are executed, the Storyteller makes one Villager Drunk. Evil knows if a Celestial is in play, and 2 more Villagers start the game cursed.',
   polestar:
     'Once per game, during the day, declare another player. They cannot be executed today.',
 };

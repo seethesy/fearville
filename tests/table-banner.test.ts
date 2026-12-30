@@ -146,9 +146,22 @@ void test('the role counts leave out Fools, and Travelers on Divine Celestials',
     customRoleDistribution: true,
     cursedCount: 0,
   };
+  // A player reads both numbers, so neither says that a Celestial is there.
   assert.equal(
     distributionText(celestials),
+    '8 Villagers (2 Cursed with a Celestial) · 2 Haunts · 1 Horror',
+  );
+  assert.equal(
+    distributionText({ ...celestials, cursedCount: 1 }),
+    '8 Villagers (1 Cursed, 3 with a Celestial) · 2 Haunts · 1 Horror',
+  );
+  assert.equal(
+    distributionText({ ...celestials, host: true }),
     '8 Villagers · 2 Haunts · 1 Horror',
+  );
+  assert.equal(
+    distributionText({ ...celestials, cursedCount: 3, host: true }),
+    '8 Villagers (3 Cursed) · 2 Haunts · 1 Horror',
   );
   assert.equal(setupKind(celestials), 'Custom');
   assert.equal(distributionText({ ...horrors, roleDistribution: null }), null);

@@ -13,14 +13,16 @@ import {
 } from '../engine/shared.ts';
 import { hms, roleName, team } from '../rules/shared.ts';
 import { closeBlackHoles } from './black-hole.ts';
+import { tellEvilOfCelestial } from './celestial.ts';
 import { openQuestions } from './oracle.ts';
 import { forgetEclipsed } from './solar-eclipse.ts';
 import { lossesAtDawn } from './star-crossed.ts';
 import { enqueueDeath } from '../rules/night.ts';
 
-export function celestialNight(g: Game) {
+export function celestialNight(g: Game, now: number) {
   const s = hms(g);
   openQuestions(g);
+  tellEvilOfCelestial(g, now);
   // An infection on a player who has since died expires.
   if (
     s.infected &&

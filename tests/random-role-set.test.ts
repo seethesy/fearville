@@ -10,6 +10,9 @@ import {
   CURSES,
   TEAM_ORDER,
   cursedCount,
+  ownCurses,
+  repeatsIn,
+  curseRepeats,
   fitsTable,
   maxPlayers,
   minPlayers,
@@ -48,7 +51,7 @@ function randomize(g: Game, seed: number, now: number) {
     script: g.script,
     players: g.players.length,
     counts: setupCounts(g)!,
-    cursed: cursedCount(g),
+    cursed: ownCurses(g),
     random: seeded(seed),
   });
   assert.ok(set, `${g.script} ${g.players.length}: no role set`);
@@ -59,7 +62,9 @@ function randomize(g: Game, seed: number, now: number) {
 const picks = (g: Game) =>
   Object.fromEntries(
     Object.entries(storytellerPicks(g)).filter(([key]) =>
-      /^(bluff\d|curse_|fractured(Role|Next)$|redHerring$|charge_)/.test(key),
+      /^(bluff\d|curse_|fractured(Role|Next)(_2)?$|redHerring$|charge_)/.test(
+        key,
+      ),
     ),
   );
 
@@ -87,7 +92,12 @@ for (const script of SCRIPTS)
           at,
         );
         assert.equal(set.curses.length, cursedCount(g), at);
-        assert.equal(new Set(set.curses).size, set.curses.length, at);
+        // All different, unless a Celestial asks for more than there are.
+        assert.equal(
+          repeatsIn(set.curses),
+          curseRepeats(ownCurses(g), cursedCount(g)),
+          at,
+        );
         assert.ok(
           set.curses.every((id) => CURSES.some((k) => k.id === id)),
           at,
@@ -152,7 +162,7 @@ void test('Randomize gives a new set from another draw and none for a table it c
       script: g.script,
       players: 10,
       counts: setupCounts(g)!,
-      cursed: cursedCount(g),
+      cursed: ownCurses(g),
       random: seeded(seed),
     })!.roles.join(',');
   assert.ok(new Set([1, 2, 3, 4, 5].map(draw)).size > 1);

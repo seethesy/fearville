@@ -4,7 +4,7 @@ import { requireThat } from '../engine/shared.ts';
 import { hms, fearedToDawn, forgetClaims } from './shared.ts';
 // ---------------------------------------------------------------- night
 
-export function hmsBeginNight(g: Game) {
+export function hmsBeginNight(g: Game, now: number) {
   const s = hms(g);
   s.visits = [];
   s.questions = {};
@@ -13,7 +13,7 @@ export function hmsBeginNight(g: Game) {
   delete s.medium;
   forgetClaims(g);
   carryFear(g);
-  rulesFor(g).beginNight?.(g);
+  rulesFor(g).beginNight?.(g, now);
 }
 /** Fear from the day and the night before ends here, unless it lasts longer. */
 export function carryFear(g: Game) {

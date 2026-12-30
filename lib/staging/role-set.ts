@@ -4,7 +4,8 @@
 import { UserError } from '../http/response.ts';
 import { presetsFor } from '../game/hof/presets.ts';
 import {
-  CURSES,
+  cursesWith,
+  takeCurses,
   TEAM_ORDER,
   fitsTable,
   scriptRoles,
@@ -21,7 +22,8 @@ const ROSTER_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
 /**
  * The first roles of each team in roster order that fit the table (its size
  * is the counts' total), rotated by `offset` so tests can walk the whole
- * roster, and the first `cursed` curses of ROSTER_CURSES.
+ * roster, and the curses to place in the order of ROSTER_CURSES: `cursed` is
+ * the table's own number, and a Celestial adds to it.
  */
 export function rosterRoleSet(
   script: string | undefined,
@@ -39,9 +41,10 @@ export function rosterRoleSet(
   });
   return {
     roles,
-    curses: ROSTER_CURSES.filter((id) => CURSES.some((k) => k.id === id)).slice(
-      0,
+    curses: takeCurses(
+      ROSTER_CURSES,
       cursed,
+      cursesWith(cursed, roles, counts.townsfolk),
     ),
   };
 }
@@ -58,8 +61,8 @@ export function dealCommands(
     players: readonly { id: string; seat: number }[];
     roleDistribution?: Record<Team, number> | null;
     customRoleDistribution?: boolean;
-    /** Curses to place (the view's `cursedCount`). */
-    cursedCount?: number | null;
+    /** The table's own number of curses (the view's `ownCurses`). */
+    ownCurses?: number | null;
   },
   offset = 0,
 ): { action: string; [key: string]: unknown }[] {
@@ -73,7 +76,7 @@ export function dealCommands(
   if (!preset && !counts) throw new UserError(`No role set fits ${n} players.`);
   const set =
     preset ??
-    rosterRoleSet(table.script, counts!, offset, table.cursedCount ?? 0);
+    rosterRoleSet(table.script, counts!, offset, table.ownCurses ?? 0);
   return [
     preset
       ? { action: 'choosePreset', preset: preset.id }

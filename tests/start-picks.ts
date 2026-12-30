@@ -6,6 +6,13 @@
 // cursed count's curses like tests/setup-picks.ts (least disruptive first, on
 // the last-seated Villagers, then an uncursed Sinful Villager).
 import type { Command, GameView } from './api.ts';
+import {
+  curseKey,
+  curseKeys,
+  FIRST_NIGHTS,
+  SECOND_ROLES,
+  takeCurses,
+} from '../lib/game/types.ts';
 import { dealCommands } from '../lib/staging/role-set.ts';
 
 const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
@@ -63,19 +70,21 @@ export function startPicks(game: GameView) {
     .reverse();
   // A role set's curses are the only (required) curse fields.
   const planned = curses.every((f) => f.required)
-    ? curses.map((f) => f.key.slice('curse_'.length))
-    : TEST_CURSES.slice(0, want);
-  planned.forEach((id, i) => {
-    values['curse_' + id] = villagers[i];
+    ? curses.map((f) => f.key)
+    : curseKeys(takeCurses(TEST_CURSES, game.ownCurses, want));
+  planned.forEach((key, i) => {
+    values[key] = villagers[i];
   });
-  if (values.curse_fractured) {
-    values.fracturedRole = fields
+  SECOND_ROLES.forEach((key, copy) => {
+    if (!values[curseKey('fractured', copy)]) return;
+    const second = fields
       .find((f) => f.key === 'fracturedRole')
       ?.options?.find(
         (o) => o.value && !o.disabled && !used.has(o.value),
       )?.value;
-    values.fracturedNext = values.fracturedRole;
-  }
+    values[key] = values[FIRST_NIGHTS[copy]] = second;
+    used.add(second ?? '');
+  });
   const cursed = new Set(villagers.slice(0, planned.length));
   if (sinful) values.redHerring = villagers.find((id) => !cursed.has(id));
   return values;

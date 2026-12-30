@@ -11,6 +11,12 @@ import {
   scriptRoles,
   fitsTable,
   cursedCount,
+  curseKey,
+  curseKeys,
+  FIRST_NIGHTS,
+  ownCurses,
+  SECOND_ROLES,
+  takeCurses,
   maxPlayers,
   minPlayers,
   playerRange,
@@ -256,7 +262,7 @@ class Driver {
       players: this.g.players,
       roleDistribution: this.g.roleDistribution ?? null,
       customRoleDistribution: !!this.g.roleDistribution,
-      cursedCount: cursedCount(this.g),
+      ownCurses: ownCurses(this.g),
     }))
       this.run(c);
   }
@@ -322,18 +328,18 @@ class Driver {
         .filter((p) => teamOf(p.role) === 'townsfolk')
         .sort((a, b) => b.seat - a.seat);
       const order = ['vengeful', 'sinful', 'drunk', 'amnesiac', 'fractured'];
-      order.slice(0, cursedCount(g)).forEach((id, i) => {
-        curses['curse_' + id] = villagers[i].id;
+      curseKeys(takeCurses(order, ownCurses(g), cursedCount(g))).forEach(
+        (key, i) => {
+          curses[key] = villagers[i].id;
+        },
+      );
+      // From the end of the list: the Horror masks are its first roles.
+      SECOND_ROLES.forEach((key, copy) => {
+        if (!curses[curseKey('fractured', copy)]) return;
+        const at = bluffs.findLastIndex((id) => teamOf(id) === 'townsfolk');
+        [curses[key]] = bluffs.splice(at, 1);
+        curses[FIRST_NIGHTS[copy]] = curses[key];
       });
-      if (curses.curse_fractured) {
-        curses.fracturedRole = scriptRoles(g.script).find(
-          (r) =>
-            r.team === 'townsfolk' &&
-            fitsTable(r, g.players.length) &&
-            !used(r.id),
-        )!.id;
-        curses.fracturedNext = curses.fracturedRole;
-      }
       if (g.players.some((p) => p.role === 'detective'))
         sinful =
           villagers.find((p) => !Object.values(curses).includes(p.id))?.id ??

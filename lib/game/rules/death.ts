@@ -80,12 +80,6 @@ export function resolveDeath(g: Game, c: Command, now: number): string {
   );
   if (outcome === 'spare') {
     if (reason === 'an extra life') v.extraLife = (v.extraLife ?? 1) - 1;
-    if (reason === 'the Celestial') {
-      const shield = rulesFor(g).shield?.(g, v);
-      requireThat(shield, 'No shield is available.');
-      shield.used = true;
-      log(g, `The Celestial’s shield saves ${v.name}; it is now spent.`, now);
-    }
     remove();
     log(
       g,

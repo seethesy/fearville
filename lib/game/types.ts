@@ -15,6 +15,21 @@ export {
   curseDef,
 } from './types/roles.ts';
 export {
+  CELESTIAL_CURSES,
+  CURSE_PICKS,
+  cursesWith,
+  curseHolders,
+  curseKey,
+  curseKeys,
+  curseSetIssue,
+  mayRepeat,
+  repeatsIn,
+  curseRepeats,
+  takeCurses,
+  SECOND_ROLES,
+  FIRST_NIGHTS,
+} from './types/curse-count.ts';
+export {
   MIN_PLAYERS,
   MAX_PLAYERS,
   DC_COUNTS,
@@ -24,6 +39,7 @@ export {
   standardCounts,
   setupCounts,
   cursedCount,
+  ownCurses,
   SCRIPTS,
   type RoleScript,
   scriptRoles,

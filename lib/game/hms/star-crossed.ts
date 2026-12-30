@@ -13,6 +13,7 @@ import {
 } from '../message-card.ts';
 import { keepStartInformation } from '../introductions.ts';
 import { requireSettled } from '../rules/answers.ts';
+import { roleNow } from '../rules/identity.ts';
 import {
   COPYABLE,
   clean,
@@ -35,12 +36,8 @@ export const LOVER_LIVES = 'their living lover';
 /** The lover the Storyteller picked for this Star-crossed player. */
 export const loverOf = (g: Game, p: Player) =>
   g.players.find((q) => q.id === p.charge && q.id !== p.id);
-/** Whether they have the role now: a Fractured player only on the nights, and
- * the days after them, on which they were given it. */
 const isStarCrossed = (g: Game, p: Player) =>
-  p.role === 'starcrossed' &&
-  (p.curse !== 'fractured' ||
-    (p.fracturedTonight ?? g.hms?.dayRoles?.[p.id] ?? p.role) === p.role);
+  p.role === 'starcrossed' && roleNow(g, p) === p.role;
 
 /**
  * Whether their lover keeps this player from dying. A lover lost earlier in

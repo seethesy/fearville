@@ -1,4 +1,5 @@
 import { type Team, type RoleDef, HMS_ROLES, HOF_ROLES } from './roles.ts';
+import { cursesWith } from './curse-count.ts';
 import { type Game } from './state.ts';
 // Tables seat 5 players or more. The cap depends on the script: each Standard
 // version seats 10, each Plus version 20.
@@ -102,16 +103,28 @@ export function standardCounts(
 export function setupCounts(g: Game): Record<Team, number> | null {
   return g.roleDistribution ?? standardCounts(g.script, g.players.length);
 }
-// How many Villagers the Storyteller must curse (Horrors of Fearville,
-// Divine Celestials). A custom distribution may set its own
-// number (Game.cursed).
-export function cursedCount(g: Game): number {
+/**
+ * How many curses the table has of its own, which everybody may know. A custom
+ * distribution may set its own number (Game.cursed).
+ */
+export function ownCurses(g: Game): number {
   const table = isCelestialsScript(g.script) ? DC_COUNTS : HOF_COUNTS;
   const standard =
     g.players.length <= maxPlayers(g.script) ? table[g.players.length]?.[1] : 0;
   const villagers = setupCounts(g)?.townsfolk ?? 0;
   return Math.min(g.cursed ?? standard ?? 0, villagers);
 }
+/**
+ * How many Villagers the Storyteller must curse: the table's own number, and
+ * two more with a Celestial in the role set or on a seat. It would tell that
+ * a Celestial is in the game, so only the Storyteller sees it.
+ */
+export const cursedCount = (g: Game): number =>
+  cursesWith(
+    ownCurses(g),
+    [...(g.roleSet?.roles ?? []), ...g.players.map((p) => p.role)],
+    setupCounts(g)?.townsfolk ?? 0,
+  );
 /**
  * The Storyteller's setup steps, in order: the role set, roles on seats, the
  * setup picks (curses, masks, targets) and the Night Rite.

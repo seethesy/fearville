@@ -9,7 +9,10 @@ import {
   scriptRoles,
   playerRange,
   role,
+  CELESTIAL_CURSES,
   CURSES,
+  cursesWith,
+  mayRepeat,
   TEAM_ORDER,
   TEAM_NAMES,
 } from '@/lib/game/types';
@@ -23,6 +26,13 @@ import { RoleCounts, type RoleCount } from './role-counts';
 import { BalanceCard } from './balance-card';
 
 type RoleSet = { roles: string[]; curses: string[] };
+
+/** A curse taken in, used once more where the table needs more curses than
+ * there are, or taken out. */
+const recursed = (curses: string[], id: string, again: boolean) =>
+  again || !curses.includes(id)
+    ? [...curses, id]
+    : curses.filter((other) => other !== id);
 
 const toggled = (ids: string[], id: string) =>
   ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id];
@@ -57,6 +67,9 @@ export function RolePicker({
   });
   const { roles, curses } = value;
   const needed = game.roleDistribution;
+  // A Celestial brings two more curses, at once as they are tapped.
+  const own = game.ownCurses;
+  const cursed = cursesWith(own, roles, needed?.townsfolk ?? 0);
   const teams = TEAM_ORDER.filter((t) => all.some((r) => r.team === t));
   const counts: RoleCount[] = [
     ...teams.map((team) => ({
@@ -71,7 +84,7 @@ export function RolePicker({
       name: 'Curses',
       team: 'curse',
       chosen: curses.length,
-      needed: game.cursedCount,
+      needed: cursed,
     },
   ];
   const title = ({ name, chosen, needed: want }: RoleCount) =>
@@ -124,19 +137,44 @@ export function RolePicker({
       ))}
       <section className="panel role-side">
         <h3>{title(counts.at(-1)!)}</h3>
+        {roles.includes('celestial') && (
+          <p className="muted">
+            {CELESTIAL_CURSES} more curses with the Celestial, never Drunk.
+          </p>
+        )}
         <fieldset className="role-grid fit-tiles">
           <legend className="sr-only">Curses</legend>
-          {CURSES.map((k) => (
-            <RoleButton
-              key={k.id}
-              id={k.id}
-              curse
-              script={game.script}
-              selected={curses.includes(k.id)}
-              disabled={!online}
-              onSelect={() => save({ roles, curses: toggled(curses, k.id) })}
-            />
-          ))}
+          {CURSES.map((k) => {
+            const chosen = curses.includes(k.id);
+            const never = k.id === 'drunk' && !own && cursed > 0 && !chosen;
+            return (
+              <RoleButton
+                key={k.id}
+                id={k.id}
+                curse
+                script={game.script}
+                selected={chosen}
+                times={curses.filter((id) => id === k.id).length}
+                disabled={!online}
+                blocked={never}
+                reason={
+                  never
+                    ? `The ${CELESTIAL_CURSES} curses a Celestial adds are never Drunk.`
+                    : undefined
+                }
+                onSelect={() =>
+                  save({
+                    roles,
+                    curses: recursed(
+                      curses,
+                      k.id,
+                      mayRepeat(k.id, curses, own, cursed),
+                    ),
+                  })
+                }
+              />
+            );
+          })}
         </fieldset>
       </section>
     </section>

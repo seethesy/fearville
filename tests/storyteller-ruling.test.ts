@@ -194,10 +194,10 @@ const EXECUTIONS: [
     (g) => assert.equal(P(g, 2).curse, 'drunk'),
   ],
   [
-    'a Celestial’s shield saves another Good player',
+    'a living Celestial saves another Good player',
     { script: 'holyMoonStars', roles: CELESTIALS, leader: 2 },
     {},
-    (g) => assert.deepEqual([P(g, 2).alive, P(g, 1).used], [true, true]),
+    (g) => assert.deepEqual([P(g, 2).alive, P(g, 1).alive], [true, true]),
   ],
   [
     'an extra life is spent instead',

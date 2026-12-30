@@ -124,7 +124,7 @@ export interface ScriptRules {
   retiredRoles?: readonly RoleDef[];
   tasks(g: Game): Task[];
   choice(g: Game, t: Task): ChoiceSpec | null;
-  beginNight?(g: Game): void;
+  beginNight?(g: Game, now: number): void;
   /** What the Storyteller still has to settle before the coming night. */
   /** Why a night asks nothing of a player who would act by their role; with
    * no player, what the Storyteller is told about it. */
@@ -154,7 +154,6 @@ export interface ScriptRules {
   prevent(g: Game, d: DeathItem): string;
   guardian?(g: Game, p: Player): Player | undefined;
   bodyguard?(g: Game, p: Player): Player | undefined;
-  shield?(g: Game, p: Player): Player | undefined;
   validateDeath(g: Game, p: Player, d: DeathItem, c: Command): void;
   afterKill(g: Game, p: Player, d: DeathItem, c: Command, now: number): void;
   action(

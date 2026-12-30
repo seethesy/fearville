@@ -73,6 +73,12 @@ export const nextRole = (p: Player) =>
   [p.role, p.fractured].includes(p.fracturedNext ?? '')
     ? p.fracturedNext!
     : '';
+/** The role a player has now: a Fractured player's is the one they were given
+ * tonight, or last night by day. */
+export const roleNow = (g: Game, p: Player) =>
+  (p.curse === 'fractured' &&
+    (p.fracturedTonight ?? g.hms?.dayRoles?.[p.id])) ||
+  p.role;
 export const DAY = [
   'discovery',
   'discussion',

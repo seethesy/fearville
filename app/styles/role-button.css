@@ -79,6 +79,13 @@
 .role-button-name {
   align-self: center;
 }
+/* "×2" beside the icon of a curse chosen twice. */
+.role-button-times {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 12px;
+  font-size: 1rem;
+}
 .role-button-meta {
   display: flex;
   align-items: center;

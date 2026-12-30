@@ -1,3 +1,5 @@
+import '../../app/styles/setup.css';
+import '../../app/styles/oracle.css';
 import { afterEach, beforeEach, expect, inject, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';

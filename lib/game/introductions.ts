@@ -3,7 +3,6 @@ import {
   role,
   uuid,
   isCelestialsScript,
-  isPlusScript,
   type CardPart,
   type Game,
 } from './types.ts';
@@ -21,6 +20,12 @@ export function keepStartInformation(
   const others = (g.startTold[player] ?? []).filter((t) => t.task !== task);
   g.startTold[player] = [...others, { task, text }];
 }
+
+/** What Evil learns of the Celestial on the first night. */
+export const celestialLine = (g: Game) =>
+  g.players.some((p) => p.role === 'celestial')
+    ? 'A Celestial is in play.'
+    : 'No Celestial is in play.';
 
 // Only called when the Storyteller resolves the corresponding first-night task.
 // Store the delivered information, rather than recomputing it after role changes.
@@ -40,11 +45,7 @@ export function deliverIntroduction(
     task === 'minioninfo'
       ? `Your Horror is ${list(horrors, detailed)}. Haunts: ${list(haunts)}.`
       : `Your Haunts: ${list(haunts, detailed)}.${g.players.length >= 7 ? ` Your Horror masks: ${g.bluffs.map((id) => role(id)?.name).join(', ')}.` : ''}`;
-  // The Celestial is Plus-only, so Standard tables don't mention it.
-  const celestial =
-    detailed && isPlusScript(g.script)
-      ? ` ${g.players.some((p) => p.role === 'celestial') ? 'A Celestial is in play.' : 'No Celestial is in play.'}`
-      : '';
+  const celestial = detailed ? ` ${celestialLine(g)}` : '';
   const named = (players: typeof haunts, label: string, withRoles = false) =>
     players.length
       ? playersPart(players, label, withRoles)

@@ -24,7 +24,7 @@ import { randomRoleSet } from '../lib/game/random-role-set.ts';
 import { waitingClaims } from '../lib/game/rules/shared.ts';
 import { isOnlineAction } from '../lib/game/online.ts';
 import {
-  cursedCount,
+  ownCurses,
   maxPlayers,
   minPlayers,
   newGame,
@@ -451,7 +451,7 @@ class Table {
             script: this.g.script,
             players: this.g.players.length,
             counts: wanted,
-            cursed: cursedCount(this.g),
+            cursed: ownCurses(this.g),
             random: this.random,
           })
         );

@@ -440,7 +440,7 @@ for (const phase of [
   'dayReview',
 ] as const)
   void test(`a true supernova in the ${phase} kills both players at once`, () => {
-    const g = day(phase, (g) => (P(g, 3).used = true));
+    const g = day(phase, (g) => (P(g, 3).poisoned = true));
     supernova(g, 7, 1);
     assert.equal(
       town(g).at(-1),
@@ -492,7 +492,7 @@ void test('a feared Dying Star’s supernova fails and is spent', () => {
   assert.equal(P(g, 7).used, true);
 });
 void test('a supernova takes the Dying Star off the scaffold, and nobody inherits it', () => {
-  const g = day('nomination', (g) => (P(g, 3).used = true));
+  const g = day('nomination', (g) => (P(g, 3).poisoned = true));
   votes(g, 4, 4);
   votes(g, 7, 5);
   assert.equal(dayLeader(g).leader, P(g, 7).id);
@@ -560,7 +560,7 @@ void test('only the Dying Star dies when something saves the player they name', 
   assert.equal(town(g).at(-1), 'P7 dies.');
 });
 void test('the Storyteller can declare the supernova for its player', () => {
-  const g = day('discussion', (g) => (P(g, 3).used = true));
+  const g = day('discussion', (g) => (P(g, 3).poisoned = true));
   const desk = view(g, host, 1, clock).claimDesk!.find(
     (c) => c.role === 'dyingstar',
   )!;

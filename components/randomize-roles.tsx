@@ -30,7 +30,7 @@ export function RandomizeRoles({
         script: game.script,
         players: game.players.length,
         counts,
-        cursed: game.cursedCount,
+        cursed: game.ownCurses,
       });
     if (!set) {
       setError('No role set fits this table. Check the role distribution.');

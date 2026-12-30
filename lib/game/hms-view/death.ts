@@ -10,7 +10,8 @@ import { nameOf, healthy } from '../engine/shared.ts';
 import { hms } from '../rules/shared.ts';
 
 import { fateweaverFor } from '../rules/death.ts';
-import { celestialDrunkOptions, redGiantOptions } from '../hms/death.ts';
+import { redGiantOptions } from '../hms/death.ts';
+import { celestialDrunkOptions, isWorkingCelestial } from '../hms/celestial.ts';
 
 import { select, none, check, roleList } from './fields.ts';
 export function celestialDeathFields(
@@ -55,7 +56,7 @@ export function celestialDeathFields(
         true,
       ),
     );
-  if (v.role === 'celestial' && d.cause === 'execution' && healthy(v))
+  if (d.cause === 'execution' && isWorkingCelestial(g, v))
     fields.push(
       select(
         'celestialDrunk',

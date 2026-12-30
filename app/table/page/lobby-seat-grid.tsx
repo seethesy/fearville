@@ -27,7 +27,14 @@ import { useDragPlace } from '@/hooks/use-drag-place';
 import { useSeatOrder } from '@/hooks/use-seat-order';
 import { postAction } from '@/hooks/use-live-save';
 import { useTableActions } from '@/hooks/use-table-actions';
-import { CURSES, curseDef } from '@/lib/game/types';
+import {
+  CURSE_PICKS,
+  curseDef,
+  curseKey,
+  curseKeys,
+  type Curse,
+  SECOND_ROLES,
+} from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { type TableContext } from './display.tsx';
 import { landOnSeat, mayLand } from './host-ring.tsx';
@@ -130,7 +137,7 @@ export function LobbySeatGrid({
   function blockOf(item: PlaceItem, p: Player) {
     if (item.kind === 'role') return '';
     const option = save?.fields
-      .find((f) => f.key === 'curse_' + item.id)
+      .find((f) => f.key === curseKey(item.id))
       ?.options?.find((o) => o.value === p.id);
     return option?.disabled ? (option.reason ?? 'Curses go on Villagers.') : '';
   }
@@ -142,24 +149,38 @@ export function LobbySeatGrid({
     setError('');
     // Every curse keeps its holder except the one moved and, on a player who
     // had another curse, that one: it goes where the moved one came from.
-    const values: Record<string, string> = Object.fromEntries(
-      CURSES.map((k) => [
-        'curse_' + k.id,
-        players.find((q) => q.curse === k.id)?.id ?? '',
-      ]),
+    const old = players.find((q) => q.id === to)?.curse;
+    const second = (id: string) =>
+      players.find((q) => q.id === id)?.fractured ?? '';
+    const held = players.flatMap((q) =>
+      !q.curse || q.id === to || q.id === item.from
+        ? []
+        : [{ curse: q.curse, player: q.id, second: second(q.id) }],
     );
-    values['curse_' + item.id] = to;
-    const old = to && players.find((q) => q.id === to)?.curse;
-    if (old && old !== item.id) values['curse_' + old] = item.from;
+    // The Fractured curse keeps its second role wherever it goes.
+    if (to)
+      held.push({
+        curse: item.id as Curse,
+        player: to,
+        second: second(item.from),
+      });
+    if (old && item.from)
+      held.push({ curse: old, player: item.from, second: second(to) });
+    const keys = curseKeys(held.map((h) => h.curse));
+    const values = Object.fromEntries([
+      ...CURSE_PICKS.map(({ key }) => [key, '']),
+      ...SECOND_ROLES.map((key) => [key, '']),
+      ...held.map((h, i) => [keys[i], h.player]),
+      ...held
+        .filter((h) => h.curse === 'fractured')
+        .map((h, i) => [SECOND_ROLES[i], h.second]),
+    ]);
     try {
       await postAction(
         actionFetch,
         {
           action: 'saveSetup',
           ...values,
-          // The Fractured curse keeps its second role wherever it goes.
-          fracturedRole:
-            players.find((q) => q.curse === 'fractured')?.fractured ?? '',
           version: game.version,
           phaseToken: save.fields.find((f) => f.key === 'phaseToken')?.value,
         },

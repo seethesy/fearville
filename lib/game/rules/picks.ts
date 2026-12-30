@@ -14,7 +14,13 @@
 //
 // This module stays light (types and pure helpers only) because the table
 // dialog imports pickConflict; the start command's checks are in setup.ts.
-import { CURSES, scriptRoles, role, type Game, type Player } from '../types.ts';
+import {
+  CURSE_PICKS,
+  scriptRoles,
+  role,
+  type Game,
+  type Player,
+} from '../types.ts';
 import { clean } from '../engine/shared.ts';
 import { chargeKind, needsVillager } from './charges.ts';
 import { hardRule, softRule, type Verdict } from '../eligibility.ts';
@@ -108,9 +114,9 @@ export function pickConflict(
   values: Record<string, unknown>,
 ): Verdict {
   if (!value) return null;
-  const curseOn = CURSES.find(
-    (k) => key !== 'curse_' + k.id && clean(values['curse_' + k.id]) === value,
-  );
+  const curseOn = CURSE_PICKS.find(
+    (k) => key !== k.key && clean(values[k.key]) === value,
+  )?.curse;
   if (key.startsWith('curse_')) {
     if (curseOn)
       return hardRule(
