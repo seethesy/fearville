@@ -191,7 +191,7 @@ const CURSE_RULINGS: Record<Curse, Ruling[]> = {
   vengeful: [
     'You must declare a player, whatever killed you. You declare once per game.',
     'A death at night waits until morning. A death by day is declared at once.',
-    'If they are Good, they die. If they are not, everybody hears only that no one died, so nobody learns why.',
+    'If they are Good, they die at once. If nobody dies, for any reason, everybody hears only that no one died, and nobody learns why.',
     'A Sinful player is not Good for this, so they do not die.',
     'It works even if you are feared.',
     'It is a death by day, so neither the Doctor nor a Pastor stops it.',
