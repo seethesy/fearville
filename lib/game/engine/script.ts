@@ -87,8 +87,9 @@ export type ClaimRule = {
   one?: boolean;
   /** Too late for this target: it does nothing any more. */
   lost?(target: Player): boolean;
-  /** The public line once it works. */
-  result(g: Game, target: string): string;
+  /** The public line once it works. Without the player who declares, where
+   * the line names them it says `{who}`. */
+  result(g: Game, target: string, player?: string): string;
   /** Carries it out and tells the table. The Storyteller's summary, or ''
    * for the public line. */
   works(g: Game, claim: Claim, c: Command, now: number): string;

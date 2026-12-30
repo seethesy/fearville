@@ -110,15 +110,26 @@ export function eligibleVoters(g: Game) {
     (p) => p.id !== g.active?.target && !p.departed && (p.alive || p.ghost),
   );
 }
-export function candidate(g: Game) {
-  const eligible = g.ballots.filter(
+/** The most votes among these ballots, with enough to count. */
+function leading(ballots: Game['ballots']) {
+  const eligible = ballots.filter(
     (b) => b.count !== undefined && b.count >= b.threshold,
   );
   const max = Math.max(0, ...eligible.map((b) => b.count!));
-  const top = eligible.filter((b) => b.count === max);
+  return eligible.filter((b) => b.count === max);
+}
+export function candidate(g: Game) {
+  let top = leading(g.ballots);
+  // A leader who died in a supernova leaves the day to whoever is voted on
+  // after it, never to somebody who had fewer votes than they did.
+  const nova = g.hms?.supernova;
+  if (nova?.day === g.day && top.some((b) => nova.dead.includes(b.target))) {
+    const later = leading(g.ballots.filter((b) => !nova.voted.includes(b.id)));
+    if (later.length) top = later;
+  }
   return {
     target: top.length === 1 ? top[0].target : '',
-    count: max,
+    count: top[0]?.count ?? 0,
     tied: top.length > 1,
   };
 }

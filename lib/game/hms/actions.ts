@@ -121,6 +121,8 @@ export function celestialAction(
       return skipTonight(g, actor, c, now);
     case 'polestar':
       return declareClaim(g, actor, 'polestar', c, now);
+    case 'dyingStar':
+      return declareClaim(g, actor, 'dyingstar', c, now);
     case 'fateweaverPref': {
       requireThat(
         me && actsAs(me) === 'fateweaver',

@@ -31,7 +31,8 @@ export type NoLeader = '' | 'none' | 'tied' | 'pardoned' | 'shielded' | 'dead';
 /**
  * Whom today's votes execute: the one player with the most, among those with
  * enough. Nobody once a pardon worked, while the Polestar shields that
- * player, or when they have died since: it never passes to a runner-up.
+ * player, or when they have died since: it never passes to a runner-up. Votes
+ * closed after a supernova took that player stand on their own.
  * `about` is the player a reason is about.
  */
 export function dayLeader(g: Game): {

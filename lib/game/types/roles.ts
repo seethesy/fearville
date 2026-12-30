@@ -24,6 +24,7 @@ const DC_PLUS = [
   'redgiant',
   'supernova',
   'amaterasu',
+  'dyingstar',
 ];
 // Never dealt, offered as a mask or Fractured role at smaller tables
 // (the Comet and the rest).
@@ -186,6 +187,12 @@ export const HMS_ROLES: RoleDef[] = [
     'Phobos',
     'minion',
     'Every night, visit a player. Anyone else who visits them tonight is feared, your own team included.',
+  ],
+  [
+    'dyingstar',
+    'Dying Star',
+    'minion',
+    'Once per game, during the day, you may declare a supernova: you and a player you choose both die. You can’t do this with 4 or fewer living players.',
   ],
   [
     'illomen',

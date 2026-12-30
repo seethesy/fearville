@@ -167,9 +167,11 @@ export function declaredLine({ declared }: Player) {
         ? `a pardon for ${target}`
         : what === 'shield'
           ? `a shield on ${target}`
-          : what === 'roles'
-            ? 'three roles'
-            : `${target}`;
+          : what === 'supernova'
+            ? `a supernova with ${target}`
+            : what === 'roles'
+              ? 'three roles'
+              : `${target}`;
   return `Day ${declared.day}: declared ${said}.`;
 }
 

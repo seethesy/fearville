@@ -1350,8 +1350,8 @@ void test('the Sunspot, Black Hole and Ill Omen are Haunts', () => {
     assert.equal(role(id)?.team, 'minion');
   assert.equal(
     HMS_ROLES.filter((r) => r.team === 'minion').length,
-    8,
-    'eight Haunts, the Red Giant included',
+    9,
+    'nine Haunts, the Red Giant included',
   );
 });
 void test('the Sunspot fears a living neighbor tonight and tomorrow', () => {
@@ -1735,7 +1735,14 @@ void test('the night orders match the Standard and Plus script', () => {
   const slotted = new Set([...HMS_FIRST, ...HMS_OTHER]);
   assert.deepEqual(
     HMS_ROLES.filter((r) => !slotted.has(r.id)).map((r) => r.id),
-    ['celestial', 'polestar', 'amaterasu', 'redgiant', 'astrophage'],
+    [
+      'celestial',
+      'polestar',
+      'amaterasu',
+      'dyingstar',
+      'redgiant',
+      'astrophage',
+    ],
   );
   // A Fractured player is still told tonight's role first.
   const g = game(EIGHT, { 0: 'fractured' }, 'medium');

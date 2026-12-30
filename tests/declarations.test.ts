@@ -599,7 +599,7 @@ const POLESTAR = [
   'eclipse',
   'prophet',
   'werewolf',
-  'insomniac',
+  'dyingstar',
   'astrophage',
 ];
 const VERSIONS: [Game['script'], string[]][] = [
@@ -714,7 +714,10 @@ void test('every role that is declared in a version can be entered, with the lis
         enter(t, by, role, target);
         assert.deepEqual(
           told(t),
-          [`P${by} declares: ${words}`, holder ? result : 'Nothing happens.'],
+          [
+            `P${by} declares: ${words}`,
+            holder ? result.replace('{who}', `P${by}`) : 'Nothing happens.',
+          ],
           `${script} ${role}`,
         );
         assert.equal(!!P(t, by).used, holder);
@@ -724,7 +727,7 @@ void test('every role that is declared in a version can be entered, with the lis
     horrors: ['vigilante'],
     horrorsPlus: ['vigilante', 'magistrate'],
     holyMoonStars: ['polestar'],
-    celestialsPlus: ['polestar'],
+    celestialsPlus: ['polestar', 'dyingstar'],
   });
 });
 

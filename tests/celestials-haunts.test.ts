@@ -1,13 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { type Game } from '../lib/game/types.ts';
+import { type Game, type Phase } from '../lib/game/types.ts';
 import { execute, tasks } from '../lib/game/engine.ts';
+import { setPhase } from '../lib/game/engine/phase.ts';
+import { dayLeader } from '../lib/game/engine/ruling.ts';
 import { nightAnswer } from '../lib/game/rules/night-answer.ts';
 import { settledFields } from '../lib/game/rules/settled.ts';
 import { sinfulByBlackHole } from '../lib/game/rules/identity.ts';
 import { registersEvil } from '../lib/game/rules/shared.ts';
+import { automaticWinner } from '../lib/game/rules/winner.ts';
 import { view } from '../lib/game/view.ts';
 import { seatStatuses } from '../lib/game/view/seats.ts';
+import { fixedIds } from './fixed-ids.ts';
 import {
   P,
   after,
@@ -17,6 +21,7 @@ import {
   game,
   host,
   lastMessage,
+  later,
   resolve,
   step,
   toNight,
@@ -288,7 +293,7 @@ void test('what the Black Hole did ends with it, and comes back with it', () => 
   assert.equal(reading(), '0');
   assert.deepEqual(marks(g, 2), []);
   assert.ok(
-    g.messages.some((m) => /^1 of P3/.test(m.text)),
+    g.messages.some((m) => m.text.startsWith('1 of P3')),
     'an old result stays as it was given',
   );
   finishNight(g);
@@ -373,4 +378,206 @@ void test('a table saved with the old Black Hole goes on without Sinful Villager
   assert.ok(!tasks(g).some((t) => t.role === 'blackhole'));
   finishNight(g);
   assert.ok(!g.players.some((p) => sinfulByBlackHole(g, p)));
+});
+
+// --------------------------------------------------------------- Dying Star
+
+// Seat 1 Halo, 2 Polestar, 3 Celestial, 4 Astronaut, 5 Insomniac, 6 Comet,
+// 7 Dying Star, 8 Dreameater.
+const SKY = [
+  'halo',
+  'polestar',
+  'celestial',
+  'astronaut',
+  'insomniac',
+  'comet',
+  'dyingstar',
+  'dreameater',
+];
+/** The day after the first night, at this point of it. */
+function day(phase: Phase = 'discussion', prepare?: (g: Game) => void) {
+  const g = game(SKY);
+  finishNight(g);
+  prepare?.(g);
+  setPhase(g, phase, later());
+  return g;
+}
+const supernova = (g: Game, by: number, target: number) =>
+  execute(
+    g,
+    seat(g, by),
+    { action: 'dyingStar', target: P(g, target).id, confirm: true },
+    later(),
+  );
+const ruling = (g: Game) => execute(g, host, { action: 'ruleClaim' }, later());
+const town = (g: Game) =>
+  g.messages.filter((m) => m.to === 'all').map((m) => m.text);
+const offer = (g: Game, n: number) =>
+  view(g, seat(g, n), 1, clock).controls.find((c) => c.action === 'dyingStar')!;
+/** Kills these seats in public, as earlier days would have. */
+const bury = (g: Game, ...seats: number[]) => {
+  for (const n of seats) P(g, n).alive = P(g, n).publicAlive = false;
+};
+/** This player has been named and `count` voted for them. */
+const votes = (g: Game, n: number, count: number) => {
+  g.nominees.push(P(g, n).id);
+  g.ballots.push({
+    id: `ballot-${n}`,
+    by: P(g, 5).id,
+    target: P(g, n).id,
+    threshold: 4,
+    count,
+    votes: {},
+  });
+};
+
+for (const phase of [
+  'discovery',
+  'discussion',
+  'nomination',
+  'defense',
+  'voting',
+  'dayReview',
+] as const)
+  void test(`a true supernova in the ${phase} kills both players at once`, () => {
+    const g = day(phase, (g) => (P(g, 3).used = true));
+    supernova(g, 7, 1);
+    assert.equal(
+      town(g).at(-1),
+      'P7 declares: I am the Dying Star, and I die with P1 in a supernova.',
+    );
+    assert.ok(P(g, 7).alive && P(g, 1).alive, 'not before the ruling');
+    ruling(g);
+    assert.deepEqual([P(g, 1).alive, P(g, 7).alive], [false, false]);
+    assert.equal(town(g).at(-1), 'P7 and P1 die.');
+    const lines = g.log.filter((l) => l.public).map((l) => l.text);
+    assert.ok(!lines.some((l) => /Halo|Haunt/.test(l)), 'no role is named');
+    assert.equal(g.phase, phase);
+  });
+void test('a false supernova looks the same until the ruling and kills nobody', () => {
+  // The same player says it, and only what they hold differs.
+  const seen = (role: string) =>
+    fixedIds(5, () => {
+      const g = day('discussion', (g) => {
+        P(g, 7).role = P(g, 7).shown = role;
+      });
+      supernova(g, 7, 1);
+      return {
+        g,
+        pages: [1, 2, 4, 5].map((n) => view(g, seat(g, n), 1, clock)),
+      };
+    });
+  const [real, bluff] = [seen('dyingstar'), seen('astrophage')];
+  assert.deepEqual(bluff.pages, real.pages);
+  const { g } = bluff;
+  assert.equal(
+    view(g, host, 1, clock).waitingClaim!.text,
+    'P7 is the Astrophage.',
+  );
+  ruling(g);
+  assert.equal(town(g).at(-1), 'Nothing happens.');
+  assert.ok(g.players.every((p) => p.alive));
+  assert.throws(() => supernova(g, 7, 1), /already declared/);
+});
+void test('a feared Dying Star’s supernova fails and is spent', () => {
+  const g = day('discussion', (g) => {
+    P(g, 7).poisoned = true;
+  });
+  supernova(g, 7, 1);
+  assert.equal(
+    ruling(g),
+    'P7 is the Dying Star but is feared. Nothing happens.',
+  );
+  assert.ok(P(g, 7).alive && P(g, 1).alive);
+  assert.equal(P(g, 7).used, true);
+});
+void test('a supernova takes the Dying Star off the scaffold, and nobody inherits it', () => {
+  const g = day('nomination', (g) => (P(g, 3).used = true));
+  votes(g, 4, 4);
+  votes(g, 7, 5);
+  assert.equal(dayLeader(g).leader, P(g, 7).id);
+  supernova(g, 7, 1);
+  ruling(g);
+  assert.deepEqual(dayLeader(g), {
+    leader: '',
+    why: 'dead',
+    about: P(g, 7).id,
+  });
+  // The town names somebody else after it, with fewer votes than that.
+  votes(g, 5, 4);
+  assert.equal(dayLeader(g).leader, P(g, 5).id);
+  setPhase(g, 'dayReview', later());
+  execute(g, host, { action: 'execute', target: P(g, 5).id }, later());
+  assert.equal(g.execution, P(g, 5).id);
+});
+void test('a vote on a player who dies in the supernova is over', () => {
+  const g = day('nomination');
+  execute(
+    g,
+    host,
+    { action: 'nominate', by: P(g, 5).id, target: P(g, 7).id },
+    later(),
+  );
+  assert.equal(g.phase, 'defense');
+  supernova(g, 7, 8);
+  ruling(g);
+  assert.equal(g.active, null);
+  assert.equal(g.phase, 'nomination');
+  assert.equal(automaticWinner(g), 'Good', 'the Horror died with them');
+});
+void test('nobody can declare a supernova with 4 or fewer living players', () => {
+  const g = day();
+  bury(g, 1, 2, 3);
+  for (const n of [4, 7]) assert.equal(offer(g, n).reason, undefined);
+  bury(g, 4);
+  for (const n of [4, 5, 7])
+    assert.equal(
+      offer(g, n).reason,
+      'You can’t do this with 4 or fewer living players.',
+    );
+  assert.throws(() => supernova(g, 7, 5), /4 or fewer living players/);
+});
+void test('with five living players both deaths decide the game together', () => {
+  const g = day();
+  bury(g, 1, 2, 3);
+  // P5, P6 and the Horror are left once both are gone.
+  supernova(g, 7, 4);
+  ruling(g);
+  assert.equal(automaticWinner(g), '');
+  bury(g, 5);
+  assert.equal(automaticWinner(g), 'Evil');
+});
+void test('only the Dying Star dies when something saves the player they name', () => {
+  const g = day();
+  supernova(g, 7, 1);
+  assert.equal(
+    view(g, host, 1, clock).waitingClaim!.result,
+    'P7 dies.',
+    'the Celestial saves P1',
+  );
+  ruling(g);
+  assert.deepEqual([P(g, 1).alive, P(g, 7).alive], [true, false]);
+  assert.equal(town(g).at(-1), 'P7 dies.');
+});
+void test('the Storyteller can declare the supernova for its player', () => {
+  const g = day('discussion', (g) => (P(g, 3).used = true));
+  const desk = view(g, host, 1, clock).claimDesk!.find(
+    (c) => c.role === 'dyingstar',
+  )!;
+  assert.equal(
+    desk.targets.find((t) => t.id === P(g, 1).id)!.result,
+    '{who} and P1 die.',
+  );
+  execute(
+    g,
+    host,
+    {
+      action: 'recordClaim',
+      role: 'dyingstar',
+      player: P(g, 7).id,
+      target: P(g, 1).id,
+    },
+    later(),
+  );
+  assert.equal(town(g).at(-1), 'P7 and P1 die.');
 });

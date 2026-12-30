@@ -1,4 +1,4 @@
-// Public declarations by day (a kill, a pardon, a shield). Anybody may declare
+// Public declarations by day (a kill, a pardon, a shield, a supernova). Anybody may declare
 // any of them, so a declaration is only what a player says they are. The
 // Storyteller alone learns whether it is true: nothing a player, a public
 // message, a public log line or a refusal carries may say so, neither before
@@ -141,7 +141,7 @@ export function judgeClaim(g: Game, claim: Claim): ClaimVerdict {
     : {
         verdict: 'true',
         text: `${what}.`,
-        result: claimRule(g, claim.role)!.result(g, claim.target),
+        result: claimRule(g, claim.role)!.result(g, claim.target, claim.player),
       };
 }
 
@@ -269,7 +269,7 @@ export function ruleClaim(g: Game, c: Command, now: number): string {
   return [
     text,
     rule.works(g, claim, c, now) ||
-      (works ? result : rule.result(g, target.id)),
+      (works ? result : rule.result(g, target.id, claim.player)),
   ].join(' ');
 }
 /** Keeps one step of a command the way the recap keeps a command of its own. */

@@ -27,6 +27,7 @@ const CELESTIALS_ACTIONS = [
   'amaterasu',
   'reap',
   'polestar',
+  'dyingStar',
   'fateweaverPref',
   'approveQuestions',
 ];

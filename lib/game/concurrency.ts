@@ -77,6 +77,7 @@ const playerActions = new Set([
   'fateweaverPref',
   'magistrateDeclare',
   'polestar',
+  'dyingStar',
 ]);
 
 export function canApplyLatest(actor: Actor, command: Command): boolean {

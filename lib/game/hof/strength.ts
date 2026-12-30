@@ -247,6 +247,7 @@ export const CELESTIALS_RATINGS: Readonly<Record<string, RoleRating>> = {
   illomen: haunt(3, 'Disruption', [0, 3, 0, 1]),
   astrophage: haunt(3, 'Vote control', [0, 1, 0, 3]),
   necromancer: haunt(3, 'Disruption', [0, 0, 0, 3], true),
+  dyingstar: haunt(3, 'Killing', [3, 1, 0, 0], true),
   nightmare: haunt(2, 'Disruption', [0, 2, 0, 2], true),
   redgiant: haunt(2, 'Disruption', [0, 2, 0, 0], true),
   // Horrors

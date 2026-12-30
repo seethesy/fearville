@@ -34,19 +34,21 @@ function rulingOf(
   player: string,
   target: string,
   { overruled, guardian }: typeof FRESH,
+  who: string,
   name: string,
 ) {
   const speaker = claim.players.find((p) => p.id === player);
   const named = claim.targets.find((t) => t.id === target);
   if (!speaker || !named) return null;
-  const dies = named.guardian && !guardian ? `${name} dies.` : named.result;
+  const works = named.result.replace('{who}', who);
+  const dies = named.guardian && !guardian ? `${name} dies.` : works;
   const suggested = speaker.verdict === 'true' ? 'works' : 'nothing';
   const outcome = (suggested === 'works') === overruled ? 'nothing' : 'works';
   return {
     speaker,
     named,
     outcome,
-    suggested: suggested === 'works' ? named.result : NOTHING,
+    suggested: suggested === 'works' ? works : NOTHING,
     follows: outcome === 'works' ? dies : NOTHING,
   };
 }
@@ -72,7 +74,7 @@ export function DeclareSheet({
   const who = name(player) ?? '';
   const whom = name(target) ?? '';
   const claim = desk.find((c) => c.role === role);
-  const ruled = claim && rulingOf(claim, player, target, ruling, whom);
+  const ruled = claim && rulingOf(claim, player, target, ruling, who, whom);
   // What was chosen may be gone by now: a player died, or the day went on.
   const at = STEPS[step === 3 && !ruled ? 2 : claim ? step : Math.min(step, 1)];
   const reason = claim?.players.find((p) => p.id === player)?.reason;

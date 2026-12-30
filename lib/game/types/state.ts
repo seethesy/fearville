@@ -253,6 +253,9 @@ export type HmsState = {
   // Ill Omen curses placed at the next dawn
   omens?: { player: string; curse: string; second: string }[];
   polestar?: { player: string; target: string; day: number };
+  /** Who died in a Dying Star's supernova that day, and the votes that had
+   * closed by then. */
+  supernova?: { day: number; dead: string[]; voted: string[] };
   /** The Amaterasu skips this night. Only they and the Storyteller know. */
   skipNight?: number;
   prophetReveal?: string[]; // old saved tables only
@@ -892,4 +895,5 @@ export type DeclarationKind =
   | 'pardon' // Magistrate
   | 'roles' // retired Researcher
   | 'death' // Vengeful, retired Hag
-  | 'shield'; // Polestar
+  | 'shield' // Polestar
+  | 'supernova'; // Dying Star

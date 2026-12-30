@@ -36,6 +36,7 @@ const NAMES: Record<string, string> = {
   vigilante: 'Record a declared kill',
   vigilanteDeclare: 'A player declares a kill',
   polestar: 'A player declares a shield',
+  dyingStar: 'A player declares a supernova',
   amaterasu: 'A player skips the night',
   hagDeclare: 'A Vengeful player declares',
   researcherDeclare: 'The Researcher declares',

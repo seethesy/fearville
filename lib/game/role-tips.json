@@ -262,6 +262,10 @@
     "phobos": [
       "Sit on the player Good is most likely to check.",
       "Agree on targets with your Horror first, or you may stop your own kill."
+    ],
+    "dyingstar": [
+      "If you are about to be executed, take someone important with you.",
+      "Even the threat makes players think twice about naming you."
     ]
   }
 }

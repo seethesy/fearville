@@ -99,6 +99,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   sunspot:       { card: 'curse-or-control' },               // fear a neighbor
   blackhole:     { card: 'curse-or-control' },               // a chosen Villager is Sinful
   phobos:        { card: 'curse-or-control' },               // everyone else who visits a player is feared
+  dyingstar:     { other: 'declaration' },                   // + declare a supernova: both die
   illomen:       { card: 'curse-or-control' },               // curse a Villager
   redgiant:      { other: 'triggered' },                     // + executed: fear a player
   astrophage:    { other: 'curse-or-control' },              // secretly end the day
