@@ -25,6 +25,7 @@ export {
   onlineCommand,
   RESTRICT_IN_GAME,
 } from './online/commands.ts';
+export { meetInPerson, SET_ONLINE } from './online/setting.ts';
 export {
   REQUEST_MS,
   REQUEST_COOLDOWN_MS,

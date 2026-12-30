@@ -85,7 +85,7 @@ export const HMS_ROLES: RoleDef[] = [
     'priest',
     'Priest',
     'townsfolk',
-    'Once per game, at night after the first, visit a dead Villager. At dawn they return to life as themselves.',
+    'Once per game, at night after the first, visit a dead Villager to revive them.',
   ],
   [
     'celestial',
@@ -139,7 +139,7 @@ export const HMS_ROLES: RoleDef[] = [
     'necromancer',
     'Necromancer',
     'minion',
-    'Once per game, at night after the first, visit a dead Haunt. At dawn they return to life as themselves.',
+    'Once per game, at night after the first, visit a dead Haunt to revive them.',
   ],
   [
     'nightmare',
@@ -427,7 +427,7 @@ export const HOF_ROLES: RoleDef[] = [
     'exorcist',
     'Exorcist',
     'townsfolk',
-    'Once per game, at night, visit a player. If they are cursed, the curse is lifted and you learn which curse it was.',
+    'Once per game, at night, visit a player. If they are cursed, break the curse and learn which curse it was.',
   ],
   [
     'executioner',
@@ -597,14 +597,14 @@ export const CURSES: CurseDef[] = [
     name: 'Vengeful',
     hidden: false,
     description:
-      'When you die, you must declare a player. After a night death you declare the next morning; after an execution you declare at once. A Good target dies instantly. An Evil or Neutral target survives, and everyone sees it.',
+      'When you die, you must declare a player. After a night death you declare the next morning; after a day death you declare at once. A Good target dies instantly. Otherwise, everyone sees only that no one died.',
   },
   {
     id: 'sinful',
     name: 'Sinful',
     hidden: true,
     description:
-      'You register as Evil to every alignment check and as a Horror to the Detective. Your team and win condition do not change.',
+      'Abilities that check you see a Haunt or a Horror. The Storyteller decides which. Your team and win condition do not change.',
   },
   {
     id: 'fractured',

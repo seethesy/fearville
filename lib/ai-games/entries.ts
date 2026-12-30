@@ -287,11 +287,21 @@ function causeText(cause: string): string {
   const said = CAUSES[what] ?? `killed by the ${what}`;
   return how ? `${said}, because ${how}` : said;
 }
+/** Why somebody lived, from the engine's reason. */
+function savedBy(reason?: string): string {
+  if (reason === undefined) return '';
+  if (reason === 'the killing ability is impaired')
+    return 'The killing ability is not working.';
+  if (reason === 'somebody dies in their place')
+    return 'Somebody dies in their place.';
+  // A Vengeful declaration on a player who is not Good: "they are Evil".
+  if (reason.startsWith('they ')) return `But ${reason}.`;
+  return `Saved by ${reason}.`;
+}
 function death(
   e: MatchEvent & { type: 'death' },
   { name }: Telling,
 ): Omit<Entry, 'n' | 'at'> {
-  const spared = e.spared === undefined ? '' : `Saved by ${e.spared}.`;
   return {
     kind: 'death',
     who: name(e.seat),
@@ -299,7 +309,7 @@ function death(
     said: [
       e.died
         ? `${ended(causeText(e.cause).replace(/^./, (c) => c.toUpperCase()))}`
-        : `Would have been ${ended(causeText(e.cause))} ${e.spared === 'the killing ability is impaired' ? 'The killing ability is not working.' : e.spared === 'somebody dies in their place' ? 'Somebody dies in their place.' : spared}`,
+        : `Would have been ${ended(causeText(e.cause))} ${savedBy(e.spared)}`,
       e.feared && `${name(e.feared)}, beside them, is feared next night.`,
       e.haunt && `${name(e.haunt)} is taken along.`,
     ]

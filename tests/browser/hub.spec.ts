@@ -9,29 +9,28 @@ import {
   skipTutorials,
 } from './support';
 
-test('Rules: each script lists its roles and curses, Plus roles grouped', async ({
+test('Rules: each script lists its roles and curses, Plus roles at the end of their team', async ({
   page,
 }) => {
   await skipTutorials(page);
   for (const size of [PHONE, DESKTOP]) {
     await page.setViewportSize(size);
     await page.goto('/rules');
-    for (const name of [
-      'How to Play',
-      'Read to new players',
-      'Glossary',
-      'Puzzle guides',
-    ])
+    for (const name of ['How to Play', 'Glossary', 'Puzzle guides'])
       await expect(page.getByRole('region', { name })).toHaveCount(1);
     await page.getByRole('radio', { name: 'Horrors of Fearville' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
       'Rules',
     );
-    const plus = page.getByRole('region', { name: 'Plus roles' });
-    await expect(plus.locator('.role-tile')).toHaveCount(12);
-    await expect(plus.locator('#role-mayor')).toBeVisible();
-    await expect(plus.locator('#role-doctor')).toHaveCount(0);
-    await expect(page.locator('.role-tile .plus-badge')).toHaveCount(0);
+    await expect(page.getByText('Plus roles')).toHaveCount(0);
+    const villagers = page.getByRole('region', { name: 'Villagers · Good' });
+    // Eleven Standard Villagers, then seven of Plus, each with its badge.
+    await expect(villagers.locator('.role-tile')).toHaveCount(18);
+    await expect(villagers.locator('.role-tile .plus-badge')).toHaveCount(7);
+    await expect(villagers.locator('.role-tile').nth(11)).toHaveId(
+      'role-mayor',
+    );
+    await expect(page.locator('.role-tile .plus-badge')).toHaveCount(12);
     await expect(page.locator('.rules-reference')).not.toContainText(
       /Fool|Using Fearville|Quick reference|Night order|Role counts|Script rules/,
     );
@@ -39,7 +38,7 @@ test('Rules: each script lists its roles and curses, Plus roles grouped', async 
 
     // Divine Celestials shows its own roles and none of Horrors'.
     await page.getByRole('radio', { name: 'Divine Celestials' }).click();
-    await expect(plus.locator('#role-prophet')).toBeVisible();
+    await expect(villagers.locator('#role-prophet')).toBeVisible();
     await expect(page.locator('#role-mayor')).toHaveCount(0);
     await expectNoSidewaysScroll(page);
   }

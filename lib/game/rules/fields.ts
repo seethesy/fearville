@@ -131,7 +131,7 @@ export function declarationControls(
           ? 'Record the Vengeful player’s declaration'
           : 'Record the Hag’s declaration',
         vengeful
-          ? 'A Good target dies at once. An Evil or Neutral target survives, in public view.'
+          ? 'A Good target dies at once. Otherwise, everyone sees only that no one died.'
           : 'The declared player may die tonight if they are Good.',
         [
           select(
@@ -156,7 +156,7 @@ export function declarationControls(
         ? 'Declare a player (Vengeful)'
         : 'Declare a player to die (Hag)',
       me.curse === 'vengeful'
-        ? 'You are Vengeful and must declare a player. Your declaration is public. If they are Good, they die at once; if not, they survive and everyone sees it.'
+        ? 'You are Vengeful and must declare a player. Your declaration is public. If they are Good, they die at once. Otherwise, everyone sees only that no one died.'
         : 'Your declaration is public. If they are Good, they may die tonight.',
       [select('target', 'Player', living(me.id), '', true)],
       true,

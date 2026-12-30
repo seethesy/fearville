@@ -2,6 +2,7 @@ import '../../app/styles/signpost.css';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
+import { SOON_SIGN } from '@/components/coming-soon';
 import { ShopSigns, scriptSigns } from '@/components/shop-signs';
 
 const sign = (name: string) => page.getByRole('radio', { name });
@@ -48,6 +49,26 @@ test('a tap or the keyboard chooses a sign, and its state is spoken', async () =
 
   await view.rerender(show('horrors', true));
   await expect.element(sign('Divine Celestials')).toBeDisabled();
+});
+
+test('the sign of a script on its way says so, and hosting never offers it', async () => {
+  const onChange = vi.fn();
+  const offered = scriptSigns(() => true);
+  expect(offered.map(({ id }) => id)).not.toContain(SOON_SIGN.id);
+  await render(
+    <ShopSigns
+      label="Script"
+      signs={[...offered, SOON_SIGN]}
+      value="horrors"
+      onChange={onChange}
+    />,
+  );
+  const soon = page.getByRole('radio', {
+    name: 'Harboured Secrets, coming soon',
+    exact: true,
+  });
+  await soon.click();
+  expect(onChange).toHaveBeenLastCalledWith(SOON_SIGN.id);
 });
 
 test('the signs swing a little, and hang still under Reduce motion', async () => {

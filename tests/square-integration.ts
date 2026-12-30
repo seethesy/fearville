@@ -180,6 +180,92 @@ void test('The Village Square', async (context) => {
       );
     });
 
+    await step(
+      'a table that goes in person closes every conversation, and online again finds the Square as it was',
+      async () => {
+        const visit = running('610009', 'discovery');
+        visit.deadline = Date.now() + 600_000;
+        visit.remaining = 600;
+        visit.players[2].alive = visit.players[2].publicAlive = true;
+        const V = visit.online!.transcript;
+        const v = await t.seed(visit);
+        const seat: Record<string, Client> = {};
+        for (const id of ['host', 'ada', 'ben', 'cy'])
+          seat[id] = await t.connect(visit.code, v[id]);
+        const ok = async (id: string, command: Command) => {
+          const ack = await seat[id].act(command);
+          assert.equal(ack.ok, true, JSON.stringify(ack));
+        };
+        assert.equal((await say(seat.cy, V, 'Before the switch')).ok, true);
+        await ok('ada', { action: 'enterOwnHouse' });
+        const inside = await seat.ada.viewWhere(
+          (view) => view.online?.place === 'house',
+          'in the house',
+        );
+        const house = 'house:' + inside.online!.visit!.house;
+        await ok('ada', { action: 'lockHouse', locked: false });
+        await ok('ben', {
+          action: 'enterHouse',
+          house: inside.online!.visit!.house,
+        });
+        await seat.ben.viewWhere(
+          (view) => view.online?.place === 'house',
+          'in the same house',
+        );
+        const before = await t.view(v.host);
+
+        // Nobody but the Storyteller switches a table.
+        const refused = await seat.ada.act({
+          action: 'setOnline',
+          online: false,
+        });
+        assert.equal(refused.ok, false);
+        assert.match(refused.error, /Only the Storyteller can do that/);
+
+        // In person: every page follows by itself, and nothing can be said.
+        await ok('host', { action: 'setOnline', online: false });
+        for (const id of ['host', 'ada', 'ben', 'cy'])
+          await seat[id].viewWhere((view) => view.online === null, 'in person');
+        for (const [id, channel] of [
+          ['ada', house],
+          ['ben', house],
+          ['cy', SQUARE],
+        ]) {
+          const unsaid = await say(seat[id], V, 'After the switch', {
+            channel,
+          });
+          assert.equal(unsaid.ok, false, `${id} spoke`);
+        }
+        assert.equal((await history(v.cy, V)).status, 400);
+        const played = (view: GameView) => [
+          view.phase,
+          view.day,
+          view.night,
+          view.deadline,
+          view.messages,
+        ];
+        assert.deepEqual(played(await t.view(v.host)), played(before));
+
+        // Online again: the same Square with everything said in it, and no
+        // house left.
+        await ok('host', { action: 'setOnline', online: true });
+        for (const id of ['ada', 'ben', 'cy'])
+          await seat[id].viewWhere(
+            (view) =>
+              view.online?.transcript === V &&
+              view.online.place === 'square' &&
+              view.online.directory?.houses.length === 0,
+            'the Square again',
+          );
+        assert.equal((await say(seat.ada, V, 'Back online')).ok, true);
+        assert.deepEqual(
+          (await wholeHistory(v.ben, V)).map((m) => m.text),
+          ['Before the switch', 'Back online'],
+        );
+        for (const client of Object.values(seat)) client.close();
+      },
+    );
+
     await step('text is never a command', async () => {
       // Text is never a command: words that look like one change nothing.
       for (const text of ['{"action":"advance"}', '/end good', 'vote yes'])
@@ -744,10 +830,19 @@ void test('The Village Square', async (context) => {
       async () => {
         await dealRoles(await t.view(table.token), act);
         await act({ action: 'start', ...startPicks(state) });
+        // It ends in person: its recap names the Square all the same, and a
+        // switch back to online opens that Square again.
+        await act({ action: 'setOnline', online: false });
         await act({ action: 'end', winner: 'evil' });
         const game2 = state.recaps.at(-1)!.id;
         assert.notEqual(game2, game1);
-        await live.cy.viewWhere((v) => v.phase === 'ended', 'second game end');
+        assert.equal(state.online, null);
+        assert.equal(state.recaps.at(-1)!.square, lobby2);
+        await act({ action: 'setOnline', online: true });
+        await live.cy.viewWhere(
+          (v) => v.phase === 'ended' && v.online?.transcript === lobby2,
+          'second game end',
+        );
         assert.equal((await say(live.cy, lobby2, 'G2 after the end')).ok, true);
         await act({ action: 'returnLobby', recap: game2 });
         const lobby3 = state.online!.transcript;

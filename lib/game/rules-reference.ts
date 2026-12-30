@@ -131,6 +131,8 @@ export const SECTION_IDS = {
   howToPlay: 'how-to-play',
   glossary: 'glossary',
   nightRite: 'night-rite',
+  /** Not a section of its own: the way to the Advanced Rules page. */
+  advanced: 'advanced-rules',
 } as const;
 export const cursesId = (script: ReferenceScript) =>
   script === 'horrors' ? 'hof-curses' : 'dc-curses';
@@ -138,11 +140,15 @@ export const cursesId = (script: ReferenceScript) =>
 /** Bookmarks into the rules land on the closest surviving card. */
 export function referenceTarget(id: string) {
   if (id.startsWith('using-')) return SECTION_IDS.howToPlay;
+  if (id.startsWith('roles-') && id.endsWith('-plus'))
+    return teamAnchor(id.slice('roles-'.length, -'-plus'.length), 'townsfolk');
   const match = /^(hof|dc)-(?:rules?|night-order|counts)(?:-|$)/.exec(id);
   return match
     ? cursesId(match[1] === 'hof' ? 'horrors' : 'holyMoonStars')
     : id;
 }
+
+export const ADVANCED_RULES = 'Advanced Rules';
 
 /** One searchable entry: a role card, a term, a curse or a rule. */
 export type ReferenceItem = { id: string; text: string };
@@ -151,10 +157,17 @@ export type ReferenceSection = {
   title: string;
   items: ReferenceItem[];
   /** A team's roles, or the curses: tiles that open a popup, under a filter by
-   * this side. The other sections are cards. */
+   * this side. */
   side?: ReferenceSide;
+  /** A heading over cards, one for each item, that open one at a time. A
+   * section with neither is one card, and its items are the parts in it. */
+  cards?: true;
+  /** Every script has this section. */
+  shared?: true;
 };
-export type ReferenceSide = RoleDef['team'] | 'curse' | 'plus';
+/** One script's page: its sections in page order. */
+export type SectionsOf = (script: ReferenceScript) => ReferenceSection[];
+export type ReferenceSide = RoleDef['team'] | 'curse';
 /** Live text for a registry key, with the bundled text as fallback. */
 export type TextLookup = (key: string, fallback: string) => string;
 const bundled: TextLookup = (_key, fallback) => fallback;
@@ -168,7 +181,7 @@ export function sharedSections(
   text: TextLookup = bundled,
 ): ReferenceSection[] {
   const guides = guidesOf(riteGuides);
-  return [
+  const sections: ReferenceSection[] = [
     {
       id: SECTION_IDS.howToPlay,
       title: 'How to Play',
@@ -202,25 +215,10 @@ export function sharedSections(
           },
         ]
       : []),
+    { id: SECTION_IDS.advanced, title: ADVANCED_RULES, items: [] },
   ];
+  return sections.map((section) => ({ ...section, shared: true }));
 }
-
-export const READ_ALOUD_TITLE = 'Read to new players';
-export const readAloudId = (script: ReferenceScript) => `read-${script}`;
-export const READ_ALOUD: Record<ReferenceScript, string[]> = {
-  horrors: [
-    'Welcome to Fearville. Each of you has a secret role. Most of you are Good, and you are looking for the Horror hiding among you. A few of you are Evil: the Horror, and the Haunts who protect it.',
-    'At night, some of you use your abilities in secret, and someone may not live to see the morning. By day, you talk, share what you know or lie about it, then vote on who to execute.',
-    'Good wins when the Horror dies. Evil wins when only two players are left alive. If you die, stay with us: you can still talk, you have one last vote, and you still win with your team.',
-    'Not everything you learn will be true. Keep your screen to yourself, and if you are ever unsure, ask me.',
-  ],
-  holyMoonStars: [
-    'Welcome to Divine Celestials. Each of you has a secret role. Most of you are Good Villagers looking for the Horror among you. The Horror and the Haunts who help it are Evil.',
-    'At night, some of you use your abilities in secret. By day, you can share what you learned, hide it or lie about it. Together you vote on who to execute.',
-    'Good wins when the Horror dies. Evil wins if the Horror is still alive with only two players left. If you die, stay with us. You can still talk, cast one last vote and win with your team.',
-    'A curse can change what your ability does. You may learn something false. Keep your screen to yourself, and ask me if you’re unsure.',
-  ],
-};
 
 /** One script's sections, in page order. */
 export function scriptSections(
@@ -231,17 +229,14 @@ export function scriptSections(
   const roles = inRoleOrder(referenceRoles(script, includePlus), (r) => r.id);
   const roleItem = (r: RoleDef) => ({
     id: `role-${r.id}`,
-    text: `${text(`role.${r.id}.name`, r.name)} ${text(`role.${r.id}.ability`, r.description)}`,
+    text: `${text(`role.${r.id}.name`, r.name)}${r.plus ? ' Plus' : ''} ${text(`role.${r.id}.ability`, r.description)}`,
   });
-  const plus = TEAMS.flatMap((team) =>
-    roles.filter((r) => r.plus && r.team === team.id),
-  );
   return [
     ...referenceTeams(script).map((team) => ({
       id: teamAnchor(script, team.id),
       title: `${team.name} · ${team.alignment}`,
       side: team.id,
-      items: roles.filter((r) => !r.plus && r.team === team.id).map(roleItem),
+      items: roles.filter((r) => r.team === team.id).map(roleItem),
     })),
     {
       id: cursesId(script),
@@ -252,34 +247,14 @@ export function scriptSections(
         text: `${c.name} ${c.description}`,
       })),
     },
-    ...(plus.length
-      ? [
-          {
-            id: teamAnchor(script, 'plus'),
-            title: 'Plus roles',
-            side: 'plus' as const,
-            items: plus.map(roleItem),
-          },
-        ]
-      : []),
-    {
-      id: readAloudId(script),
-      title: READ_ALOUD_TITLE,
-      items: [
-        {
-          id: `${readAloudId(script)}-text`,
-          text: READ_ALOUD[script].join(' '),
-        },
-      ],
-    },
   ];
 }
 
 /**
  * Every section of a view, in page order, with the items search filters.
- * Roles are searched by name and ability, curses by name and text, glossary
- * entries by term and definition, and everything else by its heading and
- * text.
+ * Roles are searched by name, their Plus badge and ability, curses by name and
+ * text, glossary entries by term and definition, and everything else by its
+ * heading and text.
  */
 export const referenceSections = (
   view: ReferenceView,
@@ -299,11 +274,7 @@ export function referenceSides(sections: ReferenceSection[]) {
   return [{ id: 'all' as const, name: 'All', count }, ...sides];
 }
 const sideName = (side: ReferenceSide) =>
-  side === 'plus'
-    ? 'Plus'
-    : side === 'curse'
-      ? 'Curses'
-      : TEAMS.find(({ id }) => id === side)!.name;
+  side === 'curse' ? 'Curses' : TEAMS.find(({ id }) => id === side)!.name;
 
 /** The role or curse of a tile's anchor id. */
 export function entryOf(anchor: string) {
@@ -326,9 +297,18 @@ export function sectionOf(sections: ReferenceSection[], id: string) {
   );
 }
 
-/** The script whose sections hold an anchor id; undefined for an anchor every
- * script shares, or an unknown one. */
-export const scriptOf = (id: string, includePlus = true) =>
+/** The script whose own sections hold an anchor id; undefined for an anchor
+ * every script shares, or an unknown one. */
+export const scriptOf = (
+  id: string,
+  sectionsOf: SectionsOf = (script) => scriptSections(script),
+) =>
   REFERENCE_SCRIPTS.find(({ id: script }) =>
-    sectionOf(scriptSections(script, bundled, includePlus), id),
+    sectionOf(ownSections(sectionsOf(script)), id),
   )?.id;
+/** What a page shows whatever the script: the shared rules and the curses. */
+export const everyScripts = (sections: ReferenceSection[]) =>
+  sections.filter((s) => s.shared || s.side === 'curse');
+/** What only this script has. */
+export const ownSections = (sections: ReferenceSection[]) =>
+  sections.filter((s) => !s.shared);

@@ -46,7 +46,6 @@ import { isJester, jesterExecuted } from './jester.ts';
 // ---------------------------------------------------------------- deaths
 
 export function hofPrevented(g: Game, d: DeathItem) {
-  if (d.spare) return d.spare;
   if (d.night && savedTonight(g, d.player)) return 'the Doctor’s save';
   const pastor = pastorFor(g, d);
   if (pastor) return `the Pastor (${pastor.name})`;

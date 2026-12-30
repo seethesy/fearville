@@ -3,6 +3,7 @@
 // game to automatic play. Until all of that has succeeded the lobby is
 // untouched: no role, pick or message exists anywhere a seat could see it.
 import { requireThat, tasks } from '../engine.ts';
+import { ratedChoice } from '../rated.ts';
 import { INTRODUCTIONS } from '../rules/waking.ts';
 import type { Actor, Game } from '../types.ts';
 import { DEAL_WEIGHTS, planDeal, type AskedSetup, type Deal } from './deal.ts';
@@ -66,8 +67,9 @@ export function startAutomatic(
   );
   requireThat(plan, DEAL_FAILED);
   const dealt = plan.dealt;
-  // A table the server runs plays casual games only.
-  dealt.ranked = false;
+  // From its first moment the game says whether it is rated: nothing said at a
+  // rated one may ever weigh in a clue (`mayInfluence`).
+  dealt.ranked = ratedChoice(dealt);
   delete dealt.progression;
   const director = enableAutomatic(dealt, seed, scored, ai);
   // Evil meets as the first night falls, before anybody chooses.

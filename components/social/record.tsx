@@ -57,7 +57,7 @@ export function Record({ stats }: { stats: Stats }) {
           <span>Elo</span>
           <strong>{stats.elo}</strong>
           <small>
-            {stats.ranked.played} ranked games · Peak {stats.peakElo}
+            {stats.ranked.played} rated games · Peak {stats.peakElo}
           </small>
         </div>
         <div className="stat-tile">
@@ -82,7 +82,7 @@ export function Record({ stats }: { stats: Stats }) {
           </strong>
         </div>
         <div className="stat-tile">
-          <span>Ranked record</span>
+          <span>Rated record</span>
           <strong>
             {stats.ranked.wins}–{stats.ranked.losses}
           </strong>

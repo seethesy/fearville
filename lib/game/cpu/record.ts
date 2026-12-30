@@ -37,6 +37,9 @@ const DECLARED: [RegExp, 'kill' | 'pardon' | 'death'][] = [
   [/^(.+?): “I am (Vengeful) and I declare that (.+?) will die\.”$/, 'death'],
 ];
 
+/** What a Vengeful declaration that killed nobody ends in. It says nothing of
+ * why: the target may be Evil, Neutral, or a Good player who was saved. */
+const NO_ONE_DIED = 'No one died.';
 const RESULT = /^(Nothing happens\.|.+ dies\.|.+ is not executed today\.)$/;
 
 function readDeclarations(record: PublicRecord, view: OpenView) {
@@ -46,8 +49,18 @@ function readDeclarations(record: PublicRecord, view: OpenView) {
   // Declarations are ruled on in the order they were made, each with one
   // public line.
   const waiting: string[] = [];
+  // A Vengeful declaration has a line of its own when nobody dies of it. When
+  // its target dies the death is all there is to see.
+  const owed: { key: string; target: string }[] = [];
   const came = new Map<string, boolean>();
+  const alive = (seat: string) =>
+    !!view.players.find((p) => p.id === seat)?.publicAlive;
   for (const m of isPublic) {
+    if (m.text === NO_ONE_DIED) {
+      const at = owed.findIndex((d) => alive(d.target) && !came.has(d.key));
+      if (at >= 0) came.set(owed[at].key, false);
+      continue;
+    }
     if (RESULT.test(m.text)) {
       const settled = waiting.shift();
       if (settled) came.set(settled, m.text !== 'Nothing happens.');
@@ -59,6 +72,7 @@ function readDeclarations(record: PublicRecord, view: OpenView) {
       const by = id(found[1]);
       const target = id(found[3]);
       if (m.text.includes(' declares: ')) waiting.push(by + what + target);
+      if (what === 'death') owed.push({ key: by + what + target, target });
       if (
         record.declared.some(
           (d) => d.by === by && d.what === what && d.target === target,
@@ -79,6 +93,14 @@ function readDeclarations(record: PublicRecord, view: OpenView) {
   // The table is read once what was declared has been settled.
   for (const d of record.declared.filter((x) => x.worked === null)) {
     const target = view.players.find((p) => p.id === d.target);
+    // Whether a Vengeful declaration kills is open until the table is told.
+    if (
+      d.what === 'death' &&
+      d.day === view.day &&
+      target?.publicAlive &&
+      !came.has(d.by + d.what + d.target)
+    )
+      continue;
     d.worked =
       came.get(d.by + d.what + d.target) ??
       (d.what === 'pardon'

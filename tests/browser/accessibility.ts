@@ -18,6 +18,7 @@ export const SCREENS = [
   'appearance',
   'session recap',
   'table rules',
+  'advanced rules',
   'day vote',
   'notes',
   'night rite',

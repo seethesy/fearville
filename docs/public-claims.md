@@ -229,7 +229,7 @@ All of this has to hold at the moment a clue is given (`evidenceNow`,
 | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | The release is open                                                                                     | The table never works the graph out                                                                                    |
 | `ai`, `ai.scoring`, `ai.text`, `ai.text.influence` are all known to be on                               | Unread switches count as off here                                                                                      |
-| A casual game the server runs, under the current scored policy                                          | Neutral and older policies give their own pick                                                                         |
+| A game the server runs that is not rated, under the current scored policy                                | Neutral and older policies give their own pick                                                                         |
 | Every player's agreement stands, under a notice that says what they say may do this (`INFLUENCE_TERMS`) | An agreement keeps the name of the notice it was given under (`terms`), so one given for reading alone never covers it |
 | It is night, and the clue is a working Librarian's or Teacher's                                         | Impaired answers, kills, curses and every other step are never given it                                                |
 

@@ -71,24 +71,27 @@
 }
 .shop-sign-art {
   position: relative;
-  width: 120px;
-  height: 162px;
-  background: url('/scenes/sign-mask.svg') 50% 0 no-repeat;
+  width: 93.75%;
+  aspect-ratio: 120 / 162;
+  background: url('/scenes/sign-mask.svg') 50% 0 / auto 100% no-repeat;
 }
 .shop-sign[data-art='moon'] .shop-sign-art {
   background-image: url('/scenes/sign-moon.svg');
+}
+.shop-sign[data-art='anchor'] .shop-sign-art {
+  background-image: url('/scenes/sign-anchor.svg');
 }
 /* The mask's eyes glow once it is lit. */
 .shop-sign[data-art='mask'] .shop-sign-art::after {
   content: '';
   position: absolute;
-  left: 40px;
-  top: 86px;
-  width: 40px;
-  height: 8px;
+  left: 33.3%;
+  top: 53.1%;
+  width: 33.3%;
+  height: 5%;
   background:
-    radial-gradient(circle at 4px 50%, var(--fire) 3.5px, transparent 4.5px),
-    radial-gradient(circle at 36px 50%, var(--fire) 3.5px, transparent 4.5px);
+    radial-gradient(circle at 10% 50%, var(--fire) 3.5px, transparent 4.5px),
+    radial-gradient(circle at 90% 50%, var(--fire) 3.5px, transparent 4.5px);
   opacity: 0;
 }
 .shop-sign[aria-checked='true'] .shop-sign-art::after {
@@ -131,6 +134,37 @@
   text-shadow:
     0 0 3px var(--ink),
     0 1px 2px var(--ink);
+}
+/* Three signs share the width of a phone. With large text they take two rows. */
+.shop-signs[data-many] {
+  gap: 0;
+  padding-inline: 0;
+}
+.shop-signs[data-many] .shop-sign {
+  width: clamp(min(5.8rem, 50%), 100% / 3, 128px);
+}
+.shop-signs[data-many] .shop-sign-board {
+  font-size: 0.9375rem;
+}
+@container (min-width: 480px) {
+  .shop-signs[data-many] {
+    gap: 0 clamp(8px, 6%, 40px);
+  }
+  .shop-signs[data-many] .shop-sign {
+    width: 128px;
+  }
+  .shop-signs[data-many] .shop-sign-board {
+    font-size: 1.0625rem;
+  }
+}
+/* What stands over a script that is still to come. */
+.rules-soon {
+  margin: 0 0 14px;
+  color: var(--gold);
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  text-align: center;
 }
 /* An unlit sign is in the dark; its words stay readable. */
 .shop-sign:not([aria-checked='true']) .shop-sign-art,
@@ -175,7 +209,7 @@
 .rules-card h3 {
   margin: 0;
 }
-.rules-card :is(h2, h3) > button {
+.rules-card :is(h2, h3) > :is(button, a) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -230,6 +264,87 @@
   margin-top: 8px;
 }
 
+/* A row that leads to another page instead of opening. */
+.rules-reference .rules-row a {
+  text-decoration: none;
+}
+.rules-row :is(a, button):hover svg {
+  color: var(--gold);
+}
+
+/* Advanced Rules (components/advanced-rules.tsx): the way back over the title,
+   and a card for each role with its exact rules. */
+.advanced-back {
+  width: fit-content;
+  margin: 0 0 6px;
+}
+.advanced-back + .hub-title {
+  margin-bottom: 20px;
+}
+.advanced-head > h2 {
+  margin: 4px 0 18px;
+}
+.rules-group {
+  display: grid;
+  gap: 10px;
+}
+.rules-entry h3 > button {
+  justify-content: flex-start;
+  min-height: 60px;
+  padding: 8px 17px 8px 12px;
+  border-radius: var(--shape-panel);
+}
+.rules-entry h3 .role-icon {
+  width: 40px;
+  height: 40px;
+}
+.rules-entry-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.rules-entry .rules-card-body {
+  overflow-wrap: anywhere;
+}
+.rules-entry-side {
+  color: var(--tc);
+  font-weight: 700;
+}
+.rules-entry h4 {
+  margin: 14px 0 6px;
+  color: var(--bright);
+  font-size: 1rem;
+}
+.how-it-works {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  color: var(--soft);
+}
+.how-it-works dt {
+  color: var(--mute);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.how-it-works dd {
+  margin: 0;
+}
+.rulings {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--soft);
+  list-style: disc;
+}
+.rulings li::marker {
+  color: var(--mute);
+}
+
 /* The roles and curses (components/rules-roles.tsx): a filter by side over
    notched tiles, three across, and the popup a tile opens. One color for each
    team. */
@@ -257,7 +372,6 @@
 :is(.role-wall-side, .role-tile, .role-entry)[data-team='evil'] {
   --tc: var(--evil);
 }
-.role-wall-side[data-team='plus'],
 :is(.role-wall-side, .role-tile, .role-entry)[data-team='curse'] {
   --tc: var(--curse);
 }
@@ -301,11 +415,25 @@
   width: 46px;
   height: 46px;
 }
+.role-tile .plus-badge {
+  margin: -2px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+/* A role or curse that is still to come: dimmed, and nothing to press. */
+.role-tile.is-soon {
+  opacity: 0.72;
+}
+.role-tile.is-soon > small {
+  color: var(--soft);
+  font-size: clamp(0.6875rem, 13cqi, 0.75rem);
+  font-weight: 600;
+}
 .role-tile:focus-visible {
   outline-offset: -1px;
 }
 @media (hover: hover) {
-  .role-tile:hover {
+  button.role-tile:hover {
     filter: brightness(1.12);
   }
 }

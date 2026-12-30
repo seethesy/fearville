@@ -1005,7 +1005,7 @@ void test('the Drunk curse impairs the ability all game', () => {
   assert.equal(view(g, host, 1, clock).nightConfirmation?.impaired, true);
 });
 
-void test('a dead Vengeful player declares; a Good target dies, an Evil one survives publicly', () => {
+void test('a dead Vengeful player declares; a Good target dies, and of an Evil one all hear only that no one died', () => {
   const g = game(
     ['astronaut', 'insomniac', 'stargazer', 'prophet', 'astrophage', 'miasma'],
     { 0: 'vengeful', 1: 'vengeful' },
@@ -1033,11 +1033,10 @@ void test('a dead Vengeful player declares; a Good target dies, an Evil one surv
     view(g, me, 1, clock).controls.some((c) => c.action === 'hagDeclare'),
   );
   execute(g, me, { action: 'hagDeclare', target: P(g, 5).id }, later());
-  assert.ok(P(g, 5).alive, 'an Evil target survives');
-  assert.ok(
-    g.log.some((l) => l.public && /survives P1/.test(l.text)),
-    'in public view',
-  );
+  deaths(g);
+  assert.ok(P(g, 5).alive, 'an Evil target lives');
+  assert.equal(g.messages.at(-1)!.text, 'No one died.');
+  assert.ok(!g.log.some((l) => l.public && /survives/.test(l.text)));
   assert.ok(
     !view(g, me, 1, clock).controls.some((c) => c.action === 'hagDeclare'),
     'one declaration',
@@ -2213,9 +2212,9 @@ void test('the afterlife roles use the script’s text', () => {
     medium:
       'Once per game, at night after the first, visit a dead Villager. Tonight they may use an eligible night ability as if alive. You share a private chat with them until dawn.',
     priest:
-      'Once per game, at night after the first, visit a dead Villager. At dawn they return to life as themselves.',
+      'Once per game, at night after the first, visit a dead Villager to revive them.',
     necromancer:
-      'Once per game, at night after the first, visit a dead Haunt. At dawn they return to life as themselves.',
+      'Once per game, at night after the first, visit a dead Haunt to revive them.',
   };
   for (const [id, want] of Object.entries(text)) {
     assert.equal(role(id)?.description, want, id);

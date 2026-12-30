@@ -1,4 +1,4 @@
-// The Exorcist (Plus Villager) lifts a curse once per game, and the
+// The Exorcist (Plus Villager) breaks a curse once per game, and the
 // Voodoo Doctor (Plus Haunt) places one once per game. Both act before every
 // information role, so the change affects that night's information.
 import test from 'node:test';
@@ -176,9 +176,9 @@ void test('an Exorcist visiting a Drunk Villager learns “Drunk” and the Vill
   );
   const out = resolve(g);
   assert.match(out, /Send privately to P1/);
-  assert.equal(last(g, 1), 'P2 was cursed: Drunk. The curse is lifted.');
+  assert.equal(last(g, 1), 'P2 was cursed: Drunk. The curse is broken.');
   assert.equal(P(g, 2).curse, undefined);
-  // A hidden curse lifted is never shown to its holder.
+  // A hidden curse broken is never shown to its holder.
   assert.deepEqual(inbox(g, 2), []);
   assert.equal(character(g, 2).curse, null);
   // The same night the Judge is healthy: the answer must be true.
@@ -198,7 +198,7 @@ void test('an Exorcist visiting a Drunk Villager learns “Drunk” and the Vill
   until(k, 'exorcist');
   assert.throws(() => resolve(k, { info: 'none' }), /differs/);
   resolve(k);
-  assert.equal(last(k, 1), 'P3 was cursed: Sinful. The curse is lifted.');
+  assert.equal(last(k, 1), 'P3 was cursed: Sinful. The curse is broken.');
   assert.equal(P(k, 3).curse, undefined);
 });
 
@@ -225,16 +225,16 @@ void test('the Exorcist acts on night 1, and only once until a completed Night R
   assert.ok(tasks(g).some((t) => t.role === 'exorcist'));
 });
 
-void test('a lifted shown curse is told; a former Amnesiac sees their role name; Fractured keeps the dealt role', () => {
+void test('a broken shown curse is told; a former Amnesiac sees their role name; Fractured keeps the dealt role', () => {
   const g = game((g) => (P(g, 2).curse = 'amnesiac'));
   assert.equal(character(g, 2).name, 'Unknown role');
   choose(g, 1, { target: P(g, 2).id });
   until(g, 'exorcist');
   resolve(g);
-  assert.equal(last(g, 1), 'P2 was cursed: Amnesiac. The curse is lifted.');
+  assert.equal(last(g, 1), 'P2 was cursed: Amnesiac. The curse is broken.');
   assert.equal(
     last(g, 2),
-    'Your Amnesiac curse is lifted. Your role is the Judge.',
+    'Your Amnesiac curse is broken. Your role is the Judge.',
   );
   assert.equal(character(g, 2).name, 'Judge');
   assert.equal(character(g, 2).curse, null);
@@ -243,7 +243,7 @@ void test('a lifted shown curse is told; a former Amnesiac sees their role name;
   choose(v, 1, { target: P(v, 4).id });
   until(v, 'exorcist');
   resolve(v);
-  assert.equal(last(v, 4), 'Your Vengeful curse is lifted.');
+  assert.equal(last(v, 4), 'Your Vengeful curse is broken.');
   // Fractured: the second role goes and the dealt role stays.
   const f = game((g) => {
     P(g, 4).curse = 'fractured';
@@ -255,7 +255,7 @@ void test('a lifted shown curse is told; a former Amnesiac sees their role name;
   assert.equal(P(f, 4).fractured, undefined);
   assert.equal(
     last(f, 4),
-    'Your Fractured curse is lifted. Your role is the Watchman.',
+    'Your Fractured curse is broken. Your role is the Watchman.',
   );
   assert.equal(character(f, 4).name, 'Watchman');
   assert.equal(character(f, 4).roles, null);
@@ -266,7 +266,7 @@ void test('a lifted shown curse is told; a former Amnesiac sees their role name;
   choose(s, 1, { target: P(s, 3).id });
   until(s, 'exorcist');
   resolve(s);
-  assert.equal(last(s, 1), 'P3 was cursed: Sinful. The curse is lifted.');
+  assert.equal(last(s, 1), 'P3 was cursed: Sinful. The curse is broken.');
   assert.equal(s.redHerring, '');
   assert.deepEqual(inbox(s, 3), []);
 });
@@ -442,7 +442,7 @@ void test('a choice already sent resolves as it stands: on anybody else the curs
 });
 
 void test('a feared or Drunk Exorcist or Voodoo Doctor changes nothing that night, and the ability is spent', () => {
-  // A Drunk Exorcist lifts nothing and may be given a false answer.
+  // A Drunk Exorcist breaks nothing and may be given a false answer.
   const g = game((g) => {
     P(g, 1).curse = 'drunk';
     P(g, 3).curse = 'sinful';
@@ -462,7 +462,7 @@ void test('a feared or Drunk Exorcist or Voodoo Doctor changes nothing that nigh
   assert.match(resolve(h), /no effect \(the Voodoo Doctor is impaired\)/);
   assert.equal(P(h, 3).curse, undefined);
   assert.equal(P(h, 5).used, true);
-  // A feared Exorcist lifts nothing.
+  // A feared Exorcist breaks nothing.
   const f = game((g) => (P(g, 2).curse = 'drunk'));
   choose(f, 8, { target: P(f, 1).id });
   choose(f, 1, { target: P(f, 2).id });
@@ -485,7 +485,7 @@ void test('both are Plus only, with the tips from the issue', () => {
   }
   assert.equal(
     role('exorcist')?.description,
-    'Once per game, at night, visit a player. If they are cursed, the curse is lifted and you learn which curse it was.',
+    'Once per game, at night, visit a player. If they are cursed, break the curse and learn which curse it was.',
   );
   assert.equal(
     role('hexer')?.description,

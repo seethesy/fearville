@@ -1,8 +1,10 @@
 'use client';
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { Minus, Plus } from 'lucide-react';
+import { CurseName } from '@/components/curse-mark';
 import { CurseIcon, RoleIcon } from '@/components/role-icon';
 import { curseName, roleName } from '@/lib/ai-games/entries';
+import { curseDef } from '@/lib/game/types';
 import { isFew, percent, plural } from '@/lib/ai-games/figures';
 import { speedName, SPEEDS } from '@/lib/ai-games/settings';
 
@@ -262,12 +264,15 @@ export const RoleTag = ({ id }: { id: string }) => (
     {roleName(id)}
   </span>
 );
-export const CurseTag = ({ id }: { id: string }) => (
-  <span className="ai-tag">
-    <CurseIcon curse={id} tone="team" />
-    {curseName(id)}
-  </span>
-);
+export const CurseTag = ({ id }: { id: string }) => {
+  const curse = curseDef(id);
+  return (
+    <span className="ai-tag">
+      <CurseIcon curse={id} tone="team" />
+      {curse ? <CurseName curse={curse} /> : curseName(id)}
+    </span>
+  );
+};
 
 /** The heading of a page. It takes the focus when the page opens. */
 export const PageTitle = ({ children }: { children: ReactNode }) => (

@@ -4,8 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   REFERENCE_SCRIPTS,
-  READ_ALOUD,
   entryOf,
+  everyScripts,
   referenceRoles,
   referenceSections,
   referenceSides,
@@ -15,14 +15,47 @@ import {
   referenceTarget,
 } from '../lib/game/rules-reference.ts';
 import { hofAnnounceCharges } from '../lib/game/rules/setup.ts';
-import { inRoleOrder } from '../lib/game/role-order.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
-import { CURSES, HMS_ROLES, HOF_ROLES, role } from '../lib/game/types.ts';
+import {
+  CURSES,
+  HMS_ROLES,
+  HOF_ROLES,
+  SCRIPTS,
+  role,
+} from '../lib/game/types.ts';
+import { HARBOURED_SECRETS } from '../lib/game/coming-soon.ts';
 import { buildFixture } from '../lib/staging/fixtures.ts';
 import { GLOSSARY } from '../lib/game/glossary.ts';
 
 const GUIDES = ['board', 'grid', 'ritual', 'lab'];
 const ids = (sections: { id: string }[]) => sections.map((s) => s.id);
+
+void test('a script on its way adds nothing to the scripts, the curses or the search', () => {
+  assert.deepEqual(Object.keys(SCRIPTS).sort(), [
+    'celestialsPlus',
+    'holyMoonStars',
+    'horrors',
+    'horrorsPlus',
+  ]);
+  assert.equal(CURSES.length, 5);
+  // Its page keeps what every script shares: the rules and the curses.
+  const page = referenceSections({ script: 'horrors', riteGuides: GUIDES });
+  assert.deepEqual(ids(everyScripts(page)), [
+    ...ids(sharedSections(GUIDES)),
+    'hof-curses',
+  ]);
+  const names = [
+    HARBOURED_SECRETS.name,
+    HARBOURED_SECRETS.curse.name,
+    ...HARBOURED_SECRETS.teams.flatMap((t) => t.roles.map((r) => r.name)),
+  ];
+  assert.equal(names.length, 20);
+  const known = REFERENCE_SCRIPTS.flatMap(({ id }) =>
+    scriptSections(id).flatMap((s) => s.items.map((i) => i.text)),
+  );
+  for (const name of names)
+    assert.ok(!known.some((text) => text.startsWith(name)), name);
+});
 
 void test('the reference holds the shared rules, then one script', () => {
   assert.deepEqual(
@@ -33,6 +66,7 @@ void test('the reference holds the shared rules, then one script', () => {
     'how-to-play',
     'glossary',
     'night-rite',
+    'advanced-rules',
   ]);
   // The guides' card appears only with guides to show.
   assert.ok(!ids(sharedSections()).includes('night-rite'));
@@ -50,16 +84,12 @@ void test('each script holds its own sections, in page order', () => {
     'roles-horrors-minion',
     'roles-horrors-demon',
     'hof-curses',
-    'roles-horrors-plus',
-    'read-horrors',
   ]);
   assert.deepEqual(ids(scriptSections('holyMoonStars')), [
     'roles-holyMoonStars-townsfolk',
     'roles-holyMoonStars-minion',
     'roles-holyMoonStars-demon',
     'dc-curses',
-    'roles-holyMoonStars-plus',
-    'read-holyMoonStars',
   ]);
 });
 
@@ -81,6 +111,11 @@ void test('bookmarks reach a remaining section of the right script', () => {
   assert.equal(referenceTarget('hof-counts'), 'hof-curses');
   assert.equal(referenceTarget('hof-rule-fear'), 'hof-curses');
   assert.equal(referenceTarget('glossary-fear'), 'glossary-fear');
+  for (const script of ['horrors', 'holyMoonStars'] as const)
+    assert.equal(
+      referenceTarget(`roles-${script}-plus`),
+      scriptSections(script)[0].id,
+    );
 });
 
 void test('the script of an anchor is found from its id', () => {
@@ -120,7 +155,6 @@ void test('the sides of each script add up to all of its roles and curses', () =
     'Haunts',
     'Horrors',
     'Curses',
-    'Plus',
   ]);
   assert.deepEqual(names('holyMoonStars'), [
     'All',
@@ -128,7 +162,6 @@ void test('the sides of each script add up to all of its roles and curses', () =
     'Haunts',
     'Horrors',
     'Curses',
-    'Plus',
   ]);
   for (const [script, roles] of [
     ['horrors', HOF_ROLES],
@@ -216,48 +249,29 @@ void test('the Executioner and the Guardian are told of their target and ward in
   }
 });
 
-void test('Standard has only its 18 roles and five curses, Plus adds one sorted group', () => {
+void test('Standard has only its 18 roles and five curses, Plus adds its roles at the end of each team', () => {
   for (const { id: script } of REFERENCE_SCRIPTS) {
     const standard = referenceSections({ script, includePlus: false });
     const full = referenceSections({ script });
     assert.equal(referenceSides(standard)[0].count, 23);
     assert.equal(referenceSides(full)[0].count, 35);
-    assert.ok(!standard.some((section) => section.side === 'plus'));
-    const plus = inRoleOrder(
-      referenceRoles(script).filter((role) => role.plus),
-      (role) => role.id,
+    const plusOnly = new Set(
+      referenceRoles(script).flatMap((r) => (r.plus ? [`role-${r.id}`] : [])),
     );
-    const sorted = ['townsfolk', 'traveler', 'minion', 'demon'].flatMap(
-      (team) =>
-        plus
-          .filter((role) => role.team === team)
-          .map((role) => 'role-' + role.id),
-    );
-    assert.deepEqual(
-      full.find((section) => section.side === 'plus')?.items.map((i) => i.id),
-      sorted,
-    );
-    assert.deepEqual(
-      standard,
-      full.filter((section) => section.side !== 'plus'),
-    );
-    for (const role of plus)
-      assert.equal(scriptOf('role-' + role.id, false), undefined);
-  }
-});
-
-void test('both scripts end in four paragraphs to read to new players', () => {
-  for (const { id: script } of REFERENCE_SCRIPTS) {
-    const last = referenceSections({ script }).at(-1);
-    assert.equal(last?.title, 'Read to new players');
-    assert.equal(READ_ALOUD[script].length, 4);
-    assert.match(last!.items[0].text, /Good wins when the Horror dies/);
-    assert.match(last!.items[0].text, /one last vote/);
-    assert.match(
-      last!.items[0].text,
-      script === 'horrors'
-        ? /Welcome to Fearville/
-        : /Welcome to Divine Celestials/,
-    );
+    for (const [i, section] of full.entries()) {
+      const own = standard[i];
+      assert.equal(section.id, own.id);
+      const added = section.items.slice(own.items.length);
+      assert.deepEqual(section.items.slice(0, own.items.length), own.items);
+      assert.ok(own.items.every((item) => !plusOnly.has(item.id)));
+      assert.ok(added.every((item) => plusOnly.has(item.id)));
+    }
+    for (const anchor of plusOnly)
+      assert.equal(
+        scriptOf(anchor, (id) =>
+          referenceSections({ script: id, includePlus: false }),
+        ),
+        undefined,
+      );
   }
 });

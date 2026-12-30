@@ -253,7 +253,10 @@ function PastGame({
       {/* A game the AI Storyteller ran has no Storyteller to rate. */}
       {!host && r.storyteller !== 'ai' && <RecapRating game={r.id} />}
       <h3>{winnerSentence(r.winner)}</h3>
-      <p className="muted">{SCRIPTS[r.script]}</p>
+      <p className="muted">
+        {SCRIPTS[r.script]}
+        {r.ranked !== undefined && ` · ${r.ranked ? 'Rated' : 'Not rated'}`}
+      </p>
       {onReopen && r.voting && (
         <button type="button" className="secondary" onClick={onReopen}>
           Open the ending and MVP vote

@@ -2,6 +2,7 @@
 /* oxlint-disable next/no-img-element -- Local drawn art. */
 import { useState, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight, Globe, Users } from 'lucide-react';
+import { PillSwitch } from '@/components/pill-switch';
 import { GAME_NAMES, gameLevels, type RoomGame } from '@/lib/puzzles/games';
 import { rememberBoard, rememberedBoard, type BoardChoice } from './device';
 import { PICTURE } from './play-tab';
@@ -114,19 +115,12 @@ export function Leaderboard({
   }).toString();
   return (
     <section className="board" aria-label="Leaderboard">
-      <fieldset className="board-switch" aria-label="Players">
-        {PLAYERS.map(({ id, label, Icon }) => (
-          <button
-            type="button"
-            key={id}
-            aria-pressed={id === players}
-            onClick={() => choose({ players: id })}
-          >
-            <Icon size={18} aria-hidden="true" />
-            {label}
-          </button>
-        ))}
-      </fieldset>
+      <PillSwitch
+        label="Players"
+        options={PLAYERS}
+        value={players}
+        onChange={(id) => choose({ players: id })}
+      />
       <fieldset
         className="board-games"
         aria-label="Games"

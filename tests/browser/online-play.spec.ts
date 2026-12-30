@@ -2,10 +2,10 @@
 // the Village Square in the lobby (text both ways, a report dialog that
 // Cancel leaves empty, the Storyteller's announcement and controls), and a
 // Discovery house (a private conversation the Storyteller cannot read, and
-// the Storyteller closing the house), then the same Square for a Storyteller
-// on a phone. The server makes the tables: the Play page does not offer Online
-// Play. The Storyteller is the staging demo account, because fixture tables are
-// Sandbox tables and have no Online Play.
+// the Storyteller closing the house and then taking the table to in person),
+// then the same Square for a Storyteller on a phone. The Storyteller is the
+// staging demo account, because fixture tables are Sandbox tables and have no
+// Online Play.
 import {
   expect,
   test,
@@ -267,6 +267,35 @@ test('during Discovery a player talks in their own house, the Storyteller reads 
     ).toBeVisible();
     await expect(guest.getByText('A private word in my house')).toHaveCount(0);
     await expect(square(page)).not.toContainText('House Guest’s house');
+
+    // From Controls the Storyteller takes the table to in person while the
+    // guest is in a house again: the house and the Square are gone from the
+    // guest's page, the day goes on, and the Storyteller can turn back.
+    await square(guest).getByRole('button', { name: 'Enter my house' }).click();
+    await expect(
+      square(guest).getByRole('textbox', { name: 'Message your house' }),
+    ).toBeVisible();
+    await openTab(page, 'Controls');
+    const where = page.getByRole('group', { name: 'Where you play' });
+    await where.getByRole('button', { name: 'In person' }).click();
+    await expect(square(guest)).toHaveCount(0);
+    await expect(
+      guest.getByText('This table is in person. Talk face to face.'),
+    ).toBeVisible();
+    const inPerson = (await (
+      await page.request.get('/api/game')
+    ).json()) as GameView;
+    expect([inPerson.phase, inPerson.deadline]).toEqual([
+      state.phase,
+      state.deadline,
+    ]);
+    await where.getByRole('button', { name: 'Online' }).click();
+    await expect(
+      square(guest).getByRole('textbox', {
+        name: 'Message the Village Square',
+      }),
+    ).toBeVisible();
+    await expect(square(page)).toHaveCount(0);
   } finally {
     await context.close();
     for (const other of others) await other.close();

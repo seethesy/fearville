@@ -16,6 +16,7 @@ import {
 import {
   scriptRoles,
   uuid,
+  type Actor,
   type Claim,
   type Command,
   type Game,
@@ -49,6 +50,21 @@ const CLAIMS_EACH = 1;
 export const hasClaimed = (g: Game, player: string, role: string) =>
   (g.hms?.claimed?.[player]?.[role] ?? 0) >= CLAIMS_EACH ||
   waitingClaims(g).some((c) => c.player === player && c.role === role);
+/** Why this player cannot declare this role now, as their own page says it; ''
+ * when they can. It is made of what the whole table knows. */
+export const claimReason = (g: Game, player: string, role: string) =>
+  hasClaimed(g, player, role)
+    ? 'You have already declared this.'
+    : claimRule(g, role)!.closed(g);
+/** Whom the Storyteller may name in a player's declaration. A pardon with
+ * nobody about to be executed may name anyone living, by a rules override. */
+export function claimTargets(g: Game, player: string, role: string) {
+  const rule = claimRule(g, role)!;
+  const targets = rule.targets(g, player);
+  return targets.length || !rule.one
+    ? targets
+    : g.players.filter((q) => q.publicAlive && !q.departed);
+}
 
 // ------------------------------------------------------------ is it true?
 
@@ -155,6 +171,7 @@ function announce(
   log(g, text, now, true);
   return claim;
 }
+const DECLARED = 'Your declaration is made.';
 /** A player declares a role's ability. Every check reads only what the whole
  * table knows, so a refusal says nothing about anybody's role. */
 export function declareClaim(
@@ -165,6 +182,10 @@ export function declareClaim(
   now: number,
 ): string {
   requireThat(!actor.host, 'Declarations are the players’ own.');
+  requireThat(
+    !clean(c.player) || clean(c.player) === actor.id,
+    'You can only declare for yourself.',
+  );
   const me = person(g, actor.id);
   const rule = claimRule(g, role);
   requireThat(
@@ -187,7 +208,7 @@ export function declareClaim(
   );
   requireThat(c.confirm === true, 'Confirm your declaration.');
   announce(g, me, role, target.id, now);
-  return 'Your declaration is made.';
+  return DECLARED;
 }
 
 // ------------------------------------------------------------ the ruling
@@ -244,35 +265,77 @@ export function ruleClaim(g: Game, c: Command, now: number): string {
       (works ? result : rule.result(g, target.id)),
   ].join(' ');
 }
-/** The Storyteller enters a declaration a player with the role made aloud,
- * and rules on it in the same step. */
+/** Keeps one step of a command the way the recap keeps a command of its own. */
+type Keep = (actor: Actor, step: Command, run: () => string) => string;
+/**
+ * The Storyteller declares for any player, living or dead, and rules on it in
+ * the same step. It is that player's own declaration in every way: the same
+ * words, the same use, and in the recap the player's step and then the
+ * Storyteller's ruling, so nothing a player sees tells who entered it. Whether
+ * the player holds the role is not asked: the ruling says what follows.
+ */
 export function recordClaim(
   g: Game,
-  role: string,
+  actor: Actor,
   c: Command,
   now: number,
+  keep: Keep,
 ): string {
+  requireThat(actor.host, 'Only the Storyteller can do that.');
   requireThat(isDay(g), 'Declarations are made during the day.');
   requireThat(
     !waitingClaims(g).length,
     'Rule on the waiting declaration first.',
   );
-  const rule = claimRule(g, role)!;
-  const p = person(g, clean(c.player));
-  enforce(
-    holdsClaim(g, p, role),
-    `This player cannot use the ${roleName(role)} ability.`,
-    c,
+  requireNoPendingDeath(g);
+  const role = clean(c.role);
+  const rule = claimRule(g, role);
+  requireThat(
+    rule && claimableRoles(g).includes(role),
+    'Nobody can declare that at this table.',
   );
-  const closed = rule.closed(g);
-  requireThat(!closed, closed);
-  const targets = rule.targets(g, p.id);
-  const target = rule.one
-    ? targets[0]
-    : targets.find((q) => q.id === clean(c.target));
-  requireThat(target, 'Choose another living player.');
-  const { id } = announce(g, p, role, target.id, now);
-  return ruleClaim(g, { ...c, claim: id }, now);
+  const p = person(g, clean(c.player));
+  requireThat(!p.departed, `${p.name} has left the table.`);
+  const reason = claimReason(g, p.id, role);
+  enforce(!reason, reason, c);
+  const targets = claimTargets(g, p.id, role);
+  const asked = clean(c.target) || (targets.length === 1 ? targets[0].id : '');
+  const target = targets.find((q) => q.id === asked);
+  requireThat(
+    target,
+    rule.one && !reason
+      ? 'Somebody else is about to be executed. Look again.'
+      : 'Choose another living player.',
+  );
+  const { outcome, override, guardian } = c;
+  let claim = '';
+  keep(
+    { id: p.id, host: false },
+    { action: rule.action, target: target.id, confirm: true },
+    () => {
+      claim = announce(g, p, role, target.id, now).id;
+      return DECLARED;
+    },
+  );
+  const ruling = { action: 'ruleClaim', claim, outcome, override, guardian };
+  return keep(actor, ruling, () => ruleClaim(g, ruling, now));
+}
+const OLD_RECORDS = ['vigilante', 'magistrate'];
+/**
+ * The command a page opened earlier means by a role's name as the action: rule
+ * on that declaration while it waits, or else declare for the player.
+ */
+export function claimCommand(g: Game, c: Command): Command {
+  if (!OLD_RECORDS.includes(c.action)) return c;
+  const picked = clean(c.outcome);
+  const outcome = ['works', 'kill', 'pardon'].includes(picked)
+    ? 'works'
+    : picked && 'nothing';
+  const first = waitingClaims(g)[0];
+  const player = clean(c.player);
+  return first?.role === c.action && (!player || player === first.player)
+    ? { ...c, outcome, action: 'ruleClaim' }
+    : { ...c, outcome, action: 'recordClaim', role: c.action };
 }
 /** The day ends with declarations nobody ruled on: they come to nothing. */
 export function dropClaims(g: Game, now: number) {

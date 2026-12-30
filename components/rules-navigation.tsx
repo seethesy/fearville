@@ -1,8 +1,9 @@
 'use client';
-// Moving around the rules reference: cards that open in full, the parts inside
-// them, the filter over the roles and the popup of one, a search, a section
-// index (a panel beside the content on wide screens, a "Sections" sheet on
-// phones), and floating buttons to the top and bottom.
+// Moving around the pages of the rules reference (Rules and Advanced Rules):
+// cards that open in full, the parts inside them, the filter over the roles and
+// the popup of one, a search, a section index (a panel beside the content on
+// wide screens, a "Sections" sheet on phones), and floating buttons to the top
+// and bottom.
 // What is open and the search last for the visit only.
 import {
   createContext,
@@ -15,15 +16,22 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, List, Search, X } from 'lucide-react';
-import { useLiveText } from '@/components/text-context';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  List,
+  Search,
+  X,
+} from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import {
-  referenceSections,
+  ownSections,
   referenceTarget,
   scriptOf,
-  scriptSections,
   sectionOf,
+  SECTION_IDS,
   type ReferenceScript,
   type ReferenceSection,
 } from '@/lib/game/rules-reference';
@@ -37,7 +45,6 @@ type Jump = { id: string; section: string; focus: boolean };
 type OtherScript = { id: ReferenceScript; name: string; count: number };
 
 type ReferenceNav = {
-  includePlus: boolean;
   sections: ReferenceSection[];
   query: string;
   search: ReferenceSearch | null;
@@ -118,6 +125,11 @@ function reveal(target: Jump) {
   return true;
 }
 
+/** The card an anchor stands in: a section that is one card, or the item
+ * itself under a heading over many. */
+const cardOf = (section: ReferenceSection, id: string) =>
+  section.cards ? (id === section.id ? undefined : id) : section.id;
+
 /** What is open: the cards, and the parts someone closed inside them. While a
  * search runs everything it finds is open, whatever was open before, except
  * what is closed during that search; clearing it brings the rest back. */
@@ -133,12 +145,16 @@ function useOpenParts(sections: ReferenceSection[], searching: boolean) {
     new Set([...set].filter((id) => !ids.includes(id)));
   const flip = (id: string) => (set: ReadonlySet<string>) =>
     set.has(id) ? without([id])(set) : new Set([...set, id]);
-  const isCard = (id: string) => sections.some((s) => s.id === id);
+  const isCard = (id: string) => {
+    const section = sectionOf(sections, id);
+    return !!section && cardOf(section, id) === id;
+  };
   /** Opening a card opens every part in it. */
-  const openCard = (section: ReferenceSection) => {
-    if (cards.has(section.id)) return;
-    setCards(flip(section.id));
-    setClosedParts(without(section.items.map((item) => item.id)));
+  const openCard = (id: string) => {
+    if (cards.has(id)) return;
+    setCards(flip(id));
+    const parts = sections.find((s) => s.id === id)?.items ?? [];
+    setClosedParts(without(parts.map((item) => item.id)));
   };
   return {
     isOpen: (id: string) =>
@@ -148,16 +164,16 @@ function useOpenParts(sections: ReferenceSection[], searching: boolean) {
           ? cards.has(id)
           : !closedParts.has(id),
     toggle: (id: string) => {
-      const section = sections.find((s) => s.id === id);
       if (searching) setClosedInSearch(flip(id));
-      else if (!section) setClosedParts(flip(id));
+      else if (!isCard(id)) setClosedParts(flip(id));
       else if (cards.has(id)) setCards(flip(id));
-      else openCard(section);
+      else openCard(id);
     },
     /** Open the card, and the part in it that a link points at. */
     reach: (section: ReferenceSection, id: string, inSearch: boolean) => {
       if (inSearch) return setClosedInSearch(without([section.id, id]));
-      openCard(section);
+      const card = cardOf(section, id);
+      if (card) openCard(card);
       setClosedParts(without([id]));
     },
     newSearch: () => setClosedInSearch(new Set()),
@@ -188,33 +204,33 @@ function useSide(sections: ReferenceSection[], searching: boolean) {
 
 export function ReferenceNavProvider({
   script,
-  includePlus,
   scripts,
   onScript,
-  riteGuides,
+  sectionsOf,
+  onElsewhere,
   openOn,
   root,
   end,
   children,
 }: {
-  script: ReferenceScript;
-  includePlus: boolean;
+  /** The script in view; none under the sign of one that is still to come. */
+  script?: ReferenceScript;
   /** Every script on offer, for matches in the ones that are not shown. */
   scripts: { id: string; name: string }[];
   onScript: (script: ReferenceScript) => void;
-  riteGuides: string[];
+  /** What the page shows of each script, and without one. */
+  sectionsOf: (script?: ReferenceScript) => ReferenceSection[];
+  /** Called with an anchor that is not on this page, or leads off it. */
+  onElsewhere?: (anchor: string) => void;
   openOn?: string;
   root: RefObject<HTMLElement | null>;
   end: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
-  const live = useLiveText();
   const [query, setQueryState] = useState('');
   // A jump waiting for its script, card or cleared search to render.
   const pending = useRef<(Jump & { tries: number }) | null>(null);
   const [, renderJump] = useReducer((jumps: number) => jumps + 1, 0);
-  const sectionsOf = (id: ReferenceScript) =>
-    referenceSections({ script: id, riteGuides, includePlus }, live);
   const sections = sectionsOf(script);
   const search = searchReference(sections, query);
   const parts = useOpenParts(sections, !!search);
@@ -234,10 +250,7 @@ export function ReferenceNavProvider({
         .filter(({ id }) => id !== script)
         .map((other) => {
           const id = other.id as ReferenceScript;
-          const found = searchReference(
-            scriptSections(id, live, includePlus),
-            query,
-          );
+          const found = searchReference(ownSections(sectionsOf(id)), query);
           return { id, name: other.name, count: found?.total ?? 0 };
         })
         .filter(({ count }) => count > 0)
@@ -254,10 +267,11 @@ export function ReferenceNavProvider({
   // hides it, open its card or its popup, and scroll to it once it shows.
   const jump = (anchor: string, focus = false) => {
     const id = referenceTarget(anchor);
+    if (id === SECTION_IDS.advanced) return onElsewhere?.(id);
     let shown = sections;
     if (!sectionOf(shown, id)) {
-      const other = scriptOf(id, includePlus);
-      if (!other) return;
+      const other = scriptOf(id, sectionsOf);
+      if (!other) return onElsewhere?.(id);
       shown = sectionsOf(other);
       onScript(other);
     }
@@ -306,7 +320,6 @@ export function ReferenceNavProvider({
   );
 
   const value: ReferenceNav = {
-    includePlus,
     sections,
     query,
     search,
@@ -339,7 +352,13 @@ export function ReferenceNavProvider({
 }
 
 /** The button that opens and closes what is under it. */
-function OpenButton({ id, title }: { id: string; title: string }) {
+export function OpenButton({
+  id,
+  children,
+}: {
+  id: string;
+  children: ReactNode;
+}) {
   const nav = useReferenceNav();
   return (
     <button
@@ -349,7 +368,7 @@ function OpenButton({ id, title }: { id: string; title: string }) {
       aria-controls={`${id}-body`}
       onClick={() => nav.toggle(id)}
     >
-      <span>{title}</span>
+      {children}
       <ChevronDown aria-hidden />
     </button>
   );
@@ -375,7 +394,9 @@ export function RulesCard({
       hidden={!nav.sectionShown(id)}
     >
       <h2>
-        <OpenButton id={id} title={title} />
+        <OpenButton id={id}>
+          <span>{title}</span>
+        </OpenButton>
       </h2>
       <div
         id={`${id}-body`}
@@ -402,7 +423,9 @@ export function RulesPart({
   return (
     <article id={id} className="rules-part" hidden={!nav.shows(id)}>
       <h3>
-        <OpenButton id={id} title={title} />
+        <OpenButton id={id}>
+          <span>{title}</span>
+        </OpenButton>
       </h3>
       <div
         id={`${id}-body`}
@@ -495,7 +518,8 @@ function SectionLinks({ onPick }: { onPick: (id: string) => void }) {
           }}
         >
           <span>{s.title}</span>
-          {nav.search && (
+          {s.id === SECTION_IDS.advanced && <ChevronRight aria-hidden />}
+          {nav.search && s.items.length > 0 && (
             <span className="rules-index-count">
               {nav.search.sections.get(s.id)?.count}
             </span>

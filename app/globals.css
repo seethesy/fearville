@@ -816,15 +816,6 @@ h3,
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.ranked-mode {
-  margin-bottom: 16px;
-}
-.ranked-mode .actions {
-  margin-top: 10px;
-}
-.rating-preview {
-  margin-top: 10px;
-}
 @media (max-width: 600px) {
   .progression-card {
     flex-direction: column;

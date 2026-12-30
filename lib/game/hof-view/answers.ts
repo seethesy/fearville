@@ -12,6 +12,7 @@ import {
   seatedOptions,
   type AnswerParts,
 } from '../rules/night-answer.ts';
+import { sinfulDecides } from '../rules/identity.ts';
 import {
   apothecaryAnswer,
   detectiveAnswer,
@@ -65,7 +66,10 @@ export function hofNightAnswer(
         label: 'Is either a Horror?',
         options: yesNo('Yes', 'No'),
         picks: 2,
-        tell: ([a, b]) => ({ values: [detectiveAnswer(g, a, b)] }),
+        tell: ([a, b]) => ({
+          values: [detectiveAnswer(g, a, b)],
+          ...(sinfulDecides(g, [a, b]) && { open: true as const }),
+        }),
       };
     case 'judge':
       return {

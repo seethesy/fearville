@@ -51,7 +51,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   bodydouble:    { card: 'protect' },                        // + Evil visits to them come to you
   pastor:        { other: 'passive' },                       // + neighbors can't be killed at night
   magistrate:    { other: 'declaration' },                   // + pardon by day
-  exorcist:      { card: 'curse-or-control' },               // + lift a curse, learn which
+  exorcist:      { card: 'curse-or-control' },               // + break a curse, learn which
   executioner:   { other: 'start-knowledge' },               // told your target
   jester:        { other: 'triggered' },                     // executed: the game ends and they win
   guardian:      { other: 'triggered' },                     // + die in your ward's place

@@ -60,6 +60,7 @@ import {
   enforce,
   isHofRole,
   isSinful,
+  sinfulDecides,
   checkedAlignment,
   isWoken,
   wakesAbility,
@@ -250,7 +251,7 @@ function roleChoiceSpec(
         ...base,
         optional: true,
         label:
-          'Once per game: choose a player to lift their curse, if they have one, or pass to save it.',
+          'Once per game: choose a player to break their curse, if they have one, or pass to save it.',
         once: { ask: 'Visit {who}?' },
         eligible: (q) => living(q) && notMe(q),
       };
@@ -342,7 +343,7 @@ export function bodyDoubleFor(
 // Night deaths that will happen unless something changes.
 export function threatened(g: Game) {
   return hms(g).deathQueue.filter(
-    (d) => d.night && !hofPrevented(g, d) && !d.impaired,
+    (d) => d.night && !d.spare && !hofPrevented(g, d) && !d.impaired,
   );
 }
 // Visitors to a player tonight that a Watchman can see.
@@ -410,7 +411,8 @@ export const pairClueHolds = (a: Player, b: Player, shown: string) =>
 // A working Teacher's clue is true when a neighbor was dealt the character.
 export const neighborClueHolds = (near: Player[], shown: string) =>
   near.some((q) => q.role === shown);
-// A Sinful Villager counts as a Horror for the Detective.
+// A Sinful Villager counts as a Horror for the Detective. For the curse that is
+// the suggested answer: the Storyteller may say No instead (`sinfulDecides`).
 export function detectiveAnswer(g: Game, a: Player, b: Player) {
   return [a, b].some((q) => team(q.role) === 'demon' || isSinful(g, q))
     ? 'Yes'
@@ -424,10 +426,10 @@ export const judgeAnswer = (g: Game, a: Player, b: Player) =>
 export const exorcistAnswer = (g: Game, q: Player) => curseOf(g, q) ?? 'none';
 const curseLabel = (id: string) =>
   id === 'none' ? 'No curse' : (curseDef(id)?.name ?? id);
-// Lifts a player's curse. A shown curse tells its holder; a
+// Breaks a player's curse. A shown curse tells its holder; a
 // hidden one never does. A former Fractured player keeps their dealt role
 // and may choose with it tonight; a former Amnesiac sees their role name.
-function liftCurse(g: Game, q: Player, now: number) {
+function breakCurse(g: Game, q: Player, now: number) {
   const curse = curseDef(curseOf(g, q));
   if (!curse) return;
   if (!q.curse) g.redHerring = '';
@@ -439,14 +441,14 @@ function liftCurse(g: Game, q: Player, now: number) {
   }
   if (curse.hidden) return;
   const own = roleName(q.shown || q.role);
-  const lifted = `Your ${curse.name} curse is lifted.`;
+  const broken = `Your ${curse.name} curse is broken.`;
   const named = curse.id !== 'vengeful';
   tell(
     g,
     q.id,
-    lifted + (named ? ` Your role is the ${own}.` : ''),
-    messageCard('Your curse is lifted', [
-      words(lifted),
+    broken + (named ? ` Your role is the ${own}.` : ''),
+    messageCard('Your curse is broken', [
+      words(broken),
       ...(named ? [roleAnswer(q.shown || q.role, 'Your role is the')] : []),
     ]),
     now,
@@ -541,15 +543,19 @@ function resolvePair(
   );
   const actual =
     r === 'detective' ? detectiveAnswer(g, a, b) : judgeAnswer(g, a, b);
+  // The Sinful curse leaves the Detective's answer to the Storyteller: neither
+  // is false.
+  const open = r === 'detective' && sinfulDecides(g, [a, b]);
   const given = settledAnswer(g, p, fine, c, {
     truth: actual,
     differs: 'This differs from the actual characters.',
+    open,
   });
   requireThat(['Yes', 'No'].includes(given), 'Answer Yes or No.');
   told(
     ctx,
     given,
-    actual,
+    open ? given : actual,
     r === 'detective'
       ? given
       : given === 'Yes'
@@ -650,11 +656,11 @@ function resolveExorcist(g: Game, c: Command, ctx: ResolveContext): string {
   told(ctx, given, actual, curseLabel(given));
   // Spent whether or not it works.
   ctx.once();
-  if (fine) liftCurse(g, target, ctx.now);
+  if (fine) breakCurse(g, target, ctx.now);
   const text =
     given === 'none'
       ? `${chosen(ctx, 0).name}: no curse.`
-      : `${chosen(ctx, 0).name} was cursed: ${curseLabel(given)}. The curse is lifted.`;
+      : `${chosen(ctx, 0).name} was cursed: ${curseLabel(given)}. The curse is broken.`;
   const visited = playersPart([chosen(ctx, 0)]);
   const found = curseLabel(given);
   send(
@@ -662,12 +668,12 @@ function resolveExorcist(g: Game, c: Command, ctx: ResolveContext): string {
     [
       visited,
       answerPart(found, 'Their curse'),
-      words(given === 'none' ? 'Nothing to lift.' : 'The curse is lifted.'),
+      words(given === 'none' ? 'Nothing to break.' : 'The curse is broken.'),
     ],
     [`${chosen(ctx, 0).name}: ${found}.`, [visited, answerPart(found)]],
   );
   return fine && actual !== 'none'
-    ? `Exorcist lifts ${target.name}’s ${curseLabel(actual)} curse.`
+    ? `Exorcist breaks ${target.name}’s ${curseLabel(actual)} curse.`
     : `Exorcist visits ${target.name}: ${curseLabel(given)}.${impairedNote(ctx)}`;
 }
 function resolveMedium(g: Game, c: Command, ctx: ResolveContext): string {

@@ -40,7 +40,7 @@ import { shownFace, shownTold } from '../rules/night-results.ts';
 import { roleTips } from '../role-tips.ts';
 import { feedPage, LIVE_FEED_LIMIT, visibleMessages } from '../feed.ts';
 import { visibleReads } from '../engine/reads.ts';
-import { waitingClaimView } from './claims.ts';
+import { claimDesk, waitingClaimView } from './claims.ts';
 import { controls } from './controls.ts';
 import { declaredBy, seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
@@ -50,6 +50,7 @@ import { rulingFields } from './ruling.ts';
 import { executedJester } from '../hof/jester.ts';
 import { voteFields } from './votes.ts';
 import { onlineView } from '../online.ts';
+import { shownRated } from '../rated.ts';
 import {
   automaticLobbyIssue,
   organizerName,
@@ -83,7 +84,7 @@ function automaticView(
 /**
  * What every seat is told about a table the server runs, or null at a table
  * people run: who its organizer is, the fewest and most players a game is
- * played with, that it changes nobody's rating and, in the lobby, what is still missing
+ * played with, whether it is rated and, in the lobby, what is still missing
  * before a game can start. All of it is the same for every seat except
  * `organizer`, which marks the organizer's own view.
  */
@@ -95,7 +96,7 @@ function storytellerView(g: Game, a: Actor) {
     organizerName: organizerName(g),
     seats: AUTOMATIC_MAX_SEATS,
     minSeats: AUTOMATIC_MIN_SEATS,
-    casual: true,
+    casual: !shownRated(g),
     /** The next game, or this one, plays the Night Rite. */
     rite: !!g.rite?.config.enabled,
     startIssue: g.phase === 'lobby' ? automaticLobbyIssue(g) : null,
@@ -206,6 +207,7 @@ function storytellerFields(g: Game, a: Actor) {
     ...(a.host && {
       rulesWinner: g.phase === 'lobby' ? null : rulesWinner(g),
       waitingClaim: waitingClaimView(g),
+      claimDesk: claimDesk(g),
     }),
   };
 }
@@ -290,7 +292,7 @@ export function view(
         : (g.timers[g.phase] ?? 0),
     winner: g.winner,
     gameStartedAt: g.gameStartedAt,
-    ranked: !!g.ranked,
+    ranked: shownRated(g),
     ratingPreview: ratingPreview(g, a),
     notebook: ownNotebook(g, a),
     execution: g.execution,
@@ -310,7 +312,7 @@ export function view(
 // in name order.
 function characterView(g: Game, a: Actor, me: Player | undefined) {
   if (a.host || g.phase === 'lobby' || !me) return null;
-  // A curse placed or lifted tonight shows with the night's other results.
+  // A curse placed or broken tonight shows with the night's other results.
   me = shownFace(g, me);
   const perceived = me.shown || me.role;
   const side = alignment({ ...me, role: perceived });

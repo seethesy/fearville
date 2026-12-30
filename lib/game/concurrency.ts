@@ -64,6 +64,8 @@ const playerActions = new Set([
   'returnLobby',
   // Names the answer it leaves: asked or not asked, whoever is seated.
   'automaticListening',
+  // Names the choice it leaves; only a table's organizer has it.
+  'setRanked',
   'bodyguardAccept',
   'bodyguardDecline',
   'vigilanteDeclare',
@@ -143,6 +145,7 @@ export function decidedOn(g: Game): string {
     'mvpVotes',
     'rite',
     'online',
+    'squareKept',
     'deadline',
     'remaining',
     'nominationRemaining',
