@@ -183,6 +183,10 @@
   display: grid;
   gap: 8px;
 }
+.ai-dialog progress {
+  width: 100%;
+  accent-color: var(--gold);
+}
 .ai-dialog output ul {
   max-height: 260px;
   padding-left: 20px;
@@ -727,9 +731,70 @@
   padding: 0;
   list-style: none;
 }
+.ai-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.ai-games .ai-head h3 {
+  margin: 0 auto 0 0;
+}
+.ai-head h3:focus {
+  outline: none;
+}
+.ai-games :is(.ai-head, .ai-picked) button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  width: auto;
+}
+.ai-picked button svg {
+  width: 18px;
+  height: 18px;
+}
+/* The selection stays in view, below the list it is of. */
+.ai-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.ai-picked[data-any='true'] {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 12px 16px;
+  border-radius: var(--shape-field) var(--shape-field) 0 0;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1.5px var(--gold-line);
+}
+.ai-picked output {
+  margin-right: auto;
+  color: var(--gold);
+  font-weight: 700;
+}
+.ai-games .ai-tick {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  margin: 0 0 0 -10px;
+  cursor: pointer;
+}
+.ai-tick input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--gold);
+}
+.ai-list [data-picked='true'] {
+  background: var(--well);
+}
 .ai-list li {
   display: grid;
-  grid-template-columns: 46px 1.6fr 1fr 80px 70px 40px auto;
+  grid-template-columns: 34px 46px 1.6fr 1fr 80px 70px 40px auto;
   gap: 12px;
   align-items: center;
   padding: 7px 0;
@@ -796,31 +861,34 @@
   }
   /* Number, table and result; then the style, the days and what can be done. */
   .ai-list li {
-    grid-template-columns: 34px minmax(0, 1fr) auto auto;
-    gap: 2px 8px;
+    grid-template-columns: 32px 34px minmax(0, 1fr) auto auto;
+    gap: 2px 6px;
   }
-  .ai-list li > :nth-child(2) {
-    grid-column: 2 / 4;
+  .ai-list li > :nth-child(3) {
+    grid-column: 3 / 5;
   }
   .ai-list li > .chip {
-    grid-column: 4;
+    grid-column: 5;
     grid-row: 1;
     justify-self: end;
   }
-  .ai-list li > :nth-child(3) {
-    grid-column: 2;
+  .ai-list li > :nth-child(4) {
+    grid-column: 2 / 4;
     grid-row: 2;
   }
-  .ai-list li > :nth-child(5) {
-    grid-column: 2;
+  .ai-list li > :nth-child(6) {
+    grid-column: 2 / 4;
     grid-row: 3;
   }
-  .ai-list li > :nth-child(6) {
+  .ai-list li > :nth-child(7) {
     display: none;
   }
   .ai-list .ai-acts {
-    grid-column: 3 / 5;
+    grid-column: 4 / 6;
     grid-row: 2 / span 2;
+  }
+  .ai-picked output {
+    width: 100%;
   }
   .ai-games .statistics-table :is(th, td) {
     padding-inline: 0 8px;

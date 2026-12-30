@@ -29,6 +29,7 @@ import {
   type Line,
   type SeatRow,
 } from '../lib/ai-games/library.ts';
+import { countLeft, matching, nextStep, STEP } from '../lib/ai-games/many.ts';
 import { openGame, saveRun } from '../lib/ai-games/record.ts';
 import { all, PLAYS, stored, unzipped, type Store } from './ai-kept.ts';
 import { migratedD1 } from './sqlite-d1.ts';
@@ -121,6 +122,7 @@ function counted(games: GameRow[], seats: SeatRow[]): Figures {
 }
 /** One of each filter. */
 const EACH: Filters = {
+  set: 'run',
   script: 'horrors',
   players: 5,
   winner: 'good',
@@ -138,6 +140,7 @@ const FILTERS: Filters[] = [
   { bots: 'all' },
   { winner: 'jester', bots: 'all' },
   { players: 10, role: 'mayor' },
+  { set: 'another', bots: 'all' },
   ...Object.entries(EACH).flatMap(([key, value], i, list) => {
     const one = Object.fromEntries([[key, value]]) as Filters;
     const two = Object.fromEntries([
@@ -152,6 +155,7 @@ function passes(g: GameRow, seats: SeatRow[], f: Filters, newest: number) {
   const mine = seats.filter((s) => s.game === g.id);
   return (
     (f.bots === 'all' || g.bots === (f.bots ?? newest)) &&
+    (!f.set || g.run === f.set) &&
     (!f.script || g.script === f.script) &&
     (!f.players || g.players === f.players) &&
     (!f.winner || g.winner === f.winner) &&
@@ -229,13 +233,14 @@ void test('the page opens on the newest bots that have games, and shows no game 
 void test('filters go into an address and come back, and what it does not know is left out', () => {
   const round = (f: Filters) =>
     readFilters(new URLSearchParams(writeFilters(f)));
-  assert.deepEqual(round(EACH), EACH);
+  const each = { ...EACH, set: crypto.randomUUID() };
+  assert.deepEqual(round(each), each);
   assert.deepEqual(round({ bots: 'all' }), { bots: 'all' });
   assert.deepEqual(round({}), {});
   assert.deepEqual(
     readFilters(
       new URLSearchParams(
-        'script=lanterns&players=4&winner=nobody&style=x&archetype=sleuth&skill=&role=constructor&from=soon&until=-1&bots=1e3&other=1',
+        'set=run&script=lanterns&players=4&winner=nobody&style=x&archetype=sleuth&skill=&role=constructor&from=soon&until=-1&bots=1e3&other=1',
       ),
     ),
     {},
@@ -293,6 +298,64 @@ void test('a deleted game is gone from the list, the figures, the storage and th
   assert.equal(all(store, 'ai_runs').length, 0);
 });
 
+/** Does it to the end, or until `steps` steps are taken. */
+async function many(
+  store: Store,
+  what: Parameters<typeof nextStep>[1],
+  games: number[],
+  steps = Infinity,
+) {
+  for (let i = 0; i < steps; i++) {
+    const statements = await nextStep(store.db, what, games);
+    if (!statements.length) return i;
+    await store.db.batch(statements);
+  }
+  return steps;
+}
+void test('many games are deleted step by step: all that were picked, and none that finished since', async () => {
+  const store = await stored();
+  multiply(store, 460, true);
+  store.sqlite
+    .exec(`UPDATE ai_games SET style=CASE WHEN id%2=0 THEN 'balanced' ELSE 'stingy' END;
+    INSERT INTO ai_game_marks(game,questions,model,readings,checked,loaded,spread,${PART_IDS.join(',')})
+    SELECT id,1,'m','{}',1,1,0,${PART_IDS.map(() => 1).join(',')} FROM ai_games`);
+  const filters: Filters = { style: 'balanced' };
+  const before = await library(store.db, filters);
+  assert.ok(before.more && before.games.length === PAGE);
+  const { games } = await matching(store.db, filters);
+  assert.equal(games.length, before.figures.games);
+  assert.ok(games.length >= 230);
+  // One more finishes while the admin is asked.
+  const [last] = all<GameRow>(store, 'ai_games').slice(-1);
+  store.sqlite.exec(
+    `CREATE TEMP TABLE one AS SELECT * FROM ai_games WHERE id=${last.id};
+     UPDATE one SET id=id+1,place=place+1,style='balanced'; INSERT INTO ai_games SELECT * FROM one`,
+  );
+  // It is cut off after one step, and tried again.
+  assert.equal(await many(store, 'delete', games, 1), 1);
+  assert.equal(await countLeft(store.db, 'delete', games), games.length - STEP);
+  await many(store, 'delete', games);
+  assert.equal(await countLeft(store.db, 'delete', games), 0);
+  assert.equal(await many(store, 'delete', games), 0);
+
+  const after = await library(store.db, filters);
+  assert.deepEqual(
+    after.games.map((g) => g.id),
+    [last.id + 1],
+  );
+  const gone = new Set(games);
+  const rest = all<GameRow>(store, 'ai_games');
+  assert.ok(rest.every((g) => !gone.has(g.id)));
+  assert.deepEqual((await library(store.db, {})).figures.games, rest.length);
+  for (const name of ['ai_game_seats', 'ai_game_logs', 'ai_game_marks'])
+    assert.ok(
+      all<{ game: number }>(store, name).every((r) => !gone.has(r.game)),
+      name,
+    );
+  const files = await unzipped(recordZip(store.db, {}, new Date()));
+  assert.equal(table(files.get('games.csv')!).length, rest.length);
+});
+
 void test('a game that is being played cannot be deleted', async () => {
   const { db } = await stored([]);
   const head = {
@@ -310,6 +373,8 @@ void test('a game that is being played cannot be deleted', async () => {
   const id = await openGame(db, head, 1);
   const game = (await gameRow(db, id))!;
   await db.batch(deleteStatements(db, game));
+  assert.deepEqual(await nextStep(db, 'delete', [id]), []);
+  assert.deepEqual((await matching(db, {})).games, []);
   assert.ok(await gameRow(db, id));
   // Nor is it in the record before it is over.
   assert.equal((await library(db, {})).figures.games, 0);

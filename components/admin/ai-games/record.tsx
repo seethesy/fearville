@@ -1,9 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Scale, Upload } from 'lucide-react';
-import { writeFilters, type Filters } from '@/lib/ai-games/filters';
+import { setOnly, writeFilters, type Filters } from '@/lib/ai-games/filters';
 import { one, percent, plural } from '@/lib/ai-games/figures';
-import type { RecordPage } from '@/lib/ai-games/library';
+import type { GameRow, RecordPage } from '@/lib/ai-games/library';
 import { PLAIN, type Rates } from '@/lib/ai-games/rates';
 import { relisted, type Listed } from '@/lib/ai-games/watch';
 import { keepView, viewNow, type View } from './address';
@@ -14,6 +14,7 @@ import { GameList, Running, type Live } from './game-list';
 import { LoadMarks, MarkLines } from './marks';
 import { Remove } from './remove';
 import { ask, reason } from './request';
+import { SelectionBar, usePicked } from './selection';
 import { Take } from './take';
 import { WinRates } from './win-rates';
 
@@ -29,6 +30,16 @@ const queryOf = (filters: Filters, before?: number) =>
   }).toString();
 const at = (path: string, query: string) => (query ? `${path}?${query}` : path);
 
+/** The set of the one game that is ticked, unless it is all there is to it. */
+function setOf(
+  games: readonly GameRow[],
+  picked: ReadonlySet<number>,
+  shown?: string,
+) {
+  const [id] = picked;
+  const game = picked.size === 1 && games.find((g) => g.id === id);
+  return game && (game.of ?? 1) > 1 && game.run !== shown ? game.run : null;
+}
 /** The table of win rates with nothing left out. It stays split and sorted. */
 const cleared = (rates: Rates): Rates => ({
   ...rates,
@@ -58,9 +69,13 @@ export function AiRecord({
   const [removing, setRemoving] = useState<number | null>(null);
   const [open, setOpen] = useState<'' | 'take' | 'marks'>('');
   const [round, setRound] = useState(0);
+  const games = useRef<HTMLHeadingElement>(null);
   const { filters, rates } = view;
   const query = queryOf(filters);
+  const pick = usePicked(query, setError);
   const change = (next: Partial<View>) => {
+    // What was selected was selected of the games that were shown.
+    if (next.filters) pick.clear();
     const now = { ...view, ...next };
     setView(now);
     keepView(now);
@@ -119,6 +134,7 @@ export function AiRecord({
   // Of all there are, whatever the filters: with none there is nothing to
   // narrow.
   const any = !!library?.versions.length;
+  const newest = library?.versions[0]?.bots;
   const decided = figures ? figures.good + figures.evil + figures.jester : 0;
   return (
     <>
@@ -214,9 +230,23 @@ export function AiRecord({
             onChange={(next) => change({ rates: next })}
           />
           <section className="panel">
-            <h3>Games</h3>
+            <div className="ai-head">
+              <h3 ref={games} tabIndex={-1}>
+                Games
+              </h3>
+              <button
+                type="button"
+                className="secondary"
+                disabled={pick.busy}
+                onClick={() => void pick.all(query)}
+              >
+                Select all that match
+              </button>
+            </div>
             <GameList
               games={list.games}
+              picked={pick.picked}
+              onPick={pick.one}
               onGame={onGame}
               onRemove={setRemoving}
             />
@@ -246,6 +276,23 @@ export function AiRecord({
           )}
         </section>
       )}
+      <SelectionBar
+        picked={pick.picked}
+        filters={{ ...filters, bots: filters.bots ?? newest }}
+        set={list ? setOf(list.games, pick.picked, filters.set) : null}
+        onSet={(set) => {
+          const next = setOnly(set);
+          change({ filters: next });
+          void pick.all(queryOf(next));
+        }}
+        onClear={pick.clear}
+        onDone={() => {
+          pick.clear();
+          setList(null);
+          setRound((n) => n + 1);
+          games.current?.focus();
+        }}
+      />
       {open === 'take' && figures && (
         <Take
           title={`Download ${plural(figures.games, 'game')}`}

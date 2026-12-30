@@ -28,20 +28,33 @@ export const Running = ({ run, onOpen }: { run: Live; onOpen: () => void }) => (
   </button>
 );
 
-/** The games, with what can be done to each. */
+/** The games, each with a box to tick and what can be done to it. */
 export function GameList({
   games,
+  picked,
+  onPick,
   onGame,
   onRemove,
 }: {
   games: readonly GameRow[];
+  /** The numbers of the ticked ones, also those that are not loaded. */
+  picked: ReadonlySet<number>;
+  onPick: (id: number, on: boolean) => void;
   onGame: (id: number) => void;
   onRemove: (id: number) => void;
 }) {
   return (
     <ul className="ai-list">
       {games.map((g) => (
-        <li key={g.id}>
+        <li key={g.id} data-picked={picked.has(g.id)}>
+          <label className="ai-tick">
+            <input
+              type="checkbox"
+              aria-label={`Select game ${g.id}`}
+              checked={picked.has(g.id)}
+              onChange={(e) => onPick(g.id, e.target.checked)}
+            />
+          </label>
           <strong>{g.id}</strong>
           <span>
             {versionOf(g.script)} · {g.players} players

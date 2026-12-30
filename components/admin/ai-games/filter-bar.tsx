@@ -86,6 +86,7 @@ export function FilterBar({
       set({ [key]: value || undefined } as Filters);
   const known = versions.some((v) => v.bots === bots) || bots === 'all';
   const notes = [
+    filters.set ? 'Only the games of one set.' : '',
     filters.role ? 'A role leaves the games where somebody had it.' : '',
     filters.archetype || filters.skill
       ? 'An archetype or a skill leaves the games where at least one player had it.'

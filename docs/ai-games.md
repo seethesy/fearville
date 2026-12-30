@@ -35,8 +35,9 @@ key and costs nothing outside the Worker.
 | `lib/ai-games/pairs.ts`, `pairs-store.ts`         | Which of two games people find more fun: the next pair, the answers, and the weights that would agree best |
 | `lib/ai-games/summary.ts`                         | A game in a few lines, for a person to compare with another                                                |
 | `lib/ai-games/record.ts`                          | What a run writes to D1: runs, games, seats and logs                                                       |
-| `lib/ai-games/filters.ts`, `rates.ts` | Which games an admin is looking at, and the table of win rates as they have it, both kept in the address |
+| `lib/ai-games/filters.ts`, `rates.ts`             | Which games an admin is looking at, and the table of win rates as they have it, both kept in the address   |
 | `lib/ai-games/library.ts`                         | The figures, the list and deleting                                                                         |
+| `lib/ai-games/many.ts`                            | What is done to many games at once: which ones, and the next step                                          |
 | `lib/ai-games/download.ts`, `zip.ts`              | The summary, the two CSV files and the zip, sent as they are made                                          |
 | `lib/ai-games/service.ts`                         | What an admin may ask for, behind `app/api/admin/ai-games/`                                                |
 | `lib/ai-games/draft.ts`, `watch.ts`, `figures.ts` | What the pages work out: the setup kept legal, a log's filters, numbers in words                           |
@@ -166,7 +167,6 @@ the filters an admin chose (`library.ts`). There is no running total to drift.
   number of games (`rates.ts`). That too is in the address, and changes no
   figure. A row with no value stays last whichever way it is sorted.
 - **Every query goes by an index** and none reads a log.
-
 - **Games** and **failed rule checks** count every finished game, the stopped
   and stuck ones too. Win rates, days, enjoyment and each line of the win rate
   table count only games with a winner: Good, Evil or the Jester, who wins
@@ -178,6 +178,25 @@ the filters an admin chose (`library.ts`). There is no running total to drift.
 - **Deleting a game** removes its row, its players and its log for good. The
   row of a finished run goes with its last game. The audit log keeps that the
   game was deleted, by whom and when.
+
+### Many games at once
+
+Every game in the list has a box to tick, and **Select all that match** ticks
+all the filters leave. The set filter leaves the games that were started
+together.
+
+- **The page holds the numbers** of what it ticked (`matching` in `many.ts`)
+  and sends them, never the filters, so a game that finishes later is not
+  among them. Another filter ends the selection.
+- **It is done in steps**, each a transaction of up to 100 games that takes
+  the oldest still to do. The page sends the same list until none is left. A
+  step that is lost, or sent twice, changes nothing.
+- **The admin history has one entry** with the count and the filters. The
+  first step writes it under the number of the job, and every later step must
+  match it (`entry` in `lib/admin/service/audit.ts`).
+- A new thing to do to many games is an entry in `DOING` (`many.ts`), its
+  words in `components/admin/ai-games/many.tsx` and its name in the history
+  (`AS` in `service.ts`).
 
 A download is a zip: `summary.md` with the figures on the page, `games.csv`
 and `seats.csv` to count them again, and both logs of every game under
@@ -282,6 +301,8 @@ pairs, which are kept with who gave them.
 | `POST /api/admin/ai-games/run`     | Pause, resume, change speed, stop                                                            |
 | `GET /api/admin/ai-games/game`     | A finished game with its log                                                                 |
 | `POST /api/admin/ai-games/game`    | Deletes a game                                                                               |
+| `GET /api/admin/ai-games/many`     | The numbers of every game the filters leave                                                  |
+| `POST /api/admin/ai-games/many`    | Deletes the games it lists, some at a time                                                   |
 | `POST /api/admin/ai-games/marks`   | Loads a file of marks                                                                        |
 | `GET /api/admin/ai-games/pairs`    | The next pair to compare, one from before, or what the answers say                           |
 | `POST /api/admin/ai-games/pairs`   | Keeps an answer                                                                              |
@@ -306,6 +327,7 @@ pairs, which are kept with who gave them.
 | `tests/ai-draft.test.ts`                          | The setup page: what a change of version or size keeps and drops                                      |
 | `tests/table-object/ai-run.test.ts`               | A queue on real alarms, a restart, real tables' data untouched, and who is refused                    |
 | `tests/components/ai-marks.test.tsx`              | Loading a file with some of everything, and marks shown as plain text beside the score                |
-| `tests/components/ai-record.test.tsx` | The filters, the address that keeps them, sorting from the keyboard and rows with no value |
+| `tests/components/ai-record.test.tsx`             | The filters, the address that keeps them, sorting from the keyboard and rows with no value            |
+| `tests/components/ai-many.test.tsx`               | Ticking games, selecting all, and a change to many that is cut off                                    |
 | `tests/components/ai-compare.test.tsx`            | Answering, going back, carrying on elsewhere, and the results                                         |
 | `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                        |

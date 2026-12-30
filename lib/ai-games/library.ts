@@ -93,6 +93,8 @@ export type GameRow = {
   bots: number;
   /** Null for no score, or one of the old way. */
   formula: number | null;
+  /** How many games its set was to have. */
+  of?: number;
 } & Record<Part, number | null>;
 /** A score of the old way: its log went before it could be scored again. */
 export const isOldScore = (g: Pick<GameRow, 'enjoyment' | 'formula'>) =>
@@ -127,10 +129,11 @@ const NEWEST = `(SELECT MAX(n.bots) FROM ai_games n WHERE n.state ${OVER})`;
 const somebody = (column: 'role' | 'archetype' | 'skill') =>
   `EXISTS (SELECT 1 FROM ai_game_seats x WHERE x.game=g.id AND x.${column}=?)`;
 /** The finished games the filters leave, as a condition on `ai_games g`. */
-function finished(filters: Filters) {
+export function finished(filters: Filters) {
   const { bots } = filters;
   const asked = (
     [
+      ['g.run=?', filters.set],
       ['g.bots=?', bots === 'all' ? undefined : bots],
       ['g.script=?', filters.script],
       ['g.players=?', filters.players],
@@ -254,6 +257,7 @@ function figuresFrom(results: readonly D1Result[]): Figures {
 /** How many statements the figures take. */
 const FIGURES = 4 + Object.keys(GROUPS).length;
 
+const OF_SET = '(SELECT r.games FROM ai_runs r WHERE r.id=g.run) AS of';
 export const PAGE = 50;
 /** A record page, and which bots it is of. */
 export type RecordPage = {
@@ -279,7 +283,7 @@ export async function library(
       ...figureStatements(db, filters),
       db
         .prepare(
-          `SELECT g.* FROM ai_games g WHERE ${where} AND g.id<? ORDER BY g.id DESC LIMIT ?`,
+          `SELECT g.*,${OF_SET} FROM ai_games g WHERE ${where} AND g.id<? ORDER BY g.id DESC LIMIT ?`,
         )
         .bind(...values, before, PAGE + 1),
       versionsOf(db),
@@ -319,7 +323,10 @@ export const seatRows = async (db: D1Database, from: number, to: number) =>
   ).results;
 
 export const gameRow = (db: D1Database, id: number) =>
-  db.prepare('SELECT * FROM ai_games WHERE id=?').bind(id).first<GameRow>();
+  db
+    .prepare(`SELECT g.*,${OF_SET} FROM ai_games g WHERE g.id=?`)
+    .bind(id)
+    .first<GameRow>();
 /** The two files of each of these games, by "146.md" and "146.json". */
 export async function filesOf(
   db: D1Database,
@@ -337,21 +344,33 @@ export async function filesOf(
   return new Map([...files].map(([name, rows]) => [name, packedOf(rows)]));
 }
 
+/** The items of a list, whatever its length, bound as one value of JSON. */
+export const LISTED = '(SELECT value FROM json_each(?))';
 /**
- * Deletes a finished game with its seats and its log, and the run it was of
- * once that has no games left. A game still being played is not touched.
+ * Deletes finished games with their seats, logs and marks, and the sets they
+ * were of once those have no games left. A game still being played is not
+ * touched.
  */
-export const deleteStatements = (db: D1Database, game: GameRow) => [
-  db
-    .prepare("DELETE FROM ai_games WHERE id=? AND state!='running'")
-    .bind(game.id),
-  db
-    .prepare(
-      `DELETE FROM ai_runs WHERE id=? AND state IN ('done','stopped')
-       AND NOT EXISTS (SELECT 1 FROM ai_games WHERE run=ai_runs.id)`,
-    )
-    .bind(game.run),
-];
+export function deleteStatements(
+  db: D1Database,
+  ...games: Pick<GameRow, 'id' | 'run'>[]
+) {
+  const ids = JSON.stringify(games.map((g) => g.id));
+  const runs = JSON.stringify([...new Set(games.map((g) => g.run))]);
+  return [
+    db
+      .prepare(
+        `DELETE FROM ai_games WHERE id IN ${LISTED} AND state!='running'`,
+      )
+      .bind(ids),
+    db
+      .prepare(
+        `DELETE FROM ai_runs WHERE id IN ${LISTED} AND state IN ('done','stopped')
+         AND NOT EXISTS (SELECT 1 FROM ai_games WHERE run=ai_runs.id)`,
+      )
+      .bind(runs),
+  ];
+}
 
 export type RunRow = {
   id: string;

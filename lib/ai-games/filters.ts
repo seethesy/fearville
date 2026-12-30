@@ -14,6 +14,8 @@ import type { WinningSide } from '../game/winner.ts';
 import { PLAYERS, type AiScript } from './role-sets.ts';
 
 export type Filters = {
+  /** The games that were started together. */
+  set?: string;
   script?: AiScript;
   players?: number;
   winner?: WinningSide;
@@ -79,6 +81,10 @@ const whole = (least: number, most: number) => (text: string) => {
 };
 const day = (at: number) => new Date(at).toISOString().slice(0, 16) + ' UTC';
 const READERS: { [K in keyof Required<Filters>]: Reader<K> } = {
+  set: {
+    read: (text) => (/^[0-9a-f-]{36}$/.test(text) ? text : undefined),
+    say: (id) => `the set ${id.slice(0, 8)}`,
+  },
   script: {
     read: oneOf(Object.keys(VERSION_NAMES) as AiScript[]),
     say: (v) => `version ${VERSION_NAMES[v]}`,
@@ -132,6 +138,8 @@ export const writeFilters = (filters: Filters): Record<string, string> =>
       filters[k] === undefined ? [] : [[k, String(filters[k])]],
     ),
   );
+/** The filters that leave a whole set, whatever bots played it. */
+export const setOnly = (set: string): Filters => ({ set, bots: 'all' });
 /** What the filters leave, in words: "7 players, Detective in play". */
 export const filterWords = (filters: Filters): string =>
   KEYS.flatMap((k) =>

@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { newDraft, type Draft } from '@/lib/ai-games/draft';
+import { setOnly } from '@/lib/ai-games/filters';
+import { keepView, viewNow } from './address';
 import { Compare } from './compare';
 import { Game } from './game';
 import { AiRecord } from './record';
@@ -57,7 +59,15 @@ export function AiGames() {
         <Run key={page.id} id={page.id} onGame={onGame} onRecord={onRecord} />
       )}
       {page.at === 'game' && (
-        <Game key={page.id} id={page.id} onRecord={onRecord} />
+        <Game
+          key={page.id}
+          id={page.id}
+          onRecord={onRecord}
+          onSet={(set) => {
+            keepView({ ...viewNow(), filters: setOnly(set) });
+            onRecord();
+          }}
+        />
       )}
     </div>
   );

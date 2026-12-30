@@ -116,9 +116,23 @@ export const server = {
     | ((at: string, query: URLSearchParams, sent: Sent) => unknown)
     | null,
   fails: '',
+  /** Which of the next steps of a change to many games are cut off. */
+  cuts: [] as boolean[],
   /** The versions of the bots that have games. */
   versions: [{ bots: 1, games: 60 }] as BotsOf[],
 };
+/** The games the filters leave, of the filters a test uses. */
+function under(query: URLSearchParams) {
+  const bots = query.get('bots') ?? String(server.versions[0]?.bots);
+  return server.games.filter(
+    (g) =>
+      (bots === 'all' || String(g.bots) === bots) &&
+      (!query.has('set') || g.run === query.get('set')) &&
+      (['winner', 'script', 'players', 'style'] as const).every(
+        (key) => !query.has(key) || String(g[key]) === query.get(key),
+      ),
+  );
+}
 function answer({ path, body }: Sent): Response {
   const url = new URL(path, 'http://here');
   const query = url.searchParams;
@@ -174,20 +188,24 @@ function answer({ path, body }: Sent): Response {
       log: server.log,
     });
   }
+  if (at === '/many') {
+    if (!body) return Response.json({ games: under(query).map((g) => g.id) });
+    // A hundred at a time, unless this step is to be cut off.
+    const asked = new Set(body.games as number[]);
+    const left = server.games.filter((g) => asked.has(g.id));
+    if (server.cuts.shift())
+      return Response.json({ error: 'It was cut off.' }, { status: 500 });
+    const gone = new Set(left.slice(0, 100).map((g) => g.id));
+    server.games = server.games.filter((g) => !gone.has(g.id));
+    return Response.json({ left: left.length - gone.size });
+  }
   if (at === '/marks') return Response.json(server.loaded.shift());
   if (body) {
     server.shown = 5;
     return Response.json({ id: RUN });
   }
   const before = Number(query.get('before') ?? Infinity);
-  const bots = query.get('bots') ?? String(server.versions[0]?.bots);
-  const found = server.games.filter(
-    (g) =>
-      (bots === 'all' || String(g.bots) === bots) &&
-      (['winner', 'script', 'players', 'style'] as const).every(
-        (key) => !query.has(key) || String(g[key]) === query.get(key),
-      ),
-  );
+  const found = under(query);
   const older = found.filter((g) => g.id < before);
   return Response.json({
     figures: figuresOf(found),
@@ -227,6 +245,7 @@ export function standIn() {
       loaded: [],
       more: null,
       fails: '',
+      cuts: [],
       versions: [{ bots: 1, games: 60 }],
     });
     vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {

@@ -9,7 +9,7 @@ import {
 } from '@/lib/admin/service/audit';
 import { table } from '@/lib/game/table-client';
 import { gameZip, recordZip } from './download.ts';
-import type { Filters } from './filters.ts';
+import { filterWords, readFilters, type Filters } from './filters.ts';
 import { runName, type RunOrder, type RunView } from './keeper.ts';
 import {
   deleteStatements,
@@ -20,6 +20,7 @@ import {
   seatRows,
   type RunRow,
 } from './library.ts';
+import { countLeft, isMany, matching, nextStep } from './many.ts';
 import { readMarks, type Loaded } from './marks.ts';
 import { marksOf, placeMarks } from './marks-store.ts';
 import { abandonRun, openRun } from './record.ts';
@@ -205,6 +206,59 @@ export async function deleteGame(admin: Admin, id: number) {
     rethrowPublic(e);
   }
   return { ok: true };
+}
+
+/** The numbers of every game the filters leave. */
+export const pickAll = (filters: Filters) => matching(db(), filters);
+/** What the admin history calls it. */
+const AS = { delete: 'ai games delete' } as const;
+/** More than any record has, and a list of them still fits in one value. */
+const MOST_PICKED = 50_000;
+/** How long one request goes on with step after step, in milliseconds. */
+const AT_IT = 1000;
+/**
+ * Does to many games what an admin asked, and says how many are left. The page
+ * sends the same again until none is. `job` names the whole of it, so that the
+ * admin history has one entry for it, written with the first step.
+ */
+export async function doMany(admin: Admin, body: Record<string, unknown>) {
+  const { action, job, filters } = body;
+  if (!isMany(action))
+    throw new UserError('Choose what to do with these AI games.');
+  const games = Array.isArray(body.games) ? body.games.map(Number) : [];
+  if (
+    !games.length ||
+    games.length > MOST_PICKED ||
+    new Set(games).size < games.length ||
+    !games.every((id) => Number.isSafeInteger(id) && id > 0) ||
+    typeof job !== 'string' ||
+    !isId(job)
+  )
+    throw new UserError('Choose the AI games again.');
+  const inOrder = games.toSorted((a, b) => a - b);
+  const parameters = {
+    games: games.length,
+    oldest: inOrder[0],
+    newest: inOrder.at(-1),
+    filters: filterWords(readFilters(new URLSearchParams(String(filters)))),
+  };
+  const until = Date.now() + AT_IT;
+  try {
+    for (;;) {
+      const statements = await nextStep(db(), action, games);
+      if (!statements.length) return { left: 0 };
+      await commit(admin, AS[action], parameters, {
+        target: 'AI games',
+        statements,
+        output: '',
+        entry: job,
+      });
+      if (Date.now() >= until) break;
+    }
+  } catch (e) {
+    rethrowPublic(e);
+  }
+  return { left: await countLeft(db(), action, games) };
 }
 
 /** Loads a file of marks. The ones to be replaced are named in `replace`. */

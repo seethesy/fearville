@@ -75,7 +75,7 @@ The **AI games** tab has the server play whole games by itself, with a coded CPU
 - **New AI game**: the version, players, number of games and speed, the roles, the AI Storyteller's style, and how each CPU plays. A set of roles that does not fit the script's counts cannot be started, and the page names the team that is short or over.
 - **A running game** can be watched, paused, sped up, slowed down and stopped. It also goes on with the page closed. A stopped game keeps its log and counts in no win rate.
 - **The record** has the figures, the finished games and their logs. **Download** gives everything the filters show as one zip.
-- **Delete** is permanent: the game leaves the list, the figures and later downloads. The audit log keeps that it was deleted.
+- **Delete** is permanent: the game leaves the list, the figures and later downloads. The audit log keeps that it was deleted. To delete many, tick them or choose filters and **Select all that match**. If it stops halfway, choose **Continue**.
 
 Logs stay until they are deleted. One game takes about 15 KB of D1 with 5 players, 50 KB with 10 and up to 260 KB with 20.
 

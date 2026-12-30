@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import * as download from '@/app/api/admin/ai-games/download/route';
 import * as game from '@/app/api/admin/ai-games/game/route';
+import * as many from '@/app/api/admin/ai-games/many/route';
 import * as marks from '@/app/api/admin/ai-games/marks/route';
 import * as pairs from '@/app/api/admin/ai-games/pairs/route';
 import * as record from '@/app/api/admin/ai-games/route';
@@ -64,6 +65,7 @@ const ROUTES = {
   '/api/admin/ai-games/run': run,
   '/api/admin/ai-games/game': game,
   '/api/admin/ai-games/download': download,
+  '/api/admin/ai-games/many': many,
   '/api/admin/ai-games/marks': marks,
   '/api/admin/ai-games/pairs': pairs,
 } as const;
@@ -123,6 +125,7 @@ test('every address refuses a player, a guest and somebody signed out', async ()
     '/api/admin/ai-games/run': { id, action: 'stop' },
     '/api/admin/ai-games/game': { id: 1, action: 'delete' },
     '/api/admin/ai-games/download': null,
+    '/api/admin/ai-games/many': { action: 'delete', job: id, games: [1] },
     '/api/admin/ai-games/marks': { text: '{}' },
     '/api/admin/ai-games/pairs': { n: 1, first: 1, second: 2, answer: 'same' },
   };
@@ -269,6 +272,62 @@ test('an admin loads marks, which are kept with the game and written to the audi
   expect((await ask('admin', '/api/admin/ai-games/marks', '', {})).status).toBe(
     400,
   );
+});
+
+test('an admin deletes many games in one go, which is written to the audit log once', async () => {
+  const path = '/api/admin/ai-games/many';
+  const id = await start({ games: 2 });
+  await sleep(id);
+  const query = `set=${id}&bots=all`;
+  const { games } = await admin<{ games: number[] }>(path, `?${query}`);
+  expect(games).toHaveLength(2);
+  const job = crypto.randomUUID();
+  const body = { action: 'delete', job, games, filters: query };
+  expect(await admin(path, '', body)).toEqual({ left: 0 });
+  // The page never heard of it, and asks again.
+  expect(await admin(path, '', body)).toEqual({ left: 0 });
+  expect(await admin(path, `?${query}`)).toEqual({ games: [] });
+  const history = () =>
+    database()
+      .prepare(
+        'SELECT admin,action,target,parameters FROM admin_audit WHERE id=?',
+      )
+      .bind(job)
+      .all();
+  expect((await history()).results).toEqual([
+    {
+      admin: 'admin',
+      action: 'ai games delete',
+      target: 'AI games',
+      parameters: JSON.stringify({
+        games: 2,
+        oldest: games[1],
+        newest: games[0],
+        filters: `the set ${id.slice(0, 8)}, all bots versions`,
+      }),
+    },
+  ]);
+  // Another change cannot pass for the one that was written down.
+  const next = await start();
+  await sleep(next);
+  const [other] = (
+    await admin<{ games: number[] }>(path, `?set=${next}&bots=all`)
+  ).games;
+  const forged = await ask('admin', path, '', { ...body, games: [other] });
+  expect(forged.status).toBe(400);
+  expect(await admin(path, `?set=${next}&bots=all`)).toEqual({
+    games: [other],
+  });
+  for (const wrong of [
+    { games: [] },
+    { games: [other, other] },
+    { games: ['x'] },
+    { job: 'x' },
+    { action: 'keep' },
+  ])
+    expect((await ask('admin', path, '', { ...body, ...wrong })).status).toBe(
+      400,
+    );
 });
 
 test('an admin compares two games and finds the answer again', async () => {

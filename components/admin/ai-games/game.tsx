@@ -92,7 +92,16 @@ type Finished = {
   log: GameLog | null;
 };
 /** One finished game: its result, its players, its log and their figures. */
-export function Game({ id, onRecord }: { id: number; onRecord: () => void }) {
+export function Game({
+  id,
+  onRecord,
+  onSet,
+}: {
+  id: number;
+  onRecord: () => void;
+  /** Opens the record on the games that were started together with it. */
+  onSet: (set: string) => void;
+}) {
   const [game, setGame] = useState<Finished | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<'log' | 'stats'>('log');
@@ -115,6 +124,15 @@ export function Game({ id, onRecord }: { id: number; onRecord: () => void }) {
       <div className="ai-top">
         <PageTitle>Game {id}</PageTitle>
         {row && <Outcome game={row} />}
+        {row && (row.of ?? 1) > 1 && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => onSet(row.run)}
+          >
+            Its set of {row.of}
+          </button>
+        )}
         <button type="button" className="secondary" onClick={onRecord}>
           All games
         </button>
