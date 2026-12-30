@@ -1237,7 +1237,7 @@ void test('curses: a Vengeful player killed at night declares next morning; a Go
   assert.equal(P(g, 6).alive, false, 'a Good target dies at once');
 });
 
-void test('curses: an executed Vengeful player declares at once; an Evil or Neutral target survives publicly', () => {
+void test('curses: an executed Vengeful player declares at once; of an Evil target all hear only that no one died', () => {
   const g = game(NINE);
   P(g, 6).curse = 'vengeful';
   dawn(g);
@@ -1247,13 +1247,9 @@ void test('curses: an executed Vengeful player declares at once; an Evil or Neut
   assert.equal(P(g, 6).alive, false);
   execute(g, as(g, 6), { action: 'hagDeclare', target: P(g, 3).id }, later());
   settle(g);
-  assert.ok(P(g, 3).alive, 'an Evil target survives');
-  assert.ok(
-    g.log.some(
-      (l) => l.public && /survives P6’s Vengeful declaration/.test(l.text),
-    ),
-    'the public log says so',
-  );
+  assert.ok(P(g, 3).alive, 'an Evil target lives');
+  assert.equal(g.messages.at(-1)!.text, 'No one died.');
+  assert.ok(!g.log.some((l) => l.public && /survives/.test(l.text)));
 });
 
 void test('curses: a Fractured player is told each night which role they have; the other works like fear', () => {

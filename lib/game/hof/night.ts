@@ -343,7 +343,7 @@ export function bodyDoubleFor(
 // Night deaths that will happen unless something changes.
 export function threatened(g: Game) {
   return hms(g).deathQueue.filter(
-    (d) => d.night && !hofPrevented(g, d) && !d.impaired,
+    (d) => d.night && !d.spare && !hofPrevented(g, d) && !d.impaired,
   );
 }
 // Visitors to a player tonight that a Watchman can see.

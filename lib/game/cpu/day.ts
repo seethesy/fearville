@@ -459,7 +459,7 @@ function owed(c: Ctx): Declared | null {
       value: { action: 'hagDeclare', target: id },
       label: c.name(id),
       score: 0.15 + 0.8 * evil,
-      why: `${c.name(id)} is Evil with a chance of ${pct(evil)}${reason ? `: ${reason}` : ''}. If they live, everybody sees it.`,
+      why: `${c.name(id)} is Evil with a chance of ${pct(evil)}${reason ? `: ${reason}` : ''}. If they are Good, they die.`,
       on: [id],
       tone: 'against',
     };

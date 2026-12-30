@@ -247,6 +247,7 @@ export type HmsState = {
   bodyDouble?: { player: string; target: string }; // tonight's working Body Double
   psychic?: Record<string, string>; // retired Psychic → role type visited last night (saved tables)
   hag?: Record<string, boolean>; // killed Hag → declaration still owed
+  avenged?: string[]; // Vengeful players who have made the one declaration they get
   owedSince?: Record<string, number>; // Vengeful: when the owner could first declare (death by day, or the dawn after)
   // Declarations awaiting their ruling, in the order they were made.
   claims?: Claim[];

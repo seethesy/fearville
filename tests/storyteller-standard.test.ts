@@ -657,9 +657,29 @@ void test('an executed Vengeful player declares from the next morning; an unused
     Math.max(now, settle - 1),
   );
   g = table.game;
-  assert.equal(player(g, 7).alive, true);
   assert.equal(g.hms?.hag?.[seatId(5)], undefined);
+  // The target is Evil: the server settles that by itself, and the day ends.
+  // The table hears only that no one died.
+  await play(table, script, {
+    from: Math.max(now, settle - 1),
+    until: (t) => t.game.phase === 'night',
+  });
+  g = table.game;
+  assert.equal(player(g, 7).alive, true);
   assert.equal(g.director?.pause, undefined);
+  assert.equal(g.night, 4);
+  const said = g.messages.filter((m) => m.to === 'all').map((m) => m.text);
+  const at = said.findIndex((text) => /I am Vengeful and I declare/.test(text));
+  assert.equal(said[at + 1], 'No one died.');
+  assert.ok(g.log.some((l) => l.public && l.text === 'No one died.'));
+  assert.doesNotMatch(
+    JSON.stringify([
+      g.messages,
+      g.log.filter((l) => l.public),
+      g.decisions?.map((d) => d.text),
+    ]),
+    /they are Evil|survives/,
+  );
 });
 
 // ---- Sinful Curse and the Detective's Sinful Villager -----------------------

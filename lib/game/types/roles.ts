@@ -597,7 +597,7 @@ export const CURSES: CurseDef[] = [
     name: 'Vengeful',
     hidden: false,
     description:
-      'When you die, you must declare a player. After a night death you declare the next morning; after an execution you declare at once. A Good target dies instantly. An Evil or Neutral target survives, and everyone sees it.',
+      'When you die, you must declare a player. After a night death you declare the next morning; after a day death you declare at once. A Good target dies instantly. Otherwise, everyone sees only that no one died.',
   },
   {
     id: 'sinful',
