@@ -5,12 +5,12 @@
 //     --before ../fearville-main [--after .] [--games 200] \
 //     [--sizes horrors:7=400,horrorsPlus:10] [--out report.md] [--jobs 4]
 // The same input gives the same numbers.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { report, summaryOf, table } from './balance-report.mjs';
+import { report, sized, summaryOf } from './balance-report.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
 const ALL = [
@@ -103,6 +103,13 @@ function sizesAsked() {
   });
 }
 
+/** The commit a checkout stands at, with -dirty for changes on top of it. */
+const commitOf = (root) =>
+  execFileSync('git', ['describe', '--always', '--dirty', '--exclude=*'], {
+    cwd: root,
+    encoding: 'utf8',
+  }).trim();
+
 async function compare() {
   if (!args.before) throw new Error('Name the other checkout with --before.');
   const roots = [args.before, args.after ?? '.'].map((r) => path.resolve(r));
@@ -133,27 +140,13 @@ async function compare() {
   };
   const lanes = Number(args.jobs ?? availableParallelism());
   await Promise.all(Array.from({ length: lanes }, lane));
-  const sizes = asked.map(({ script, players, count }, at) => {
-    const [before, after] = played[at].map((chunks) => chunks.flat());
-    const other = before.filter((g, i) => g.deal !== after[i].deal).length;
-    return {
-      script,
-      players,
-      games: count,
-      figures: table(before, after),
-      checks: after.reduce((n, g) => n + g.checks, 0),
-      problems: [
-        ...(other
-          ? [`${script} ${players}: ${other} deals differ between the versions`]
-          : []),
-        ...after.flatMap((g, i) => [
-          ...g.failed.map((f) => `${script} ${players}, game ${i}: ${f}`),
-          ...(g.finished ? [] : [`${script} ${players}, game ${i}: stuck`]),
-        ]),
-      ],
-    };
+  const sizes = asked.map((size, at) =>
+    sized(size, ...played[at].map((chunks) => chunks.flat())),
+  );
+  const text = report(sizes, {
+    before: commitOf(roots[0]),
+    after: commitOf(roots[1]),
   });
-  const text = report(sizes, { before: args.before, after: args.after ?? '.' });
   if (args.out) writeFileSync(args.out, text);
   console.log(text);
 }

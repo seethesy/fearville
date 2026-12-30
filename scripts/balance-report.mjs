@@ -178,13 +178,33 @@ export function compared(before, after, figure) {
     clear: Math.abs(change) > margin,
   };
 }
-export const table = (before, after) =>
+const table = (before, after) =>
   Object.fromEntries(
     Object.entries(FIGURES).map(([key, f]) => [
       key,
       compared(before, after, f),
     ]),
   );
+
+/** One table size: its figures, and whatever makes them worth less. */
+export function sized({ script, players }, before, after) {
+  const other = before.filter((g, i) => g.deal !== after[i]?.deal).length;
+  return {
+    script,
+    players,
+    games: after.length,
+    figures: table(before, after),
+    checks: sum(after.map((g) => g.checks)),
+    problems: [
+      other &&
+        `${script} ${players}: ${other} deals differ between the versions`,
+      ...after.flatMap((g, i) => [
+        ...g.failed.map((f) => `${script} ${players}, game ${i}: ${f}`),
+        !g.finished && `${script} ${players}, game ${i}: stuck`,
+      ]),
+    ].filter(Boolean),
+  };
+}
 
 // ------------------------------------------------------------ the targets
 

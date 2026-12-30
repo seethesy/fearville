@@ -9,12 +9,13 @@ import type { Match } from '../lib/ai-games/match.ts';
 import { resultIn } from '../lib/game/cpu/read.ts';
 import { resultText } from '../lib/game/cpu/talk-text.ts';
 import { drawsFor } from '../lib/game/cpu/draw.ts';
+import { declareDecision } from '../lib/game/cpu/day.ts';
 import { nightDecision } from '../lib/game/cpu/night.ts';
 import { think } from '../lib/game/cpu/think.ts';
 import type { CpuSettings, Draw, Skill } from '../lib/game/cpu/types.ts';
 import { role } from '../lib/game/types.ts';
 import { aiSettings, only, play } from './ai-table.ts';
-import { dealt, says, sightOf, until } from './cpu-seat.ts';
+import { dealt, forget, says, sightOf, until } from './cpu-seat.ts';
 
 const SEAT = 's1';
 type Game = { match: Match; events: MatchEvent[]; id: string };
@@ -463,4 +464,45 @@ void test('with nothing to go by, an able Voodoo Doctor sometimes waits one nigh
     Object.keys(seen).filter((k) => k !== 'wait').length;
   // A new player takes any of them.
   assert.ok(kinds(picks('New')) > kinds(picks('Expert')));
+});
+
+void test('an able Vigilante waits on the first day, and shoots the favorite when the next death loses', () => {
+  const m = forget(
+    until(
+      dealt(
+        'horrors',
+        [
+          'vigilante',
+          'detective',
+          'doctor',
+          'pastor',
+          'teacher',
+          'basilisk',
+        ].concat('monster'),
+        'last-shot',
+      ),
+      (x) =>
+        x.game.phase === 'discovery' && !!sightOf(x, 's1').view.controls.length,
+    ),
+  );
+  // Seat 7 is the favorite: two claims that cannot both be true.
+  says(m, 's7', { kind: 'role', role: 'detective' });
+  says(m, 's7', { kind: 'role', role: 'doctor' });
+  for (const by of ['s2', 's3'])
+    says(m, by, { kind: 'accuse', target: 's7', of: 'horror' });
+  const shot = (living: number) => {
+    const sight = sightOf(m, 's1');
+    const last = ['s1', 's7', 's2', 's3', 's4', 's5', 's6'].slice(0, living);
+    const players = sight.view.players.map((p) => ({
+      ...p,
+      publicAlive: last.includes(p.id),
+    }));
+    const seen = { ...sight, view: { ...sight.view, players } };
+    return declareDecision(seen, think(seen), () => 0.5)!;
+  };
+  const early = shot(7);
+  assert.equal(early.value, null);
+  assert.match(early.why, /only the first day/);
+  const late = shot(3);
+  assert.equal(late.value?.target, 's7', late.why);
 });

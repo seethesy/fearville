@@ -56,15 +56,15 @@ has seen, and its own memory of both. `lib/game/cpu/` imports nothing that
 holds the game itself, and `tests/cpu-sight.test.ts` fails when it does.
 
 Each choice is a `Decision`: what was chosen, the reason in words, the other
-choices considered with their scores, and whether it was drawn at random.
+choices considered with their scores, and whether it followed a hunch.
 
 - **Archetype** sets what a player does with what they know: how much they
   talk, how soon they nominate, how far they follow others, how they claim.
 - **Skill** sets how much they notice. New players miss contradictions and
   keep to what they were told last. Expert ones weigh every claim against
   every other.
-- **Randomness** is the chance that a choice is drawn from the legal ones
-  instead. At 100% every choice is, and each is marked.
+- **Hunches** is how often, from 0 to 100, they follow a hunch instead of the
+  best choice they see. It starts at 20. See [below](#hunches).
 
 Archetype and skill start on **Random** for every player, and an admin can
 set either for one player or for everyone. What is left on Random is drawn for
@@ -87,6 +87,68 @@ A CPU's claims are typed (`Claim` in `types.ts`), never free text, so another
 CPU can weigh them. Two claims that cannot both be true lower the trust in the
 people who made them. A bluff is a role the player has reason to think nobody
 else holds, and an able one keeps to what the town already knows for certain.
+
+### Hunches
+
+A person seldom plays the best choice every time. A hunch (`hunch.ts`) is a
+choice that costs a little and has a reason a person would give:
+
+| Kind                | What happens                                                        | Likeliest for |
+| ------------------- | ------------------------------------------------------------------- | ------------- |
+| Near miss           | Another choice looked almost as good                                | Bluffer       |
+| Gut feeling         | A good or bad feeling about somebody, which lasts three days        | Chaotic       |
+| First suspicion     | They keep to whoever they suspected first                           | Sleuth        |
+| Following the table | They vote with most of the table, or believe the loudest accusation | Follower      |
+| Slip of memory      | They forget or mix up something they learned at night               | Quiet         |
+
+- **Skill bounds the cost** (`REACH`): an Expert's largest mistake is smaller
+  than a New player's, and small ones are more common than large ones.
+- **No hunch works against the player's own side** as they see it.
+- **The log names the kind** and says the reason as a sentence.
+- **Games from before there were hunches** keep their Randomness, the chance of
+  any legal choice. `CpuSettings` has `hunches` or, without it, `randomness`.
+  Such a game shows and downloads as Randomness, a run of them that is still on
+  finishes by it, and no average mixes the two. Opened with Run again or as a
+  template, it starts with Hunches at the same figures and the page says so.
+
+### What able players weigh
+
+- **A Jester** (`jester.ts`). Only where the script and size can have one. A
+  player who asks to be executed, or claims what cannot be true, reads more
+  like a Jester. A vote or nomination then costs more, unless the evidence that
+  they are the Horror is stronger.
+- **When to shoot.** A Vigilante has one shot, so an able one holds it until
+  the evidence is worth it, their side is one death from losing, or they expect
+  to die.
+- **Where the curse does most** (`curse.ts`). A Voodoo Doctor weighs what each
+  player has claimed, whether they will live long enough, and which curse spoils
+  that ability. An able one can wait a night when nobody has said anything.
+- **Evil's agreement** (`pact.ts`). From seven players, where Evil is told of
+  each other, they agree who will claim what before anybody speaks. The plan is
+  in the memory of Evil players only. Somebody whose role was claimed first by
+  another player picks a free one. With five or six there is no plan.
+- **Tells** (`tells.ts`). A CPU sometimes gives something away while it talks,
+  such as a long silence. It happens to honest players too, and more often to a
+  liar, least of all to an Expert one. Everybody at the table sees it. How much
+  a player makes of one depends on their skill, and one alone convicts nobody.
+  Tells exist only between CPU players: a real table has none.
+
+### Measuring a change to the bots or the rules
+
+`scripts/compare-balance.mjs` plays the same deals under two checkouts and
+compares who wins, with the margin of each difference. It needs no server, no
+database and no key, and no check runs it:
+
+```
+git worktree add ../fearville-before origin/main
+ln -s "$PWD/node_modules" ../fearville-before/node_modules
+node --experimental-strip-types scripts/compare-balance.mjs \
+  --before ../fearville-before --games 200 --out report.md
+```
+
+The same input gives the same numbers. A difference inside its margin is
+reported as unclear. All 19 sizes with 200 games each take some minutes.
+`balance-report.mjs` holds the figures and the targets they are held to.
 
 ## Settings and styles
 
@@ -386,9 +448,11 @@ pairs, which are kept with who gave them.
 
 | Test                                              | Covers                                                                                                |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `tests/cpu-game.test.ts`                          | Whole games to a winner for every script and size, the same game from a seed, skill, randomness       |
-| `tests/cpu-sight.test.ts`                         | A CPU is given its player's own page and nothing else                                                 |
-| `tests/cpu-talk.test.ts`, `cpu-roles.test.ts`     | Claims, bluffs, trust, beliefs and what each role does at night                                       |
+| `tests/cpu-game.test.ts`                          | Whole games to a winner for every script and size, the same game from a seed, skill, hunches          |
+| `tests/cpu-sight.test.ts`                         | A CPU is given its player's own page and nothing else, and what Evil agreed moves no Good player      |
+| `tests/cpu-talk.test.ts`, `cpu-roles.test.ts`     | Claims, bluffs, Evil's agreement, tells, trust, beliefs and what each role does                       |
+| `tests/cpu-jester.test.ts`                        | Who reads like a Jester, and what that does to a vote                                                 |
+| `tests/compare-balance.test.ts`                   | The comparison plays the same deals on both sides, and its margins on fixed results                   |
 | `tests/ai-checks.test.ts`                         | Refused moves, a rule broken on purpose, a stuck game and its replay                                  |
 | `tests/ai-styles.test.ts`, `ai-role-sets.test.ts` | Styles, an admin's weights, and any legal set of roles                                                |
 | `tests/ai-keeper.test.ts`                         | The clock, pauses, speeds, restarts and a database that refuses                                       |
