@@ -30,8 +30,8 @@ export function PlusBadge() {
 const CURSE_INTRO =
   'A curse is a lasting affliction that changes how a Villager plays. They keep their role, team and win condition, and never have more than one curse. A known curse is told to the player who has it; only the Storyteller knows about a hidden one.';
 
-/** What a tile and its popup show of one role or curse. */
-function look(anchor: string) {
+/** What the reference shows of one role or curse. */
+export function look(anchor: string) {
   const entry = entryOf(anchor);
   if (!entry) return;
   if (entry.curse) {

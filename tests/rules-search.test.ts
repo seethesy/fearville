@@ -1,6 +1,7 @@
 // Searching the rules reference (lib/game/rules-search.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { advancedSections } from '../lib/game/advanced-rules.ts';
 import { referenceSections, sectionOf } from '../lib/game/rules-reference.ts';
 import {
   isShown,
@@ -110,6 +111,20 @@ void test('a query with no match finds nothing', () => {
   assert.ok(!isShown(horrors, found, 'role-mayor'));
 });
 
+void test('Advanced Rules is searched on its own page', () => {
+  const query = 'one last vote';
+  assert.equal(
+    searchReference(referenceSections({ script: 'horrors' }), query)?.total,
+    0,
+  );
+  assert.ok(
+    searchReference(
+      advancedSections({ script: 'horrors' }),
+      query,
+    )?.sections.has('read-horrors'),
+  );
+});
+
 void test('a Standard table never searches the Plus roles', () => {
   for (const [script, role] of [
     ['horrors', 'Tracker'],
@@ -120,10 +135,5 @@ void test('a Standard table never searches the Plus roles', () => {
       assert.equal(searchReference(standard, query)?.total, 0);
       assert.ok(searchReference(referenceSections({ script }), query)?.total);
     }
-    assert.ok(
-      searchReference(standard, 'one last vote')?.sections.has(
-        'read-' + script,
-      ),
-    );
   }
 });

@@ -16,12 +16,7 @@ test('Rules: each script lists its roles and curses, Plus roles at the end of th
   for (const size of [PHONE, DESKTOP]) {
     await page.setViewportSize(size);
     await page.goto('/rules');
-    for (const name of [
-      'How to Play',
-      'Read to new players',
-      'Glossary',
-      'Puzzle guides',
-    ])
+    for (const name of ['How to Play', 'Glossary', 'Puzzle guides'])
       await expect(page.getByRole('region', { name })).toHaveCount(1);
     await page.getByRole('radio', { name: 'Horrors of Fearville' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(

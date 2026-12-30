@@ -4,7 +4,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   REFERENCE_SCRIPTS,
-  READ_ALOUD,
   entryOf,
   referenceRoles,
   referenceSections,
@@ -32,6 +31,7 @@ void test('the reference holds the shared rules, then one script', () => {
     'how-to-play',
     'glossary',
     'night-rite',
+    'advanced-rules',
   ]);
   // The guides' card appears only with guides to show.
   assert.ok(!ids(sharedSections()).includes('night-rite'));
@@ -49,14 +49,12 @@ void test('each script holds its own sections, in page order', () => {
     'roles-horrors-minion',
     'roles-horrors-demon',
     'hof-curses',
-    'read-horrors',
   ]);
   assert.deepEqual(ids(scriptSections('holyMoonStars')), [
     'roles-holyMoonStars-townsfolk',
     'roles-holyMoonStars-minion',
     'roles-holyMoonStars-demon',
     'dc-curses',
-    'read-holyMoonStars',
   ]);
 });
 
@@ -234,22 +232,11 @@ void test('Standard has only its 18 roles and five curses, Plus adds its roles a
       assert.ok(added.every((item) => plusOnly.has(item.id)));
     }
     for (const anchor of plusOnly)
-      assert.equal(scriptOf(anchor, false), undefined);
-  }
-});
-
-void test('both scripts end in four paragraphs to read to new players', () => {
-  for (const { id: script } of REFERENCE_SCRIPTS) {
-    const last = referenceSections({ script }).at(-1);
-    assert.equal(last?.title, 'Read to new players');
-    assert.equal(READ_ALOUD[script].length, 4);
-    assert.match(last!.items[0].text, /Good wins when the Horror dies/);
-    assert.match(last!.items[0].text, /one last vote/);
-    assert.match(
-      last!.items[0].text,
-      script === 'horrors'
-        ? /Welcome to Fearville/
-        : /Welcome to Divine Celestials/,
-    );
+      assert.equal(
+        scriptOf(anchor, (id) =>
+          referenceSections({ script: id, includePlus: false }),
+        ),
+        undefined,
+      );
   }
 });

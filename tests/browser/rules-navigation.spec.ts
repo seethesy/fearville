@@ -66,9 +66,7 @@ test('Rules: a shop sign chooses the script, and a reload keeps it', async ({
     ).toHaveText([HORRORS, CELESTIALS]);
     const mayor = page.locator('#role-mayor');
     const prophet = page.locator('#role-prophet');
-    const intro = page.getByRole('region', { name: 'Read to new players' });
     await expect(mayor).toHaveCount(1);
-    await expect(intro).toContainText('Welcome to Fearville.');
 
     await sign(page, CELESTIALS).click();
     await expect(sign(page, CELESTIALS)).toBeChecked();
@@ -77,8 +75,6 @@ test('Rules: a shop sign chooses the script, and a reload keeps it', async ({
       await expect(mayor).toHaveCount(0);
       await expect(page.locator('#dc-curse-drunk')).toHaveCount(1);
       await expect(page.locator('#curse-drunk')).toHaveCount(0);
-      await expect(intro).toContainText('Welcome to Divine Celestials.');
-      await expect(intro).not.toContainText('Welcome to Fearville.');
       await page.reload();
       await expect(sign(page, CELESTIALS)).toBeChecked();
     }
@@ -246,7 +242,7 @@ test('Rules: the index jumps to a section and the floating buttons stay clear', 
     const links = index
       .getByRole('navigation', { name: 'Sections' })
       .getByRole('link');
-    await expect(links.last()).toHaveText('Read to new players');
+    await expect(links.last()).toHaveText('Curses');
     expect(await links.count()).toBeGreaterThan(5);
     for (const height of await links.evaluateAll((els) =>
       els.map((el) => el.getBoundingClientRect().height),
@@ -271,11 +267,11 @@ test('Rules: the index jumps to a section and the floating buttons stay clear', 
         'the bottom navigation',
       );
 
-    // Down to the end, where nothing floating covers the last card, and back.
+    // Down to the end, where nothing floating covers the last tile, and back.
     await button(page, 'Jump to bottom').click();
-    const last = page.locator('.rules-card').last();
+    const last = page.locator('.role-tile').last();
     await expect(last).toBeInViewport();
-    await expectFloatingClear(page, await boxOf(last), 'the last card');
+    await expectFloatingClear(page, await boxOf(last), 'the last tile');
     await button(page, 'Back to top').click();
     await expect(sign(page, HORRORS)).toBeInViewport();
     await expectNoSidewaysScroll(page);
@@ -308,7 +304,7 @@ test('Rules tab in a game: it starts on the table’s script under its own title
     await sign(page, CELESTIALS).click();
     await expect(page.locator('#role-prophet')).toHaveCount(1);
     await sign(page, HORRORS).click();
-    await button(page, 'Read to new players').scrollIntoViewIfNeeded();
+    await button(page, 'Advanced Rules').scrollIntoViewIfNeeded();
     await expect(button(page, 'Sections')).toBeVisible();
     await expectFloatingClear(page, await boxOf(bar), `${seat}’s tab bar`);
     expect(
@@ -317,13 +313,13 @@ test('Rules tab in a game: it starts on the table’s script under its own title
     ).toBe(false);
 
     await button(page, 'Jump to bottom').click();
-    const last = page.locator('.rules-card').last();
+    const last = page.locator('.role-tile').last();
     await expect(last).toBeInViewport();
     await expectFloatingClear(page, await boxOf(bar), `${seat}’s tab bar`);
-    await expectFloatingClear(page, await boxOf(last), 'the last card');
+    await expectFloatingClear(page, await boxOf(last), 'the last tile');
     expect(
       overlaps(await boxOf(last), await boxOf(bar)),
-      `${seat}’s tab bar covers the last card`,
+      `${seat}’s tab bar covers the last tile`,
     ).toBe(false);
   }
 });

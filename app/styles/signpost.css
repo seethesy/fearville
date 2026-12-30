@@ -175,7 +175,7 @@
 .rules-card h3 {
   margin: 0;
 }
-.rules-card :is(h2, h3) > button {
+.rules-card :is(h2, h3) > :is(button, a) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -228,6 +228,87 @@
 }
 .rules-part-body > * + p {
   margin-top: 8px;
+}
+
+/* A row that leads to another page instead of opening. */
+.rules-reference .rules-row a {
+  text-decoration: none;
+}
+.rules-row :is(a, button):hover svg {
+  color: var(--gold);
+}
+
+/* Advanced Rules (components/advanced-rules.tsx): the way back over the title,
+   and a card for each role with its exact rules. */
+.advanced-back {
+  width: fit-content;
+  margin: 0 0 6px;
+}
+.advanced-back + .hub-title {
+  margin-bottom: 20px;
+}
+.advanced-head > h2 {
+  margin: 4px 0 18px;
+}
+.rules-group {
+  display: grid;
+  gap: 10px;
+}
+.rules-entry h3 > button {
+  justify-content: flex-start;
+  min-height: 60px;
+  padding: 8px 17px 8px 12px;
+  border-radius: var(--shape-panel);
+}
+.rules-entry h3 .role-icon {
+  width: 40px;
+  height: 40px;
+}
+.rules-entry-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.rules-entry .rules-card-body {
+  overflow-wrap: anywhere;
+}
+.rules-entry-side {
+  color: var(--tc);
+  font-weight: 700;
+}
+.rules-entry h4 {
+  margin: 14px 0 6px;
+  color: var(--bright);
+  font-size: 1rem;
+}
+.how-it-works {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  color: var(--soft);
+}
+.how-it-works dt {
+  color: var(--mute);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.how-it-works dd {
+  margin: 0;
+}
+.rulings {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--soft);
+  list-style: disc;
+}
+.rulings li::marker {
+  color: var(--mute);
 }
 
 /* The roles and curses (components/rules-roles.tsx): a filter by side over

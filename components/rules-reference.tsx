@@ -1,33 +1,27 @@
 'use client';
-import { GlossaryExamples } from './glossary-text';
-import { useRef, useState, useContext } from 'react';
+import { useContext } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { UiText, useTextEditor } from '@/components/ui-text';
-import { useRemoteSwitches } from './remote-switches';
+import AppLink from './app-link';
+import { GlossaryExamples } from './glossary-text';
+import { RulesFrame, type RulesFrameProps } from './rules-frame';
 import { RulesRoles } from './rules-roles';
-import { ShopSigns, scriptSigns } from './shop-signs';
 import { useLiveText } from './text-context';
 import { RiteGuide } from './tutorials/rite-diagram';
-import {
-  ReferenceNavProvider,
-  RulesCard,
-  RulesFind,
-  RulesFloatingButtons,
-  RulesIndexPanel,
-  RulesPart,
-} from './rules-navigation';
-import { catalogScript, isPlusScript, type RoleScript } from '@/lib/game/types';
-import { publicEnabled } from '@/lib/flags/catalog';
+import { RulesCard, RulesPart, useReferenceNav } from './rules-navigation';
+import { ADVANCED_PATH, advancedSections } from '@/lib/game/advanced-rules';
 import { GLOSSARY } from '@/lib/game/glossary';
 import {
+  ADVANCED_RULES,
   HOW_TO_PLAY,
-  READ_ALOUD,
-  READ_ALOUD_TITLE,
-  readAloudId,
+  REFERENCE_SCRIPTS,
   SECTION_IDS,
   guidesOf,
+  referenceSections,
   riteGuideAnchor,
-  type ReferenceScript,
+  sectionOf,
 } from '@/lib/game/rules-reference';
+import { goTo, keepAddress } from '@/lib/page-change';
 
 const TEAM_COLORS: Record<string, string> = {
   'Villagers of Fearville': 'var(--good)',
@@ -103,106 +97,86 @@ function SharedReference({ riteGuides }: { riteGuides: string[] }) {
   );
 }
 
-/** The script the reference shows: the viewer's pick, else the one it starts
- * on. A table that changes its script starts over on the new one. */
-function useShownScript(table: string | undefined, start: ReferenceScript) {
-  const [pick, setPick] = useState<{
-    table?: string;
-    script: ReferenceScript;
-  }>();
-  const script = pick && pick.table === table ? pick.script : start;
-  return [
-    script,
-    (next: ReferenceScript) => setPick({ table, script: next }),
-  ] as const;
+/** The row that leads to Advanced Rules: a link outside a table, and at a table
+ * a button that opens the page in the Rules tab. */
+function AdvancedRow({ onOpen }: { onOpen?: () => void }) {
+  const nav = useReferenceNav();
+  const id = SECTION_IDS.advanced;
+  const inside = (
+    <>
+      <span>{ADVANCED_RULES}</span>
+      <ChevronRight aria-hidden />
+    </>
+  );
+  return (
+    <div
+      id={id}
+      className="rules-card rules-row frame-quiet"
+      hidden={!nav.sectionShown(id)}
+    >
+      <h2>
+        {onOpen ? (
+          <button type="button" onClick={onOpen}>
+            {inside}
+          </button>
+        ) : (
+          <AppLink href={ADVANCED_PATH}>{inside}</AppLink>
+        )}
+      </h2>
+    </div>
+  );
 }
+
+/** Whether Advanced Rules has this anchor. */
+const onAdvancedPage = (anchor: string, includePlus: boolean) =>
+  REFERENCE_SCRIPTS.some(({ id: script }) =>
+    sectionOf(advancedSections({ script, includePlus }), anchor),
+  );
 
 /**
  * The rules reference, on the public Rules page and in a table's Rules tab:
- * the shop signs that choose a script, a search, the rules every script shares
- * and the chosen script's own. It never takes a game's state and never shows
- * an assigned role.
+ * the rules every script shares, the way to Advanced Rules and the chosen
+ * script's roles and curses.
  */
 export function RulesReference({
-  table,
-  start = 'horrors',
-  onScript,
   riteGuides = [],
   strength = false,
-  openOn,
-}: {
-  /** The reference starts on the table’s script. */
-  table?: RoleScript;
-  /** Outside a table: the script to start on, if the app offers it. */
-  start?: ReferenceScript;
-  /** Called with each script the viewer goes to. */
-  onScript?: (script: ReferenceScript) => void;
+  onAdvanced,
+  ...frame
+}: RulesFrameProps & {
   /** Show role and curse strength. Pass only for the Storyteller of
    * a game; the public reference and players never get it. */
   strength?: boolean;
   /** Night Rite patterns whose guides to include. */
   riteGuides?: string[];
-  /** The anchor of the entry to start on, such as a player's own role. */
-  openOn?: string;
+  /** At a table: opens Advanced Rules there, on this entry of it. */
+  onAdvanced?: (anchor?: string) => void;
 }) {
-  const switches = useRemoteSwitches();
-  const offered = (id: string) => publicEnabled(switches, `script.${id}`);
-  const open = scriptSigns(offered).map(({ id }) => id as ReferenceScript);
-  const [script, setScript] = useShownScript(
-    table,
-    table
-      ? catalogScript(table)
-      : open.includes(start)
-        ? start
-        : (open[0] ?? start),
-  );
-  // The script in view always has its sign: a table's own script, or one a
-  // link points into, may no longer be on offer.
-  const signs = scriptSigns((id) => offered(id) || id === script);
-  const choose = (next: ReferenceScript) => {
-    setScript(next);
-    onScript?.(next);
+  /** Follow an anchor that Advanced Rules has. */
+  const goOn = (anchor: string, includePlus: boolean) => {
+    const entry = anchor === SECTION_IDS.advanced ? undefined : anchor;
+    if (entry && !onAdvancedPage(entry, includePlus)) return;
+    // The way back must not lead straight on again.
+    if (window.location.hash)
+      keepAddress(window.location.pathname + window.location.search);
+    if (onAdvanced) onAdvanced(entry);
+    else goTo(ADVANCED_PATH + (entry ? `#${entry}` : ''));
   };
-  const root = useRef<HTMLDivElement>(null);
-  const end = useRef<HTMLDivElement>(null);
-  const includePlus = !table || isPlusScript(table);
   return (
-    <GlossaryExamples.Provider value={includePlus}>
-      <ReferenceNavProvider
-        key={table}
-        includePlus={includePlus}
-        script={script}
-        scripts={signs}
-        onScript={choose}
-        riteGuides={riteGuides}
-        openOn={openOn}
-        root={root}
-        end={end}
-      >
-        <div className="rules-reference" ref={root}>
-          <ShopSigns
-            label="Script"
-            signs={signs}
-            value={script}
-            onChange={(id) => choose(id as ReferenceScript)}
-          />
-          <div className="rules-layout">
-            <div className="rules-main">
-              <RulesFind />
-              <SharedReference riteGuides={riteGuides} />
-              <RulesRoles script={script} strength={strength} />
-              <RulesCard id={readAloudId(script)} title={READ_ALOUD_TITLE}>
-                {READ_ALOUD[script].map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </RulesCard>
-              <RulesFloatingButtons />
-              <div className="rules-end" ref={end} />
-            </div>
-            <RulesIndexPanel />
-          </div>
-        </div>
-      </ReferenceNavProvider>
-    </GlossaryExamples.Provider>
+    <RulesFrame
+      {...frame}
+      sectionsOf={(view, text) =>
+        referenceSections({ ...view, riteGuides }, text)
+      }
+      onElsewhere={goOn}
+    >
+      {(script) => (
+        <>
+          <SharedReference riteGuides={riteGuides} />
+          <AdvancedRow onOpen={onAdvanced && (() => onAdvanced())} />
+          <RulesRoles script={script} strength={strength} />
+        </>
+      )}
+    </RulesFrame>
   );
 }
