@@ -50,7 +50,7 @@ function table() {
       now += 1000;
       const before = structuredClone(g);
       execute(g, actor, c, now);
-      if (c.action === 'start') await prepareProgression(db, g);
+      if (c.action === 'start') await prepareProgression(db, g, false);
       if (effectful(before, g, c.action))
         await settleEffects(
           db,

@@ -65,7 +65,7 @@ async function setup(
   guest = false,
   script = 'horrors',
   traveler = false,
-  choices: Body = {},
+  choices: { ranked?: boolean } = {},
 ) {
   const created = await ok(
     call('/api/session', accounts[0], {

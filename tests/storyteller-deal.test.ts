@@ -113,8 +113,9 @@ function featuresOf(d: Deal) {
 void test('every deal at every size is a complete setup of the list with the picks the setup rules ask for', () => {
   for (const n of SIZES) {
     const dealt = new Set<string>();
-    for (const seed of secrets(40, 'size-' + n)) {
+    for (const [i, seed] of secrets(40, 'size-' + n).entries()) {
       const g = standardLobby(n);
+      if (i % 2) g.unrated = true;
       const director = startAutomatic(g, seat(1), seed, NOW);
       const players = bySeat(g);
       const cursed = players.filter((p) => p.curse);
@@ -165,8 +166,9 @@ void test('every deal at every size is a complete setup of the list with the pic
         tasks(g).some((t) => t.role === 'minioninfo'),
         n >= 7,
       );
-      // The first night has begun, as a casual game the server can run.
-      assert.deepEqual([g.phase, g.night, g.ranked], ['night', 1, false]);
+      // The first night has begun, rated or not as the lobby had it, as a
+      // game the server can run.
+      assert.deepEqual([g.phase, g.night, g.ranked], ['night', 1, !g.unrated]);
       assert.equal(g.progression, undefined);
       assert.equal(automaticIssue(g), '');
       assert.equal(director.seed, seed);

@@ -250,7 +250,7 @@ export function statusCommand(
     }
 
     case 'setRanked':
-      return chooseRated(g, actor, c);
+      return chooseRated(g, actor.host, c);
 
     case 'start': {
       riteSetupCheck(g);

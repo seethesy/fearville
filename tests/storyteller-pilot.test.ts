@@ -80,7 +80,7 @@ const refusedHost = (p: Pilot, command: Record<string, unknown>, now: number) =>
   );
 
 void test('eight devices start and finish a game with no Storyteller; each seat gets a player’s outcome and one MVP vote', async () => {
-  const p = pilot();
+  const p = pilot({ unrated: true });
   // Nobody at the table holds a Storyteller's view, before the game.
   for (const n of SEATS) {
     const mine = seen(p.table, n, 500);
@@ -92,7 +92,7 @@ void test('eight devices start and finish a game with no Storyteller; each seat 
   assert.equal(nobody.host, false);
   assert.deepEqual(nobody.controls, []);
   let now = await start(p, 1_000);
-  // The game is casual from its first commit: no rating is at stake, no
+  // The game is unrated from its first commit: no rating is at stake, no
   // account is its Storyteller and no rated-game lock is taken.
   assert.equal(p.table.game.ranked, false);
   assert.equal(p.table.game.progression?.ranked, false);
@@ -202,9 +202,9 @@ void test('eight devices start and finish a game with no Storyteller; each seat 
 });
 
 /**
- * The same finished game as a person would have run it, casual, at a
- * table of its own: the same seats, accounts, outcome and votes, and a
- * signed-in Storyteller.
+ * The same finished game as a person would have run it, rated or not as it
+ * was, at a table of its own: the same seats, accounts, outcome and votes, and
+ * a signed-in Storyteller.
  */
 function byHand(p: Pilot, g: Game) {
   const copy = structuredClone(g);
@@ -236,76 +236,85 @@ const without = (
   ...keys: string[]
 ) => Object.fromEntries(Object.entries(row).filter(([k]) => !keys.includes(k)));
 
-void test('a finished game gives every seat exactly what a casual game a person ran gives it, and gives no Storyteller anything', async () => {
-  const p = pilot();
-  const now = await finished(p, 1_000, 'monster');
-  await voteAll(p, now + 1);
-  const g = p.table.game;
-  const human = byHand(p, g);
-  await recordResult(p.db, human, 1_000, g.gameEndedAt ?? now);
-  const { games, seats } = p.recorded();
-  const [mine, theirs] = ['LANTRN:1000', 'HUMANS:1000'].map((id) => ({
-    game: games.find((r) => r.id === id)!,
-    seats: seats.filter((r) => r.game === id).map((r) => without(r, 'game')),
-  }));
-  // Seat for seat the two records are the same: XP, MVP share, account,
-  // role, outcome and a rating that does not move.
-  assert.equal(mine.seats.length, 8);
-  assert.deepEqual(mine.seats, theirs.seats);
-  // The games differ only in who ran them.
-  const who = [
-    'id',
-    'code',
-    'host_account',
-    'host_name',
-    'host_xp',
-    'storyteller',
-  ];
-  assert.deepEqual(without(mine.game, ...who), without(theirs.game, ...who));
-  assert.deepEqual(
-    [theirs.game.host_account, theirs.game.host_xp, theirs.game.storyteller],
-    [accountOf(9), HOST_XP, null],
-  );
-  assert.deepEqual(
-    [mine.game.host_account, mine.game.host_xp, mine.game.storyteller],
-    [null, 0, 'ai'],
-  );
-  // A person's three Storyteller votes count at their table. The same
-  // votes written into the server's game count for nothing.
-  const three = [1, 2, 3].map(seatId);
-  human.mvpVotes = { ...human.mvpVotes, host: three };
-  await recordResult(p.db, human, 1_000, g.gameEndedAt ?? now);
-  assert.equal(
-    p
-      .recorded()
-      .seats.find((r) => r.game === 'HUMANS:1000' && r.player === 's1')
-      ?.mvp_votes,
-    2,
-  );
-  await p.table.edit((game) => {
-    game.mvpVotes = { ...game.mvpVotes, host: three };
-  }, now + 2);
-  await recordResult(p.db, p.table.game, 1_000, g.gameEndedAt ?? now);
-  assert.deepEqual(
-    p
-      .recorded()
-      .seats.filter((r) => r.game === 'LANTRN:1000')
-      .map((r) => without(r, 'game')),
-    mine.seats,
-  );
-  // Its recaps offer no Storyteller rating, whoever asks and whenever.
-  assert.equal(
-    ratingBlock({
-      me: accountOf(2),
-      storyteller: null,
-      played: true,
-      ended: now,
-      now,
-      automatic: true,
-    }),
-    NO_STORYTELLER_TO_RATE,
-  );
-});
+for (const unrated of [false, true])
+  void test(`a finished ${unrated ? 'unrated' : 'rated'} game gives every seat exactly what one a person ran gives it, and gives no Storyteller anything`, async () => {
+    // Leaving rated games to the AI Storyteller takes nothing from its own.
+    const p = pilot({ unrated, needsAi: true });
+    const now = await finished(p, 1_000, 'monster');
+    await voteAll(p, now + 1);
+    const g = p.table.game;
+    const human = byHand(p, g);
+    await recordResult(p.db, human, 1_000, g.gameEndedAt ?? now);
+    const { games, seats } = p.recorded();
+    const [mine, theirs] = ['LANTRN:1000', 'HUMANS:1000'].map((id) => ({
+      game: games.find((r) => r.id === id)!,
+      seats: seats.filter((r) => r.game === id).map((r) => without(r, 'game')),
+    }));
+    // Seat for seat the two records are the same: XP, MVP share, account,
+    // role, outcome and what the game did to the rating. That moves for the
+    // seats with an account and only in a rated game.
+    assert.equal(mine.seats.length, 8);
+    assert.deepEqual(mine.seats, theirs.seats);
+    assert.equal(mine.game.ranked, unrated ? 0 : 1);
+    for (const [i, s] of mine.seats.entries())
+      assert.equal(
+        Math.sign(Number(s.elo_delta)),
+        unrated || i >= 6 ? 0 : won(g, i + 1) ? 1 : -1,
+      );
+    // The games differ only in who ran them.
+    const who = [
+      'id',
+      'code',
+      'host_account',
+      'host_name',
+      'host_xp',
+      'storyteller',
+    ];
+    assert.deepEqual(without(mine.game, ...who), without(theirs.game, ...who));
+    assert.deepEqual(
+      [theirs.game.host_account, theirs.game.host_xp, theirs.game.storyteller],
+      [accountOf(9), HOST_XP, null],
+    );
+    assert.deepEqual(
+      [mine.game.host_account, mine.game.host_xp, mine.game.storyteller],
+      [null, 0, 'ai'],
+    );
+    // A person's three Storyteller votes count at their table. The same
+    // votes written into the server's game count for nothing.
+    const three = [1, 2, 3].map(seatId);
+    human.mvpVotes = { ...human.mvpVotes, host: three };
+    await recordResult(p.db, human, 1_000, g.gameEndedAt ?? now);
+    assert.equal(
+      p
+        .recorded()
+        .seats.find((r) => r.game === 'HUMANS:1000' && r.player === 's1')
+        ?.mvp_votes,
+      2,
+    );
+    await p.table.edit((game) => {
+      game.mvpVotes = { ...game.mvpVotes, host: three };
+    }, now + 2);
+    await recordResult(p.db, p.table.game, 1_000, g.gameEndedAt ?? now);
+    assert.deepEqual(
+      p
+        .recorded()
+        .seats.filter((r) => r.game === 'LANTRN:1000')
+        .map((r) => without(r, 'game')),
+      mine.seats,
+    );
+    // Its recaps offer no Storyteller rating, whoever asks and whenever.
+    assert.equal(
+      ratingBlock({
+        me: accountOf(2),
+        storyteller: null,
+        played: true,
+        ended: now,
+        now,
+        automatic: true,
+      }),
+      NO_STORYTELLER_TO_RATE,
+    );
+  });
 
 void test('a retry, a late MVP vote, a seat saved to an account, the lobby and another round never write a result twice or give it a Storyteller', async () => {
   const p = pilot();
@@ -419,7 +428,7 @@ void test('a retry, a late MVP vote, a seat saved to an account, the lobby and a
   const mine = all.games.filter((r) => r.code === p.code);
   assert.equal(mine.length, 2);
   assert.ok(mine.every((r) => r.host_account === null && r.host_xp === 0));
-  assert.ok(mine.every((r) => r.ranked === 0 && r.storyteller === 'ai'));
+  assert.ok(mine.every((r) => r.ranked === 1 && r.storyteller === 'ai'));
   assert.equal(
     all.seats.filter((r) => String(r.game).startsWith(p.code)).length,
     16,
@@ -545,7 +554,7 @@ void test('a seat that drops out during its choice, an evicted table and a reloa
   assert.equal(seats.length, 8);
   assert.deepEqual(
     [games[0].host_account, games[0].host_xp, games[0].ranked],
-    [null, 0, 0],
+    [null, 0, 1],
   );
 });
 

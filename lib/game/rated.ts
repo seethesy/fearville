@@ -1,7 +1,13 @@
-// Whether a table's game counts for Elo: the choice its Storyteller makes in
-// the lobby, and what the game that follows was started with.
+// Whether a table's game counts for Elo: the choice its Storyteller, or the
+// organizer of a table the AI Storyteller runs, makes in the lobby, and what
+// the game that follows was started with. The admin's `ai.rated` switch
+// (`needsAi` here) leaves rated games to the AI Storyteller.
 import { requireThat } from '../http/response.ts';
-import type { Actor, Command, Game } from './types.ts';
+import type { Command, Game } from './types.ts';
+import type { GameView } from './view.ts';
+
+/** Why a game a person runs cannot be rated while the admin's switch is on. */
+export const RATED_NEEDS_AI = 'Rated games need the AI Storyteller.';
 
 /**
  * Whether the next game at this table is to be rated. Every table's is until
@@ -11,14 +17,28 @@ import type { Actor, Command, Game } from './types.ts';
 export const ratedChoice = (g: Pick<Game, 'unrated' | 'sandbox'>) =>
   !g.unrated && !g.sandbox;
 
-/** What every page shows: the choice in the lobby, then the game's own value. */
-export const shownRated = (g: Game) =>
-  g.phase === 'lobby' ? ratedChoice(g) && !g.automatic : !!g.ranked;
+/** What the game now starting is: settled here and kept until it is over. */
+export const startsRated = (g: Game, needsAi: boolean) =>
+  ratedChoice(g) && (!!g.automatic || !needsAi);
 
-/** The Storyteller's Rated switch, in the lobby only. */
-export function chooseRated(g: Game, actor: Actor, c: Command): string {
+/** What a view says: the choice in the lobby, then the game's own value. */
+export const shownRated = (g: Game) =>
+  g.phase === 'lobby' ? ratedChoice(g) : !!g.ranked;
+
+/** What a page shows of a view: no rated game waits where none may start. */
+export const pageRated = (
+  view: Pick<GameView, 'phase' | 'ranked' | 'storyteller'>,
+  needsAi: boolean,
+) => view.ranked && (view.phase !== 'lobby' || !!view.storyteller || !needsAi);
+
+/**
+ * The Rated switch, in the lobby only. It is `theirs` for the Storyteller and
+ * for the organizer of a table the AI Storyteller runs. The table object has
+ * checked the admin's switch.
+ */
+export function chooseRated(g: Game, theirs: boolean, c: Command): string {
   requireThat(
-    actor.host,
+    theirs,
     'Only the Storyteller can choose whether the game is rated.',
   );
   requireThat(

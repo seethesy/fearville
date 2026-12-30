@@ -39,6 +39,10 @@ export function pilot(
     accounts?: number[];
     seats?: number;
     plus?: boolean;
+    /** The organizer turned Rated off before the first game. */
+    unrated?: boolean;
+    /** The admin's switch that leaves rated games to the AI Storyteller. */
+    needsAi?: boolean;
   } = {},
 ) {
   const { db, sqlite } = migratedD1();
@@ -54,6 +58,7 @@ export function pilot(
     ),
   ];
   const lobby = standardLobby(seats.length, 1, undefined, accountOf(1));
+  if (options.unrated) lobby.unrated = true;
   if (options.plus) {
     lobby.script = 'horrorsPlus';
     lobby.automatic!.plus = true;
@@ -126,7 +131,7 @@ export function pilot(
     };
     // What the table object does around a commit: the progression snapshot
     // of a game that starts, the saved copy and the result sync.
-    next.started = (g) => prepareProgression(db, g);
+    next.started = (g) => prepareProgression(db, g, !!options.needsAi);
     next.settled = async (before, game, action, now) => {
       sqlite
         .prepare('UPDATE sessions SET state=?,version=? WHERE code=?')

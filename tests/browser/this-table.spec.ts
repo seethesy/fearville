@@ -2,7 +2,7 @@
 // online from the Play page, taken to in person and back from the lobby, by tap
 // and by keyboard, and hosted unrated and made rated again, with the player's
 // page following each time; and what is offered while the admin's Online Play
-// switch is off.
+// switch is off, or while rated games need the AI Storyteller.
 import { expect, test, type Page } from '@playwright/test';
 import {
   DESKTOP,
@@ -168,5 +168,37 @@ test.describe('while Online Play is off', () => {
       page.getByRole('heading', { name: 'Before the first night' }),
     ).toBeVisible();
     await expect(choice(page, 'Online')).toHaveCount(0);
+  });
+});
+
+test.describe('while rated games need the AI Storyteller', () => {
+  withSwitches({ 'ai.rated': 'on' });
+
+  test('the popup and the lobby say so, and a player reads that the game is not rated', async ({
+    page,
+    browser,
+  }) => {
+    const why = page.getByText('Rated games need the AI Storyteller.');
+    await openPlay(page);
+    await hostButton(page).click();
+    await expect(why).toBeVisible();
+    await expect(rated(page)).toBeDisabled();
+    await expect(rated(page)).not.toBeChecked();
+    await expectNoSidewaysScroll(page);
+    const code = await openTable(page);
+    await expect(why).toBeVisible();
+    await expect(rated(page)).toBeDisabled();
+    await expect(rated(page)).not.toBeChecked();
+
+    const context = await browser.newContext({ viewport: PHONE });
+    try {
+      const guest = await context.newPage();
+      await skipTutorials(guest);
+      await ownRateLimit(guest);
+      await joinAsGuest(guest, code, 'Unrated Guest');
+      await expect(facts(guest)).toContainText('Not rated');
+    } finally {
+      await context.close();
+    }
   });
 });

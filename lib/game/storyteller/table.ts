@@ -3,6 +3,7 @@
 // here reads a role, a choice or anything else a seat may not know.
 import { assignAvatars, availableAvatar } from '../avatars.ts';
 import type { DeathEffectId } from '../cosmetics.ts';
+import { ratedChoice } from '../rated.ts';
 import {
   minPlayers,
   seatLimit,
@@ -22,13 +23,16 @@ export const automaticScript = (g: Game) =>
 
 /**
  * Everything the organizer may ask for that another seat may not: turn the
- * Night Rite on or off for the next game, ask the players whether the server
- * may read public claims in it, start a game from a ready lobby, ask the server to try again after it stopped itself, cancel a round whose
- * missing choice never came, and take a finished group back to the lobby.
+ * Night Rite on or off for the next game, say whether it is rated, ask the
+ * players whether the server may read public claims in it, start a game from
+ * a ready lobby, ask the server to try again after it stopped itself, cancel
+ * a round whose missing choice never came, and take a finished group back to
+ * the lobby.
  * None of them reads or changes a role, a choice or a result.
  */
 export const ORGANIZER_ACTIONS: readonly string[] = [
   'automaticRite',
+  'setRanked',
   'automaticListening',
   'startAutomatic',
   'directorRetry',
@@ -87,8 +91,8 @@ export function newAutomaticGame(
 /** What a person is told about a table the server runs before they join. */
 export type TableNotice = {
   storyteller: 'ai';
-  /** Never ranked: it changes no rating. */
-  casual: true;
+  /** The next game is not rated: it changes nobody's Elo. */
+  casual: boolean;
   /** The most players a game is played with. */
   seats: number;
   /** The fewest players a game is played with. */
@@ -106,7 +110,7 @@ export function tableNotice(g: Game): TableNotice | null {
   return g.automatic
     ? {
         storyteller: 'ai',
-        casual: true,
+        casual: !ratedChoice(g),
         seats: seatLimit(g),
         minSeats: minPlayers(automaticScript(g)),
         online: !!g.online,
@@ -124,8 +128,6 @@ export function tableNotice(g: Game): TableNotice | null {
 export function automaticLobbyIssue(g: Game): string {
   if (!g.automatic) return 'This table has a Storyteller.';
   if (g.phase !== 'lobby') return 'The game has already started.';
-  if (g.automatic.plus && g.ranked)
-    return 'The AI Storyteller runs casual games only.';
   if (g.sandbox) return 'A Sandbox table cannot be run by the AI Storyteller.';
   if (g.script !== automaticScript(g))
     return 'The AI Storyteller runs Horrors of Fearville only.';

@@ -21,9 +21,9 @@ export const INFLUENCE_RELEASED: boolean = false;
 export const INFLUENCE_TERMS = 'may-influence-1';
 
 /**
- * Whether this game may use evidence as far as the game itself says: a
- * casual one the server runs, under the current scored policy, whose players
- * all agreed under a notice that told them so.
+ * Whether this game may use evidence as far as the game itself says: one the
+ * server runs and that is not rated, under the current scored policy, whose
+ * players all agreed under a notice that told them so.
  */
 export const mayInfluence = (
   g: Game,

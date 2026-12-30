@@ -96,7 +96,7 @@ function storytellerView(g: Game, a: Actor) {
     organizerName: organizerName(g),
     seats: AUTOMATIC_MAX_SEATS,
     minSeats: AUTOMATIC_MIN_SEATS,
-    casual: true,
+    casual: !shownRated(g),
     /** The next game, or this one, plays the Night Rite. */
     rite: !!g.rite?.config.enabled,
     startIssue: g.phase === 'lobby' ? automaticLobbyIssue(g) : null,

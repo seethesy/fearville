@@ -16,7 +16,9 @@ A game a person runs is rated unless its Storyteller turns **Rated** off, in the
 
 An unrated game gives the usual XP, MVP shares, history, statistics and credit for its Storyteller. It changes nobody's Elo, takes no rated-game lock and does not count toward the first 25 rated games. Every player's lobby says **Rated** or **Not rated** (the view's `ranked`), and so do the History page and the recap.
 
-A game the AI Storyteller runs ([ai-storyteller.md](ai-storyteller.md#a-finished-game)) is an unrated game too: recorded with `games.ranked` 0, the players' usual XP and MVP shares, no Elo change and no rated-game lock. It has no Storyteller: `host_account` stays empty for good, `host_xp` is 0, votes under the Storyteller's name count for nothing and nobody can rate it. Its recap carries `storyteller: 'ai'`, which is how every later read tells such a game apart.
+A game the AI Storyteller runs ([ai-storyteller.md](ai-storyteller.md#a-finished-game)) is rated by the same rules unless its table's organizer turns **Rated** off in the lobby. It has no Storyteller: `host_account` stays empty for good, `host_xp` is 0, votes under the Storyteller's name count for nothing and nobody can rate it. Its recap carries `storyteller: 'ai'`, which is how every later read tells such a game apart.
+
+The admin's switch **Rated games need the AI Storyteller** (`ai.rated`, off until it is turned on) leaves rated games to the AI Storyteller. While it is on, a game a person runs starts unrated whatever its lobby says, the server refuses to turn **Rated** on, and the switch in the Host a Table popup and the lobby is off and says “Rated games need the AI Storyteller.” It counts as a game starts (`startsRated`): a running game keeps what it started with, and a lobby's own choice stands again once the switch is off.
 
 Nothing about rating stops a game from starting. A seat that cannot be rated plays normally and gets no Elo change:
 

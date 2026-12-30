@@ -7,6 +7,7 @@ import { playSound } from '@/components/hub/sound';
 import { useTableActions, useTableOnline } from '@/hooks/use-table-actions';
 import { postAction, useLiveSave } from '@/hooks/use-live-save';
 import { publicEnabled } from '@/lib/flags/catalog';
+import { pageRated, RATED_NEEDS_AI } from '@/lib/game/rated';
 import type { GameView } from '@/lib/game/view';
 
 // How this table plays, in the words the Host a Table popup, the Storyteller's
@@ -42,23 +43,34 @@ export function WhereSwitch({
   );
 }
 
-/** Whether the game counts for Elo. */
+/** The admin's rule that only games the AI Storyteller runs are rated. */
+export const useRatedNeedsAi = () =>
+  publicEnabled(useRemoteSwitches(), 'ai.rated');
+
+/**
+ * Whether the game counts for Elo. While the admin's rule keeps it from being
+ * rated (`needsAi`) it is off, cannot be turned on and says why.
+ */
 export function RatedSwitch({
   rated,
+  needsAi,
   disabled,
   error,
   onChange,
 }: {
   rated: boolean;
+  needsAi?: boolean;
   disabled?: boolean;
   error?: string;
   onChange: (rated: boolean) => void;
 }) {
+  const kept = needsAi && !rated;
   return (
     <SwitchRow
       label="Rated"
+      note={kept ? RATED_NEEDS_AI : undefined}
       on={rated}
-      disabled={disabled}
+      disabled={disabled || kept}
       error={error}
       onChange={onChange}
     />
@@ -136,6 +148,7 @@ function LiveRated({
 }) {
   const actionFetch = useTableActions();
   const connected = useTableOnline();
+  const needsAi = useRatedNeedsAi();
   const { value, save, error } = useLiveSave<boolean>({
     saved: game.ranked,
     refresh,
@@ -148,7 +161,8 @@ function LiveRated({
   });
   return (
     <RatedSwitch
-      rated={value}
+      rated={pageRated({ ...game, ranked: value }, needsAi)}
+      needsAi={needsAi && !game.storyteller}
       disabled={!connected || game.phase !== 'lobby'}
       error={error}
       onChange={save}
@@ -156,8 +170,25 @@ function LiveRated({
   );
 }
 
+/** The same switch where the AI Storyteller runs the table: its organizer's. */
+export function OrganizerRated({
+  game,
+  refresh,
+}: {
+  game: GameView;
+  refresh: () => Promise<void>;
+}) {
+  if (!game.storyteller?.organizer) return null;
+  return (
+    <div className="table-choices">
+      <LiveRated {...{ game, refresh }} />
+    </div>
+  );
+}
+
 /** What a player in the lobby reads about the table they sit at. */
 export function TableFacts({ game }: { game: GameView }) {
+  const needsAi = useRatedNeedsAi();
   if (game.sandbox) return null;
   const { label, Icon } = WHERE[game.online ? 1 : 0];
   return (
@@ -168,7 +199,7 @@ export function TableFacts({ game }: { game: GameView }) {
       </li>
       <li>
         <Star aria-hidden="true" />
-        {game.ranked ? 'Rated' : 'Not rated'}
+        {pageRated(game, needsAi) ? 'Rated' : 'Not rated'}
       </li>
     </ul>
   );

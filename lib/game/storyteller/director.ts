@@ -266,8 +266,8 @@ const activeRoles = (g: Game) =>
  * size is supported: the setup's roles and curses, the Fractured second
  * role an out-of-play Villager, the Detective's uncursed Sinful Villager
  * exactly when a Detective is in play, the Executioner's target never the
- * Horror or the Jester and the masks the size needs, with no ranked play,
- * Sandbox or custom counts, and no Night Rite but the server's own, every
+ * Horror or the Jester and the masks the size needs, with no Sandbox or
+ * custom counts, and no Night Rite but the server's own, every
  * seat in a vigil. An AI game names the `setup` it asked for, which need not be on a
  * list; every other rule stays.
  */
@@ -279,7 +279,6 @@ export function automaticIssue(g: Game, asked?: AutomaticSetup): string {
   if (
     !g.automatic ||
     g.sandbox ||
-    g.ranked ||
     automaticRiteIssue(g, g.players.length) ||
     (g.rite?.config.enabled && riteSetupIssues(g).length) ||
     g.roleDistribution ||

@@ -91,8 +91,7 @@ export function deriveResult(
     automatic: !!g.automatic,
     hostXp: g.automatic ? 0 : HOST_XP,
     script: g.script ?? 'horrors',
-    // A game the AI Storyteller ran is casual whatever else it carries.
-    ranked: !g.automatic && !!g.progression?.ranked,
+    ranked: !!g.progression?.ranked,
     winner,
     reason: g.winner,
     players: seats.length,

@@ -5,7 +5,11 @@ import { ActionLabel } from '@/components/action-label';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { shareInvite } from '@/components/share-invite';
 import { scriptSigns, ShopSigns } from '@/components/shop-signs';
-import { RatedSwitch, WhereSwitch } from '@/components/this-table';
+import {
+  RatedSwitch,
+  useRatedNeedsAi,
+  WhereSwitch,
+} from '@/components/this-table';
 import {
   Dialog,
   DialogContent,
@@ -41,6 +45,7 @@ export function HostDialog({
     : (signs[0]?.id ?? '');
   const onlineOpen = publicEnabled(switches, 'online');
   const [online, setOnline] = useState(false);
+  const needsAi = useRatedNeedsAi();
   const [rated, setRated] = useState(true);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -96,7 +101,8 @@ export function HostDialog({
                     />
                   )}
                   <RatedSwitch
-                    rated={rated}
+                    rated={rated && !needsAi}
+                    needsAi={needsAi}
                     disabled={busy}
                     onChange={setRated}
                   />

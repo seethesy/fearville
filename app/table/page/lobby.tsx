@@ -14,7 +14,7 @@ import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
 import { AiTableFacts } from '@/components/ai-table-facts';
 import { ListeningQuestion } from '@/components/online/listening';
-import { TableFacts } from '@/components/this-table';
+import { OrganizerRated, TableFacts } from '@/components/this-table';
 import { CodeChip } from './banner.tsx';
 import { lobbySeats } from './lobby-seats.ts';
 import { useRingAtFire } from './use-ring-at-fire.ts';
@@ -247,7 +247,7 @@ export function PlayerLobby({
         </button>
       </div>
 
-      {ai && <AiTable ai={ai} game={game} />}
+      {ai && <AiTable {...{ ai, game, refresh }} />}
 
       <Sheet
         open={sheet === 'seat'}
@@ -332,9 +332,11 @@ function Invite({ game }: { game: GameView }) {
 function AiTable({
   ai,
   game,
+  refresh,
 }: {
   ai: NonNullable<GameView['storyteller']>;
   game: GameView;
+  refresh: () => Promise<void>;
 }) {
   return (
     <section className="panel" aria-labelledby="lobby-ai-title">
@@ -342,7 +344,7 @@ function AiTable({
       <AiTableFacts
         notice={{
           storyteller: 'ai',
-          casual: true,
+          casual: ai.casual,
           seats: ai.seats,
           minSeats: ai.minSeats,
           online: !!game.online,
@@ -356,6 +358,7 @@ function AiTable({
             : `${ai.organizerName} made this table and starts its games. They play like everyone else and see only their own character.`
           : 'The player who made this table has left, so no game can start here.'}
       </p>
+      <OrganizerRated {...{ game, refresh }} />
       <ListeningQuestion game={game} />
     </section>
   );

@@ -33,6 +33,7 @@ import {
   organizes,
 } from '../storyteller/table.ts';
 import { setAutomaticRite } from '../storyteller/rite.ts';
+import { chooseRated } from '../rated.ts';
 import { decisionName } from './decision-names.ts';
 // At a table the server runs nobody holds the Storyteller's tools, before
 // a game, during one or after it. A player keeps their own actions; the
@@ -72,6 +73,9 @@ export function executeCommand(
     requireThat(g.automatic, NO_STORYTELLER);
     return offerListening(g, c.enabled === true);
   }
+  // The organizer decides whether the next game is rated.
+  if (g.automatic && c.action === 'setRanked')
+    return chooseRated(g, organizes(g, actor), c);
   // The organizer asks the server to try again after it stopped itself.
   // The command carries nothing: the server starts over from the game as
   // it was last committed and checks everything again.

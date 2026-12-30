@@ -196,7 +196,7 @@ void test('MVP pool includes each host vote and preserves fractional shares', ()
     100,
   );
 });
-void test('a game with no Storyteller counts the seats’ MVP votes exactly as a casual game does, and no host votes', () => {
+void test('a game with no Storyteller counts the seats’ MVP votes exactly as a game with one does, and no host votes', () => {
   const players = ['a', 'b', 'c', 'd'];
   const seats = { a: ['b'], b: ['a'], c: ['a'] };
   // With no Storyteller's votes cast, the two kinds of game agree.
@@ -330,8 +330,8 @@ void test('the game-end reward shows Elo only for rated seats and Travelers by t
     null,
   );
 });
-void test('a casual game the AI Storyteller ran shows each seat the reward a casual game a person ran shows it, and no Storyteller’s reward', () => {
-  const g = newGame('CASUAL', 'Host');
+void test('an unrated game the AI Storyteller ran shows each seat the reward an unrated game a person ran shows it, and no Storyteller’s reward', () => {
+  const g = newGame('UNRATE', 'Host');
   g.players = ['mortician', 'teacher', 'judge', 'basilisk', 'monster'].map(
     (role, i) => ({ ...newPlayer(`Seat ${i}`, i + 1), role, shown: role }),
   );

@@ -64,11 +64,12 @@ const proposalAt = (table: FakeTable, now = WINDOW) =>
 void test('only the dealt eight-seat Lanterns game can be handed to the server', () => {
   const g = organizedLanterns();
   assert.equal(automaticIssue(g), '');
+  // Rated or not is nothing to the server.
+  assert.equal(automaticIssue({ ...g, ranked: true }), '');
   // The same deal at a table a person runs is never the server's.
   assert.equal(automaticIssue(lanternsFixture()), 'table-kind');
   const edits: [string, (x: Game) => void][] = [
     ['table-kind', (x) => delete x.automatic],
-    ['table-kind', (x) => (x.ranked = true)],
     ['table-kind', (x) => (x.sandbox = true)],
     ['script', (x) => (x.script = 'horrorsPlus')],
     ['phase', (x) => x.done.push('deaths')],

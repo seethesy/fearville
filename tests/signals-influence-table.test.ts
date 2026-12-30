@@ -31,6 +31,8 @@ type Setup = {
   released?: boolean;
   terms?: string;
   switched?: boolean;
+  /** The organizer leaves the game rated. */
+  rated?: boolean;
   talk?: readonly [number, string][];
   before?: (t: ReadingTable) => Promise<unknown>;
 };
@@ -46,6 +48,8 @@ const TALK: readonly [number, string][] = [
  */
 async function evening(o: Setup = {}): Promise<ReadingTable> {
   const t = await readingTable({ name: (n) => NAMES[n - 1] });
+  if (!o.rated)
+    assert.equal(await t.act(1, { action: 'setRanked', ranked: false }), '');
   assert.deepEqual(await t.start(), []);
   t.inside.influence = o.released ?? true;
   if (o.switched !== false) await t.flip('ai.text.influence', 'on');
@@ -169,6 +173,7 @@ void test('anything missing leaves exactly the mechanical clue', async () => {
     ['no release', { released: INFLUENCE_RELEASED }],
     ['the switch is off', { switched: false }],
     ['the notice promised no effect', { terms: LISTENING_TERMS }],
+    ['the game is rated', { rated: true }],
     ['one player takes it back', { before: (t) => t.agree(8, false) }],
     [
       'an account leaves the test',

@@ -79,7 +79,7 @@ void test('the maker of a table the server runs joins it as an ordinary player',
     seats: AUTOMATIC_MAX_SEATS,
     minSeats: AUTOMATIC_MIN_SEATS,
     rite: false,
-    casual: true,
+    casual: false,
     startIssue: 'At least 5 players are needed: 1 is here.',
   });
   // A table a person runs says nothing of the kind.
@@ -87,13 +87,17 @@ void test('the maker of a table the server runs joins it as an ordinary player',
   assert.equal(tableNotice(newGame('654321', 'Host')), null);
   assert.deepEqual(tableNotice(game), {
     storyteller: 'ai',
-    casual: true,
+    casual: false,
     seats: 10,
     minSeats: 5,
     online: false,
   });
   game.online = newOnline();
   assert.equal(tableNotice(game)?.online, true);
+  // Casual is what it is called once the organizer turns Rated off.
+  execute(game, seat(player.id), { action: 'setRanked', ranked: false }, 11);
+  assert.equal(tableNotice(game)?.casual, true);
+  assert.equal(view(game, seat(player.id), 1, 12).storyteller?.casual, true);
 });
 
 void test('nobody holds a Storyteller’s tools at a table the server runs', () => {

@@ -25,6 +25,7 @@ import {
   offeredPatterns,
   parseValue,
   publicEnabled,
+  ratedNeedsAi,
   publicFlags,
   puzzleGameOn,
   puzzleGamesOn,
@@ -118,6 +119,7 @@ void test('switch values validate; unknown or broken rows never take features do
     'puzzle.seal',
     'puzzle.spell',
     'ai',
+    'ai.rated',
     'ai.text',
     'ai.text.influence',
   ]);
@@ -140,6 +142,7 @@ void test('a switch that starts off is off until a row turns it on', () => {
     'puzzle.souls': 'on',
     'puzzle.seal': 'on',
     'puzzle.spell': 'on',
+    'ai.rated': 'on',
     'ai.text': 'on',
     'ai.text.influence': 'on',
   });
@@ -153,6 +156,7 @@ void test('a switch that starts off is off until a row turns it on', () => {
     'puzzle.souls',
     'puzzle.seal',
     'puzzle.spell',
+    'ai.rated',
     'ai.text',
     'ai.text.influence',
   ]);
@@ -330,6 +334,24 @@ void test('settings saved without a puzzle move its vigils and keep the teams', 
   assert.deepEqual(riteSetupIssues(g), []);
 });
 
+void test('rated games are left to the AI Storyteller by a switch of its own that starts off', () => {
+  const group = SWITCHES.filter((s) => s.group === 'AI Storyteller');
+  assert.deepEqual(
+    group.slice(0, 2).map((s) => [s.key, s.label, s.initial]),
+    [
+      ['ai', 'AI Storyteller tables', 'off'],
+      ['ai.rated', 'Rated games need the AI Storyteller', 'off'],
+    ],
+  );
+  assert.equal(ratedNeedsAi(flags({})), false);
+  assert.equal(publicEnabled(null, 'ai.rated'), false);
+  // It stands on its own: it says nothing about which tables are open.
+  assert.equal(ratedNeedsAi(flags({ 'ai.rated': 'on' })), true);
+  assert.equal(ratedNeedsAi(flags({ ai: 'on' })), false);
+  assert.equal(automaticEnabled(flags({ 'ai.rated': 'on' })), false);
+  assert.throws(() => parseValue('ai.rated', 'kill'), /no kill/);
+});
+
 void test('scored choices have a switch of their own and never outlive the pilot’s', () => {
   // Starts on, so opening the pilot opens scoring with it.
   assert.equal(state(flags({}), 'ai.scoring'), 'on');
@@ -349,6 +371,7 @@ void test('scored choices have a switch of their own and never outlive the pilot
     'puzzle.souls',
     'puzzle.seal',
     'puzzle.spell',
+    'ai.rated',
     'ai.text',
     'ai.text.influence',
   ]);
