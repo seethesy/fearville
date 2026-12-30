@@ -29,7 +29,7 @@ const SCRIPTS = [
   ['holyMoonStars', 'Divine Celestials'],
 ] as const;
 const tiles = (page: Page) =>
-  page.locator('.role-tile').filter({ visible: true });
+  page.locator('button.role-tile').filter({ visible: true });
 const popup = (page: Page) => page.locator('.role-entry');
 const chooseScript = (page: Page, name: string) =>
   page.getByRole('radio', { name, exact: true }).click();

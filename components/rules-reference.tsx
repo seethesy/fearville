@@ -3,6 +3,7 @@ import { useContext } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { UiText, useTextEditor } from '@/components/ui-text';
 import AppLink from './app-link';
+import { SOON_SIGN, SoonRoles } from './coming-soon';
 import { GlossaryExamples } from './glossary-text';
 import { RulesFrame, type RulesFrameProps } from './rules-frame';
 import { RulesRoles } from './rules-roles';
@@ -136,7 +137,7 @@ const onAdvancedPage = (anchor: string, includePlus: boolean) =>
 /**
  * The rules reference, on the public Rules page and in a table's Rules tab:
  * the rules every script shares, the way to Advanced Rules and the chosen
- * script's roles and curses.
+ * script's roles and curses. A third sign shows the script that is on its way.
  */
 export function RulesReference({
   riteGuides = [],
@@ -169,12 +170,18 @@ export function RulesReference({
         referenceSections({ ...view, riteGuides }, text)
       }
       onElsewhere={goOn}
+      soonSign={SOON_SIGN}
     >
-      {(script) => (
+      {(script, { soon }) => (
         <>
           <SharedReference riteGuides={riteGuides} />
           <AdvancedRow onOpen={onAdvanced && (() => onAdvanced())} />
-          <RulesRoles script={script} strength={strength} />
+          {soon && <SoonRoles />}
+          <RulesRoles
+            script={script}
+            strength={strength && !soon}
+            filter={!soon}
+          />
         </>
       )}
     </RulesFrame>

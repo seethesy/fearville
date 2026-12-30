@@ -10,13 +10,15 @@ import {
   RulesFloatingButtons,
   RulesIndexPanel,
 } from './rules-navigation';
-import { ShopSigns, scriptSigns } from './shop-signs';
+import { SoonTitle } from './coming-soon';
+import { ShopSigns, scriptSigns, type ShopSign } from './shop-signs';
 import { useLiveText } from './text-context';
 import { publicEnabled } from '@/lib/flags/catalog';
-import type {
-  ReferenceScript,
-  ReferenceSection,
-  TextLookup,
+import {
+  everyScripts,
+  type ReferenceScript,
+  type ReferenceSection,
+  type TextLookup,
 } from '@/lib/game/rules-reference';
 import { catalogScript, isPlusScript, type RoleScript } from '@/lib/game/types';
 
@@ -31,18 +33,16 @@ export type RulesFrameProps = {
   openOn?: string;
 };
 
-/** The script the page shows: the viewer's pick, else the one it starts on. A
- * table that changes its script starts over on the new one. */
-function useShownScript(table: string | undefined, start: ReferenceScript) {
-  const [pick, setPick] = useState<{
-    table?: string;
-    script: ReferenceScript;
-  }>();
-  const script = pick && pick.table === table ? pick.script : start;
-  return [
-    script,
-    (next: ReferenceScript) => setPick({ table, script: next }),
-  ] as const;
+/** What the chosen sign shows: a script or, over the script chosen before it,
+ * the one that is still to come. */
+type Shown = { script: ReferenceScript; soon?: boolean };
+
+/** The sign the viewer picked, else the script the page starts on. A table that
+ * changes its script starts over on the new one. */
+function useShown(table: string | undefined, start: ReferenceScript) {
+  const [pick, setPick] = useState<Shown & { table?: string }>();
+  const shown: Shown = pick && pick.table === table ? pick : { script: start };
+  return [shown, (next: Shown) => setPick({ ...next, table })] as const;
 }
 
 /** A page of the rules. It never takes a game's state and never shows an
@@ -52,23 +52,29 @@ export function RulesFrame({
   start = 'horrors',
   onScript,
   openOn,
+  soonSign,
   sectionsOf,
   onElsewhere,
   children,
 }: RulesFrameProps & {
+  /** The sign of a script that is still to come, after the others. */
+  soonSign?: ShopSign;
   sectionsOf: (
     view: { script: ReferenceScript; includePlus: boolean },
     text: TextLookup,
   ) => ReferenceSection[];
   /** Called with an anchor that is not on this page, or leads off it. */
   onElsewhere?: (anchor: string, includePlus: boolean) => void;
-  children: (script: ReferenceScript, includePlus: boolean) => ReactNode;
+  children: (
+    script: ReferenceScript,
+    view: { includePlus: boolean; soon: boolean },
+  ) => ReactNode;
 }) {
   const live = useLiveText();
   const switches = useRemoteSwitches();
   const offered = (id: string) => publicEnabled(switches, `script.${id}`);
   const open = scriptSigns(offered).map(({ id }) => id as ReferenceScript);
-  const [script, setScript] = useShownScript(
+  const [{ script, soon = false }, show] = useShown(
     table,
     table
       ? catalogScript(table)
@@ -80,20 +86,22 @@ export function RulesFrame({
   // link points into, may no longer be on offer.
   const signs = scriptSigns((id) => offered(id) || id === script);
   const choose = (next: ReferenceScript) => {
-    setScript(next);
+    show({ script: next });
     onScript?.(next);
   };
   const root = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const includePlus = !table || isPlusScript(table);
+  const pageOf = (id: ReferenceScript) =>
+    sectionsOf({ script: id, includePlus }, live);
   return (
     <GlossaryExamples.Provider value={includePlus}>
       <ReferenceNavProvider
         key={table}
-        script={script}
+        script={soon ? undefined : script}
         scripts={signs}
         onScript={choose}
-        sectionsOf={(id) => sectionsOf({ script: id, includePlus }, live)}
+        sectionsOf={(id) => (id ? pageOf(id) : everyScripts(pageOf(script)))}
         onElsewhere={(anchor) => onElsewhere?.(anchor, includePlus)}
         openOn={openOn}
         root={root}
@@ -102,14 +110,19 @@ export function RulesFrame({
         <div className="rules-reference" ref={root}>
           <ShopSigns
             label="Script"
-            signs={signs}
-            value={script}
-            onChange={(id) => choose(id as ReferenceScript)}
+            signs={soonSign ? [...signs, soonSign] : signs}
+            value={soon && soonSign ? soonSign.id : script}
+            onChange={(id) =>
+              id === soonSign?.id
+                ? show({ script, soon: true })
+                : choose(id as ReferenceScript)
+            }
           />
+          {soon && <SoonTitle />}
           <div className="rules-layout">
             <div className="rules-main">
               <RulesFind />
-              {children(script, includePlus)}
+              {children(script, { includePlus, soon })}
               <RulesFloatingButtons />
               <div className="rules-end" ref={end} />
             </div>

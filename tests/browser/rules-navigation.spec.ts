@@ -23,6 +23,7 @@ const SIZES = [
 ] as const;
 const HORRORS = 'Horrors of Fearville';
 const CELESTIALS = 'Divine Celestials';
+const SOON = 'Harboured Secrets';
 const sign = (page: Page, name: string) => page.getByRole('radio', { name });
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
@@ -63,7 +64,7 @@ test('Rules: a shop sign chooses the script, and a reload keeps it', async ({
     await expect(sign(page, HORRORS)).toBeChecked();
     await expect(
       page.getByRole('radiogroup', { name: 'Script' }).getByRole('radio'),
-    ).toHaveText([HORRORS, CELESTIALS]);
+    ).toHaveText([HORRORS, CELESTIALS, SOON]);
     const mayor = page.locator('#role-mayor');
     const prophet = page.locator('#role-prophet');
     await expect(mayor).toHaveCount(1);
@@ -79,6 +80,31 @@ test('Rules: a shop sign chooses the script, and a reload keeps it', async ({
       await expect(sign(page, CELESTIALS)).toBeChecked();
     }
     await expectNoSidewaysScroll(page);
+  }
+});
+
+test('Rules: the sign of the script on its way shows its roles, and a reload forgets it', async ({
+  page,
+}) => {
+  await skipTutorials(page);
+  for (const size of [{ width: 320, height: 640 }, DESKTOP]) {
+    await page.setViewportSize(size);
+    await page.goto('/rules');
+    await sign(page, CELESTIALS).click();
+    await sign(page, SOON).click();
+    await expect(sign(page, SOON)).toBeChecked();
+    // Its 18 roles, and its curse after the five that can be placed.
+    await expect(page.locator('.role-tile.is-soon')).toHaveCount(19);
+    await expect(page.locator('button.role-tile')).toHaveCount(5);
+    await expectNoSidewaysScroll(page);
+    const beam = await boxOf(page.locator('.shop-signs'));
+    for (const name of [HORRORS, CELESTIALS, SOON]) {
+      const { x, width } = await boxOf(sign(page, name));
+      expect(x, name).toBeGreaterThanOrEqual(beam.x - 1);
+      expect(x + width, name).toBeLessThanOrEqual(beam.x + beam.width + 1);
+    }
+    await page.reload();
+    await expect(sign(page, CELESTIALS)).toBeChecked();
   }
 });
 
@@ -303,6 +329,8 @@ test('Rules tab in a game: it starts on the table’s script under its own title
     await expect(sign(page, HORRORS)).toBeChecked();
     await sign(page, CELESTIALS).click();
     await expect(page.locator('#role-prophet')).toHaveCount(1);
+    await sign(page, SOON).click();
+    await expect(page.locator('.role-tile.is-soon')).toHaveCount(19);
     await sign(page, HORRORS).click();
     await button(page, 'Advanced Rules').scrollIntoViewIfNeeded();
     await expect(button(page, 'Sections')).toBeVisible();

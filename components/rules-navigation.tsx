@@ -34,7 +34,6 @@ import {
   SECTION_IDS,
   type ReferenceScript,
   type ReferenceSection,
-  type SectionsOf,
 } from '@/lib/game/rules-reference';
 import {
   isShown,
@@ -214,12 +213,13 @@ export function ReferenceNavProvider({
   end,
   children,
 }: {
-  script: ReferenceScript;
+  /** The script in view; none under the sign of one that is still to come. */
+  script?: ReferenceScript;
   /** Every script on offer, for matches in the ones that are not shown. */
   scripts: { id: string; name: string }[];
   onScript: (script: ReferenceScript) => void;
-  /** What the page shows of each script. */
-  sectionsOf: SectionsOf;
+  /** What the page shows of each script, and without one. */
+  sectionsOf: (script?: ReferenceScript) => ReferenceSection[];
   /** Called with an anchor that is not on this page, or leads off it. */
   onElsewhere?: (anchor: string) => void;
   openOn?: string;

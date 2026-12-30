@@ -306,6 +306,9 @@ export const scriptOf = (
   REFERENCE_SCRIPTS.find(({ id: script }) =>
     sectionOf(ownSections(sectionsOf(script)), id),
   )?.id;
+/** What a page shows whatever the script: the shared rules and the curses. */
+export const everyScripts = (sections: ReferenceSection[]) =>
+  sections.filter((s) => s.shared || s.side === 'curse');
 /** What only this script has. */
 export const ownSections = (sections: ReferenceSection[]) =>
   sections.filter((s) => !s.shared);

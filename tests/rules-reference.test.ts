@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
   REFERENCE_SCRIPTS,
   entryOf,
+  everyScripts,
   referenceRoles,
   referenceSections,
   referenceSides,
@@ -15,12 +16,46 @@ import {
 } from '../lib/game/rules-reference.ts';
 import { hofAnnounceCharges } from '../lib/game/rules/setup.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
-import { CURSES, HMS_ROLES, HOF_ROLES, role } from '../lib/game/types.ts';
+import {
+  CURSES,
+  HMS_ROLES,
+  HOF_ROLES,
+  SCRIPTS,
+  role,
+} from '../lib/game/types.ts';
+import { HARBOURED_SECRETS } from '../lib/game/coming-soon.ts';
 import { buildFixture } from '../lib/staging/fixtures.ts';
 import { GLOSSARY } from '../lib/game/glossary.ts';
 
 const GUIDES = ['board', 'grid', 'ritual', 'lab'];
 const ids = (sections: { id: string }[]) => sections.map((s) => s.id);
+
+void test('a script on its way adds nothing to the scripts, the curses or the search', () => {
+  assert.deepEqual(Object.keys(SCRIPTS).sort(), [
+    'celestialsPlus',
+    'holyMoonStars',
+    'horrors',
+    'horrorsPlus',
+  ]);
+  assert.equal(CURSES.length, 5);
+  // Its page keeps what every script shares: the rules and the curses.
+  const page = referenceSections({ script: 'horrors', riteGuides: GUIDES });
+  assert.deepEqual(ids(everyScripts(page)), [
+    ...ids(sharedSections(GUIDES)),
+    'hof-curses',
+  ]);
+  const names = [
+    HARBOURED_SECRETS.name,
+    HARBOURED_SECRETS.curse.name,
+    ...HARBOURED_SECRETS.teams.flatMap((t) => t.roles.map((r) => r.name)),
+  ];
+  assert.equal(names.length, 20);
+  const known = REFERENCE_SCRIPTS.flatMap(({ id }) =>
+    scriptSections(id).flatMap((s) => s.items.map((i) => i.text)),
+  );
+  for (const name of names)
+    assert.ok(!known.some((text) => text.startsWith(name)), name);
+});
 
 void test('the reference holds the shared rules, then one script', () => {
   assert.deepEqual(

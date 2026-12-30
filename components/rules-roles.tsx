@@ -12,6 +12,7 @@ import {
 } from '@/lib/game/rules-reference';
 import { roleTypeLine, teamName, toneOf } from './bubble-picker-model';
 import { BubblePicker } from './bubble-picker';
+import { SoonCurse } from './coming-soon';
 import { curseWord } from './curse-mark';
 import { FitName, tileRoom } from './fit-name';
 import { GlossaryText } from './glossary-text';
@@ -213,9 +214,12 @@ function RoleEntry({
 export function RulesRoles({
   script,
   strength,
+  filter = true,
 }: {
   script: ReferenceScript;
   strength: boolean;
+  /** Without it, only the curses are here: there is nothing to filter. */
+  filter?: boolean;
 }) {
   const nav = useReferenceNav();
   const wordOf = useWordOf();
@@ -236,18 +240,20 @@ export function RulesRoles({
         ),
       )}
     >
-      <BubblePicker
-        label="Side"
-        hideLabel
-        kind="plain"
-        options={sides.map(({ id, name, count }) => ({
-          value: id,
-          label: name,
-          sub: String(count),
-        }))}
-        value={nav.side}
-        onChange={nav.setSide}
-      />
+      {filter && (
+        <BubblePicker
+          label="Side"
+          hideLabel
+          kind="plain"
+          options={sides.map(({ id, name, count }) => ({
+            value: id,
+            label: name,
+            sub: String(count),
+          }))}
+          value={nav.side}
+          onChange={nav.setSide}
+        />
+      )}
       <p className="role-wall-left" aria-live="polite">
         {nav.search &&
           (left
@@ -279,6 +285,8 @@ export function RulesRoles({
                 {items.map((item) => (
                   <RoleTile key={item.id} anchor={item.id} />
                 ))}
+                {/* A search never finds what is still to come. */}
+                {side === 'curse' && !nav.search && <SoonCurse />}
               </div>
             </section>
           ),

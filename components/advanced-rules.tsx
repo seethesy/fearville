@@ -183,7 +183,7 @@ function Content({
 export function AdvancedRules(frame: RulesFrameProps) {
   return (
     <RulesFrame {...frame} sectionsOf={advancedSections}>
-      {(script, includePlus) => (
+      {(script, { includePlus }) => (
         <Content script={script} includePlus={includePlus} />
       )}
     </RulesFrame>
