@@ -56,6 +56,7 @@ character.tips: array
 character.tips[]: string
 character.told: array
 character.told[]: string
+choosesLast: boolean
 code: string
 controls: array
 controls[]: object
@@ -618,6 +619,7 @@ ballots[].votes: object
 ballots[].votes{}: boolean | null
 channel: null
 character: null
+choosesLast: boolean
 claimDesk: array | null
 claimDesk[]: object
 claimDesk[].action: string

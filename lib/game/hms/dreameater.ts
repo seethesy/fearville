@@ -9,6 +9,7 @@ import { fearedVisits } from '../rules/feared-visits.ts';
 import { enqueueDeath, visit } from '../rules/night.ts';
 import { clean, fearUntilDawn, roleName } from '../rules/shared.ts';
 import { role, type Command, type Game } from '../types.ts';
+import { vayuSends } from './vayu.ts';
 
 export const MISSES = 3;
 
@@ -53,15 +54,20 @@ export function resolveDreameater(
     to: guesses.map((x) => x.player),
     answer: guesses.map((x) => roleName(x.role)).join(', '),
   });
-  // Right or wrong, works or not: every guess is a visit.
-  for (const x of guesses) visit(g, p.id, x.player, 'dreameater');
+  // Right or wrong, works or not: every guess is a visit, and counts for the
+  // player it reaches.
+  const reached = guesses.map((x) => ({
+    ...x,
+    player: vayuSends(g, p, r, x.player)?.id ?? x.player,
+  }));
+  for (const x of reached) visit(g, p.id, x.player, 'dreameater');
   const told =
     guesses.length === 1
       ? 'Your guess is recorded.'
       : 'Your guesses are recorded.';
   send(told, [words(told)]);
   const feared = fearedVisits(g, p, r).some((f) =>
-    guesses.some((x) => x.player === f.target),
+    reached.some((x) => x.player === f.target),
   );
   if (feared) fearUntilDawn(g, p);
   if (!fine || feared)
@@ -70,8 +76,8 @@ export function resolveDreameater(
     `${person(g, player).name} as the ${roleName(role)}`;
   const isRight = (x: (typeof guesses)[number]) =>
     person(g, x.player).role === x.role;
-  const right = guesses.filter(isRight);
-  const wrong = guesses.filter((x) => !isRight(x));
+  const right = reached.filter(isRight);
+  const wrong = reached.filter((x) => !isRight(x));
   for (const x of right) enqueueDeath(g, x.player, 'Dreameater');
   const misses = (isST ? 0 : (p.misses ?? 0)) + wrong.length;
   if (wrong.length && !isST) p.misses = misses;

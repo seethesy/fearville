@@ -14,6 +14,7 @@ import {
   type Guess,
 } from '@/components/night-choice/guesses';
 import { BesideTiles, useBeside } from '@/components/night-choice/beside';
+import { useVisitors, VisitorRows } from '@/components/night-choice/visitors';
 import { ChoiceHead } from '@/components/night-choice/head';
 import { ChoiceTiles } from '@/components/night-choice/tiles';
 import {
@@ -97,6 +98,33 @@ export function ReopenNightChoice({
   );
 }
 
+/** Whether what stands on the page is the choice that was sent. */
+function isSent(
+  prompt: NonNullable<GameView['nightChoice']>,
+  made: {
+    picked: string[];
+    fearTarget: string;
+    question: string;
+    flag: boolean;
+    pick: string;
+    guesses: Guess[];
+  },
+) {
+  const { choice } = prompt;
+  if (!choice || choice.pass) return false;
+  return (
+    made.picked[0] === (choice.target || undefined) &&
+    (made.picked[1] ?? '') === choice.target2 &&
+    (made.picked[2] ?? '') === (choice.target3 ?? '') &&
+    (!prompt.fearOptions || made.fearTarget === (choice.fearTarget ?? '')) &&
+    (!prompt.text || made.question === choice.text) &&
+    (!prompt.flag || made.flag === !!choice.flag) &&
+    (!prompt.pick || made.pick === (choice.pick ?? '')) &&
+    (!prompt.guesses ||
+      JSON.stringify(made.guesses) === JSON.stringify(choice.guesses))
+  );
+}
+
 /** A player's night choice, inside the Tonight card on their Game tab. */
 export function TableNightChoice({
   prompt,
@@ -140,6 +168,7 @@ export function TableNightChoice({
   const pickList = prompt.pick ?? null;
   const [pick, setPick] = useState(prompt.choice?.pick ?? '');
   const beside = useBeside(prompt, picked);
+  const visitors = useVisitors(prompt);
   const [guessRows, setGuessRows] = useState<Guess[]>(() => guessesOf(prompt));
   const filledGuesses = filled(prompt, guessRows);
   const roleName = useRoleName();
@@ -180,6 +209,7 @@ export function TableNightChoice({
           ...(prompt.flag ? { flag } : {}),
           ...(pickList ? { pick } : {}),
           ...beside.fields,
+          ...visitors.fields,
           ...(prompt.guesses ? { guesses: filledGuesses } : {}),
         };
     try {
@@ -191,19 +221,8 @@ export function TableNightChoice({
           ...(game.sandboxHost ? { pov: game.me } : {}),
           task: prompt.task,
           round: prompt.round,
-          ...(pass
-            ? { pass: true }
-            : {
-                target: ids[0],
-                target2: ids[1],
-                target3: ids[2],
-                ...(prompt.fearOptions ? { fearTarget } : {}),
-                ...(prompt.text ? { text: question.trim() } : {}),
-                ...(prompt.flag ? { flag } : {}),
-                ...(pickList ? { pick } : {}),
-                ...beside.fields,
-                ...(prompt.guesses ? { guesses: filledGuesses } : {}),
-              }),
+          ...choice,
+          ...(prompt.fearOptions && !pass ? { fearTarget } : {}),
         }),
       });
       const d = (await r.json()) as { error?: string };
@@ -217,18 +236,16 @@ export function TableNightChoice({
     }
   }
   const sent =
-    !!prompt.choice &&
-    !prompt.choice.pass &&
-    picked[0] === (prompt.choice.target || undefined) &&
-    (picked[1] ?? '') === prompt.choice.target2 &&
-    (picked[2] ?? '') === (prompt.choice.target3 ?? '') &&
-    (!prompt.fearOptions || fearTarget === (prompt.choice.fearTarget ?? '')) &&
-    (!prompt.text || question.trim() === prompt.choice.text) &&
-    (!prompt.flag || flag === !!prompt.choice.flag) &&
-    (!pickList || pick === (prompt.choice.pick ?? '')) &&
+    isSent(prompt, {
+      picked,
+      fearTarget,
+      question: question.trim(),
+      flag,
+      pick,
+      guesses: filledGuesses,
+    }) &&
     beside.sent &&
-    (!prompt.guesses ||
-      JSON.stringify(filledGuesses) === JSON.stringify(prompt.choice.guesses));
+    visitors.sent;
   if (expired) return null;
   const nameFor = (id: string) =>
     prompt.options.find((p) => p.id === id)?.name ?? '';
@@ -327,6 +344,10 @@ export function TableNightChoice({
           }}
         />
       )}
+      <VisitorRows
+        {...{ game, prompt, visitors, busy }}
+        onChange={() => setError('')}
+      />
       <BesideTiles
         {...{ game, prompt, beside }}
         onChoose={(id) => {

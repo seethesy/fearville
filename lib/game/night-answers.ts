@@ -30,6 +30,8 @@ export type NightAnswer = {
   /** What the answer says, as a label over its choices. */
   label: string;
   options: Option[];
+  /** The names are sent as player ids, for a step that keeps them. */
+  byId?: true;
   /** The word sent for an empty list of names. */
   nothing: string;
   /** What `nothing` means here, as a choice of its own. */
@@ -81,8 +83,8 @@ export const visitRows = (a: NightAnswer, pairs: readonly string[]) =>
 /** The words the command carries for this answer, or '' while unsettled. */
 export function answerText(a: NightAnswer, pick: AnswerPick | null): string {
   if (!pick) return '';
+  if (a.kind === 'visits' || a.byId) return pick.values.join(';') || a.nothing;
   if (a.kind === 'names') return namesOf(a, pick);
-  if (a.kind === 'visits') return pick.values.join(';') || a.nothing;
   if (a.kind === 'report')
     return pick.count === undefined
       ? ''

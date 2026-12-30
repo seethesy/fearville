@@ -38,6 +38,8 @@ export function nightFields(
       (a.host || me) && !me?.departed
         ? rulesFor(g).nightNote?.(g, a.host ? null : me!) || null
         : null,
+    // Whether this player chooses only once everybody else has.
+    choosesLast: !a.host && !!me && !!rulesFor(g).lastChoice?.waits(g, me),
     dawnPlan: a.host ? openingDawn(g, now) : null,
   };
 }
@@ -112,6 +114,14 @@ function ownNightChoice(
     // The one reason shown for everybody who can't be chosen, where the player
     // must not learn which reason it is.
     ...(choiceTask.barred && { barred: choiceTask.barred }),
+    // Vayu's visitors tonight, and where each may be sent instead. Only their
+    // names: neither a role nor what they are doing.
+    ...(choiceTask.visitors && {
+      visitors: choiceTask.visitors.map((v) => ({
+        ...v,
+        name: nameOf(g, v.id),
+      })),
+    }),
     label: 'label' in choiceTask ? (choiceTask.label ?? '') : '',
     options: choiceTask.options.map((p) => ({
       ...p,

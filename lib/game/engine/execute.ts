@@ -7,7 +7,7 @@ import {
   type Command,
   type Player,
 } from '../types.ts';
-import { nightChoicesReady } from '../rules/choices.ts';
+import { nightChoicesReady, openLastChoice } from '../rules/choices.ts';
 import { hmsAction } from '../rules/actions.ts';
 import { claimCommand, recordClaim } from '../rules/claims.ts';
 import { recapOfDeath } from '../rules/death.ts';
@@ -201,6 +201,7 @@ export function executeCommand(
     // Evil meets before anybody chooses.
     !(c.action === 'night' && INTRODUCTIONS.includes(String(c.task)))
   ) {
+    openLastChoice(g, now);
     requireThat(
       nightChoicesReady(g, now),
       'Wait for the night choice timer to finish.',

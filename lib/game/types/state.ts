@@ -171,6 +171,8 @@ export type NightChoice = {
   /** Players named beside the visit, any number of them (the Shinigami's free
    * marks). */
   also?: string[];
+  /** Where Vayu sends each visitor who is not to come. */
+  sends?: { visitor: string; to: string }[];
 };
 export type DeathItem = {
   id: string;
@@ -229,6 +231,17 @@ export type Tulip = {
   /** Their ability fails: whatever they choose breaks nothing. */
   fails?: true;
   chosen?: string;
+};
+/** One night of a Vayu, from the moment every other choice is final. */
+export type VayuRound = {
+  night: number;
+  /** Who is visiting them, as the list on their page says. None yet while the
+   * Storyteller still has to pick it. */
+  visitors?: string[];
+  /** Their ability did not work when they acted: no visit is moved. */
+  fails?: true;
+  /** The visits that were moved, once their step is done. */
+  sent?: { visitor: string; to: string }[];
 };
 export type HmsState = {
   /** How many played when the game began. Tables saved by an older version
@@ -322,6 +335,13 @@ export type HmsState = {
   /** The deaths each Isis undoes at the next dawn, oldest first. `act` is the
    * same for players who died at the same time. */
   isis?: Record<string, { player: string; act: string }[]>;
+  vayu?: Record<string, VayuRound>;
+  /** The player each Stargazer takes the watched one for: the one they picked,
+   * where Vayu sent that visit on. */
+  watchedAs?: Record<string, string>;
+  /** Marks the Shinigami believes to be on somebody else (`as`), because Vayu
+   * sent the visit on. */
+  sentMarks?: { mark: string; as: string }[];
   // Which of a multi-target player's visits the Nightmare moves.
   nightmareRedirectSlot?: number;
   questions: Record<string, string>; // Diviner questions this night

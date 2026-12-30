@@ -46,13 +46,13 @@ export function nightAnswer(g: Game, t: Task): NightAnswer | null {
   const parts = rulesFor(g).nightAnswer?.(g, t, p);
   if (!parts) return null;
   const { picks = 0, tell, ...rest } = parts;
+  // An Evil visit to the Body Double's player lands on the Body Double, and
+  // one to Vayu where Vayu sends it.
+  const lands = (q: Player) => rulesFor(g).redirect?.(g, p, t.role, q.id) ?? q;
   const truths: Record<string, TrueAnswer> = {};
   if (tell)
     for (const set of picksOf(g, picks)) {
-      // An Evil visit to the Body Double's player lands on the Body Double.
-      const truth = tell(
-        set.map((q) => rulesFor(g).redirect?.(g, p, t.role, q.id) ?? q),
-      );
+      const truth = tell(set.map(lands));
       if (truth) truths[seatsKey(set.map((q) => q.seat))] = truth;
     }
   // A true answer may name someone who has left since.
@@ -62,10 +62,13 @@ export function nightAnswer(g: Game, t: Task): NightAnswer | null {
       if (!options.some((o) => o.value === id))
         options.push({ value: id, label: nameOf(g, id) });
   // A visit to one of these players fears the visitor before the answer.
-  const feared = fearedVisits(g, p, t.role).flatMap(({ target, by }) => {
-    const seat = g.players.find((q) => q.id === target)?.seat;
-    return seat === undefined ? [] : [{ seat, by }];
-  });
+  const fears = fearedVisits(g, p, t.role);
+  const feared = !fears.length
+    ? []
+    : seats(g).flatMap((q) => {
+        const by = fears.find((x) => x.target === lands(q).id)?.by;
+        return by ? [{ seat: q.seat, by }] : [];
+      });
   return {
     nothing: '',
     nothingLabel: '',

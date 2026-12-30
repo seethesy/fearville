@@ -423,6 +423,17 @@ export const freeMarks = (g: Game) =>
       p.role !== 'grimreaper' &&
       wasRevived(g, p.id),
   );
+/** Whether the Shinigami takes this player for marked. A mark they left on a
+ * visit that Vayu sent on is where they believe it to be, so that nothing they
+ * may still choose tells them otherwise. */
+export function knownMark(g: Game, id: string) {
+  const sent = g.hms?.sentMarks ?? [];
+  return (
+    sent.some((x) => x.as === id) ||
+    (!sent.some((x) => x.mark === id) &&
+      !!g.players.find((p) => p.id === id)?.marked)
+  );
+}
 // Where the Nightmare sends the haunted player's visit tonight.
 export function nightmareRedirect(g: Game) {
   const s = hms(g);

@@ -115,6 +115,7 @@ export function celestialAction(
       const marked = g.players.filter((q) => q.marked && q.alive);
       requireThat(marked.length, 'No living player is marked.');
       for (const q of g.players) q.marked = false;
+      delete g.hms?.sentMarks;
       judgeTogether(
         g,
         marked.map((q) =>

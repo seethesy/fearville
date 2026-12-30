@@ -337,6 +337,10 @@ function night(g: Game, pick: () => number, tally: Tally, label: string) {
 
 /** A day on which the town may execute somebody. */
 function day(g: Game, pick: () => number, now: number) {
+  // Whoever dies in Discovery goes first, with what their death asks for.
+  if (view(g, host, 1, now).controls.some((c) => c.action === 'eclipseFalls'))
+    execute(g, host, { action: 'eclipseFalls', confirm: true }, now);
+  settleDeaths(g, now);
   execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, now);
   const living = g.players.filter((p) => p.alive);
   if (pick() < 0.7)

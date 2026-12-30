@@ -13,6 +13,7 @@ import {
 import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
+import { openLastChoice } from '../lib/game/rules/choices.ts';
 import { settled } from './night-answer.ts';
 import { approveQuestions } from './end-day.ts';
 import { tonightPicks } from '../lib/staging/fixtures.ts';
@@ -118,6 +119,7 @@ export function choose(g: Game, seat: number, c: Record<string, unknown>) {
 // Confirms the current task with the form's defaults, as a Storyteller would,
 // filling in targets for players who did not choose.
 export function resolve(g: Game, c: Record<string, unknown> = {}) {
+  openLastChoice(g, after(g));
   const t = tasks(g).find((t) => !t.done)!;
   assert.ok(t, 'a night task remains');
   const choice = g.nightChoices?.[t.key];
@@ -167,6 +169,7 @@ const HARMFUL = [
   'nightmare',
 ];
 export function step(g: Game) {
+  openLastChoice(g, after(g));
   const t = tasks(g).find((t) => !t.done)!;
   const control = view(g, host, 1, clock).controls.find(
     (x) => x.action === 'night',

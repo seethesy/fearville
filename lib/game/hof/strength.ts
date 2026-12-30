@@ -244,6 +244,7 @@ export const CELESTIALS_RATINGS: Readonly<Record<string, RoleRating>> = {
   aurora: villager(2, 'Information', [0, 2, 0, 0], true),
   // Travelers: a lean, no subcategory ratings
   loki: traveler(3, 'Neutral'),
+  vayu: traveler(3, 'Neutral'),
   isis: traveler(4, 'Neutral', true),
   // Haunts
   sunspot: haunt(3, 'Disruption', [0, 3, 0, 0]),

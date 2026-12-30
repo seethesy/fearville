@@ -151,8 +151,22 @@ export interface ScriptRules {
   questionSheets?(g: Game): OracleSheet[];
   /** The Medium, whose choice wakes a dead player the moment it is known. */
   medium?: MediumRules;
+  /** The choice that answers to everybody else's: its round opens once those
+   * are final, and the night goes on after it. */
+  lastChoice?: {
+    /** The least time it stays open. */
+    seconds: number;
+    /** Whether a round has still to open tonight. */
+    due(g: Game): boolean;
+    open(g: Game, deadline: number): void;
+    /** Whether this player is still waiting for theirs. */
+    waits(g: Game, p: Player): boolean;
+  };
   keepVisits?: boolean;
+  /** Whoever this visit reaches in place of the player it was meant for. */
   redirect?(g: Game, p: Player, r: string, id: string): Player | undefined;
+  /** The role whose ability `redirect` is, as the Storyteller reads it. */
+  redirectedBy?: string;
   resolve(
     g: Game,
     t: Task,

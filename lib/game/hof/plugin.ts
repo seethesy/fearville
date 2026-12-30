@@ -52,6 +52,7 @@ export const horrors: ScriptRules = {
   },
   keepVisits: true,
   redirect: bodyDoubleFor,
+  redirectedBy: 'Body Double',
   choice(g, t) {
     const p = g.players.find((q) => q.id === t.player);
     if (!p || p.departed) return null;

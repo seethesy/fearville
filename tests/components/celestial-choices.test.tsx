@@ -132,3 +132,51 @@ test('the Shinigami marks who came back beside the visit, or without one', async
   const id = (seat: number) => game.players.find((p) => p.seat === seat)!.id;
   expect(sent[0]).toMatchObject({ target: id(2), also: [id(3), id(5)] });
 });
+
+test('Vayu sends visitors to other players, one row for each', async () => {
+  const game = inject('tables').celestials.vayu.open;
+  await render(choice(game));
+  expect(wide()).toBe(true);
+  const visitors = game.nightChoice!.visitors!;
+  const rows = page.getByRole('list', { name: 'Your visitors' });
+  expect(rows.getByRole('listitem').all()).toHaveLength(3);
+  // As it opens everybody comes, and that can be confirmed.
+  await expect.element(button('Confirm')).toBeEnabled();
+  const [first, second, third] = visitors;
+  await button(`${second.name}: Comes to you`).click();
+  const sheet = page.getByRole('dialog', { name: `Send ${second.name} to…` });
+  const tiles = sheet.getByRole('group', { name: `Send ${second.name} to` });
+  // Neither the visitor nor Vayu is there to be picked.
+  for (const id of [second.id, game.me!])
+    await expect
+      .element(
+        tiles.getByRole('button', {
+          name: game.players.find((p) => p.id === id)!.name,
+          exact: true,
+        }),
+      )
+      .not.toBeInTheDocument();
+  await tiles
+    .getByRole('button', { name: new RegExp('^' + third.name) })
+    .click();
+  await expect
+    .element(button(`${second.name}: Goes to ${third.name}`))
+    .toBeVisible();
+  // They may still be let in.
+  await button(`${first.name}: Comes to you`).click();
+  await page.getByRole('button', { name: 'Let them come to you' }).click();
+  await button('Confirm').click();
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0].sends).toEqual([{ visitor: second.id, to: third.id }]);
+});
+test('what Vayu sent stands on their page', async () => {
+  const game = inject('tables').celestials.vayu.sent;
+  await render(choice(game));
+  const { visitors, choice: made } = game.nightChoice!;
+  const to = game.players.find((p) => p.id === made!.sends![0].to)!.name;
+  for (const [i, v] of visitors!.entries())
+    await expect
+      .element(button(`${v.name}: ${i < 2 ? `Goes to ${to}` : 'Comes to you'}`))
+      .toBeVisible();
+  await expect.element(page.getByRole('status')).toHaveTextContent('Sent.');
+});

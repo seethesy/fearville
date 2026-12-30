@@ -39,6 +39,7 @@ const EFFECTS = [
   'succubus',
   'hexer',
   // Divine Celestials
+  'vayu',
   'sunspot',
   'blackhole',
   'phobos',
@@ -113,6 +114,9 @@ export function choiceFields(g: Game, t: Task): NightFields {
         [`g${i + 1}role`, x.role],
       ]),
     ),
+    ...Object.fromEntries(
+      (c.sends ?? []).map((x) => ['send_' + x.visitor, x.to]),
+    ),
   };
 }
 
@@ -141,7 +145,8 @@ export function settledFields(g: Game, t: Task): NightFields | null {
   const count = targetCount(t.role, g, p);
   // An Oracle who submits nothing learns nothing.
   if (t.role === 'oracle' && !choice) return { question: NO_QUESTION };
-  if (!choice && (count || choiceSpec(g, t))) return null;
+  // Whoever Vayu says nothing about comes.
+  if (!choice && t.role !== 'vayu' && (count || choiceSpec(g, t))) return null;
   const fields = choiceFields(g, t);
   if (choice?.pass) return fields;
   const target = g.players.find((q) => q.id === fields.target);

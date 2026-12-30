@@ -97,7 +97,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
     c.pass === true || (count > 0 && chosen.every((x) => !x) && mayPass(g, r));
   const hits = chosen.slice();
   let redirectNote = '';
-  let doubleNote = '';
+  let movedNote = '';
   if (count && !pass) {
     requireThat(
       chosen.every((x) => g.players.some((q) => q.id === x)),
@@ -128,13 +128,13 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
         )
         .filter(Boolean)
         .join(', ')}.`;
-    // Horrors of Fearville: an Evil visit to the Body Double's player goes to
-    // the Body Double instead. The player is not told.
+    // An Evil visit to the Body Double's player goes to the Body Double, and
+    // one to Vayu where Vayu sends it. The player is not told.
     hits.forEach((h, i) => {
-      const bd = rulesFor(g).redirect?.(g, p, r, h);
-      if (!bd) return;
-      hits[i] = bd.id;
-      doubleNote += ` Body Double: the visit to ${nameOf(g, h)} goes to ${bd.name} instead.`;
+      const to = rulesFor(g).redirect?.(g, p, r, h);
+      if (!to) return;
+      hits[i] = to.id;
+      movedNote += ` ${rulesFor(g).redirectedBy}: the visit to ${nameOf(g, h)} goes to ${to.name} instead.`;
     });
     // A Wraith may choose not to be detected visiting.
     const hidden = r === 'wraith' && c.hidden === true;
@@ -216,10 +216,10 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   const text =
     summary +
     redirectNote +
-    doubleNote +
+    movedNote +
     (overridden(c) ? ' Storyteller override.' : '');
   log(g, t.name + ': ' + text, now);
   return info && !isST
-    ? `Send privately to ${p.name}:\n${info}${redirectNote}${doubleNote ? `\nStoryteller only:${doubleNote}` : ''}`
+    ? `Send privately to ${p.name}:\n${info}${redirectNote}${movedNote ? `\nStoryteller only:${movedNote}` : ''}`
     : text;
 }

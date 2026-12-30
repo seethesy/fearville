@@ -21,6 +21,7 @@ import {
 } from '../rules/night-answer.ts';
 import { insomniacReport, suggestions } from '../hms/suggestions.ts';
 import { NO_VISITS, visitsTonight } from '../hms/quasar.ts';
+import { listAnswer, listTask } from '../hms/vayu.ts';
 import { oracleAnswer } from './oracle.ts';
 import { prophetAnswer } from './prophet.ts';
 
@@ -44,6 +45,8 @@ export function celestialAnswer(
     }),
   };
   switch (t.role) {
+    case 'vayu':
+      return t.key === listTask(p) ? listAnswer(g, p) : null;
     case 'quasar':
       return {
         kind: 'visits',

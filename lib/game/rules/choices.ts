@@ -19,7 +19,7 @@ import {
   sharedDeadline,
 } from './choice-clock.ts';
 export { nightChoiceDeadlineFor };
-import { wakeChosen } from './waking.ts';
+import { ownDeadline, wakeChosen } from './waking.ts';
 // What a player may submit during the night-choice window.
 export type ChoiceSpec = {
   count: number;
@@ -49,6 +49,8 @@ export type ChoiceSpec = {
   // More players to name beside the visit, any number and none visited. With
   // it the visit may be left out.
   also?: { label: string; eligible: (q: Player) => boolean };
+  // Vayu: who is visiting them, and where each of those may be sent instead.
+  visitors?: { id: string; to: string[] }[];
   // What everybody who can't be chosen is marked with, in place of a reason of
   // their own: telling the cases apart would say something the player must not
   // be told.
@@ -68,7 +70,21 @@ export function afterNightChoice(g: Game, t: Task, now: number) {
   // window closes that window alone.
   wakeChosen(g, now);
   if (g.director) return closeChoiceWindow(g, t.key);
+  if (openLastChoice(g, now)) return;
   if (nightChoicesReady(g, now)) closeChoices(g, now);
+}
+/**
+ * Opens the round of whoever chooses last, once every other choice is final:
+ * all are in, or their time is over. It has a clock of its own, and nobody
+ * else is told that the night waits for one player more.
+ */
+export function openLastChoice(g: Game, now: number) {
+  const last = rulesFor(g).lastChoice;
+  if (!last?.due(g) || g.phase !== 'night' || !allChosen(g, now)) return false;
+  const deadline = ownDeadline(g, now, last.seconds);
+  closeChoices(g, now);
+  last.open(g, deadline);
+  return true;
 }
 /** Whether somebody who has answered may still change their choice. */
 export const choicesOpen = (g: Game, now: number) =>
@@ -80,7 +96,9 @@ export function closeChoices(g: Game, now: number) {
   resumeNightChoices(g, now);
   // Every answer is final now. A player it wakes still gets their own time.
   wakeChosen(g, now, true);
-  g.nightChoiceDeadline = now;
+  // Time that is over stays over when it was: a player who chooses after
+  // everybody else moves no clock that others see.
+  g.nightChoiceDeadline = Math.min(g.nightChoiceDeadline ?? now, now);
   for (const task of g.nightChoiceTasks ?? [])
     if (g.nightChoices?.[task.key] && g.nightChoiceDeadlines?.[task.key])
       g.nightChoiceDeadlines[task.key] = now;
@@ -144,11 +162,16 @@ export function nightChoicesReady(g: Game, now: number) {
   if (g.sandbox) return true;
   if (!isHms(g))
     return g.nightChoiceDeadline === undefined || now >= g.nightChoiceDeadline;
-  return (g.nightChoiceTasks ?? []).every((t) => {
-    if (!choiceSpec(g, t)) return true;
-    return !!g.nightChoices?.[t.key] || now >= nightChoiceDeadlineFor(g, t);
-  });
+  return allChosen(g, now) && !rulesFor(g).lastChoice?.due(g);
 }
+/** Whether every choice that is open so far is in, or its time is over. */
+const allChosen = (g: Game, now: number) =>
+  (g.nightChoiceTasks ?? []).every(
+    (t) =>
+      !choiceSpec(g, t) ||
+      !!g.nightChoices?.[t.key] ||
+      now >= nightChoiceDeadlineFor(g, t),
+  );
 /** When the last choice still owed closes, whether or not it is paused. */
 function windowDeadline(g: Game) {
   const pending = (g.nightChoiceTasks ?? [])
@@ -240,6 +263,26 @@ function alsoFrom(
   );
   return [...new Set(ids)].filter((id) => id !== visited);
 }
+/** Where the visitors who are not to come are sent. */
+function sendsFrom(
+  visitors: NonNullable<ChoiceSpec['visitors']>,
+  sent: unknown,
+): NonNullable<NightChoice['sends']> {
+  const sends = (Array.isArray(sent) ? sent.slice(0, MAX_PLAYERS) : []).map(
+    (x: { visitor?: unknown; to?: unknown }) => ({
+      visitor: clean(x?.visitor),
+      to: clean(x?.to),
+    }),
+  );
+  requireThat(
+    new Set(sends.map((x) => x.visitor)).size === sends.length &&
+      sends.every((x) =>
+        visitors.some((v) => v.id === x.visitor && v.to.includes(x.to)),
+      ),
+    'Send each visitor to another living player they don’t already visit.',
+  );
+  return sends;
+}
 export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
   const spec = choiceSpec(g, t);
   requireThat(spec, 'This night choice is no longer available.');
@@ -276,6 +319,7 @@ export function validateChoice(g: Game, t: Task, c: Command): NightChoice {
       'Choose at least one player.',
     );
   }
+  if (spec.visitors) choice.sends = sendsFrom(spec.visitors, c.sends);
   if (spec.flag) choice.flag = c.flag === true;
   if (spec.pick) {
     const value = clean(c.pick);

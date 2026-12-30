@@ -89,6 +89,7 @@ export {
   type DeclarationKind,
   type HmsState,
   type Tulip,
+  type VayuRound,
   type Notebook,
   type PlayerNote,
   type NoteMarks,

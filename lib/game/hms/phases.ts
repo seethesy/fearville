@@ -20,6 +20,7 @@ import { openQuestions } from './oracle.ts';
 import { askAtDawn, lapseTulips } from './red-tulip.ts';
 import { forgetEclipsed } from './solar-eclipse.ts';
 import { lossesAtDawn } from './star-crossed.ts';
+import { vayuAtDawn } from './vayu.ts';
 import { enqueueDeath } from '../rules/night.ts';
 
 export function celestialNight(g: Game, now: number) {
@@ -51,6 +52,11 @@ export function celestialDawn(g: Game, now: number) {
   for (const { kind, player, by } of s.dawnChanges)
     if (kind === 'revive') (s.revived ??= []).push({ player, by });
   const returned = isisAtDawn(g);
+  // Whoever has died bears no mark, for the Shinigami either.
+  s.sentMarks = s.sentMarks?.filter((x) =>
+    g.players.some((p) => p.id === x.as && p.alive),
+  );
+  if (!s.sentMarks?.length) delete s.sentMarks;
   for (const ch of s.dawnChanges) {
     const p = person(g, ch.player);
     // A Gravedigger, or a Star-crossed player who lost their lover, takes on
@@ -152,6 +158,7 @@ export function celestialDawn(g: Game, now: number) {
   if (!s.freeMarks?.length) delete s.freeMarks;
   const news = cometNews(g, now);
   lokiAtDawn(g, now);
+  vayuAtDawn(g, now);
   // An Ill Omen's curse takes hold at dawn, if the Villager is
   // still uncursed.
   for (const omen of s.omens ?? []) {

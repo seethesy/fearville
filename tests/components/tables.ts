@@ -557,6 +557,36 @@ function lokiViews() {
   hms(g).nightStartDead = g.players.filter((p) => !p.alive).map((p) => p.id);
   return { start, night: seat() };
 }
+/** A Vayu in seat 1: while the others choose, once they know who is coming,
+ * and once they have sent two of their three visitors on. */
+function vayuViews() {
+  const { g, task } = night('celestialsPlus', 'vayu', 2);
+  const [me, long, ...rest] = g.players;
+  const now = Date.now();
+  long.name = 'Maximilian of the Northern Gate';
+  delete hms(g).vayu;
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  const seat = () => view(g, { id: me.id, host: false }, 1, now);
+  const waiting = seat();
+  const living = rest.filter((p) => p.alive);
+  const visitors = [long, living[0], living[1]].map((p) => p.id);
+  hms(g).vayu = { [me.id]: { night: g.night, visitors } };
+  const open = seat();
+  g.nightChoices = {
+    [task.key]: {
+      id: 'sent',
+      target: '',
+      target2: '',
+      sends: visitors
+        .slice(0, 2)
+        .map((visitor) => ({ visitor, to: living[2].id })),
+    },
+  };
+  const sent = seat();
+  g.nightChoiceDeadline = now - 1;
+  return { waiting, open, sent, teller: view(g, host, 1, now) };
+}
 /** A Red Tulip in seat 1 whom the Horror killed by day, with every curse in
  * play: that day and the night after it before they have chosen, and once they
  * have. */
@@ -610,6 +640,7 @@ const tables = () => ({
     shinigami: shinigamiView(),
     redTulip: redTulipViews(),
     loki: lokiViews(),
+    vayu: vayuViews(),
   },
   jester: jesterViews(),
   exorcist: secondNight('exorcist'),

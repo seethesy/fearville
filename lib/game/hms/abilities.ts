@@ -56,6 +56,7 @@ import { resolveQuasar, spent } from './quasar.ts';
 import { resolveSolarEclipse } from './solar-eclipse.ts';
 import { resolveStarCrossed } from './star-crossed.ts';
 import { usedTonight } from './used.ts';
+import { resolveVayu } from './vayu.ts';
 import {
   answerPart,
   messageCard,
@@ -100,18 +101,20 @@ function resolveStargazer(
   c: Command,
   context: ResolveAbilityContext,
 ): string {
-  const { hits, s, p, fine, send, H, count } = context;
+  const { hits, s, p, fine, send, told, count } = context;
   if (count) {
     s.stargazer[p.id] = hits[0];
+    // They go on naming the player they picked, wherever Vayu sent them.
+    if (told[0].id !== hits[0]) (s.watchedAs ??= {})[p.id] = told[0].id;
     send(
-      `You are watching ${H[0].name}. Each night from now on you learn who visits them.`,
+      `You are watching ${told[0].name}. Each night from now on you learn who visits them.`,
       [
-        playersPart([H[0]], 'You are watching'),
+        playersPart([told[0]], 'You are watching'),
         words('Each night from now on you learn who visits them.'),
       ],
-      [H[0].name, [playersPart([H[0]])]],
+      [told[0].name, [playersPart([told[0]])]],
     );
-    return `Stargazer watches ${H[0].name}.`;
+    return `Stargazer watches ${nameOf(g, hits[0])}.`;
   }
   const watched = s.stargazer[p.id];
   if (!watched) {
@@ -132,12 +135,13 @@ function resolveStargazer(
     answer: given === 'nobody' ? 'No visitors' : `Visited by ${given}`,
     untrue: given !== suggested,
   });
+  const known = s.watchedAs?.[p.id] ?? watched;
   send(
     given === 'nobody'
-      ? `Nobody visited ${nameOf(g, watched)} tonight.`
-      : `${nameOf(g, watched)} was visited tonight by: ${given}.`,
+      ? `Nobody visited ${nameOf(g, known)} tonight.`
+      : `${nameOf(g, known)} was visited tonight by: ${given}.`,
     [
-      playersPart(seated(g, watched)),
+      playersPart(seated(g, known)),
       namesAnswer(g, given, 'Visited tonight by'),
     ],
     [given, [namesAnswer(g, given)]],
@@ -650,6 +654,10 @@ function resolveShinigami(
   if (fine) {
     (s.pendingMarks ??= []).push(...[...visited, ...free].map((q) => q.id));
     (s.freeMarks ??= []).push(...free.map((q) => q.id));
+    visited.forEach((q, i) => {
+      if (q !== told[i] || s.sentMarks?.some((x) => x.mark === q.id))
+        (s.sentMarks ??= []).push({ mark: q.id, as: told[i].id });
+    });
   }
   if (free.length)
     context.came?.({ also: free.map((q) => q.id), passed: undefined });
@@ -786,6 +794,8 @@ export function resolveAbility(
     case 'fractured':
       context.came?.({ answer: roleName(clean(c.role)) });
       return resolveFractured(g, p, c, now, send);
+    case 'vayu':
+      return resolveVayu(g, t, c, now, context);
     case 'stargazer':
       return resolveStargazer(g, t, c, context);
     case 'astrologist':

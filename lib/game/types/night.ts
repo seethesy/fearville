@@ -67,6 +67,9 @@ export const HOF_OTHER = [
 // plague — last night's Miasma infection: fear the victim's Good neighbors
 //   and queue their protectable death
 // nightmare — an executed Nightmare's redirect, before anyone visits
+// vayu — chosen after everybody else, and before any visit takes effect. For
+//   one whose ability fails, the Storyteller's step of what their list shows
+//   comes first (hmsTasks adds it)
 // nightmarediscovery — an executed Nightmare looking for a player to haunt
 // deaths — resolve queued Horror and other night deaths after the Insomniac
 // Roles absent from the table are skipped. A Fractured player is told
@@ -77,6 +80,7 @@ export const HOF_OTHER = [
 export const HMS_FIRST = [
   'minioninfo',
   'demoninfo',
+  'vayu', // before any visit takes effect
   'phobos', // before anyone else visits
   'solareclipse', // feared before they learn anything
   'sunspot',
@@ -101,6 +105,7 @@ export const HMS_FIRST = [
 export const HMS_OTHER = [
   'plague',
   'nightmare',
+  'vayu', // before any visit takes effect
   'phobos',
   'solareclipse',
   'sunspot',

@@ -135,7 +135,10 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
     if (TARGETING.includes(r) && r !== 'nightmare') nightmareNotes(g, p, notes);
   }
   // Whoever visits the player Phobos sits on is feared first.
-  const visited = [...chosen, ...(choice?.guesses ?? []).map((x) => x.player)];
+  const visited = [
+    ...chosen,
+    ...(choice?.guesses ?? []).map((x) => x.player),
+  ].map((id) => (p && rulesFor(g).redirect?.(g, p, r, id)?.id) || id);
   const feared =
     p && fearedVisits(g, p, r).find((x) => visited.includes(x.target));
   if (feared)

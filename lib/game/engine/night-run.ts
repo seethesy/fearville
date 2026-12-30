@@ -5,6 +5,7 @@ import {
   choiceSpec,
   closeChoices,
   nightChoicesReady,
+  openLastChoice,
 } from '../rules/choices.ts';
 import { pendingDeath } from '../rules/night.ts';
 import { settledFields, type NightFields } from '../rules/settled.ts';
@@ -107,6 +108,7 @@ const putOff = (g: Game) =>
 export function playNight(g: Game, now: number): boolean {
   if (g.phase !== 'night' || g.director) return false;
   let moved = introduce(g, now);
+  moved = openLastChoice(g, now) || moved;
   const free = () => !g.nightByHand && !putOff(g) && choicesIn(g, now);
   // The last player still choosing may have left the table.
   if (free() && !g.sandbox && choicesOpen(g, now)) {

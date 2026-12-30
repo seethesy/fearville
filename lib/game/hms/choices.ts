@@ -7,12 +7,14 @@ import {
   livingNeighbors,
   actsAs,
   freeMarks,
+  knownMark,
   werewolfCap,
 } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
 import { cursePick } from '../rules/curses.ts';
 import { oracleSpec } from './oracle.ts';
 import { prophetSpec } from './prophet.ts';
+import { vayuSpec } from './vayu.ts';
 export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
   const s = hms(g);
   const me = g.players.find((p) => p.id === t.player);
@@ -47,6 +49,8 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
       };
     case 'prophet':
       return prophetSpec(g, me, base, lost);
+    case 'vayu':
+      return vayuSpec(g, me, base);
     case 'sunspot': {
       const near = livingNeighbors(g, me);
       return {
@@ -165,7 +169,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
       return {
         ...base,
         label: 'Choose a player to mark for death.',
-        eligible: (q) => living(q) && notMe(q) && !q.marked,
+        eligible: (q) => living(q) && notMe(q) && !knownMark(g, q.id),
         ...(freeMarks(g).length && {
           min: 0,
           also: {

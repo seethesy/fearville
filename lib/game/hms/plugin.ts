@@ -35,6 +35,7 @@ import { isisPicks, isisWaits } from './isis.ts';
 import { loverLost, missingLover } from './star-crossed.ts';
 import { holderWaits } from './red-tulip.ts';
 import { eclipseFalls, eclipsedToday } from './solar-eclipse.ts';
+import { vayuNote, vayuRound, vayuSends } from './vayu.ts';
 import { hmsControls } from '../hms-view/controls.ts';
 
 export const celestials: ScriptRules = {
@@ -50,6 +51,9 @@ export const celestials: ScriptRules = {
     hofStartState(g, c);
     keepApproved(g, approved);
   },
+  lastChoice: vayuRound,
+  redirect: vayuSends,
+  redirectedBy: 'Vayu',
   tasks: hmsTasks,
   choice: choiceSpec,
   resolve: resolveAbility,
@@ -64,7 +68,8 @@ export const celestials: ScriptRules = {
   beginNight: celestialNight,
   left: loverLost,
   settled: celestialSettled,
-  nightNote: horrorWaitNote,
+  nightNote: (g, p) =>
+    [horrorWaitNote(g, p), vayuNote(g, p)].filter(Boolean).join(' '),
   nightWaits: (g) => questionsWaiting(g) || holderWaits(g) || missingLover(g),
   dawnWaits: (g) => holderWaits(g) || isisWaits(g),
   dawnPicks: isisPicks,

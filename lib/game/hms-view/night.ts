@@ -31,6 +31,8 @@ import {
 } from '../hms/suggestions.ts';
 
 import { MISSES } from '../hms/dreameater.ts';
+import { landing, sentNotes } from '../hms/vayu.ts';
+import { vayuFields } from './vayu.ts';
 import { fracturedFields, curseVisitFields } from '../rules/fields.ts';
 import { check, select, none, roleList, text, usedField } from './fields.ts';
 import { oracleFields } from './oracle.ts';
@@ -161,6 +163,38 @@ function markFields(
         .join(', ')}.`,
     );
 }
+// A row for each guess the Dreameater sent. The page adds more from the first.
+function dreameaterFields(
+  g: Game,
+  t: Task,
+  choice: NightChoice | undefined,
+  ps: Option[],
+  fields: Field[],
+  notes: string[],
+) {
+  const sent = choice?.guesses ?? [];
+  for (let i = 0; i < Math.max(sent.length, 1); i++) {
+    const x = sent[i];
+    fields.push(
+      select(
+        `g${i + 1}player`,
+        `Guess ${i + 1}: player`,
+        none.concat(ps),
+        x?.player ?? '',
+      ),
+      select(
+        `g${i + 1}role`,
+        `Guess ${i + 1}: character`,
+        none.concat(roleList()),
+        x?.role ?? '',
+      ),
+    );
+  }
+  const misses = g.players.find((q) => q.id === t.player)?.misses ?? 0;
+  notes.push(
+    `Wrong guesses so far: ${misses} of ${MISSES}. A guess is right when it names their real role, whatever curse, mask or adopted ability they have.`,
+  );
+}
 export function celestialFields(
   g: Game,
   t: Task,
@@ -174,7 +208,13 @@ export function celestialFields(
     r = t.role,
     p = t.player ? actorOf(g, t.player) : null,
     count = chosen.length;
+  if (p) sentNotes(g, p, r, chosen, notes);
+  // An answer is read from the player the visit reaches.
+  const lands = p ? landing(g, p, r, chosen) : chosen;
   switch (r) {
+    case 'vayu':
+      if (p) vayuFields(g, t, p, choice, fields, notes);
+      break;
     case 'astrologist':
       astrologistFields(g, t, p, fields, notes);
       break;
@@ -185,7 +225,11 @@ export function celestialFields(
     case 'comet':
     case 'astronaut':
     case 'insomniac': {
-      const sug = suggestions(g, t, choice);
+      const sug = suggestions(
+        g,
+        t,
+        choice && { ...choice, target: lands[0] ?? '' },
+      );
       fields.push(
         text(
           'info',
@@ -195,7 +239,7 @@ export function celestialFields(
         ),
       );
       if (sug) notes.push('Calculated: ' + sug);
-      notes.push(...countedNeighbors(g, r, p, chosen[0]));
+      notes.push(...countedNeighbors(g, r, p, lands[0]));
       break;
     }
     case 'guardianangel':
@@ -289,32 +333,9 @@ export function celestialFields(
     case 'fractured':
       fracturedFields(p ?? undefined, fields, notes);
       break;
-    case 'dreameater': {
-      // A row for each guess they sent. The page adds more from the first.
-      const sent = choice?.guesses ?? [];
-      for (let i = 0; i < Math.max(sent.length, 1); i++) {
-        const x = sent[i];
-        fields.push(
-          select(
-            `g${i + 1}player`,
-            `Guess ${i + 1}: player`,
-            none.concat(ps),
-            x?.player ?? '',
-          ),
-          select(
-            `g${i + 1}role`,
-            `Guess ${i + 1}: character`,
-            none.concat(roleList()),
-            x?.role ?? '',
-          ),
-        );
-      }
-      const misses = g.players.find((q) => q.id === t.player)?.misses ?? 0;
-      notes.push(
-        `Wrong guesses so far: ${misses} of ${MISSES}. A guess is right when it names their real role, whatever curse, mask or adopted ability they have.`,
-      );
+    case 'dreameater':
+      dreameaterFields(g, t, choice, ps, fields, notes);
       break;
-    }
     case 'plague':
       notes.push(
         `${nameOf(g, s.infected?.target ?? '')} faces the plague with tonight’s deaths (the Eclipse can save them), and their living Good neighbors are feared tonight either way.`,

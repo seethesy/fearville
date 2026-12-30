@@ -2,7 +2,9 @@ import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, expect, test, vi } from 'vitest';
 import { database } from '@/db';
 import { TABLE_RETENTION } from '@/lib/game/table-object';
-import type { Command, Game } from '@/lib/game/types';
+import { VAYU_SECONDS } from '@/lib/game/hms/vayu';
+import { choiceTasks } from '@/lib/game/rules/choices';
+import { role, type Command, type Game } from '@/lib/game/types';
 import { openTable } from './table';
 
 afterEach(() => vi.useRealTimers());
@@ -233,4 +235,41 @@ test('a night that is skipped goes to the next day, whose clock starts full and 
   await vi.waitFor(async () =>
     expect(await table.wakesAt()).toBe(night.nightChoiceDeadline),
   );
+});
+
+test('the table wakes again for Vayu, whose time begins as everybody else’s ends', async () => {
+  let vayu = '';
+  let halo = '';
+  const table = await openTable('hms-night-1', (game, now) => {
+    const [first, second] = game.players.filter(
+      (p) => role(p.role)?.team === 'townsfolk',
+    );
+    first.role = first.shown = 'vayu';
+    second.role = second.shown = 'halo';
+    [vayu, halo] = [first.id, second.id];
+    for (const p of [first, second]) delete p.curse;
+    game.nightChoices = {};
+    game.nightChoiceTasks = choiceTasks(game);
+    const task = game.nightChoiceTasks.find((t) => t.player === halo)!;
+    game.nightChoices[task.key] = { id: 'sent', target: vayu, target2: '' };
+    game.nightChoiceDeadline = now + 60_000;
+  });
+  const shared = (await table.stored())!.game.nightChoiceDeadline!;
+  expect(await table.wakesAt()).toBe(shared);
+
+  clock(shared);
+  await runDurableObjectAlarm(table.stub);
+  const { game } = (await table.stored())!;
+  expect(game.hms!.vayu![vayu].visitors).toEqual([halo]);
+  expect(game.done).not.toContain(`vayu:${vayu}`);
+  const own = shared + VAYU_SECONDS * 1000;
+  expect(await table.wakesAt()).toBe(own);
+
+  // Nobody answers, and the night goes on without the Storyteller.
+  clock(own);
+  await runDurableObjectAlarm(table.stub);
+  const after = (await table.stored())!.game;
+  expect(after.done).toContain(`vayu:${vayu}`);
+  expect(after.nightChoiceDeadline).toBe(shared);
+  expect(after.nightResults![`vayu:${vayu}`].auto).toBe(true);
 });

@@ -13,6 +13,7 @@ export type SentChoice = {
   pick?: string;
   also?: string[];
   guesses?: { player: string; role: string }[];
+  sends?: { visitor: string; to: string }[];
 };
 
 /** The players a sent choice names, in the order picked. */
@@ -34,5 +35,6 @@ export function choiceSignature(choice: SentChoice) {
     !!choice.flag,
     choice.pick ?? '',
     choice.guesses ?? [],
+    ...(choice.sends?.length ? [choice.sends] : []),
   ]);
 }

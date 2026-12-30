@@ -30,6 +30,12 @@ function madeLines(
   if (picked) lines.push(picked.label);
   if (prompt.guesses === 'roles')
     lines.push(...(choice.guesses ?? []).map((x) => nameOf(x.role)));
+  // Where each of Vayu's visitors goes.
+  for (const v of prompt.visitors ?? []) {
+    const to = choice.sends?.find((x) => x.visitor === v.id)?.to;
+    const name = prompt.options.find((p) => p.id === to)?.name;
+    lines.push(name ? `${v.name} goes to ${name}.` : `${v.name} comes to you.`);
+  }
   if (choice.text) lines.push(`“${choice.text}”`);
   if (choice.flag && prompt.flag) lines.push(prompt.flag);
   if (!lines.length && !chosenPlayers(choice).length && !choice.guesses?.length)

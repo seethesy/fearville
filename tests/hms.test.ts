@@ -1631,6 +1631,7 @@ void test('the night orders match the Standard and Plus script', () => {
   assert.deepEqual(HMS_FIRST, [
     'minioninfo',
     'demoninfo',
+    'vayu',
     'phobos',
     'solareclipse',
     'sunspot',
@@ -1655,6 +1656,7 @@ void test('the night orders match the Standard and Plus script', () => {
   assert.deepEqual(HMS_OTHER, [
     'plague',
     'nightmare',
+    'vayu',
     'phobos',
     'solareclipse',
     'sunspot',

@@ -16,6 +16,7 @@ import {
   taskFor,
   hofActs,
   hms,
+  knownMark,
   ONCE,
   GRANTABLE,
   usageHolder,
@@ -30,6 +31,7 @@ import { horrorWaits } from './horror-wait.ts';
 import { spent } from './quasar.ts';
 import { lokiChooses } from './loki.ts';
 import { learnsLover } from './star-crossed.ts';
+import { listTask, roundOf } from './vayu.ts';
 // ---------------------------------------------------------------- tasks
 
 export function canAct(g: Game, p: Player, r: string) {
@@ -46,7 +48,9 @@ export function canAct(g: Game, p: Player, r: string) {
   if (
     r === 'grimreaper' &&
     !g.done.includes(r + ':' + p.id) &&
-    !g.players.some((q) => q.alive && !q.departed && q.id !== p.id && !q.marked)
+    !g.players.some(
+      (q) => q.alive && !q.departed && q.id !== p.id && !knownMark(g, q.id),
+    )
   )
     return false;
   // One prophecy, one Quasar, one Comet.
@@ -163,6 +167,17 @@ export function hmsTasks(g: Game): Task[] {
     }
     // A Fractured player acts only once told tonight's role (hofActs). A
     // Gravedigger's adopted ability acts in its own slot.
+    // A Vayu whose ability fails is shown what the Storyteller picks.
+    if (r === 'vayu')
+      for (const p of seats(g))
+        if (roundOf(g, p)?.fails)
+          out.push({
+            key: listTask(p),
+            role: r,
+            player: p.id,
+            name: 'Vayu’s visitors · ' + p.name,
+            done: g.done.includes(listTask(p)),
+          });
     for (const p of seats(g))
       if (
         (hofActs(p) === r || (p.copy?.role === r && p.alive)) &&

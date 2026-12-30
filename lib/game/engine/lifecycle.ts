@@ -166,6 +166,7 @@ export function nightChoiceTask(g: Game, player?: string) {
     pick: spec.pick,
     once: spec.once,
     barred: spec.barred,
+    visitors: spec.visitors,
     also: spec.also && {
       label: spec.also.label,
       players: g.players

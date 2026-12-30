@@ -7,6 +7,7 @@ import { questionKey } from '../oracle.ts';
 import { tonightsQuestions } from './oracle.ts';
 import { trueAnswer } from './oracle-bank.ts';
 import { holdersOf, namedRoles } from './prophet.ts';
+import { listTask } from './vayu.ts';
 
 /** False when something about the task is the Storyteller's to decide, and
  * undefined where the shared rules say. */
@@ -17,6 +18,9 @@ export function celestialSettled(
   fields: NightFields,
 ): boolean | undefined {
   switch (t.role) {
+    // What the list of an impaired Vayu shows is the Storyteller's to pick.
+    case 'vayu':
+      return t.key !== listTask(p);
     // With several right guesses, which one they learn is a decision; so is
     // naming an Amnesiac's own role.
     case 'prophet': {

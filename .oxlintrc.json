@@ -151,7 +151,7 @@
       // list, text and a yes or no.
       "files": ["components/table-night-choice.tsx"],
       "rules": {
-        "complexity": ["error", { "max": 100 }]
+        "complexity": ["error", { "max": 81 }]
       }
     },
     {
@@ -179,7 +179,7 @@
     {
       // One case per Divine Celestials ability.
       "files": ["lib/game/hms-view/night.ts"],
-      "rules": { "complexity": ["error", { "max": 71 }] }
+      "rules": { "complexity": ["error", { "max": 65 }] }
     },
     {
       // `hofNightFields` builds the Storyteller's night fields for every Horrors

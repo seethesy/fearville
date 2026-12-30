@@ -171,6 +171,12 @@ export const HMS_ROLES: RoleDef[] = [
     'You see the role of every dead player. On Night 3, choose a dead player and become their role, win condition included. If no one is dead, you become the role of the first player to die.',
   ],
   [
+    'vayu',
+    'Vayu',
+    'traveler',
+    'Every night, learn who is visiting you. You may send each of them to another player, but not to themselves. You win if you are alive on Day 4, or Day 5 with 11 or more players.',
+  ],
+  [
     'isis',
     'Isis',
     'traveler',

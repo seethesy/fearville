@@ -138,6 +138,7 @@ function become(
   ) {
     for (const q of g.players) q.marked = false;
     delete s.freeMarks;
+    delete s.sentMarks;
   }
   const team =
     evil(p) && g.players.length >= INTRODUCED
