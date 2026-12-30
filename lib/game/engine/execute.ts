@@ -379,13 +379,16 @@ function executeLogged(
   const told = recapOfDeath(death, lines);
   if (told) text = told.join('\n');
   const logs = told ?? lines.map((l) => l.text);
+  const entry = [text, ...changes, ...logs.filter((l) => !text.includes(l))]
+    .filter(Boolean)
+    .join('\n');
+  // The recap has no line for a step that is the Storyteller's alone.
+  if (!entry) return summary;
   (g.decisions ??= []).push({
     id: uuid(),
     at: now,
     actor: actor.host ? g.hostName : nameOf(g, actor.id),
-    text: [text, ...changes, ...logs.filter((l) => !text.includes(l))]
-      .filter(Boolean)
-      .join('\n'),
+    text: entry,
     playerIds: [...involved],
     day,
     night,
