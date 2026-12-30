@@ -1,7 +1,7 @@
 // The Oracle: every night they are shown three yes or no questions, submit
 // one and learn its answer. The app proposes the three before the night and
 // the Storyteller approves them; once shown, none of the three comes back.
-import { fitsTable } from '../types/setup.ts';
+import { dealtBefore, fitsTable } from '../types/setup.ts';
 import {
   tableRoles,
   type Command,
@@ -270,9 +270,15 @@ export function openQuestions(g: Game) {
     if (has) showQuestions(g, p);
   }
 }
-export const tonightsQuestions = (g: Game, p: Player) => {
-  const tonight = g.hms?.oracle?.[p.id]?.tonight;
-  return tonight?.night === g.night ? tonight.questions : [];
+/** The three this Oracle chooses from tonight. A table saved in a night before
+ * they were approved has none, so it gets three about the roles in the game. */
+export const tonightsQuestions = (g: Game, p: Player): OracleQuestion[] => {
+  const oracle = g.hms?.oracle;
+  const tonight = oracle?.[p.id]?.tonight;
+  if (tonight?.night === g.night) return tonight.questions;
+  return !oracle && dealtBefore(g)
+    ? firstThree(askableRoles(g, p), `${g.code}|${g.night}|${p.id}`)
+    : [];
 };
 
 /** The questions this step may answer: the three an Oracle is asked to choose

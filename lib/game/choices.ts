@@ -30,8 +30,12 @@ export function eligibleField(
             !o.value ||
             !apart.some((key) => key !== field.key && values[key] === o.value),
         );
-    // The Prophet learns of a role they named, or that there is none.
-    if (field.key === 'learn')
+    // The Prophet learns of a role they named, or that there is none. Wukong
+    // names none when they visit a Prophet, and may learn of any role in play.
+    if (
+      field.key === 'learn' &&
+      control.fields.some((f) => NAMED.includes(f.key))
+    )
       options = options.filter(
         (o) =>
           !o.value ||

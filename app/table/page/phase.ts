@@ -128,7 +128,7 @@ type SetupGame = Pick<
   GameView,
   'script' | 'roleDistribution' | 'customRoleDistribution' | 'cursedCount'
 > &
-  Partial<Pick<GameView, 'host'>>;
+  Partial<Pick<GameView, 'host' | 'formerRoles'>>;
 
 /** "Standard" or "Custom": whether the role counts are the script's own. */
 export function setupKind(game: SetupGame) {
@@ -137,10 +137,13 @@ export function setupKind(game: SetupGame) {
 
 /**
  * " (2 Cursed)". A Celestial in the game adds to it, which only the Storyteller
- * may know: a player reads both numbers.
+ * may know: a player reads both numbers. At a table dealt with the script's
+ * former roles a Celestial adds none.
  */
-function cursedText({ script, cursedCount: own, host }: SetupGame) {
-  if (!isCelestialsScript(script) || host) return own ? ` (${own} Cursed)` : '';
+function cursedText(game: SetupGame) {
+  const { script, cursedCount: own, host, formerRoles } = game;
+  if (!isCelestialsScript(script) || host || formerRoles?.length)
+    return own ? ` (${own} Cursed)` : '';
   const more = `${own + CELESTIAL_CURSES} ${own ? '' : 'Cursed '}with a Celestial`;
   return own ? ` (${own} Cursed, ${more})` : ` (${more})`;
 }

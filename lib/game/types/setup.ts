@@ -93,7 +93,7 @@ export function standardCounts(
 }
 /** Whether this game was dealt while the roles that left Divine Celestials were
  * still in it. Such a game doesn't say how many players it started with. */
-const dealtBefore = (g: Pick<Game, 'script' | 'phase' | 'hms'>) =>
+export const dealtBefore = (g: Pick<Game, 'script' | 'phase' | 'hms'>) =>
   isCelestialsScript(g.script) &&
   g.phase !== 'lobby' &&
   g.hms?.startPlayers === undefined;
@@ -118,15 +118,18 @@ export function ownCurses(g: Game): number {
 }
 /**
  * How many Villagers the Storyteller must curse: the table's own number, and
- * two more with a Celestial in the role set or on a seat. It would tell that
- * a Celestial is in the game, so only the Storyteller sees it.
+ * two more with a Celestial in the role set or on a seat, except at a table
+ * dealt while a Celestial added none. It would tell that a Celestial is in the
+ * game, so only the Storyteller sees it.
  */
 export const cursedCount = (g: Game): number =>
-  cursesWith(
-    ownCurses(g),
-    [...(g.roleSet?.roles ?? []), ...g.players.map((p) => p.role)],
-    setupCounts(g)?.townsfolk ?? 0,
-  );
+  dealtBefore(g)
+    ? ownCurses(g)
+    : cursesWith(
+        ownCurses(g),
+        [...(g.roleSet?.roles ?? []), ...g.players.map((p) => p.role)],
+        setupCounts(g)?.townsfolk ?? 0,
+      );
 /**
  * The Storyteller's setup steps, in order: the role set, roles on seats, the
  * setup picks (curses, masks, targets) and the Night Rite.

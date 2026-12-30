@@ -23,6 +23,7 @@ import { deaths, finishNight, game, later, P, toNight } from './celestials.ts';
 import { pendingDeath } from '../lib/game/hms.ts';
 import { nightOrWinner } from './end-day.ts';
 import { seeded } from './setup-picks.ts';
+import { distributionText } from '../app/table/page/phase.ts';
 
 const host = { id: 'host', host: true };
 const VERSIONS = [
@@ -112,6 +113,19 @@ void test('a table of eight and one of five ask for their roles and curses, two 
     );
     assert.equal(cursedCount(g), curses + 2);
   }
+});
+
+void test('a table dealt before keeps the number of curses it was dealt', () => {
+  const g = game(['celestial', 'priest', 'halo', 'astrophage', 'grimreaper']);
+  assert.equal(cursedCount(g), 2);
+  delete g.hms!.startPlayers;
+  assert.equal(cursedCount(g), 0);
+  const seen = view(g, { id: P(g, 2).id, host: false }, 1, later());
+  assert.equal(
+    distributionText(seen),
+    '3 Villagers · 0 Travelers · 1 Haunt · 1 Horror',
+    'nothing about a Celestial’s curses, which this table never had',
+  );
 });
 
 void test('Randomize never puts the Black Hole and the Celestial in one set, and draws both', () => {

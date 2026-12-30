@@ -7,6 +7,7 @@ import { GIVES, KEPT, LEARNED } from '../lib/game/hms/wukong.ts';
 
 import { executeAtTable, playNight } from '../lib/game/engine/night-run.ts';
 import { openLastChoice } from '../lib/game/rules/choices.ts';
+import { eligibleField } from '../lib/game/choices.ts';
 import { view } from '../lib/game/view.ts';
 import {
   P,
@@ -294,6 +295,11 @@ void test('the Storyteller names no role of the Prophet they visited', () => {
     options(g, 'learn').some((v) => v.startsWith('prophet')),
     false,
   );
+  // The form offers the roles in play, although nobody named any.
+  const page = view(g, host, 1, clock);
+  const step = page.controls.find((c) => c.action === 'night')!;
+  const learn = step.fields.find((f) => f.key === 'learn')!;
+  assert.deepEqual(eligibleField(learn, step, {}, page), learn);
   resolve(g, { learn: `priest:${P(g, 3).id}` });
   assert.equal(told(g).at(-1), 'P3 is the Priest.');
 });

@@ -306,6 +306,24 @@ void test('a question that has no answer yet is not proposed', () => {
 
 // ---------------------------------------------------------------- approval
 
+void test('a table saved in a night before the questions existed still asks one', () => {
+  const g = game(TABLE);
+  delete g.hms!.startPlayers;
+  delete g.hms!.oracle;
+  g.nightChoices = {};
+  const three = tonightsQuestions(g, P(g, 1));
+  assert.equal(new Set(three.map(questionKey)).size, 3);
+  assert.ok(three.every((q) => q.id === 'inGame'));
+  assert.ok(new Set(three.map((q) => inPlay(g, q.role!))).size > 1);
+  upTo(g, 'oracle');
+  resolve(g, { question: questionKey(three[0]) });
+  assert.match(lastMessage(g, 1), /^Is there an? .+ in the game\? (Yes|No)\.$/);
+  finishNight(g);
+  // The next night's three are approved, as at any table.
+  toNight(g);
+  assert.equal(g.hms!.oracle![P(g, 1).id].tonight!.night, 2);
+});
+
 void test('the first night waits until the Storyteller approves the questions', () => {
   const g = game(TABLE);
   g.phase = 'lobby';

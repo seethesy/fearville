@@ -5,6 +5,7 @@ import { TABLE_RETENTION } from '@/lib/game/table-object';
 import { VAYU_SECONDS } from '@/lib/game/hms/vayu';
 import { choiceTasks } from '@/lib/game/rules/choices';
 import { role, type Command, type Game } from '@/lib/game/types';
+import { oracleApprovals } from '@/lib/staging/oracle-questions';
 import { openTable } from './table';
 
 afterEach(() => vi.useRealTimers());
@@ -48,7 +49,7 @@ test('whoever dies in Discovery outlives its timer, and not the tap that ends it
   const table = await openTable('hms-discovery', (game, now) => {
     timed(game, now);
     // Nothing shields a Haunt.
-    doomed = game.players.find((p) => p.role === 'necromancer')!.id;
+    doomed = game.players.find((p) => role(p.role)?.team === 'minion')!.id;
     game.hms!.eclipsed = [{ player: doomed, night: game.night }];
   });
   const victim = async () =>
@@ -226,6 +227,11 @@ test('a night that is skipped goes to the next day, whose clock starts full and 
     action: 'noExecution',
     phaseToken: '2:2:dayReview',
   });
+  for (const approval of oracleApprovals((await table.stored())!.game))
+    await table.act(table.host, {
+      ...approval,
+      phaseToken: '2:2:dayReview',
+    });
   await table.act(table.host, {
     action: 'finishDay',
     phaseToken: '2:2:dayReview',
