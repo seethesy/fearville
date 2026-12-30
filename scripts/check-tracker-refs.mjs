@@ -16,6 +16,7 @@ const EXCLUDED = [
   ':!package-lock.json',
   ':!mobile/package-lock.json',
   ':!lib/rite/bank-data.ts',
+  ':!lib/puzzles/spell/words/',
   ':!drizzle/meta',
 ];
 

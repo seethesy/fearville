@@ -63,7 +63,11 @@
     {
       "files": ["app/**", "components/**", "hooks/**", "lib/**"],
       // Generated data.
-      "excludeFiles": ["lib/rite/art-assets.ts", "lib/rite/bank-data.ts"],
+      "excludeFiles": [
+        "lib/puzzles/spell/words/words-data.ts",
+        "lib/rite/art-assets.ts",
+        "lib/rite/bank-data.ts"
+      ],
       "rules": {
         "complexity": ["error", { "max": 60 }],
         "max-lines-per-function": ["error", { "max": 400 }]

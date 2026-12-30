@@ -47,6 +47,7 @@ void test('the formatter takes existing source files that nobody generated', () 
       'package-lock.json',
       'lib/deleted-file.ts',
       'lib/rite/bank-data.ts',
+      'lib/puzzles/spell/words/words-data.ts',
       'public/rite/manifest.json',
       'drizzle/meta/_journal.json',
     ]),

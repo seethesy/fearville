@@ -11,6 +11,7 @@
       "Read(./package-lock.json)",
       "Read(./**/*.tsbuildinfo)",
       "Read(./lib/rite/bank-data.ts)",
+      "Read(./lib/puzzles/spell/words/words-data.ts)",
       "Read(./drizzle/meta/**)",
       "Read(./docs/design/*.png)",
       "Read(./docs/design/*.svg)",

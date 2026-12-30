@@ -101,6 +101,7 @@ These are generated, binary, vendored or build output. Don't open or search them
 `node_modules/`, `dist/`, `.next/`, `.vinext/`, `.wrangler/`, `outputs/`, `work/`,
 `package-lock.json`, `*.tsbuildinfo`, `lib/rite/bank-data.ts` (generated, ~340 KB;
 `node --experimental-strip-types scripts/generate-rite-bank.mjs`),
+`lib/puzzles/spell/words/words-data.ts` (generated, ~300 KB; `scripts/generate-spell-words.mjs`),
 `drizzle/meta/`, `docs/design/*.png`,
 `docs/design/*.svg`, `artifacts/`, `Claude outputs/`, `public/*.png`, `public/fonts/`.
 

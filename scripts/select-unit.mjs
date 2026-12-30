@@ -37,6 +37,7 @@ export const READS = {
     'components/bubble-picker.tsx',
   ],
   'tests/changed-files.test.ts': [
+    'lib/puzzles/spell/words/words-data.ts',
     'lib/rite/bank-data.ts',
     'public/rite/manifest.json',
     'scripts/generate-rite-bank.mjs',
@@ -105,6 +106,8 @@ export const READS = {
     'hooks/',
     'lib/',
   ],
+  'tests/spell-verse.test.ts': ['lib/puzzles/spell/verse/read-pairings.txt'],
+  'tests/spell-words.test.ts': ['app/', 'components/', 'hooks/', 'lib/'],
   'tests/staging-fixtures.test.ts': ['drizzle/'],
   'tests/staging-seed.test.ts': ['drizzle/'],
   'tests/storyteller-lookahead.test.ts': [
