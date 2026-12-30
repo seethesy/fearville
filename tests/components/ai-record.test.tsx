@@ -10,6 +10,7 @@ import {
   heading,
   line,
   open,
+  queueNow,
   rowOf,
   segment,
   server,
@@ -37,6 +38,7 @@ const roles = (list: Line[]) => {
       games: server.games,
       more: false,
       live: [],
+      queue: queueNow(),
       versions: server.versions,
     };
 };

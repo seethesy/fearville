@@ -367,6 +367,7 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
     db
       .prepare('UPDATE ai_games SET log_by = NULL WHERE log_by = ?')
       .bind(account),
+    db.prepare('UPDATE ai_runs SET admin = NULL WHERE admin = ?').bind(account),
     db.prepare('DELETE FROM accounts WHERE id = ?').bind(account),
   );
   await db.batch(statements);

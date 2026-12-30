@@ -8,6 +8,7 @@ import * as game from '@/app/api/admin/ai-games/game/route';
 import * as many from '@/app/api/admin/ai-games/many/route';
 import * as marks from '@/app/api/admin/ai-games/marks/route';
 import * as pairs from '@/app/api/admin/ai-games/pairs/route';
+import * as queue from '@/app/api/admin/ai-games/queue/route';
 import * as record from '@/app/api/admin/ai-games/route';
 import * as run from '@/app/api/admin/ai-games/run/route';
 import * as templates from '@/app/api/admin/ai-games/templates/route';
@@ -63,6 +64,7 @@ export const ROUTES = {
   '/api/admin/ai-games/pairs': pairs,
   '/api/admin/ai-games/again': again,
   '/api/admin/ai-games/templates': templates,
+  '/api/admin/ai-games/queue': queue,
 } as const;
 export type Path = keyof typeof ROUTES;
 type Handler = (request: Request) => Promise<Response>;

@@ -124,7 +124,8 @@ export function Setup({
 }: {
   draft: Draft;
   setDraft: (draft: Draft) => void;
-  onStarted: (run: string) => void;
+  /** `waiting` when other sets are played first. */
+  onStarted: (run: string, waiting: boolean) => void;
   onCancel: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -138,8 +139,11 @@ export function Setup({
     setBusy(true);
     setError('');
     try {
-      const { id } = await ask<{ id: string }>('', orderOf(draft));
-      onStarted(id);
+      const { id, waiting } = await ask<{ id: string; waiting: boolean }>(
+        '',
+        orderOf(draft),
+      );
+      onStarted(id, waiting);
     } catch (e) {
       setError(reason(e));
       setBusy(false);

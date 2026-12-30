@@ -47,9 +47,9 @@ test('the same deals give the same games with the same winners', async () => {
 
 test('new deals are of the same settings and other seeds', async () => {
   const id = await start();
+  await sleep(id);
   const kept = await admin<Kept>(AGAIN, `?set=${id}`);
   const next = await begin(orderOf(againDraft(kept)));
-  await sleep(id);
   const [[old], [now]] = [await played(id), await played(next)];
   expect(now.seed).not.toBe(old.seed);
   const settingsOf = async (run: string) =>

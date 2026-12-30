@@ -13,40 +13,41 @@ key and costs nothing outside the Worker.
 
 ## Implementation map
 
-| Path                                              | Responsibility                                                                                             |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `lib/game/cpu/`                                   | A CPU player: what it remembers, what it believes, and each choice it makes                                |
-| `lib/ai-games/settings.ts`                        | The settings of a game and the check of what an admin asks for                                             |
-| `lib/ai-games/mix.ts`                             | Who sits at each table: the choices left open, the table mix, and the draw for one game                    |
-| `lib/ai-games/again.ts`, `reopen.ts`, `refit.ts`  | Settings used once more: on the old deals, from an older build, and at a table of another size             |
-| `lib/ai-games/templates.ts`, `more-service.ts`    | Setups under a name that every admin shares, and what a saved game or run was started with                 |
-| `lib/ai-games/key.ts`                             | What every setting means, in words, with the numbers it is played by                                       |
-| `lib/ai-games/role-sets.ts`                       | The role counts for each script and size, and sets drawn or picked within them                             |
-| `lib/ai-games/match.ts`                           | One game from its deal to its end, moment by moment, and its replay from a seed                            |
-| `lib/ai-games/moment.ts`                          | One moment: the clock, the Storyteller's turns and what each player does                                   |
-| `lib/ai-games/teller.ts`                          | What the AI Storyteller did in a turn, with the options it weighed                                         |
-| `lib/ai-games/breaker.ts`                         | The moves a Breaker tries that must be refused                                                             |
-| `lib/ai-games/checks.ts`                          | The rules a game is held to after every change, and the search of a page for secrets                       |
-| `lib/ai-games/events.ts`                          | The events a game is made of. The log, the figures and the downloads all start from them                   |
-| `lib/game/storyteller/styles.ts`                  | The AI Storyteller's styles: weights for the parts of a clue's score                                       |
-| `lib/ai-games/keeper.ts`                          | A run on the server: its clock, its alarm, and what is kept between two wakes                              |
-| `lib/ai-games/entries.ts`                         | Every event in words: the one account the page, the Markdown and the JSON all give                         |
-| `lib/ai-games/log.ts`, `markdown.ts`              | A finished game's log, for programs and for reading                                                        |
-| `lib/ai-games/stats.ts`                           | What each player did in a game                                                                             |
-| `lib/ai-games/enjoyment.ts`, `parts.ts`           | The enjoyment score: its seven parts and their weights, and how a log is measured for each                 |
-| `lib/ai-games/rescore.ts`                         | Scores saved games with the formula in use, a little every hour                                            |
-| `lib/ai-games/marks.ts`, `marks-store.ts`         | The questions for a reader outside the app, the file of marks that comes back, and what is kept of it      |
-| `lib/ai-games/pairs.ts`, `pairs-store.ts`         | Which of two games people find more fun: the next pair, the answers, and the weights that would agree best |
-| `lib/ai-games/summary.ts`                         | A game in a few lines, for a person to compare with another                                                |
-| `lib/ai-games/record.ts`                          | What a run writes to D1: runs, games, seats and logs                                                       |
-| `lib/ai-games/filters.ts`, `rates.ts`             | Which games an admin is looking at, and the table of win rates as they have it, both kept in the address   |
-| `lib/ai-games/library.ts`                         | The figures, the list and deleting                                                                         |
-| `lib/ai-games/many.ts`                            | What is done to many games at once: which ones, and the next step                                          |
-| `lib/ai-games/kept.ts`                            | Whether a game has its log, and whether it can do without                                                  |
-| `lib/ai-games/download.ts`, `zip.ts`              | The summary, the two CSV files and the zip, sent as they are made                                          |
-| `lib/ai-games/service.ts`                         | What an admin may ask for, behind `app/api/admin/ai-games/`                                                |
-| `lib/ai-games/draft.ts`, `watch.ts`, `figures.ts` | What the pages work out: the setup kept legal, a log's filters, numbers in words                           |
-| `components/admin/ai-games/`                      | The **AI games** tab: the record, a running game and New AI game. Styles: `app/styles/ai-games.css`        |
+| Path                                                      | Responsibility                                                                                             |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `lib/game/cpu/`                                           | A CPU player: what it remembers, what it believes, and each choice it makes                                |
+| `lib/ai-games/settings.ts`                                | The settings of a game and the check of what an admin asks for                                             |
+| `lib/ai-games/mix.ts`                                     | Who sits at each table: the choices left open, the table mix, and the draw for one game                    |
+| `lib/ai-games/again.ts`, `reopen.ts`, `refit.ts`          | Settings used once more: on the old deals, from an older build, and at a table of another size             |
+| `lib/ai-games/templates.ts`, `more-service.ts`            | Setups under a name that every admin shares, and what a saved game or run was started with                 |
+| `lib/ai-games/key.ts`                                     | What every setting means, in words, with the numbers it is played by                                       |
+| `lib/ai-games/role-sets.ts`                               | The role counts for each script and size, and sets drawn or picked within them                             |
+| `lib/ai-games/match.ts`                                   | One game from its deal to its end, moment by moment, and its replay from a seed                            |
+| `lib/ai-games/moment.ts`                                  | One moment: the clock, the Storyteller's turns and what each player does                                   |
+| `lib/ai-games/teller.ts`                                  | What the AI Storyteller did in a turn, with the options it weighed                                         |
+| `lib/ai-games/breaker.ts`                                 | The moves a Breaker tries that must be refused                                                             |
+| `lib/ai-games/checks.ts`                                  | The rules a game is held to after every change, and the search of a page for secrets                       |
+| `lib/ai-games/events.ts`                                  | The events a game is made of. The log, the figures and the downloads all start from them                   |
+| `lib/game/storyteller/styles.ts`                          | The AI Storyteller's styles: weights for the parts of a clue's score                                       |
+| `lib/ai-games/keeper.ts`                                  | A run on the server: its clock, its alarm, and what is kept between two wakes                              |
+| `lib/ai-games/queue.ts`, `queue-service.ts`, `objects.ts` | The queue of runs: which is played next, what an admin changes, and the objects that play them             |
+| `lib/ai-games/entries.ts`                                 | Every event in words: the one account the page, the Markdown and the JSON all give                         |
+| `lib/ai-games/log.ts`, `markdown.ts`                      | A finished game's log, for programs and for reading                                                        |
+| `lib/ai-games/stats.ts`                                   | What each player did in a game                                                                             |
+| `lib/ai-games/enjoyment.ts`, `parts.ts`                   | The enjoyment score: its seven parts and their weights, and how a log is measured for each                 |
+| `lib/ai-games/rescore.ts`                                 | Scores saved games with the formula in use, a little every hour                                            |
+| `lib/ai-games/marks.ts`, `marks-store.ts`                 | The questions for a reader outside the app, the file of marks that comes back, and what is kept of it      |
+| `lib/ai-games/pairs.ts`, `pairs-store.ts`                 | Which of two games people find more fun: the next pair, the answers, and the weights that would agree best |
+| `lib/ai-games/summary.ts`                                 | A game in a few lines, for a person to compare with another                                                |
+| `lib/ai-games/record.ts`                                  | What a run writes to D1: runs, games, seats and logs                                                       |
+| `lib/ai-games/filters.ts`, `rates.ts`                     | Which games an admin is looking at, and the table of win rates as they have it, both kept in the address   |
+| `lib/ai-games/library.ts`                                 | The figures, the list and deleting                                                                         |
+| `lib/ai-games/many.ts`                                    | What is done to many games at once: which ones, and the next step                                          |
+| `lib/ai-games/kept.ts`                                    | Whether a game has its log, and whether it can do without                                                  |
+| `lib/ai-games/download.ts`, `zip.ts`                      | The summary, the two CSV files and the zip, sent as they are made                                          |
+| `lib/ai-games/service.ts`                                 | What an admin may ask for, behind `app/api/admin/ai-games/`                                                |
+| `lib/ai-games/draft.ts`, `watch.ts`, `figures.ts`         | What the pages work out: the setup kept legal, a log's filters, numbers in words                           |
+| `components/admin/ai-games/`                              | The **AI games** tab: the record, a running game and New AI game. Styles: `app/styles/ai-games.css`        |
 
 ## CPU players
 
@@ -135,8 +136,8 @@ step.
 
 ## Runs
 
-A run is a queue of games with the same settings, one after another. An admin
-starts it and can leave. Up to five go on side by side (`MOST_RUNS`).
+A run, which the pages call a set, is some games with the same settings, one
+after another. An admin adds it to [the queue](#the-queue) and can leave.
 
 Each run is played by a `GameTable` object of its own under the name
 `ai:<run id>`, which no table code can have, so it shares no thread and no
@@ -154,14 +155,39 @@ in its SQLite storage and sleeps between two wakes of its alarm.
   of hurrying after it.
 - **The end of a game** writes its row, its players and its log to D1 in one
   batch, then the next game starts. If D1 refuses, the same end is tried again
-  at growing intervals. After `MOST_TRIES` the run is given up and marked
-  stopped, and that game keeps no log.
+  at growing intervals. When that has failed too often (`GIVES_UP`) the run is
+  given up and marked failed with the reason, and that game keeps no log.
 - **Stop** ends the game that is on, keeps its log so far and starts no other.
 - **Pause** stops the clock and the alarm until **Resume**.
 
 An AI game has no row in `sessions`, no member, no account and no push. It
 writes only to tables whose names begin with `ai_`, so no rating,
 experience, recap, history or puzzle score can come from one.
+
+### The queue
+
+Runs wait in `ai_runs` in the state `waiting`, by `sort`. `ai_queue` has one row
+with how many are played at once (1 until an admin changes it, at most
+`MOST_LANES`) and whether the queue is paused.
+
+- **The next run** is taken by one SQL statement (`takeNext`) that looks for a
+  free lane and marks the run in the same step, so two admins who press Start
+  together, or two runs that end together, never take the same run or a lane
+  too many. A run that is paused by itself keeps its lane.
+- **What moves it on**: adding a run, a change to the queue, a run that ends,
+  is stopped or fails, and the hourly cron trigger. An object tells the queue
+  before it forgets its run, and tries again if D1 refuses.
+- **The hourly look** (`checkQueue`) also asks the object of every run that
+  should be played. One that lost its alarm goes on, one that never began is
+  started, and one that got lost halfway is marked failed. The cron trigger does
+  this even when another of its jobs fails (`lib/runtime/cron.ts`).
+- **A failed run** stays in the queue with its reason until an admin removes it.
+  The games it finished stay in the record.
+- **Pausing** the queue, or fewer runs at once, stops nothing that is played.
+- **The queue holds `MOST_QUEUED` games** that are still to be played. The check
+  is made again in the batch that adds a run.
+- `admin` keeps who added a run. A run from before there was a queue has none,
+  and counts as played like any other.
 
 ### Run again and templates
 
@@ -366,8 +392,9 @@ pairs, which are kept with who gave them.
 
 | Address                              | Does                                                                                         |
 | ------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `GET /api/admin/ai-games`            | The record: runs, figures and a page of games                                                |
-| `POST /api/admin/ai-games`           | Starts a run                                                                                 |
+| `GET /api/admin/ai-games`            | The record: the queue, figures and a page of games                                           |
+| `POST /api/admin/ai-games`           | Adds a run to the queue                                                                      |
+| `POST /api/admin/ai-games/queue`     | How many are played at once, pause, continue, clear, and moving or removing a run            |
 | `GET /api/admin/ai-games/run`        | A running game, with its events after the ones the page has                                  |
 | `POST /api/admin/ai-games/run`       | Pause, resume, change speed, stop                                                            |
 | `GET /api/admin/ai-games/game`       | A finished game with its log                                                                 |
@@ -392,6 +419,7 @@ pairs, which are kept with who gave them.
 | `tests/ai-checks.test.ts`                         | Refused moves, a rule broken on purpose, a stuck game and its replay                                  |
 | `tests/ai-styles.test.ts`, `ai-role-sets.test.ts` | Styles, an admin's weights, and any legal set of roles                                                |
 | `tests/ai-keeper.test.ts`                         | The clock, pauses, speeds, restarts and a database that refuses                                       |
+| `tests/ai-queue.test.ts`                          | Order, lanes, pausing, a restart, sets that fail or get lost, and the hourly look                     |
 | `tests/ai-log.test.ts`                            | The two logs tell the same, nothing is missing or told twice, and nothing leaks                       |
 | `tests/ai-library.test.ts`                        | Figures against a count by hand, deleting, the CSV files and a full download                          |
 | `tests/ai-enjoyment.test.ts`                      | Each part of the score on games written by hand, and the table's score                                |
@@ -403,11 +431,13 @@ pairs, which are kept with who gave them.
 | `tests/ai-key.test.ts`                            | Everything that can be chosen is explained, with the numbers in use                                   |
 | `tests/ai-mix.test.ts`                            | Players drawn from a seed, how often each kind comes, and a table mix that is met in every game       |
 | `tests/table-object/ai-run.test.ts`               | A queue on real alarms, a restart, real tables' data untouched, and who is refused                    |
+| `tests/table-object/ai-queue.test.ts`             | Two starts at once, a restart, a lost signal and a full queue on real objects                         |
 | `tests/table-object/ai-again.test.ts`             | The same deals give the same winners, new ones do not, and templates two people change at once        |
 | `tests/components/ai-marks.test.tsx`              | Loading a file with some of everything, and marks shown as plain text beside the score                |
 | `tests/components/ai-record.test.tsx`             | The filters, the address that keeps them, sorting from the keyboard and rows with no value            |
 | `tests/components/ai-many.test.tsx`               | Ticking games, selecting all, and a change to many that is cut off                                    |
 | `tests/components/ai-compare.test.tsx`            | Answering, going back, carrying on elsewhere, and the results                                         |
 | `tests/components/ai-setup.test.tsx`              | The table mix: the open seats and a smaller table. What each setting means, opened and closed         |
+| `tests/components/ai-queue.test.tsx`              | The queue: moving a set by keyboard, removing, pausing and clearing                                   |
 | `tests/components/ai-again.test.tsx`              | Run again from a game and a set, and a template used, updated, renamed and deleted                    |
 | `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                        |

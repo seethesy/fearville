@@ -4,17 +4,19 @@ import { CircleHelp, Download, Scale, Upload } from 'lucide-react';
 import type { Draft } from '@/lib/ai-games/draft';
 import { setOnly, writeFilters, type Filters } from '@/lib/ai-games/filters';
 import { one, percent, plural } from '@/lib/ai-games/figures';
-import type { GameRow, RecordPage } from '@/lib/ai-games/library';
+import type { GameRow } from '@/lib/ai-games/library';
 import { PLAIN, type Rates } from '@/lib/ai-games/rates';
+import type { AiRecordPage } from '@/lib/ai-games/service';
 import { relisted, type Listed } from '@/lib/ai-games/watch';
 import { keepView, viewNow, type View } from './address';
 import { RunAgain } from './again';
 import { PageTitle, Stat } from './controls';
 import { ENJOYMENT, OLD_WAY, PartStats } from './enjoyment';
 import { FilterBar } from './filter-bar';
-import { GameList, Running, type Live } from './game-list';
+import { GameList } from './game-list';
 import { What } from './key';
 import { LoadMarks, MarkLines } from './marks';
+import { Queue } from './queue';
 import { Remove } from './remove';
 import { ask, reason } from './request';
 import { SelectionBar, useTicked, type Ticked } from './selection';
@@ -25,7 +27,6 @@ const WINS = { good: 'Good', evil: 'Evil', jester: 'Jester' } as const;
 /** How often the page looks again while games are played, in milliseconds. */
 const LOOK = 15_000;
 
-type Library = RecordPage & Pick<Listed, 'more'> & { live: Live[] };
 const queryOf = (filters: Filters, before?: number) =>
   new URLSearchParams({
     ...writeFilters(filters),
@@ -48,6 +49,7 @@ const cleared = (rates: Rates): Rates => ({
 
 /** What all AI games came to, the ones being played, and the list. */
 export function AiRecord({
+  added,
   onNew,
   onCompare,
   onKey,
@@ -55,6 +57,8 @@ export function AiRecord({
   onGame,
   onAgain,
 }: {
+  /** What was just added to the queue, in words. */
+  added?: string;
   onNew: () => void;
   onCompare: () => void;
   onKey: () => void;
@@ -64,9 +68,9 @@ export function AiRecord({
   onAgain: (draft: Draft) => void;
 }) {
   const [view, setView] = useState<View>(viewNow);
-  const [library, setLibrary] = useState<(Library & { query: string }) | null>(
-    null,
-  );
+  const [library, setLibrary] = useState<
+    (AiRecordPage & { query: string }) | null
+  >(null);
   const [list, setList] = useState<Listed | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -95,9 +99,9 @@ export function AiRecord({
     const look = async () => {
       let live = true;
       try {
-        const next = await ask<Library>(at('', query));
+        const next = await ask<AiRecordPage>(at('', query));
         if (!here) return;
-        live = next.live.length > 0;
+        live = next.live.length + next.queue.waiting.length > 0;
         setLibrary({ ...next, query });
         const { games, more } = next;
         setList((old) => relisted(old, { query, games, more }));
@@ -119,7 +123,7 @@ export function AiRecord({
     const last = list ? list.games.at(-1) : undefined;
     setBusy(true);
     try {
-      const { games, more } = await ask<Library>(
+      const { games, more } = await ask<AiRecordPage>(
         at('', queryOf(filters, last?.id)),
       );
       setList(
@@ -195,9 +199,15 @@ export function AiRecord({
           {error}
         </p>
       )}
-      {library?.live.map((run) => (
-        <Running key={run.id} run={run} onOpen={() => onRun(run.id)} />
-      ))}
+      {library && (
+        <Queue
+          queue={library.queue}
+          live={library.live}
+          said={added}
+          onRun={onRun}
+          onChanged={() => setRound((n) => n + 1)}
+        />
+      )}
       {library && any && (
         <FilterBar
           filters={filters}

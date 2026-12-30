@@ -13,7 +13,7 @@ import type { MatchEvent } from './events.ts';
 import { logOf, seatsOf } from './log.ts';
 import { nextAt, startMatch, step } from './match.ts';
 import {
-  abandonRun,
+  failRun,
   openGame,
   saveGame,
   saveRun,
@@ -35,8 +35,14 @@ const MOST_STEPS = 16;
 const CATCH_UP = 100;
 /** A wake later than this was no wake: the server was away, and time stood. */
 const LATE = 5000;
-/** How often what cannot be saved is tried again before the run is given up. */
-const MOST_TRIES = 12;
+/**
+ * How often a run that cannot go on is tried again before it is given up, and
+ * why it failed then. A build that cannot play a game seldom can the next time.
+ */
+const GIVES_UP = {
+  play: { after: 3, why: 'this version of the app cannot play it' },
+  save: { after: 12, why: 'it could not be saved' },
+} as const;
 const PART = 400_000;
 
 type Run = {
@@ -64,7 +70,12 @@ type Run = {
 };
 type Storage = Pick<
   DurableObjectStorage,
-  'sql' | 'transactionSync' | 'setAlarm' | 'deleteAlarm' | 'deleteAll'
+  | 'sql'
+  | 'transactionSync'
+  | 'getAlarm'
+  | 'setAlarm'
+  | 'deleteAlarm'
+  | 'deleteAll'
 >;
 /** What the page of a running game shows. Everything after event `after`. */
 export type RunView = {
@@ -99,16 +110,22 @@ export class RunKeeper {
   private db: () => D1Database;
   private app: string;
   private now: () => number;
+  private moveOn: () => Promise<void>;
+  /** What it was at when something was thrown. */
+  private at: keyof typeof GIVES_UP = 'save';
   constructor(
     storage: Storage,
     db: () => D1Database,
     app: string,
     now: () => number = () => Date.now(),
+    /** Tells the queue that a lane is free. */
+    moveOn: () => Promise<void> = async () => {},
   ) {
     this.storage = storage;
     this.db = db;
     this.app = app;
     this.now = now;
+    this.moveOn = moveOn;
   }
 
   // ------------------------------------------------------- what is kept
@@ -249,7 +266,9 @@ export class RunKeeper {
     const { settings } = run;
     // The same one if this is tried again.
     const seed = seedOf(run.id, run.place, settings);
+    this.at = 'play';
     const match = startMatch(gameOf(settings, seed));
+    this.at = 'save';
     const id = await openGame(
       this.db(),
       {
@@ -324,6 +343,8 @@ export class RunKeeper {
     delete run.game;
     run.tries = 0;
     if (!last) return this.keep();
+    // Before anything is forgotten: if it fails, the same end is tried again.
+    await this.moveOn();
     // D1 has it all. What the object kept is no use to anybody.
     this.run = undefined;
     await this.storage.deleteAlarm();
@@ -354,7 +375,9 @@ export class RunKeeper {
     }
     if (!this.match) await this.begin(now);
     if (!this.match!.ending) {
+      this.at = 'play';
       const { events, behind } = this.play(now);
+      this.at = 'save';
       run.tries = 0;
       if (this.match!.ending) this.tally(now);
       this.keep(events);
@@ -377,12 +400,17 @@ export class RunKeeper {
     const kept = this.load();
     if (!kept) return;
     kept.tries = tries;
-    if (tries > MOST_TRIES) {
-      // Given up: nothing more is played. The record says so now, or when
-      // somebody next asks for the run and finds that nothing keeps it.
-      await abandonRun(this.db(), kept.id, now).catch((e: unknown) =>
-        logTableFault(e, 'AiGames.giveUp', runName(kept.id)),
-      );
+    const { after, why } = GIVES_UP[this.at];
+    this.at = 'save';
+    if (tries > after) {
+      // Given up: nothing more of it is played. The queue says so now, or
+      // when it is next looked at and nothing keeps the run.
+      try {
+        await failRun(this.db(), kept.id, why, now);
+        await this.moveOn();
+      } catch (e) {
+        logTableFault(e, 'AiGames.giveUp', runName(kept.id));
+      }
       await this.storage.deleteAlarm();
       await this.storage.deleteAll();
       this.run = undefined;
@@ -440,6 +468,20 @@ export class RunKeeper {
           return true;
       }
       await saveRun(this.db(), run.id, run).run();
+      return true;
+    });
+  }
+
+  /**
+   * Whether it has a run to play. One that lost its alarm goes on: an alarm
+   * that failed too often is not sent again.
+   */
+  keeps(): Promise<boolean> {
+    return this.queue.run(async () => {
+      const run = this.load();
+      if (!run) return false;
+      if (run.state !== 'paused' && (await this.storage.getAlarm()) === null)
+        await this.wakeAt(this.now());
       return true;
     });
   }

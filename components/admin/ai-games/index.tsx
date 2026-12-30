@@ -11,7 +11,7 @@ import { Run } from './run';
 import { Setup } from './setup';
 
 type Page =
-  | { at: 'record' }
+  | { at: 'record'; added?: string }
   | { at: 'setup' }
   | { at: 'compare' }
   | { at: 'key' }
@@ -43,6 +43,7 @@ export function AiGames() {
     <div className="ai-games" ref={root}>
       {page.at === 'record' && (
         <AiRecord
+          added={page.added}
           onNew={() => go({ at: 'setup' })}
           onCompare={() => go({ at: 'compare' })}
           onKey={() => go({ at: 'key' })}
@@ -55,10 +56,12 @@ export function AiGames() {
         <Setup
           draft={draft}
           setDraft={setDraft}
-          onStarted={(id) => {
+          onStarted={(id, waiting) => {
             // More like them are games of their own, on their own deals.
             setDraft({ ...draft, again: undefined, notes: undefined });
-            onRun(id);
+            if (waiting)
+              go({ at: 'record', added: 'The new set waits for its turn.' });
+            else onRun(id);
           }}
           onCancel={() => {
             setDraft(newDraft());

@@ -49,6 +49,8 @@ import { HouseRelay } from '../online/house-text.ts';
 import { INFLUENCE_RELEASED } from '../signals/gate.ts';
 import { SignalMemory } from '../signals/observe.ts';
 import { RunKeeper, type RunOrder } from '../../ai-games/keeper.ts';
+import { objects } from '../../ai-games/objects.ts';
+import { moveQueue } from '../../ai-games/queue.ts';
 import type { RunSettings } from '../../ai-games/settings.ts';
 import { BUILD_ID } from '../../runtime/build';
 import { TEXT_SEND_LIMIT } from '../online/text.ts';
@@ -368,7 +370,13 @@ export class GameTable extends DurableObject {
     });
   }
   private aiGames(): RunKeeper {
-    return (this.ai ??= new RunKeeper(this.ctx.storage, database, BUILD_ID));
+    return (this.ai ??= new RunKeeper(
+      this.ctx.storage,
+      database,
+      BUILD_ID,
+      () => Date.now(),
+      () => moveQueue(database(), objects, Date.now()),
+    ));
   }
   /** Starts a run of AI games; only for an object under `runName`. */
   aiStart(id: string, settings: RunSettings) {
@@ -376,6 +384,10 @@ export class GameTable extends DurableObject {
   }
   aiOrder(order: RunOrder) {
     return this.aiGames().order(order);
+  }
+  /** Whether it has AI games to play. It goes on with them if it stood. */
+  aiKeeps() {
+    return this.aiGames().keeps();
   }
   aiView(game: number, after: number) {
     return this.aiGames().view(game, after);

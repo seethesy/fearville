@@ -27,6 +27,12 @@ CREATE TABLE `ai_game_pairs` (
 	PRIMARY KEY(`admin`, `n`)
 );
 --> statement-breakpoint
+CREATE TABLE `ai_queue` (
+	`id` integer PRIMARY KEY NOT NULL,
+	`lanes` integer DEFAULT 1 NOT NULL,
+	`paused` integer DEFAULT 0 NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE `ai_templates` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
@@ -57,4 +63,8 @@ ALTER TABLE `ai_games` ADD `mastery` real;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `fairness` real;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `log_gone` integer;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `log_by` text;--> statement-breakpoint
-CREATE INDEX `idx_ai_games_bots` ON `ai_games` (`state`,`bots`,`id`);
+CREATE INDEX `idx_ai_games_bots` ON `ai_games` (`state`,`bots`,`id`);--> statement-breakpoint
+ALTER TABLE `ai_runs` ADD `sort` integer;--> statement-breakpoint
+ALTER TABLE `ai_runs` ADD `admin` text;--> statement-breakpoint
+ALTER TABLE `ai_runs` ADD `began` integer;--> statement-breakpoint
+ALTER TABLE `ai_runs` ADD `why` text;
