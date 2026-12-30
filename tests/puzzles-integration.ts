@@ -14,7 +14,7 @@ import type {
 import { DEFAULT_GENERATION } from '../lib/rite/generation-settings.ts';
 import type { StandalonePuzzle } from '../lib/rite/puzzle.ts';
 import { openPuzzle } from '../lib/puzzles/open.ts';
-import type { RoomPuzzle } from '../lib/puzzles/room-deals.ts';
+import type { RoomPuzzle, SpellPuzzle } from '../lib/puzzles/room-deals.ts';
 import { startPosition } from '../lib/puzzles/run.ts';
 import { solutionFrom } from '../lib/puzzles/solution.ts';
 import { steps } from './cases.ts';
@@ -517,6 +517,90 @@ void test('The Puzzle Room', async (t) => {
               [1, 0],
             ],
           );
+      },
+    );
+    await step(
+      'Spellcaster is off until its switch is on, keeps its words from place to place, and is scored and sent to a friend like the others',
+      async () => {
+        const wanted = { ...free, pattern: 'spell', seed: 'spell-room' };
+        for (const start of [
+          wanted,
+          { ...wanted, source: 'table' },
+          { action: 'start', source: 'campaign', pattern: 'spell', stage: 1 },
+        ]) {
+          const off = await ann.attempts(start);
+          assert.equal(off.status, 400);
+          assert.match(off.data.error, /not available right now/);
+        }
+        await setSwitch(base, 'puzzle.spell', 'on');
+        try {
+          const { attempt } = (await ann.attempts(wanted)).data;
+          const { id } = attempt;
+          const { words, extras } = (
+            JSON.parse(stored(id).puzzle) as SpellPuzzle
+          ).answer;
+          const play = (steps: string[], from = 0) =>
+            ann.attempts({ action: 'play', id, from, steps });
+          const cast = [words[0], extras[0], words[1]];
+          await play(cast);
+          // Another device finds two words and the extra one.
+          const back = await ann.attempts({
+            action: 'open',
+            id,
+            holder: 'phone',
+          });
+          assert.deepEqual(back.data.attempt.steps, cast);
+          assert.doesNotMatch(
+            JSON.stringify([back.data, await ann.shelf()]),
+            new RegExp(`"(answer|${words.slice(2).join('|')})"`),
+          );
+          const solved = await ann.attempts({
+            action: 'play',
+            id,
+            holder: 'phone',
+            run: true,
+            from: cast.length,
+            steps: words.slice(2),
+          });
+          assert.equal(solved.status, 200, JSON.stringify(solved.data));
+          const { state } = solved.data;
+          assert.deepEqual(
+            [state.solved, state.moves, state.checks, state.score?.extras],
+            [true, words.length, 1, 250],
+          );
+          const { rows } = (
+            await ann.call(
+              '/api/puzzles/attempts?ranks&pattern=spell&metric=best&level=1',
+            )
+          ).data as unknown as RankList;
+          const mine = rows.find((row) => row.mine);
+          assert.equal(mine?.value, state.score!.total);
+          const friends = [`${run}-bob`];
+          const sent = await ann.attempts({
+            action: 'send',
+            attempt: id,
+            friends,
+          });
+          assert.equal(sent.status, 200, JSON.stringify(sent.data));
+          const { id: challenge } = (await bob.shelf()).challenges!.find(
+            (row) => row.pattern === 'spell',
+          )!;
+          const opened = (
+            await bob.attempts({
+              action: 'start',
+              source: 'challenge',
+              challenge,
+            })
+          ).data.attempt;
+          const shown = ({ letters, slots, verse } = opened.puzzle.spell!) => ({
+            letters,
+            slots,
+            verse,
+          });
+          assert.deepEqual(shown(), shown(attempt.puzzle.spell));
+        } finally {
+          await resetSwitch(base, 'puzzle.spell');
+        }
       },
     );
     await step(

@@ -5,6 +5,7 @@ import { UserError } from '../http/response.ts';
 import { PATTERNS, type Pattern } from '../rite/types.ts';
 import {
   ROOM_ONLY,
+  TABLE_GAMES,
   gameSwitch,
   type RoomGame,
   type RoomOnlyGame,
@@ -346,6 +347,9 @@ export const roomGamesOn = (f: AnyFlags): RoomGame[] => [
     puzzleGameOn(f, game),
   ),
 ];
+/** Those that can be played beside a game at a table. */
+export const tableGamesOn = (f: AnyFlags) =>
+  TABLE_GAMES.filter((game) => puzzleGameOn(f, game));
 /**
  * The puzzles a Night Rite set up with `wanted` can use: those of them that
  * are on, or every game that is on when none of them is.

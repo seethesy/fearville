@@ -23,6 +23,19 @@ export const isGame = (value: unknown): value is RoomGame =>
 export const isPattern = (game: RoomGame): game is Pattern =>
   Object.hasOwn(PATTERNS, game);
 
+/** The games that can be played beside a game at a table, in the order the page
+ * there shows them. */
+export type TableGame = Pattern | 'spell';
+export const TABLE_GAMES = [
+  'board',
+  'lab',
+  'grid',
+  'ritual',
+  'spell',
+] as const satisfies TableGame[];
+export const isTableGame = (game: RoomGame): game is TableGame =>
+  (TABLE_GAMES as readonly RoomGame[]).includes(game);
+
 /** Whether a game's solves are scored: it has results and a Leaderboard. */
 export const isScored = (game: RoomGame) => game !== 'ritual';
 

@@ -17,18 +17,16 @@ import { PuzzlePlayer } from '@/components/puzzles/player';
 import { useDone } from '@/hooks/use-tap';
 import type { AttemptLine, LineView } from '@/lib/puzzles/line';
 import { isLevel, LEVELS, type Level } from '@/lib/rite/levels';
-import { PATTERNS, type Pattern } from '@/lib/rite/types';
+import { GAME_NAMES, TABLE_GAMES, type TableGame } from '@/lib/puzzles/games';
 
-/** The games in the order the Puzzle Room shows them. */
-const ORDER: Pattern[] = ['board', 'lab', 'grid', 'ritual'];
 /** The next board is asked for once a dragged level has settled. */
 const SETTLE_MS = 400;
 
-type Wanted = { pattern: Pattern; level: Level };
+type Wanted = { pattern: TableGame; level: Level };
 
 // ── What this device remembers: the last game, and each game's last level ──
 const CHOICE_KEY = 'fearville-table-puzzle';
-type Choice = { game?: Pattern; levels?: Partial<Record<Pattern, Level>> };
+type Choice = { game?: TableGame; levels?: Partial<Record<TableGame, Level>> };
 function remembered(): Choice {
   try {
     const raw = window.localStorage.getItem(CHOICE_KEY);
@@ -52,7 +50,7 @@ function remember({ pattern, level }: Wanted) {
   }
 }
 /** The level this game was last played at here. */
-function lastLevel(pattern: Pattern): Level {
+function lastLevel(pattern: TableGame): Level {
   const level = remembered().levels?.[pattern];
   return level && isLevel(level) ? level : 1;
 }
@@ -62,7 +60,7 @@ export function TablePuzzleBoard({
   attempts,
 }: {
   /** The puzzle games that are on; never none. */
-  games: readonly Pattern[];
+  games: readonly TableGame[];
   attempts: ReturnType<typeof useAttempts>;
 }) {
   const { attempt, setAttempt, pending, error, open, cancel, onLeave } =
@@ -73,7 +71,7 @@ export function TablePuzzleBoard({
     const pattern =
       game && games.includes(game)
         ? game
-        : ORDER.find((kind) => games.includes(kind))!;
+        : TABLE_GAMES.find((kind) => games.includes(kind))!;
     return { pattern, level: lastLevel(pattern), wait: 0 };
   });
   // The board leaves the screen first, so its last moves are sent before the
@@ -125,7 +123,7 @@ export function TablePuzzleBoard({
   return (
     <>
       <fieldset className="table-puzzle-games" aria-label="Games">
-        {ORDER.filter((kind) => games.includes(kind)).map((kind) => (
+        {TABLE_GAMES.filter((kind) => games.includes(kind)).map((kind) => (
           <button
             key={kind}
             type="button"
@@ -135,7 +133,7 @@ export function TablePuzzleBoard({
                 choose({ pattern: kind, level: lastLevel(kind) });
             }}
           >
-            {PATTERNS[kind]}
+            {GAME_NAMES[kind]}
           </button>
         ))}
       </fieldset>

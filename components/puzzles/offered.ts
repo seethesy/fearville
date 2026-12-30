@@ -4,7 +4,15 @@ import type { Level } from '@/lib/rite/levels';
 import { roomGamesOn } from '@/lib/flags/catalog';
 
 /** The games in the order the Puzzle Room shows them. */
-const ORDER: RoomGame[] = ['board', 'lab', 'grid', 'ritual', 'souls', 'seal'];
+const ORDER: RoomGame[] = [
+  'board',
+  'lab',
+  'grid',
+  'ritual',
+  'souls',
+  'seal',
+  'spell',
+];
 type Offered = Partial<Record<RoomGame, readonly Level[]>>;
 
 /**

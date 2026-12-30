@@ -423,6 +423,10 @@ void test('a request says what it means or is refused', () => {
     { source: 'table', pattern: 'lab', level: 3 },
   );
   assert.deepEqual(
+    sourceFrom({ source: 'table', pattern: 'spell', level: 10 }),
+    { source: 'table', pattern: 'spell', level: 10 },
+  );
+  assert.deepEqual(
     sourceFrom({ source: 'campaign', pattern: 'lab', stage: 2, seed: 'x' }),
     { source: 'campaign', pattern: 'lab', stage: 2 },
   );
@@ -432,6 +436,8 @@ void test('a request says what it means or is refused', () => {
     { source: 'campaign', pattern: 'constructor', stage: 1 },
     { source: 'table', pattern: 'constructor', level: 1 },
     { source: 'table', pattern: 'lab', level: 11 },
+    { source: 'table', pattern: 'souls', level: 1 },
+    { source: 'table', pattern: 'seal', level: 1 },
     { source: 'saved', save: "'" },
   ])
     assert.throws(() => sourceFrom(body), { status: 400 });

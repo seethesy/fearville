@@ -21,6 +21,7 @@ export const PICTURE: Partial<
   ritual: [840, 472],
   souls: [800, 669],
   seal: [800, 651],
+  spell: [800, 734],
 };
 
 /** Small pictures side by side: one row of three or four, then rows of three. */

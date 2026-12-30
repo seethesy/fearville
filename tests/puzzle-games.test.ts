@@ -5,6 +5,7 @@ import {
   puzzleGamesOn,
   publicFlags,
   roomGamesOn,
+  tableGamesOn,
   type AnyFlags,
   type SwitchState,
 } from '../lib/flags/catalog.ts';
@@ -86,10 +87,12 @@ void test('the games keep their names, and two of them have four levels', () => 
 void test('the Puzzle Room’s own games start off, and no Night Rite ever has them', () => {
   for (const f of [flags(), publicFlags(flags()), null, undefined]) {
     assert.deepEqual(roomGamesOn(f), ['board', 'grid', 'lab']);
+    assert.deepEqual(tableGamesOn(f), ['board', 'lab', 'grid']);
     for (const game of NEW) assert.equal(puzzleGameOn(f, game), false);
   }
   for (const f of [BOTH, publicFlags(BOTH)]) {
     assert.deepEqual(roomGamesOn(f), ['board', 'grid', 'lab', ...NEW]);
+    assert.deepEqual(tableGamesOn(f), ['board', 'lab', 'grid', 'spell']);
     // What a Night Rite is set up from, and what it deals.
     assert.deepEqual(puzzleGamesOn(f), ['board', 'grid', 'lab']);
   }
