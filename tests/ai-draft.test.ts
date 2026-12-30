@@ -153,10 +153,10 @@ void test('another version or number of players drops only what is no longer leg
   assert.deepEqual(standard.mix, own.mix);
   assert.equal(standard.games, own.games);
 
-  // More of a team than a smaller table needs are still legal picks. They are
-  // for the admin to take back, and the count says so.
-  const five = redraft(picked(), { players: 5 });
-  assert.deepEqual(five.picked.roles, EIGHT);
+  // While they are still being picked, more of a team than a smaller table
+  // needs are for the admin to take back, and the count says so.
+  const five = redraft(picked(EIGHT.slice(0, 7)), { players: 5 });
+  assert.deepEqual(five.picked.roles, EIGHT.slice(0, 7));
   assert.match(draftIssue(five), /^Villagers: 5 picked, \d needed\.$/);
 
   // A preset is for one number of players.

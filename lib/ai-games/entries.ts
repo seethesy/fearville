@@ -111,7 +111,7 @@ export function span(ms: number): string {
 }
 const figure = (n: number | null | undefined) =>
   typeof n === 'number' ? n.toFixed(2) : '';
-const HUNCH_NAMES: Record<HunchKind, string> = {
+export const HUNCH_NAMES: Record<HunchKind, string> = {
   near: 'near miss',
   gut: 'gut feeling',
   first: 'first suspicion',

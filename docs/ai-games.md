@@ -18,6 +18,9 @@ key and costs nothing outside the Worker.
 | `lib/game/cpu/`                                   | A CPU player: what it remembers, what it believes, and each choice it makes                                |
 | `lib/ai-games/settings.ts`                        | The settings of a game and the check of what an admin asks for                                             |
 | `lib/ai-games/mix.ts`                             | Who sits at each table: the choices left open, the table mix, and the draw for one game                    |
+| `lib/ai-games/again.ts`, `reopen.ts`, `refit.ts`  | Settings used once more: on the old deals, from an older build, and at a table of another size             |
+| `lib/ai-games/templates.ts`, `more-service.ts`    | Setups under a name that every admin shares, and what a saved game or run was started with                 |
+| `lib/ai-games/key.ts`                             | What every setting means, in words, with the numbers it is played by                                       |
 | `lib/ai-games/role-sets.ts`                       | The role counts for each script and size, and sets drawn or picked within them                             |
 | `lib/ai-games/match.ts`                           | One game from its deal to its end, moment by moment, and its replay from a seed                            |
 | `lib/ai-games/moment.ts`                          | One moment: the clock, the Storyteller's turns and what each player does                                   |
@@ -107,6 +110,13 @@ real table still starts only from [the positive list](ai-storyteller.md#the-posi
 Balanced is what real tables use. An admin's own weights are scaled to add up
 to 100, and the game keeps the scaled ones.
 
+What each setting means stands in `KEY` (`key.ts`), which **What this means**
+opens beside the setting and **What the settings mean** shows on one page. It
+takes its numbers from the code that plays by them. A new style, archetype,
+skill, speed, part of the score or setting of a player needs its lines there:
+`tests/ai-key.test.ts` fails without them. When how a CPU plays or the
+Storyteller scores changes, read its lines again.
+
 ## Breakers and rule checks
 
 A Breaker plays legal but odd moves (nominating themselves, keeping silent,
@@ -152,6 +162,29 @@ in its SQLite storage and sleeps between two wakes of its alarm.
 An AI game has no row in `sessions`, no member, no account and no push. It
 writes only to tables whose names begin with `ai_`, so no rating,
 experience, recap, history or puzzle score can come from one.
+
+### Run again and templates
+
+**Run again** opens New AI game with the settings of a saved game or of its
+whole run. `ai_runs.settings` has always kept them, so a game of any age can be
+played again. One game of a run opens with the players it had, also where the
+run left them open.
+
+- **The same deals** plays the old seeds in the old order: `seedsOf` reads them
+  from the saved games and `settings.seeds` keeps them with the new run. A
+  request only names the run or the game, and never sends a seed. Games beyond
+  the old ones get new seeds. The same build and settings then play the same
+  games, choice for choice. With other players, roles or another mix the page
+  says that the games no longer match one to one (`dealWords`).
+- **Settings that can no longer be chosen** open as the closest valid ones, and
+  the page names each (`reopened`). A field that a later build adds needs a
+  value there for the runs from before it.
+- **Another table size** keeps a full set of picked roles or a preset playable
+  (`refit`): roles the table cannot have are dropped, the rest is drawn, and
+  both are named. The size they were picked for brings them back.
+- **A template** is a setup under a name, unique whatever its capitals. Each
+  change names the revision it was made to. If somebody else was first, it is
+  refused with `AI_TEMPLATE_CHANGED` and the page shows how it is now.
 
 ## The log
 
@@ -328,23 +361,26 @@ were about the same, or skips.
 
 Every address under `/api/admin/ai-games` checks for an admin before it reads
 anything. Writes also check the request's origin and have a limit of their own.
-Every change is audited but pausing, resuming, the speed and the answers to
+Every change, those to templates too, is audited but pausing, resuming, the speed and the answers to
 pairs, which are kept with who gave them.
 
-| Address                            | Does                                                                                         |
-| ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| `GET /api/admin/ai-games`          | The record: runs, figures and a page of games                                                |
-| `POST /api/admin/ai-games`         | Starts a run                                                                                 |
-| `GET /api/admin/ai-games/run`      | A running game, with its events after the ones the page has                                  |
-| `POST /api/admin/ai-games/run`     | Pause, resume, change speed, stop                                                            |
-| `GET /api/admin/ai-games/game`     | A finished game with its log                                                                 |
-| `POST /api/admin/ai-games/game`    | Deletes a game                                                                               |
-| `GET /api/admin/ai-games/many`     | The numbers of every game the filters leave                                                  |
-| `POST /api/admin/ai-games/many`    | Deletes the games it lists or removes their logs, some at a time                             |
-| `POST /api/admin/ai-games/marks`   | Loads a file of marks                                                                        |
-| `GET /api/admin/ai-games/pairs`    | The next pair to compare, one from before, or what the answers say                           |
-| `POST /api/admin/ai-games/pairs`   | Keeps an answer                                                                              |
-| `GET /api/admin/ai-games/download` | One game, or everything the filter shows, as a zip, with the questions if they are asked for |
+| Address                              | Does                                                                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `GET /api/admin/ai-games`            | The record: runs, figures and a page of games                                                |
+| `POST /api/admin/ai-games`           | Starts a run                                                                                 |
+| `GET /api/admin/ai-games/run`        | A running game, with its events after the ones the page has                                  |
+| `POST /api/admin/ai-games/run`       | Pause, resume, change speed, stop                                                            |
+| `GET /api/admin/ai-games/game`       | A finished game with its log                                                                 |
+| `POST /api/admin/ai-games/game`      | Deletes a game                                                                               |
+| `GET /api/admin/ai-games/again`      | What a game or a run was started with                                                        |
+| `GET /api/admin/ai-games/templates`  | Every template                                                                               |
+| `POST /api/admin/ai-games/templates` | Saves, updates, renames or deletes one                                                       |
+| `GET /api/admin/ai-games/many`       | The numbers of every game the filters leave                                                  |
+| `POST /api/admin/ai-games/many`      | Deletes the games it lists or removes their logs, some at a time                             |
+| `POST /api/admin/ai-games/marks`     | Loads a file of marks                                                                        |
+| `GET /api/admin/ai-games/pairs`      | The next pair to compare, one from before, or what the answers say                           |
+| `POST /api/admin/ai-games/pairs`     | Keeps an answer                                                                              |
+| `GET /api/admin/ai-games/download`   | One game, or everything the filter shows, as a zip, with the questions if they are asked for |
 
 ## Verification
 
@@ -363,11 +399,15 @@ pairs, which are kept with who gave them.
 | `tests/ai-marks.test.ts`                          | The questions, what a file of marks must have, loading twice, and scores that do not move             |
 | `tests/ai-pairs.test.ts`                          | Weights found again from answers, random answers, the choice of pairs, and answers that outlive a log |
 | `tests/ai-draft.test.ts`                          | The setup page: what a change of version or size keeps and drops                                      |
+| `tests/ai-again.test.ts`                          | Roles at another table size, settings of an older build, and deals played again                       |
+| `tests/ai-key.test.ts`                            | Everything that can be chosen is explained, with the numbers in use                                   |
 | `tests/ai-mix.test.ts`                            | Players drawn from a seed, how often each kind comes, and a table mix that is met in every game       |
 | `tests/table-object/ai-run.test.ts`               | A queue on real alarms, a restart, real tables' data untouched, and who is refused                    |
+| `tests/table-object/ai-again.test.ts`             | The same deals give the same winners, new ones do not, and templates two people change at once        |
 | `tests/components/ai-marks.test.tsx`              | Loading a file with some of everything, and marks shown as plain text beside the score                |
 | `tests/components/ai-record.test.tsx`             | The filters, the address that keeps them, sorting from the keyboard and rows with no value            |
 | `tests/components/ai-many.test.tsx`               | Ticking games, selecting all, and a change to many that is cut off                                    |
 | `tests/components/ai-compare.test.tsx`            | Answering, going back, carrying on elsewhere, and the results                                         |
-| `tests/components/ai-setup.test.tsx`              | The table mix: the open seats, a player set by hand and a smaller table                               |
+| `tests/components/ai-setup.test.tsx`              | The table mix: the open seats and a smaller table. What each setting means, opened and closed         |
+| `tests/components/ai-again.test.tsx`              | Run again from a game and a set, and a template used, updated, renamed and deleted                    |
 | `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                        |

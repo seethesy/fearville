@@ -6,14 +6,7 @@ import {
   runDurableObjectAlarm,
   runInDurableObject,
 } from 'cloudflare:test';
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
-import * as download from '@/app/api/admin/ai-games/download/route';
-import * as game from '@/app/api/admin/ai-games/game/route';
-import * as many from '@/app/api/admin/ai-games/many/route';
-import * as marks from '@/app/api/admin/ai-games/marks/route';
-import * as pairs from '@/app/api/admin/ai-games/pairs/route';
-import * as record from '@/app/api/admin/ai-games/route';
-import * as run from '@/app/api/admin/ai-games/run/route';
+import { expect, test } from 'vitest';
 import { database } from '@/db';
 import { PART_IDS } from '@/lib/ai-games/enjoyment';
 import type { GameLog } from '@/lib/ai-games/log';
@@ -22,103 +15,25 @@ import type { GameMarks } from '@/lib/ai-games/marks-store';
 import type { Pairs, Results } from '@/lib/ai-games/pairs-store';
 import type { RunView } from '@/lib/ai-games/keeper';
 import type { GameRow, Figures } from '@/lib/ai-games/library';
-import { defaultSeat, type RunSettings } from '@/lib/ai-games/settings';
+import { defaultSeat } from '@/lib/ai-games/settings';
 import { ARCHETYPES, SKILLS } from '@/lib/game/cpu/types';
-import { styleOf } from '@/lib/game/storyteller/styles';
 import { table } from '@/lib/game/table-client';
-import { hash } from '@/lib/http';
+import {
+  admin,
+  aiAdmin,
+  alarm,
+  ask,
+  clock,
+  ROUTES,
+  settings,
+  sleep,
+  start,
+  stub,
+  type Path,
+} from './ai-admin';
 
-/**
- * A month from now, so that no alarm goes off by itself: the clock moves only
- * when a test moves it.
- */
-const START = Date.now() + 30 * 86_400_000;
-beforeEach(() => clock(START));
-afterEach(() => vi.useRealTimers());
-const clock = (now: number) => {
-  vi.useFakeTimers({ toFake: ['Date'], now });
-};
-
-beforeAll(async () => {
-  const db = database();
-  // An admin is an account the allowlist names (vitest.config.ts).
-  for (const [name, role, email] of [
-    ['admin', 'admin', 'switches@example.invalid'],
-    ['player', 'player', 'player@example.invalid'],
-  ]) {
-    await db.batch([
-      db
-        .prepare(
-          'INSERT INTO accounts(id,name,email,google_email,created,role) VALUES (?,?,?,?,?,?)',
-        )
-        .bind(name, name, email, email, START, role),
-      db
-        .prepare(
-          "INSERT INTO account_sessions(hash,account,provider,verified_email,issued,expires) VALUES (?,?,'google',?,?,?)",
-        )
-        .bind(await hash(`${name}-token`), name, email, START, START + 1e11),
-    ]);
-  }
-});
-
-const ROUTES = {
-  '/api/admin/ai-games': record,
-  '/api/admin/ai-games/run': run,
-  '/api/admin/ai-games/game': game,
-  '/api/admin/ai-games/download': download,
-  '/api/admin/ai-games/many': many,
-  '/api/admin/ai-games/marks': marks,
-  '/api/admin/ai-games/pairs': pairs,
-} as const;
-type Path = keyof typeof ROUTES;
-type Handler = (request: Request) => Promise<Response>;
-let asked = 0;
-/** Asks as `who` does. A body makes it a POST. */
-function ask(who: string, path: Path, query = '', body?: unknown) {
-  // A new minute each time, as far as the limits on requests can tell.
-  const request = new Request(`https://fearville.test${path}${query}`, {
-    method: body ? 'POST' : 'GET',
-    headers: {
-      'cf-connecting-ip': `ai-run-${++asked}`,
-      ...(who && { 'x-account-authorization': `Bearer ${who}-token` }),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
-  const route = ROUTES[path] as { GET?: Handler; POST?: Handler };
-  return route[body ? 'POST' : 'GET']!(request);
-}
-async function admin<T>(path: Path, query = '', body?: unknown): Promise<T> {
-  const response = await ask('admin', path, query, body);
-  const data = await response.json<T>();
-  expect(response.status, JSON.stringify(data)).toBe(200);
-  return data;
-}
-
-const settings = (over: Partial<RunSettings> = {}): RunSettings => ({
-  script: 'horrors',
-  seats: Array.from({ length: 5 }, (_, i) => defaultSeat(i)),
-  roles: { from: 'random' },
-  storyteller: styleOf('balanced'),
-  speed: 8,
-  games: 1,
-  ...over,
-});
-const start = async (over?: Partial<RunSettings>) =>
-  (await admin<{ id: string }>('/api/admin/ai-games', '', settings(over))).id;
+aiAdmin();
 const ways = (archetype: string, skill: string) => ({ archetype, skill });
-const stub = (id: string) => table(`ai:${id}`);
-const alarm = (id: string) =>
-  runInDurableObject(stub(id), (_, state) => state.storage.getAlarm());
-/** Lets the object sleep until its alarm, `times` times or to the end. */
-async function sleep(id: string, times = Infinity) {
-  for (let i = 0; i < times; i++) {
-    const at = await alarm(id);
-    if (at === null) return i;
-    clock(Math.max(Date.now(), at));
-    await runDurableObjectAlarm(stub(id));
-  }
-  return times;
-}
 
 test('every address refuses a player, a guest and somebody signed out', async () => {
   const id = await start();
@@ -130,6 +45,8 @@ test('every address refuses a player, a guest and somebody signed out', async ()
     '/api/admin/ai-games/many': { action: 'delete', job: id, games: [1] },
     '/api/admin/ai-games/marks': { text: '{}' },
     '/api/admin/ai-games/pairs': { n: 1, first: 1, second: 2, answer: 'same' },
+    '/api/admin/ai-games/again': null,
+    '/api/admin/ai-games/templates': { action: 'delete', id, revision: 1 },
   };
   for (const who of ['player', 'nobody', ''])
     for (const path of Object.keys(ROUTES) as Path[]) {

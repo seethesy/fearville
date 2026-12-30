@@ -36,8 +36,9 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   };
   const focus = (locator: { element: () => Element }) =>
     (locator.element() as HTMLElement).focus();
-  // Tab goes from the heading over Cancel to the version, and on from there.
-  await press('{Tab}{Tab}');
+  // Tab goes from the heading over Cancel and Save as template to the version,
+  // and on from there.
+  await press('{Tab}{Tab}{Tab}');
   await expect
     .element(page.getByRole('radio', { name: 'Standard' }))
     .toHaveFocus();
@@ -48,7 +49,8 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   await expect
     .element(page.getByLabelText('Games', { exact: true }))
     .toHaveFocus();
-  await press('{Backspace}{Backspace}2{Tab}{Tab}{ArrowLeft}');
+  // The speed has the button for what it means before it.
+  await press('{Backspace}{Backspace}2{Tab}{Tab}{Tab}{ArrowLeft}');
   await expect.element(page.getByRole('radio', { name: '4x' })).toBeChecked();
   await press('{Tab}{ArrowLeft}');
   await expect
@@ -93,7 +95,7 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
       .filter((o) => o.disabled)
       .map((o) => o.text),
   ).toEqual(['Monster']);
-  focus(page.getByRole('slider', { name: 'Randomness, Bram' }));
+  focus(page.getByRole('slider', { name: 'Hunches, Bram' }));
   await press('{End}');
   focus(page.getByRole('slider', { name: 'Variety' }));
   await press('{ArrowRight}{ArrowRight}');
@@ -117,7 +119,7 @@ test('a game is set up and started from the keyboard, exactly as the page shows 
   });
   expect(run.seats.map((s) => s.role)).toEqual(['', 'monster', '', '', '']);
   expect(run.seats.map((s) => s.cpu.skill)).toEqual(Array(5).fill('Expert'));
-  expect(run.seats[1].cpu.randomness).toBe(100);
+  expect(run.seats[1].cpu.hunches).toBe(100);
   // 30, 30, 15, 15 and 20: each one's share of 110.
   expect(run.storyteller).toEqual({
     style: 'custom',

@@ -1,8 +1,18 @@
-// What stands on the New AI game page besides the first game: the table mix.
+// What stands on the New AI game page beside the game itself: the table mix,
+// and what every setting means.
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { RunSettings } from '@/lib/ai-games/settings';
-import { button, fits, heading, open, posted, standIn } from './ai-console';
+import {
+  button,
+  fits,
+  heading,
+  open,
+  posted,
+  rowOf,
+  server,
+  standIn,
+} from './ai-console';
 
 standIn();
 
@@ -81,4 +91,48 @@ test('a table mix counts the open seats, and asks for a change when they run out
     'Leader',
     '',
   ]);
+});
+
+test('every setting has a button that says what it means and gives the form back', async () => {
+  await open();
+  await button('New AI game').click();
+  await choose('Skill, Bram', 'Expert');
+  const dialog = page.getByRole('dialog');
+  for (const [name, says] of [
+    ['Speed', 'It never changes what happens.'],
+    ['Style', 'Connection 30%, Deduction 30%, Pacing 15%'],
+    ['Archetype', 'Asks the most questions'],
+    ['Skill', 'Believes accusations and ignores most evidence.'],
+    ['Hunches', 'How often, from 0 to 100'],
+  ]) {
+    const what = button(`What this means: ${name}`);
+    (what.element() as HTMLElement).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(dialog).toBeVisible();
+    await expect.element(dialog.getByRole('heading')).toHaveTextContent(name);
+    await expect.element(dialog).toHaveTextContent(says);
+    await userEvent.keyboard('{Escape}');
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(what).toHaveFocus();
+  }
+  await expect.element(choice('Skill, Bram')).toHaveValue('Expert');
+  fits();
+});
+
+test('one page explains everything, and the score is explained where it stands', async () => {
+  server.games = [rowOf(12)];
+  await open();
+  await button('What this means: Enjoyment').click();
+  await expect
+    .element(page.getByRole('dialog'))
+    .toHaveTextContent(/An estimate[^]*Suspense, 20%/);
+  await button('Close').click();
+  await button('What the settings mean').click();
+  await expect.element(heading('What the settings mean')).toHaveFocus();
+  expect(
+    [...document.querySelectorAll('.ai-games h3')].map((h) => h.textContent),
+  ).toEqual(['Style', 'Archetype', 'Skill', 'Hunches', 'Speed', 'Enjoyment']);
+  fits();
+  await button('All games').click();
+  await expect.element(heading('AI games')).toHaveFocus();
 });

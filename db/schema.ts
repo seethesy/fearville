@@ -979,6 +979,20 @@ export const aiGameSeats = sqliteTable(
     index('idx_ai_game_seats_skill').on(t.skill, t.game),
   ],
 );
+// Setups kept under a name, for every admin (lib/ai-games/templates.ts). The
+// revision goes up with every change, so that nobody writes over a change they
+// have not seen.
+export const aiTemplates = sqliteTable(
+  'ai_templates',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    settings: text('settings').notNull(),
+    revision: integer('revision').notNull().default(1),
+    changed: integer('changed').notNull(),
+  },
+  (t) => [uniqueIndex('idx_ai_templates_name').on(sql`lower(${t.name})`)],
+);
 // What a reader outside the app made of a game (lib/ai-games/marks.ts). They
 // stay when the log is removed.
 export const aiGameMarks = sqliteTable('ai_game_marks', {

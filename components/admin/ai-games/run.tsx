@@ -5,6 +5,7 @@ import { clock } from '@/lib/ai-games/entries';
 import type { RunOrder, RunView } from '@/lib/ai-games/keeper';
 import { joined, phaseText } from '@/lib/ai-games/watch';
 import { PageTitle, Seg, SPEED_CHOICES } from './controls';
+import { What } from './key';
 import { LogView } from './log-view';
 import { ask, reason, Refused } from './request';
 import { Seats } from './seats';
@@ -156,6 +157,7 @@ export function Run({
           </button>
           <Seg
             label="Speed"
+            help={<What topic="speed" />}
             options={SPEED_CHOICES}
             value={view.speed}
             disabled={busy}
