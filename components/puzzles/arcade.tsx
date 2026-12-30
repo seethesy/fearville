@@ -10,8 +10,7 @@ import {
   type AttemptView,
   type PuzzleSource,
 } from '@/lib/puzzles/types';
-import type { Pattern } from '@/lib/rite/types';
-import { isPattern, isScored, type RoomGame } from '@/lib/puzzles/games';
+import { isScored, type RoomGame } from '@/lib/puzzles/games';
 import {
   addressOf,
   gameFrom,
@@ -80,7 +79,7 @@ const over = ({ line }: OpenAttempt) => {
   const { solved, conceded } = line.view();
   return solved || conceded;
 };
-const CAMPAIGNS: readonly Pattern[] = CAMPAIGN_GAMES;
+const CAMPAIGNS: readonly RoomGame[] = CAMPAIGN_GAMES;
 
 /**
  * The Puzzle Room: a choosing screen (the game, the difficulty and Play) and
@@ -350,8 +349,7 @@ export function PuzzleArcade() {
           }}
           stats={
             shelf?.results &&
-            game !== 'ritual' &&
-            (!game || isPattern(game)) && (
+            (!game || isScored(game)) && (
               <ResultPanels
                 rows={shelf.results.filter((r) => r.pattern === game)}
                 level={level}

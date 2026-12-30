@@ -19,6 +19,8 @@ export const PICTURE: Partial<
   lab: [780, 672],
   grid: [960, 622],
   ritual: [840, 472],
+  souls: [800, 669],
+  seal: [800, 651],
 };
 
 /** Small pictures side by side: one row of three or four, then rows of three. */

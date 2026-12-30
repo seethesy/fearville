@@ -38,4 +38,4 @@ const ROOM_ONLY_LEVELS: readonly Level[] = [1, 2, 3, 4];
 export const gameLevels = (game: RoomGame): readonly Level[] =>
   isPattern(game) ? LEVELS : ROOM_ONLY_LEVELS;
 /** The level every campaign's puzzles are played at, whatever their stage. */
-export const CAMPAIGN_LEVEL: Level = 1;
+export const CAMPAIGN_LEVEL = 1 satisfies Level;

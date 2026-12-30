@@ -9,17 +9,19 @@ export const CAMPAIGN_GAMES = [
   'board',
   'lab',
   'grid',
-] as const satisfies Pattern[];
+  'souls',
+  'seal',
+] as const satisfies RoomGame[];
 
 /**
  * Which puzzle to open: a new or named one, a campaign level, a saved one. A
  * campaign's `stage` is its place in the campaign and says nothing of how
  * difficult it is.
  */
-export type PuzzleSource<Game = RoomGame> =
+export type PuzzleSource =
   | {
       source: 'free';
-      pattern: Game;
+      pattern: RoomGame;
       level: Level;
       practice?: boolean;
       replayOf?: string;
@@ -27,7 +29,7 @@ export type PuzzleSource<Game = RoomGame> =
       revision?: number;
       edition?: PuzzleRequest['edition'];
     }
-  | { source: 'campaign'; pattern: Game; stage: number }
+  | { source: 'campaign'; pattern: RoomGame; stage: number }
   | { source: 'challenge'; challenge: string }
   | { source: 'saved'; save: string }
   /**
@@ -53,7 +55,7 @@ export type PuzzleScore = {
   next?: number;
 };
 export type Results = {
-  pattern: Pattern;
+  pattern: RoomGame;
   level: number;
   /** How many the player has completed; the scores are 0 when none is. */
   played: number;
@@ -97,7 +99,7 @@ export type AttemptView = AttemptState & {
   challenge?: string;
   /** The saved puzzle it was opened from. */
   save?: string;
-  pattern: Pattern;
+  pattern: RoomGame;
   level: Level;
   seed: string;
   revision: number;
@@ -112,7 +114,7 @@ export type AttemptView = AttemptState & {
 
 export type SavedPuzzle = {
   id: string;
-  pattern: Pattern;
+  pattern: RoomGame;
   level: Level;
   solved: boolean;
   /** False while its game is switched off. */
@@ -120,7 +122,7 @@ export type SavedPuzzle = {
 };
 /** One game's campaign, as far as this player has come. */
 export type CampaignProgress = {
-  pattern: Pattern;
+  pattern: RoomGame;
   levels: number;
   solved: number[];
   best?: Record<number, PuzzleScore>;
@@ -131,7 +133,7 @@ export type CampaignProgress = {
 export type Challenge = {
   id: string;
   name: string;
-  pattern: Pattern;
+  pattern: RoomGame;
   level: Level;
   target: number;
   result: number | null;
@@ -148,7 +150,7 @@ export type PuzzleShelf = {
   unclaimed: boolean;
   /** The free-play puzzle each game has left unfinished. */
   unfinished: {
-    pattern: Pattern;
+    pattern: RoomGame;
     level: Level;
     practice?: boolean;
     seed: string;

@@ -16,12 +16,11 @@ import { LevelSlider } from '@/components/puzzles/level-slider';
 import { PuzzlePlayer } from '@/components/puzzles/player';
 import { useDone } from '@/hooks/use-tap';
 import type { AttemptLine, LineView } from '@/lib/puzzles/line';
-import { CAMPAIGN_GAMES } from '@/lib/puzzles/types';
 import { isLevel, LEVELS, type Level } from '@/lib/rite/levels';
 import { PATTERNS, type Pattern } from '@/lib/rite/types';
 
 /** The games in the order the Puzzle Room shows them. */
-const ORDER: Pattern[] = [...CAMPAIGN_GAMES, 'ritual'];
+const ORDER: Pattern[] = ['board', 'lab', 'grid', 'ritual'];
 /** The next board is asked for once a dragged level has settled. */
 const SETTLE_MS = 400;
 

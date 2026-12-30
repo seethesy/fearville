@@ -1,5 +1,5 @@
 import { Line, Loading, LoadingCard } from '@/components/loading';
-import { isPattern, type RoomGame } from '@/lib/puzzles/games';
+import type { RoomGame } from '@/lib/puzzles/games';
 import { HowToPlayText } from './how-to-play';
 
 function Pieces({ count }: { count: number }) {
@@ -50,6 +50,13 @@ function Board({ pattern }: { pattern?: RoomGame }) {
           <LoadingCard />
         </div>
       );
+    case 'souls':
+    case 'seal':
+      return (
+        <div className="loading-squares">
+          <Pieces count={25} />
+        </div>
+      );
     default:
       return <LoadingCard />;
   }
@@ -63,7 +70,7 @@ export function PuzzleLoading({ pattern }: { pattern?: RoomGame }) {
           {pattern !== 'grid' && <Line width="65%" />}
           <span className="puzzle-clock loading-fill" />
         </div>
-        {pattern && isPattern(pattern) && <HowToPlayText pattern={pattern} />}
+        {pattern && <HowToPlayText pattern={pattern} />}
         <div className="puzzle-board">
           <Board pattern={pattern} />
         </div>

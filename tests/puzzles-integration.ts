@@ -13,6 +13,10 @@ import type {
 } from '../lib/puzzles/types.ts';
 import { DEFAULT_GENERATION } from '../lib/rite/generation-settings.ts';
 import type { StandalonePuzzle } from '../lib/rite/puzzle.ts';
+import { openPuzzle } from '../lib/puzzles/open.ts';
+import type { RoomPuzzle } from '../lib/puzzles/room-deals.ts';
+import { startPosition } from '../lib/puzzles/run.ts';
+import { solutionFrom } from '../lib/puzzles/solution.ts';
 import { steps } from './cases.ts';
 import { d1 } from './local-d1.ts';
 import { adminHeaders, resetSwitch, setSwitch } from './local-switches.ts';
@@ -343,9 +347,25 @@ void test('The Puzzle Room', async (t) => {
           const locked = await ann.attempts({ ...wanted, level: 5 });
           assert.equal(locked.status, 400);
           assert.match(locked.data.error, /Lost Souls has no level 5 yet/);
-          const empty = await ann.attempts(wanted);
-          assert.equal(empty.status, 400);
-          assert.match(empty.data.error, /Lost Souls has no puzzles yet/);
+          for (const level of [1, 4]) {
+            const opened = await ann.attempts({ ...wanted, level });
+            assert.equal(opened.status, 200, JSON.stringify(opened.data));
+            const { attempt } = opened.data;
+            assert.deepEqual(
+              [attempt.pattern, attempt.level],
+              ['souls', level],
+            );
+            assert.doesNotMatch(JSON.stringify(opened.data), /"answer"/);
+            const puzzle = JSON.parse(stored(attempt.id).puzzle) as RoomPuzzle;
+            const start = startPosition(openPuzzle(puzzle));
+            const steps = solutionFrom(puzzle, start);
+            const solve = { action: 'play', id: attempt.id, from: 0, steps };
+            const { state } = (await ann.attempts(solve)).data;
+            assert.deepEqual(
+              [state.solved, state.checks, state.score?.effort],
+              [true, 0, 50_000],
+            );
+          }
         } finally {
           await resetSwitch(base, 'puzzle.souls');
         }

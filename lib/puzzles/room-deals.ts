@@ -1,9 +1,19 @@
 import { UserError } from '../http/response.ts';
-import type { PuzzleRequest } from '../rite/puzzle.ts';
+import type { GenerationSnapshot } from '../rite/generation-settings.ts';
+import {
+  createPuzzle,
+  type PuzzleRequest,
+  type StandalonePuzzle,
+} from '../rite/puzzle.ts';
 import type { RoomBoard } from './boards/boards.ts';
 import { ROOM_LEVELS, type RoomLevel } from './boards/dealing.ts';
 import type { Cell } from './boards/mask.ts';
-import { GAME_NAMES, type RoomOnlyGame } from './games.ts';
+import {
+  GAME_NAMES,
+  isPattern,
+  type RoomGame,
+  type RoomOnlyGame,
+} from './games.ts';
 import { dealSeal } from './seal/deal.ts';
 import { dealSouls } from './souls/deal.ts';
 
@@ -29,10 +39,14 @@ export type RoomPuzzle = {
   seed: string;
   /** With the three above it, everything it takes to deal this board again. */
   revision: number;
+  /** Its place in the campaign, whose boards no dealer made. */
+  campaignStage?: number;
   board: RoomBoard;
   /** One answer of possibly many: paths or wards. Never sent to a player. */
   answer: Cell[][];
 };
+/** A puzzle of any game, as the server keeps it. */
+export type AnyPuzzle = StandalonePuzzle | RoomPuzzle;
 
 /**
  * The puzzle a request names. It throws before anything is started or timed
@@ -52,4 +66,16 @@ export function dealRoomPuzzle({
     throw new UserError('This link needs a newer version of Fearville.');
   const { board, answer } = dealer(seed, level);
   return { pattern, level, seed, revision, board, answer };
+}
+
+/** Reads the published puzzle settings, or those of an older revision. */
+export type ReadGeneration = (revision?: number) => Promise<GenerationSnapshot>;
+/** The puzzle a request for any game names. */
+export async function dealPuzzle(
+  { pattern, ...rest }: PuzzleRequest<RoomGame>,
+  generation: ReadGeneration,
+): Promise<AnyPuzzle> {
+  return isPattern(pattern)
+    ? createPuzzle({ pattern, ...rest }, await generation(rest.revision))
+    : dealRoomPuzzle({ pattern, ...rest });
 }

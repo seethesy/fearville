@@ -19,7 +19,7 @@ import { PlayerAvatar } from '@/components/player-avatar';
 import { useAccount } from '@/components/hub/account-context';
 import { MOST_POINTS, STAR_POINTS } from '@/lib/puzzles/score';
 import type { CampaignProgress, PuzzleScore } from '@/lib/puzzles/types';
-import { PATTERNS, type Pattern } from '@/lib/rite/types';
+import { GAME_NAMES, type RoomGame } from '@/lib/puzzles/games';
 import { Star, StarArc, StarTotal } from './star';
 
 /** The levels one map holds: nine graves and the crypt they lead to. */
@@ -259,9 +259,9 @@ export function CampaignTab({
   onGame,
   onPlay,
 }: {
-  game: Pattern;
+  game: RoomGame;
   /** The other games with a campaign, in the order the name goes through. */
-  others: readonly Pattern[];
+  others: readonly RoomGame[];
   /** Undefined until the server has answered. */
   progress: CampaignProgress | undefined;
   busy: boolean;
@@ -269,7 +269,7 @@ export function CampaignTab({
   /** The level just left; `back` is its button. */
   left?: number;
   back: RefObject<HTMLButtonElement | null>;
-  onGame: (game: Pattern) => void;
+  onGame: (game: RoomGame) => void;
   onPlay: (level: number) => void;
 }) {
   const [selected, select] = useState<number>();
@@ -312,13 +312,15 @@ export function CampaignTab({
               disabled={busy}
               onClick={() => onGame(others[0])}
             >
-              {PATTERNS[game]}
+              {GAME_NAMES[game]}
               <ChevronDown size={22} aria-hidden="true" />
-              <span className="sr-only">, change to {PATTERNS[others[0]]}</span>
+              <span className="sr-only">
+                , change to {GAME_NAMES[others[0]]}
+              </span>
             </button>
           </h2>
         ) : (
-          <h2>{PATTERNS[game]}</h2>
+          <h2>{GAME_NAMES[game]}</h2>
         )}
         {progress && <StarTotal won={won} of={progress.levels * 3} />}
         <div aria-live="polite">

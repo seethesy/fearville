@@ -71,7 +71,8 @@ export const SWITCHES: SwitchDef[] = [
       ...(pattern === 'ritual' ? { initial: 'off' as const } : {}),
     }),
   ),
-  // The games of the Puzzle Room alone, off until they can be dealt and scored.
+  // The games of the Puzzle Room alone. Each starts off, for a person to try on
+  // staging before players see it.
   ...(Object.entries(ROOM_ONLY) as [RoomOnlyGame, string][]).map(
     ([game, label]) => ({
       key: gameSwitch(game),

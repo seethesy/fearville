@@ -7,15 +7,45 @@ import type { StandalonePuzzle } from '../rite/puzzle.ts';
 import type { Pattern } from '../rite/types.ts';
 import { CAMPAIGN_CASES } from './campaign-cases.ts';
 import { CAMPAIGN } from './campaign-data.ts';
-import { CAMPAIGN_LEVEL } from './games.ts';
+import { CAMPAIGN_LEVEL, type RoomGame } from './games.ts';
+import { type AnyPuzzle, type RoomPuzzle } from './room-deals.ts';
+import { SEAL_STAGES } from './seal/stages.ts';
+import { SOULS_STAGES } from './souls/stages.ts';
 
 /** How many levels a game's campaign has; 0 for a game without one. */
-export const campaignLength = (pattern: Pattern) =>
-  pattern === 'grid'
-    ? CAMPAIGN_CASES.length
-    : pattern === 'ritual'
-      ? 0
-      : CAMPAIGN[pattern].length;
+export function campaignLength(pattern: RoomGame) {
+  switch (pattern) {
+    case 'grid':
+      return CAMPAIGN_CASES.length;
+    case 'ritual':
+      return 0;
+    case 'souls':
+    case 'seal':
+      return ROOM_STAGES[pattern].length;
+    default:
+      return CAMPAIGN[pattern].length;
+  }
+}
+
+/** The games whose stages are written out with their answers. */
+const ROOM_STAGES = { souls: SOULS_STAGES, seal: SEAL_STAGES };
+const NO_STAGE = 'The campaign has no such level.';
+function roomStage(
+  pattern: keyof typeof ROOM_STAGES,
+  stage: number,
+): RoomPuzzle {
+  const known = ROOM_STAGES[pattern][stage - 1];
+  if (!known) throw new UserError(NO_STAGE);
+  return {
+    pattern,
+    level: CAMPAIGN_LEVEL,
+    seed: known.id,
+    revision: 0,
+    campaignStage: stage,
+    board: known.board,
+    answer: known.answer,
+  };
+}
 
 /** What campaign level `stage` puts on the table. */
 function stored(
@@ -60,10 +90,14 @@ function stored(
 export function campaignPuzzle(
   pattern: Pattern,
   stage: number,
-): StandalonePuzzle {
+): StandalonePuzzle;
+export function campaignPuzzle(pattern: RoomGame, stage: number): AnyPuzzle;
+export function campaignPuzzle(pattern: RoomGame, stage: number): AnyPuzzle {
+  if (pattern === 'souls' || pattern === 'seal')
+    return roomStage(pattern, stage);
   const seed = `campaign-${pattern}-${stage}`,
     puzzle = stored(pattern, stage, seed);
-  if (!puzzle) throw new UserError('The campaign has no such level.');
+  if (!puzzle) throw new UserError(NO_STAGE);
   return {
     pattern,
     level: CAMPAIGN_LEVEL,

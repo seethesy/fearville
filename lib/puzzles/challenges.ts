@@ -2,7 +2,7 @@ import { UserError } from '../http/response.ts';
 import { puzzleGameOn, type AnyFlags } from '../flags/catalog.ts';
 import { shownName, withProfile } from '../social/names.ts';
 import type { Challenge } from './types.ts';
-import type { Pattern } from '../rite/types.ts';
+import type { RoomGame } from './games.ts';
 
 /** When a recipient's attempt ended: solved, or given up. */
 const done = (row: string) => `COALESCE(${row}.solved,${row}.conceded)`;
@@ -83,7 +83,7 @@ export async function challengeBoard(
       `SELECT t.pattern,t.puzzle FROM puzzle_challenges c JOIN puzzle_attempts t ON t.id=c.attempt WHERE c.recipient=?1 AND c.id=?3 AND ${pending}`,
     )
     .bind(me, now, id)
-    .first<{ pattern: Pattern; puzzle: string }>();
+    .first<{ pattern: RoomGame; puzzle: string }>();
   if (!row) throw refused();
   return row;
 }

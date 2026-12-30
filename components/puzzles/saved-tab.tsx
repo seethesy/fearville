@@ -3,7 +3,7 @@
 import { useState, type RefObject } from 'react';
 import { Bookmark } from 'lucide-react';
 import type { SavedPuzzle } from '@/lib/puzzles/types';
-import { PATTERNS } from '@/lib/rite/types';
+import { GAME_NAMES } from '@/lib/puzzles/games';
 
 const stateOf = ({ available, solved }: SavedPuzzle) =>
   !available ? 'Unavailable' : solved ? 'Solved' : 'Unsolved';
@@ -47,7 +47,7 @@ export function SavedTab({
                 <button
                   type="button"
                   className="puzzle-saved-open"
-                  aria-label={`${PATTERNS[pattern]}, level ${level}, ${stateOf(puzzle).toLowerCase()}`}
+                  aria-label={`${GAME_NAMES[pattern]}, level ${level}, ${stateOf(puzzle).toLowerCase()}`}
                   ref={id === left ? back : undefined}
                   disabled={busy || !available}
                   onClick={() => onPlay(id)}
@@ -60,7 +60,7 @@ export function SavedTab({
                     draggable={false}
                   />
                   <span>
-                    <b>{PATTERNS[pattern]}</b>
+                    <b>{GAME_NAMES[pattern]}</b>
                     <small>
                       Level {level} · {stateOf(puzzle)}
                     </small>
@@ -69,7 +69,7 @@ export function SavedTab({
                 <button
                   type="button"
                   className="puzzle-saved-remove"
-                  aria-label={`Remove ${PATTERNS[pattern]}, level ${level}`}
+                  aria-label={`Remove ${GAME_NAMES[pattern]}, level ${level}`}
                   disabled={removing === id}
                   onClick={async (event) => {
                     // Its row goes: the focus stays in the list.
