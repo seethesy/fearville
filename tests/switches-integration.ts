@@ -400,7 +400,7 @@ void test('Feature switches', async (t) => {
       assert.equal((await readSquare(squares[0])).status, 200);
       await db
         .prepare(
-          "INSERT INTO feature_flags(key,environment,value,updated_by,updated_at) VALUES ('online','local','\"kill\"','admin',0)",
+          "INSERT INTO feature_flags(key,environment,value,updated_by,updated_at) VALUES ('online','local','\"kill\"','admin',0) ON CONFLICT DO UPDATE SET value=excluded.value",
         )
         .run();
       // Any console change drops the cached switches; this one tells no table.
