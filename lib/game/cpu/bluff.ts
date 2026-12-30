@@ -80,6 +80,34 @@ function agreed(
   return role;
 }
 /**
+ * The roles a player could still hide behind. Evil players with a plan look
+ * for one nobody claims. At a full table there may be none, and then a role a
+ * teammate only holds in reserve, or a Good player's, beats a teammate's own.
+ */
+function rolesLeft(
+  { mind, open }: Sight,
+  usable: (role: string) => boolean,
+  taken: (role: string) => boolean,
+): string[] {
+  const roles = rolesInScript(open)
+    .map((r) => r.id)
+    .filter((id) => isVillager(id) && usable(id));
+  if (!mind.pact) return roles;
+  const mates = Object.entries(mind.pact).filter(([id]) => id !== mind.seat);
+  const claims = claimedRoles(open);
+  const told = mates.map(([id]) => claims[id]);
+  const first = mates.map(([, planned]) => planned[0]);
+  const spare = mates.flatMap(([, planned]) => planned);
+  const free = roles.filter((id) => !taken(id) && !first.includes(id));
+  return (
+    [
+      free.filter((id) => !spare.includes(id)),
+      free,
+      roles.filter((id) => !told.includes(id) && !first.includes(id)),
+    ].find((list) => list.length) ?? []
+  );
+}
+/**
  * Picks the role to hide behind, once, and again if somebody proves it
  * theirs. Evil players with a plan keep to it, and pick another while they
  * still can when somebody claims the role first.
@@ -100,20 +128,12 @@ export function chooseBluff(sight: Sight, draw: Draw): void {
   );
   if (said && mind.bluff) return;
   const planned = agreed(sight, draw, (role) => usable(role) && !taken(role));
-  const theirs = new Set(
-    Object.entries(mind.pact ?? {}).flatMap(([id, roles]) =>
-      id === mind.seat ? [] : roles,
-    ),
-  );
-  const options = rolesInScript(open)
-    .filter((r) => isVillager(r.id) && usable(r.id) && !theirs.has(r.id))
-    .filter((r) => !mind.pact || !taken(r.id))
-    .map(({ id }): Option<string> => {
-      const score =
-        bluffScore(sight, id) -
-        (taken(id) && atLeast(mind.cpu.skill, 'Casual') ? 0.35 : 0);
-      return { value: id, label: id, score, why: '' };
-    });
+  const options = rolesLeft(sight, usable, taken).map((id): Option<string> => {
+    const score =
+      bluffScore(sight, id) -
+      (taken(id) && atLeast(mind.cpu.skill, 'Casual') ? 0.35 : 0);
+    return { value: id, label: id, score, why: '' };
+  });
   // Every role proven to be another's: the first story stands.
   if (!planned && !options.length) return;
   mind.bluff =

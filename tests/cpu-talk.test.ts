@@ -7,6 +7,7 @@ import { sightOf } from '../lib/ai-games/moment.ts';
 import { ENGINE, copyOf, type Match } from '../lib/ai-games/state.ts';
 import type { MatchEvent } from '../lib/ai-games/events.ts';
 import { chooseBluff } from '../lib/game/cpu/bluff.ts';
+import { isVillager, rolesInScript } from '../lib/game/cpu/lore.ts';
 import { nominateDecision } from '../lib/game/cpu/day.ts';
 import { think } from '../lib/game/cpu/think.ts';
 import { townIssue } from '../lib/game/cpu/truth.ts';
@@ -301,6 +302,27 @@ void test('an Evil player whose claim somebody takes first picks another that is
     mind.strayed!,
     /Somebody else has claimed the .+, so I left our plan/,
   );
+});
+
+void test('with every role claimed, an Evil player takes a Good player’s and never a teammate’s', () => {
+  const m = dealt('horrors', EIGHT, 'taken');
+  until(m, (x) => x.game.phase === 'discovery');
+  forget(m);
+  const mind = m.minds.find((x) => x.seat === 's7')!;
+  const roles = rolesInScript(m.open)
+    .map((r) => r.id)
+    .filter(isVillager);
+  const mates = mind.pact!.s8[1];
+  says(m, 's8', { kind: 'role', role: mates });
+  // Nobody has shown any of it to be true, so each can still be told.
+  for (const role of roles)
+    if (role !== mates) says(m, 's1', { kind: 'role', role });
+  m.open.spoken.forEach((s, i) => {
+    if (s.by === 's1') s.by = `g${i}`;
+  });
+  mind.bluff = mates;
+  chooseBluff(seen(m, 's7'), () => 0.5);
+  assert.ok(mind.bluff && mind.bluff !== mates, mind.bluff);
 });
 
 // ---------------------------------------------------------------- tells
