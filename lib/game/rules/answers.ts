@@ -34,7 +34,7 @@ export type AnswerRule = {
   differs: string;
   /** The word that stands for an empty list, such as "nobody". */
   nothing?: string;
-  /** The truth cannot be worked out here, so any answer is allowed. */
+  /** No one answer is the true one, so any is allowed. */
   open?: boolean;
 };
 

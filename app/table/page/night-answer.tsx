@@ -64,6 +64,11 @@ export function NightAnswerField({
               : ' A false answer is suggested. Change it if you like.')}
         </p>
       )}
+      {answer.open && (
+        <p className="night-truth">
+          You decide: both answers are allowed. {answer.open} is suggested.
+        </p>
+      )}
       {spec.kind === 'fields' && answer.truth && (
         <p className="night-truth">
           {unwell && <strong>True: </strong>}

@@ -42,7 +42,7 @@ import {
 } from '../hof/night.ts';
 
 import {
-  isSinful,
+  sinfulDecides,
   checkedAlignment,
   isWoken,
   wakesAbility,
@@ -108,6 +108,20 @@ function mayorFields(
     'The Mayor sees the three roles in alphabetical order, so the order never shows which one is the mask.',
   );
 }
+/** Who counts as a Horror for the Detective, and where the answer is open. */
+function detectiveNotes(g: Game) {
+  const marked = g.players.find((q) => q.id === g.redHerring);
+  const cursed = g.players
+    .filter((q) => q.curse === 'sinful' && q.id !== marked?.id)
+    .map((q) => q.name);
+  return [
+    'Yes if either player is a Horror.',
+    marked &&
+      `${marked.name} is the Detective’s Sinful Villager and always counts as a Horror.`,
+    cursed.length &&
+      `${cursed.join(' and ')} ${cursed.length > 1 ? 'have' : 'has'} the Sinful curse. In a pair with no Horror, you decide: Yes or No.`,
+  ].filter((line) => typeof line === 'string');
+}
 // Night task fields for Horrors of Fearville abilities. Target selects for
 // abilities that choose players are added by hmsNightFields.
 export function hofNightFields(
@@ -161,7 +175,7 @@ export function hofNightFields(
           `${nameOf(g, value(key) ?? '')} is with the Body Double: ${p.name} registers as Evil, so this visit goes to ${bd.name} instead. ${p.name} is not told.`,
         );
     }
-  const answer = (calc: string) => {
+  const answer = (calc: string, how = 'Calculated') => {
     fields.push(
       select(
         'info',
@@ -174,7 +188,7 @@ export function hofNightFields(
         '',
       ),
     );
-    if (calc) notes.push('Calculated: ' + calc + '.');
+    if (calc) notes.push(`${how}: ${calc}.`);
   };
   switch (t.role) {
     case 'fractured':
@@ -256,11 +270,11 @@ export function hofNightFields(
     }
     case 'detective': {
       const [a, b] = [chosen('target'), chosen('target2')];
-      answer(a && b ? detectiveAnswer(g, a, b) : '');
-      const sinful = g.players.filter((q) => isSinful(g, q));
-      notes.push(
-        `Sinful: ${sinful.map((q) => q.name).join(', ') || 'nobody'}. Yes if either player is a Horror or Sinful.`,
+      answer(
+        a && b ? detectiveAnswer(g, a, b) : '',
+        a && b && sinfulDecides(g, [a, b]) ? 'Suggested' : 'Calculated',
       );
+      notes.push(...detectiveNotes(g));
       break;
     }
     case 'judge': {

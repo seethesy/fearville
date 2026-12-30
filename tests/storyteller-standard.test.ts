@@ -695,6 +695,43 @@ void test('the Sinful Curse never lands on the Detective’s Sinful Villager, an
   assert.equal(herring.curse, undefined);
 });
 
+void test('the server always tells the Detective Yes about a Sinful player, and the clue counts as a misleading one', async () => {
+  const roles = [
+    'detective',
+    'hoflibrarian',
+    'judge',
+    'apothecary',
+    'mortician',
+    'teacher',
+    'watchman',
+    'executioner',
+    'basilisk',
+    'monster',
+  ];
+  const table = dealt('horrors-10-fear-and-fire', roles, {
+    curses: [curse('vengeful', 5, 'mortician'), curse('sinful', 7, 'watchman')],
+    sinfulRole: 'teacher',
+    sinfulSeat: 6,
+    chargeRole: 'judge',
+    masks: ['doctor', 'vigilante', 'pastor'],
+  });
+  await play(
+    table,
+    {
+      nights: { 1: { 1: [2, 7], 3: [2, 4], 4: [2], 9: [5] } },
+      days: {},
+    },
+    { until: (t) => t.game.phase !== 'night' },
+  );
+  const g = table.game;
+  assert.equal(g.director?.pause, undefined);
+  assert.equal(told(g, 1).at(-1), 'Seat 2 and Seat 7: Yes.');
+  const fact = table.record.facts.find((f) => f.ability === 'detective')!;
+  assert.deepEqual(fact.mistaken, [
+    { seat: seatId(7), role: 'watchman', via: 'curse' },
+  ]);
+});
+
 // ---- Tables outside the list stay manual ------------------------------------
 
 void test('a dealt table whose roles or curses are not on the list cannot be handed to the server', () => {
