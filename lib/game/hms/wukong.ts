@@ -87,7 +87,7 @@ const SINGLE = [
 const USES: Record<string, string> = {
   comet: 'Choose a player. At dawn everyone learns whether they are Evil.',
   priest: 'Choose a dead Villager to bring back at dawn.',
-  gravedigger: 'Choose a dead Villager whose ability you adopt at dawn.',
+  gravedigger: 'Choose a dead Villager whose ability you have from tomorrow.',
   necromancer: 'Choose a dead Haunt to bring back at dawn.',
   phobos:
     'Choose another player. Anyone else who visits them tonight is feared.',

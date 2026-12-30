@@ -1,4 +1,4 @@
-// The declarations of Divine Celestials: the Polestar's shield and the Dying
+// The declarations of Divine Celestials: the Sunlight's shield and the Dying
 // Star's supernova. Who may make one and whether it is true is in
 // rules/claims.ts.
 import { setPhase } from '../engine/phase.ts';

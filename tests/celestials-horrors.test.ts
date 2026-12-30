@@ -36,7 +36,7 @@ const doomed = (g: Game) => {
 // ---------------------------------------------------------------- Shinigami
 
 // Seat 1 Halo, 2 Insomniac, 3 Stargazer, 4 Priest, 5 Astronaut, 6 Comet,
-// 7 Polestar, 8 Quasar, 9 Astrophage, 10 Shinigami.
+// 7 Sunlight, 8 Quasar, 9 Astrophage, 10 Shinigami.
 const MARKED = [
   'halo',
   'insomniac',
@@ -112,11 +112,11 @@ void test('a revived player is offered as a free mark beside the visit, which no
     ['Marked (free)', 'Marked'],
   );
   // Only the Shinigami and the Storyteller know of any mark.
-  for (const n of [1, 2, 4, 9])
-    assert.doesNotMatch(
-      JSON.stringify(view(g, seat(g, n), 1, clock)),
-      /[Mm]arked/,
-    );
+  for (const n of [1, 2, 4, 9]) {
+    const page = JSON.stringify(view(g, seat(g, n), 1, clock));
+    // A hint of the Priest's says that a revived player may be marked again.
+    assert.doesNotMatch(page.replaceAll('may be marked again', ''), /marked/i);
+  }
   assert.match(
     view(g, seat(g, 10), 1, clock).controls.find((c) => c.action === 'reap')!
       .description!,
@@ -181,7 +181,7 @@ void test('a kept recap names the Shinigami as the role is called now', () => {
 // ------------------------------------------------------------- Solar Eclipse
 
 // Seat 1 Halo, 2 Insomniac, 3 Stargazer, 4 Priest, 5 Astronaut, 6 Comet,
-// 7 Polestar, 8 Quasar, 9 Astrophage, 10 Solar Eclipse.
+// 7 Sunlight, 8 Quasar, 9 Astrophage, 10 Solar Eclipse.
 const DARKENED = [...MARKED.slice(0, 9), 'solareclipse'];
 const fall = (g: Game) => execute(g, host, { action: 'eclipseFalls' }, later());
 const falls = (g: Game) =>
@@ -351,7 +351,7 @@ void test('a night that is skipped has no visit', () => {
 // ---------------------------------------------------------------- Dreameater
 
 // Seat 1 Halo, 2 Insomniac, 3 Stargazer, 4 Priest, 5 Astronaut, 6 Comet,
-// 7 Polestar, 8 Quasar, 9 Astrophage, 10 Dreameater.
+// 7 Sunlight, 8 Quasar, 9 Astrophage, 10 Dreameater.
 const DREAMT = [...MARKED.slice(0, 9), 'dreameater'];
 const guess = (g: Game, ...rows: [number, string][]) =>
   choose(g, 10, {

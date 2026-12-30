@@ -142,7 +142,7 @@ test('their card says what they hold, and no other character has that part', asy
     'ShinigamiNo limit',
     'Solar EclipseNo limit',
     'CometUsed',
-    expect.stringMatching(/^(Sunlight|Polestar)1 use$/),
+    expect.stringMatching(/^Sunlight1 use$/),
   ]);
   await expect.element(button('Name every role')).toBeVisible();
   await screen.rerender(card(inject('tables').celestials.comet.night));

@@ -315,7 +315,7 @@ void test('the Astrologist learns a new in-play Villager role every night until 
   // A Villager role that comes into play later can still be learned.
   P(g, 9).role = P(g, 9).shown = 'polestar';
   resolve(g);
-  assert.match(lastMessage(g, 2), /The stars show you the Polestar\./);
+  assert.match(lastMessage(g, 2), /The stars show you the Sunlight\./);
 });
 void test('a Gravedigger who took the Astrologist’s ability keeps their own list', () => {
   const g = game(AFTERLIFE.map((r) => (r === 'halo' ? 'astrologist' : r)));
@@ -736,7 +736,7 @@ void test('a dead Vengeful player declares; a Good target dies, and of an Evil o
   assert.equal(P(g, 3).alive, false);
 });
 
-void test('a Sinful Villager registers as Evil to Divine Celestials checks', () => {
+void test('a Sinful Villager counts as Evil to Divine Celestials checks', () => {
   const g = game(
     ['astronaut', 'insomniac', 'stargazer', 'prophet', 'astrophage', 'miasma'],
     { 1: 'sinful' },
@@ -827,9 +827,9 @@ const VILLAGER_TEXT: Record<string, string> = {
   astrologist:
     'Every night, learn another Villager role in play, until you know them all.',
   astronaut:
-    'At the start of the game, learn how many seats away the nearest player who registers as Evil sits.',
+    'At the start of the game, learn how many seats away the nearest Evil player sits.',
   stargazer:
-    'At the start of the game, visit a player. Each night after, learn the names of players who visit them.',
+    'At the start of the game, visit a player. Every night after, learn the names of the players who visit them.',
   prophet:
     'Once per game, at night, name 3 Villager roles you think are in play. If you are right about any, learn who has one of them.',
   quasar: 'Once per game, at night, learn who every player visited tonight.',
@@ -847,7 +847,7 @@ const VILLAGER_TEXT: Record<string, string> = {
   celestial:
     'While you are alive, other Good players can’t die during the day. If you are executed, the Storyteller makes one Villager Drunk. Evil knows if a Celestial is in play, and 2 more Villagers start the game cursed.',
   polestar:
-    'Once per game, during the day, declare another player. They cannot be executed today.',
+    'Once per game, during the day, declare another player that cannot be executed today.',
 };
 void test('the Villagers use the script’s text', () => {
   for (const [id, want] of Object.entries(VILLAGER_TEXT)) {
@@ -1229,7 +1229,7 @@ void test('the Eclipse’s player survives a Horror kill; no self-visit, not on 
   assert.equal(P(g, 4).alive, true, 'the Eclipse saves them');
   assert.equal(P(g, 6).alive, false);
 });
-void test('the Polestar’s declaration is public, and its player leading the vote means no execution', () => {
+void test('the Sunlight’s declaration is public, and its player leading the vote means no execution', () => {
   const g = warded(2);
   finishNight(g);
   const star = { id: P(g, 4).id, host: false };
@@ -1244,7 +1244,7 @@ void test('the Polestar’s declaration is public, and its player leading the vo
       view(g, { id: p.id, host: false }, 1, clock).messages.some(
         (m) =>
           m.text ===
-          'P4 declares: I am the Polestar, and P5 can’t be executed today.',
+          'P4 declares: I am the Sunlight, and P5 can’t be executed today.',
       ),
       p.name,
     );
@@ -1263,7 +1263,7 @@ void test('the Polestar’s declaration is public, and its player leading the vo
   ];
   assert.throws(
     () => execute(g, host, { action: 'execute', target: P(g, 5).id }, later()),
-    /Polestar/,
+    /Sunlight/,
   );
   execute(g, host, { action: 'finishDay' }, later());
   assert.equal(g.phase, 'night');
@@ -1345,7 +1345,7 @@ const EVIL_TEXT: Record<string, string> = {
   nightmare:
     'If you are executed, visit a player the next night. If they have an active night ability that selects players, learn their role and your Horror learns their identity and role. Once, on a later night, you may redirect one of their submitted visits to a player you choose. They are not told.',
   astrophage:
-    'Once per game, during the day, you may secretly end the day. Nominations stop at once. You cannot do this with four or fewer living players.',
+    'Once per game, during the day, you may secretly end the day at once. You can’t do this with 4 or fewer living players.',
   grimreaper:
     'Every night, visit a player to mark them. During the day, you may secretly reap: every marked player dies. You may also mark any revived player without using your visit.',
   werewolf:
@@ -1491,7 +1491,7 @@ const PLUS_NEW: Record<string, [string, string, string]> = {
   asterism: [
     'Constellation',
     'townsfolk',
-    'At the start of the game, learn three other players. Exactly one of them registers as Evil.',
+    'At the start of the game, learn 3 players. Exactly 1 of them is Evil.',
   ],
   nova: [
     'Nova',
@@ -1521,7 +1521,7 @@ void test('the four Plus roles have their text and a tip, in Plus only', () => {
   // The retired Holy Moon and Stars Constellation still loads.
   assert.equal(role('constellation')?.team, 'outsider');
 });
-void test('the Constellation learns three other players, exactly one registering Evil (Sinful counts)', () => {
+void test('the Constellation learns three other players, exactly one counting as Evil (Sinful counts)', () => {
   const g = game(
     [
       'asterism',
@@ -1755,7 +1755,7 @@ void test('a Drunk or feared Guardian Angel’s ward stays dead', () => {
   assert.equal(P(g, 2).alive, false);
   assert.ok(!P(g, 1).used, 'the return is not spent');
 });
-void test('the Polestar declares another player; a Drunk Polestar’s declaration fails', () => {
+void test('the Sunlight declares another player; a Drunk Sunlight’s declaration fails', () => {
   const g = warded(2);
   finishNight(g);
   const star = { id: P(g, 4).id, host: false };
@@ -1937,7 +1937,7 @@ function afterlife(seat: number) {
 void test('the afterlife roles use the script’s text', () => {
   const text: Record<string, string> = {
     gravedigger:
-      'Once per game, at night, visit a dead Villager. At dawn, you may adopt their eligible ability for the rest of the game, retaining your own role and alignment.',
+      'Once per game, at night, visit a dead Villager. From tomorrow, you have their ability for the rest of the game.',
     medium:
       'Once per game, at night after the first, visit a dead Villager. Tonight they may use an eligible night ability as if alive. You share a private chat with them until dawn.',
     priest:
@@ -1961,7 +1961,10 @@ void test('a Gravedigger adopts a dead Halo’s ability from the next night and 
   assert.deepEqual(P(g, 1).copy, { role: 'halo', from: P(g, 4).id });
   assert.equal(P(g, 1).role, 'gravedigger');
   assert.equal(P(g, 1).used, true);
-  assert.match(lastMessage(g, 1), /You adopt the Halo ability/);
+  assert.match(
+    lastMessage(g, 1),
+    /^You have the Halo ability for the rest of the game\.\n/,
+  );
   assert.equal(
     view(g, { id: P(g, 1).id, host: false }, 1, clock).character?.name,
     'Gravedigger',
@@ -1971,10 +1974,7 @@ void test('a Gravedigger adopts a dead Halo’s ability from the next night and 
   choose(g, 1, { target: P(g, 6).id });
   upTo(g, 'halo');
   resolve(g);
-  assert.match(
-    lastMessage(g, 1),
-    /living neighbors register as Evil|of P6’s living neighbors/,
-  );
+  assert.match(lastMessage(g, 1), /of P6’s living neighbors/);
 });
 void test('a Gravedigger can’t adopt a Medium, Priest, starting ability or a Haunt’s', () => {
   for (const seat of [3, 2, 6, 9]) {
@@ -2072,12 +2072,15 @@ void test('an Amnesiac Gravedigger adopts an ability without learning a role’s
   finishNight(g);
   assert.deepEqual(P(g, 1).copy, { role: 'halo', from: P(g, 4).id });
   const text = lastMessage(g, 1);
-  assert.match(text, /You adopt another player’s ability/);
+  assert.match(
+    text,
+    /^You have another player’s ability for the rest of the game\.$/,
+  );
   assert.doesNotMatch(text, /Gravedigger|Halo/);
   assert.ok(!text.includes(role('halo')!.description));
 });
 
-void test('an Amnesiac who declares that they are the Polestar uses the ability, and their control says no more than anybody’s', () => {
+void test('an Amnesiac who declares that they are the Sunlight uses the ability, and their control says no more than anybody’s', () => {
   const g = game(KEEPERS, { 3: 'amnesiac' }, '', (g) => {
     P(g, 1).charge = P(g, 2).id;
   });

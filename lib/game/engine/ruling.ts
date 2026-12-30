@@ -30,7 +30,7 @@ export type NoLeader = '' | 'none' | 'tied' | 'pardoned' | 'shielded' | 'dead';
 
 /**
  * Whom today's votes execute: the one player with the most, among those with
- * enough. Nobody once a pardon worked, while the Polestar shields that
+ * enough. Nobody once a pardon worked, while the Sunlight shields that
  * player, or when they have died since: it never passes to a runner-up. Votes
  * closed after a supernova took that player stand on their own.
  * `about` is the player a reason is about.
@@ -80,12 +80,12 @@ export function executePlayer(g: Game, c: Command, now: number): string {
   );
   const p = person(g, clean(c.target));
   requireThat(p.alive, 'Choose a living player.');
-  // The Polestar's player can't be executed today, and if they
+  // The Sunlight's player can't be executed today, and if they
   // lead the vote nobody is.
   const shielded = polestarShielded(g);
   enforce(
     !shielded || (shielded !== p.id && candidate(g).target !== shielded),
-    `The Polestar shielded ${nameOf(g, shielded)} today: ${shielded === p.id ? 'they can’t be executed' : 'they lead the vote, so nobody is executed'}.`,
+    `The Sunlight shielded ${nameOf(g, shielded)} today: ${shielded === p.id ? 'they can’t be executed' : 'they lead the vote, so nobody is executed'}.`,
     c,
   );
   const voted = dayLeader(g).leader === p.id;

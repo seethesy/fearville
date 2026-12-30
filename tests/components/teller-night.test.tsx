@@ -210,14 +210,14 @@ test('three picks and an answer finish on the smallest phone with the button on 
 });
 
 test('a refused answer says why beside the field and keeps the button gray', async () => {
-  await open('constellation', { refuse: 'Exactly one must register as Evil.' });
+  await open('constellation', { refuse: 'Exactly one must count as Evil.' });
   for (const name of ['P2', 'P3', 'P4'])
     await tiles('3 players')
       .getByRole('button', { name: new RegExp(`^${name}`) })
       .click();
   await expect
     .element(page.getByRole('alert'))
-    .toHaveTextContent('Exactly one must register as Evil.');
+    .toHaveTextContent('Exactly one must count as Evil.');
   await expect.element(tell).toBeDisabled();
 });
 

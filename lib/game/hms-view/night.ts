@@ -202,7 +202,7 @@ const DEAD_VISITS: Record<string, string> = {
   necromancer:
     'A dead Haunt returns at dawn as themselves. Anyone else: nothing happens.',
   gravedigger:
-    'At dawn they adopt a dead Villager’s night information or protection ability, or the Sunlight’s, and keep their own role. Any other pick: nothing happens.',
+    'From dawn they also have a dead Villager’s ability, if it is one that tells them something at night, or the Sunlight’s or Amaterasu’s. Any other pick: nothing happens.',
   medium:
     'Once per game. A dead Villager gets a private chat and, if their ability is a night information or protection ability that isn’t spent, may use it tonight. Anyone else: nothing happens.',
 };
@@ -223,7 +223,7 @@ function constellationFields(
     .filter((q) => q.id !== p?.id && registersEvil(g, q))
     .map((q) => q.name);
   notes.push(
-    `Registering as Evil: ${evil.join(', ') || 'nobody'}. The true answer has exactly one of them.`,
+    `Players who count as Evil: ${evil.join(', ') || 'nobody'}. The true answer has exactly one of them.`,
     'Pick three other players. An impaired Constellation may be shown any three.',
   );
 }

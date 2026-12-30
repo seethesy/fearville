@@ -162,7 +162,7 @@ export function celestialAnswer(
         kind: 'fields',
         label: 'What they learn',
         fields: ['star1', 'star2', 'star3'],
-        truth: `Registering as Evil: ${evil.map((q) => q.name).join(', ') || 'nobody'}. The true answer has exactly one of them.`,
+        truth: `Players who count as Evil: ${evil.map((q) => q.name).join(', ') || 'nobody'}. The true answer has exactly one of them.`,
       };
     }
   }

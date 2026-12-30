@@ -466,7 +466,7 @@ void test('a table saved with a declaration of its earlier form opens, waits for
   }
 });
 
-void test('a Polestar’s shield is anybody’s to declare in Divine Celestials', () => {
+void test('a Sunlight’s shield is anybody’s to declare in Divine Celestials', () => {
   const g = table(
     ['polestar', 'halo', 'comet', 'eclipse', 'prophet', 'werewolf'],
     'discussion',
@@ -475,7 +475,7 @@ void test('a Polestar’s shield is anybody’s to declare in Divine Celestials'
   declare(g, 2, 'polestar', 4);
   assert.equal(
     told(g).at(-1),
-    'P2 declares: I am the Polestar, and P4 can’t be executed today.',
+    'P2 declares: I am the Sunlight, and P4 can’t be executed today.',
   );
   assert.equal(asked(g), 'P2 is the Halo. Nothing happens.');
   rule(g);

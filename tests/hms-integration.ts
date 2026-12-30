@@ -136,11 +136,11 @@ async function confirmNext(t: Table, extra = {}) {
       command.poisonAcknowledged = true;
     }
     // The Constellation's three players are the Storyteller's
-    // pick. The form's note names who registers Evil: take one of them and
+    // pick. The form's note names who counts as Evil: take one of them and
     // two others.
     const stars = c.fields.find((f) => f.key === 'star1');
     if (stars) {
-      const evil = (c.description.match(/\(([^)]*) do\)/)?.[1] ?? '')
+      const evil = (c.description.match(/count as Evil: ([^.]*)\./)?.[1] ?? '')
         .split(', ')
         .filter(Boolean);
       // Option labels read "seat. Name (Role)".

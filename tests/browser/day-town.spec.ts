@@ -253,7 +253,7 @@ test.describe('declarations', () => {
     const deeds: [string, string, string][] = [
       ['hagDeclare', 'Declare a player (Vengeful)', 'Declare Player 5'],
       ['magistrateDeclare', 'Magistrate', 'Declare the pardon'],
-      ['polestar', 'Polestar', 'Declare a shield for Player 5'],
+      ['polestar', 'Sunlight', 'Declare a shield for Player 5'],
       ['dyingStar', 'Dying Star', 'Declare a supernova with Player 5'],
       ['astrophage', 'End the day early', 'End the day'],
       ['amaterasu', 'Skip tonight', 'Skip tonight'],

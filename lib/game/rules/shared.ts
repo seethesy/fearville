@@ -528,7 +528,7 @@ export function nightmareRedirect(g: Game) {
 /** The most extra lives a Storyteller can give. Wukong gains one with nearly
  * every visit, so theirs has room for as many. */
 export const maxLives = (p: Player) => (p.role === 'wukong' ? MAX_PLAYERS : 3);
-// The player the Polestar shielded from execution today.
+// The player the Sunlight shielded from execution today.
 export const polestarShielded = (g: Game) =>
   g.hms?.polestar?.day === g.day ? g.hms.polestar.target : '';
 export function clean(x: unknown, max = 500) {

@@ -367,7 +367,7 @@ function resolveReading(
   return text;
 }
 // The Plus Constellation. The Storyteller picks three other players; exactly
-// one registers as Evil unless the player is impaired.
+// one counts as Evil unless the player is impaired.
 function resolveAsterism(
   g: Game,
   c: Command,
@@ -384,7 +384,7 @@ function resolveAsterism(
   const evil = picks.filter((id) => registersEvil(g, person(g, id))).length;
   enforce(
     !fine || evil === 1,
-    'Exactly one of the three must register as Evil.',
+    'Exactly one of the three must count as Evil.',
     c,
   );
   const names = picks.map((id) => nameOf(g, id));
@@ -397,7 +397,7 @@ function resolveAsterism(
     ],
     [names.join(', '), [playersPart(picks.map((id) => person(g, id)))]],
   );
-  return `Constellation learns ${names.join(', ')} (${evil} registering Evil).`;
+  return `Constellation learns ${names.join(', ')} (${evil} of them ${evil === 1 ? 'counts' : 'count'} as Evil).`;
 }
 // The use is spent even when impaired.
 function resolveNova(

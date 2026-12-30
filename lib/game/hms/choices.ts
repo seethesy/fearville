@@ -152,7 +152,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
               r === 'medium'
                 ? 'to reach tonight'
                 : r === 'gravedigger'
-                  ? 'whose ability you adopt at dawn'
+                  ? 'whose ability you have from tomorrow'
                   : 'to bring back at dawn'
             }, or pass to save it.`,
         once: { ask: 'Visit {who}?' },

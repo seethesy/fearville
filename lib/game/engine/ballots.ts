@@ -48,7 +48,7 @@ export function finishDay(
     return nightBegun(g);
   }
   // A Magistrate's pardon stops every execution today; so does
-  // the Polestar's shield when its player leads the vote.
+  // the Sunlight's shield when its player leads the vote.
   const top = candidate(g).target;
   const shielded = !!top && top === polestarShielded(g);
   const leader = rulesFor(g).pardoned?.(g) || shielded ? '' : top;
@@ -81,7 +81,7 @@ export function finishDay(
       : rulesFor(g).pardoned?.(g)
         ? 'Pardoned: no execution today. '
         : shielded
-          ? 'The Polestar’s shield holds: no execution today. '
+          ? 'The Sunlight’s shield holds: no execution today. '
           : 'No execution today. ') + nightBegun(g)
   );
 }

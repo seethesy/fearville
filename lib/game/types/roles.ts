@@ -56,13 +56,13 @@ export const HMS_ROLES: RoleDef[] = [
     'astronaut',
     'Astronaut',
     'townsfolk',
-    'At the start of the game, learn how many seats away the nearest player who registers as Evil sits.',
+    'At the start of the game, learn how many seats away the nearest Evil player sits.',
   ],
   [
     'stargazer',
     'Stargazer',
     'townsfolk',
-    'At the start of the game, visit a player. Each night after, learn the names of players who visit them.',
+    'At the start of the game, visit a player. Every night after, learn the names of the players who visit them.',
   ],
   [
     'prophet',
@@ -86,7 +86,7 @@ export const HMS_ROLES: RoleDef[] = [
     'gravedigger',
     'Gravedigger',
     'townsfolk',
-    'Once per game, at night, visit a dead Villager. At dawn, you may adopt their eligible ability for the rest of the game, retaining your own role and alignment.',
+    'Once per game, at night, visit a dead Villager. From tomorrow, you have their ability for the rest of the game.',
   ],
   [
     'priest',
@@ -144,9 +144,9 @@ export const HMS_ROLES: RoleDef[] = [
   ],
   [
     'polestar',
-    'Polestar',
+    'Sunlight',
     'townsfolk',
-    'Once per game, during the day, declare another player. They cannot be executed today.',
+    'Once per game, during the day, declare another player that cannot be executed today.',
   ],
   [
     'amaterasu',
@@ -208,7 +208,7 @@ export const HMS_ROLES: RoleDef[] = [
     'asterism',
     'Constellation',
     'townsfolk',
-    'At the start of the game, learn three other players. Exactly one of them registers as Evil.',
+    'At the start of the game, learn 3 players. Exactly 1 of them is Evil.',
   ],
   [
     'nova',
@@ -256,7 +256,7 @@ export const HMS_ROLES: RoleDef[] = [
     'astrophage',
     'Astrophage',
     'minion',
-    'Once per game, during the day, you may secretly end the day. Nominations stop at once. You cannot do this with four or fewer living players.',
+    'Once per game, during the day, you may secretly end the day at once. You can’t do this with 4 or fewer living players.',
   ],
   [
     'grimreaper',
@@ -700,6 +700,7 @@ export const role = (id: string) => ALL_ROLES.find((r) => r.id === id);
 /** Other names that saved recaps and messages hold for a role, and its id. */
 const SAVED_NAMES: Record<string, string> = {
   'Grim Reaper': 'grimreaper',
+  Polestar: 'polestar',
   Apothecary: 'apothecary',
   Gargoyle: 'sphinx',
   Hexer: 'hexer',

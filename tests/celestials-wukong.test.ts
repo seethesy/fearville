@@ -789,7 +789,7 @@ void test('nothing about Wukong reaches another player', () => {
     assert.doesNotMatch(text, /wukong|Wukong/, `seat ${seat}`);
     assert.doesNotMatch(
       text,
-      /gain|extra life|Every role|"held"/i,
+      /\bgain|extra life|Every role|"held"/i,
       `seat ${seat}`,
     );
     assert.equal(own(g, seat).wukong, null);

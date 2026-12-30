@@ -226,28 +226,21 @@ const usesOf = (p: Player | undefined) => ({
 });
 /** The same as a card, which hides as much. */
 function copyCard(p: Player, adopted: string): MessageCard {
-  const title = inherits(p) ? 'You gain an ability' : 'You adopt an ability';
+  const title = 'You gain an ability';
   if (p.curse === 'amnesiac')
     return messageCard(title, [words(copyText(p, adopted))]);
   return messageCard(title, [
     ...(inherits(p) ? [words('Your lover has died.')] : []),
     { kind: 'role', role: adopted },
     words('You have this ability for the rest of the game.'),
-    ...(p.curse === 'fractured'
-      ? []
-      : [words(`You are still the ${roleName(p.role)}.`)]),
   ]);
 }
 /** Their own Star-crossed ability brings them another's. */
 const inherits = (p: Player) => p.role === 'starcrossed';
-// The private message on adopting an ability. An Amnesiac
-// never learns a role's name, so neither the adopted ability nor their own is
-// named; a Fractured player is never told which of their two roles is theirs.
+// The private message on gaining an ability. It never names their own role,
+// which a Fractured player isn't told, and an Amnesiac hears no role's name.
 function copyText(p: Player, adopted: string) {
   if (p.curse === 'amnesiac')
-    return `You ${inherits(p) ? 'gain' : 'adopt'} another player’s ability for the rest of the game. You keep your own character, alignment and curse.`;
-  const ability = `${inherits(p) ? 'Your lover has died. You gain' : 'You adopt'} the ${roleName(adopted)} ability for the rest of the game.`;
-  const own =
-    p.curse === 'fractured' ? '' : ` You are still the ${roleName(p.role)}.`;
-  return `${ability}${own}\n${role(adopted)?.description}`;
+    return 'You have another player’s ability for the rest of the game.';
+  return `${inherits(p) ? 'Your lover has died. ' : ''}You have the ${roleName(adopted)} ability for the rest of the game.\n${role(adopted)?.description}`;
 }

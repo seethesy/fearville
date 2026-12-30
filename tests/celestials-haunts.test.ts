@@ -382,7 +382,7 @@ void test('a table saved with the old Black Hole goes on without Sinful Villager
 
 // --------------------------------------------------------------- Dying Star
 
-// Seat 1 Halo, 2 Polestar, 3 Celestial, 4 Astronaut, 5 Insomniac, 6 Comet,
+// Seat 1 Halo, 2 Sunlight, 3 Celestial, 4 Astronaut, 5 Insomniac, 6 Comet,
 // 7 Dying Star, 8 Dreameater.
 const SKY = [
   'halo',

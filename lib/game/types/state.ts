@@ -1014,5 +1014,5 @@ export type DeclarationKind =
   | 'pardon' // Magistrate
   | 'roles' // retired Researcher
   | 'death' // Vengeful, retired Hag
-  | 'shield' // Polestar
+  | 'shield' // Sunlight
   | 'supernova'; // Dying Star

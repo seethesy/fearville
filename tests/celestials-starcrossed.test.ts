@@ -203,7 +203,7 @@ void test('they gain the Halo’s choice from the next night', () => {
   finishNight(g);
   assert.match(
     lastMessage(g, 1),
-    /^Your lover has died\. You gain the Halo ability for the rest of the game\. You are still the Star-crossed\./,
+    /^Your lover has died\. You have the Halo ability for the rest of the game\.\n/,
   );
   toNight(g);
   choose(g, 1, { target: P(g, 3).id });

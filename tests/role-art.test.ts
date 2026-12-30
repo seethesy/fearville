@@ -44,6 +44,8 @@ void test('only screens where the viewer knows the team color an icon by it', ()
       )
       .sort(),
     [
+      // The Storyteller's sheet of a seat: the roles Wukong named.
+      'app/table/page/seat-sheet.tsx',
       // AI games, in the Admin console: nobody is dealt a role in one.
       'components/admin/ai-games/controls.tsx',
       // Every role of the script, in Notes: no player is named beside one.
@@ -58,6 +60,8 @@ void test('only screens where the viewer knows the team color an icon by it', ()
       'components/rules-roles.tsx',
       // A finished game, where every player's role is known.
       'components/session-recap/ending-parts.tsx',
+      // The abilities Wukong holds, on their own card: no player is named.
+      'components/wukong-card.tsx',
     ],
   );
 });

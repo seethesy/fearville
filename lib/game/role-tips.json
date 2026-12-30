@@ -148,10 +148,13 @@
       "A role you never see may be a Horror mask. Keep your list quiet until claims clash."
     ],
     "astronaut": [
-      "A small number narrows the search. Compare it with who sits that close to you."
+      "A 1 means a neighbor is Evil. A bigger number clears every closer seat.",
+      "Sinful Villagers count as Evil, so check other claims before you accuse.",
+      "Completing the Night Rite can refresh your starting clue."
     ],
     "stargazer": [
-      "Watch someone likely to be targeted. Their visitors tell you who acts at night."
+      "You can’t change who you watch, so pick someone likely to live.",
+      "A quiet player with many visitors matters to somebody."
     ],
     "prophet": [
       "Name roles people have claimed: a hit proves one claim.",
@@ -165,10 +168,12 @@
       "You get one reach. Pick a dead Villager whose information the town still needs."
     ],
     "gravedigger": [
-      "Copy an ability the town still needs. You stay yourself, and spent uses stay spent."
+      "Take an ability that works every night. A spent one stays spent.",
+      "You can’t take one that works only at the start of the game."
     ],
     "priest": [
-      "Bring back the dead Villager whose information the town misses most."
+      "Bring back the Villager whose ability the town misses most. Spent abilities stay spent.",
+      "With a Shinigami in play, they may be marked again soon after."
     ],
     "starcrossed": [
       "Keep your lover alive while the town needs a player who can’t die.",
@@ -219,7 +224,8 @@
       "A visit that gives you nothing means that player’s ability is always on."
     ],
     "necromancer": [
-      "A returned Haunt is someone the town thinks is gone. Wait for the moment it hurts most."
+      "A returned Haunt is someone the town stopped watching.",
+      "Pair up with a Dying Star, who can take someone along first."
     ],
     "moonshiner": [
       "Review your character’s ability and confirm its timing with the Storyteller."
@@ -228,7 +234,8 @@
       "Pick a player with a night ability. You and your Horror learn who they are and their role, so choose someone dangerous."
     ],
     "astrophage": [
-      "End the day just before a vote you know would go badly for Evil."
+      "End the day just before a vote that would go badly for Evil.",
+      "Early on, it also cuts short the talk that finds you."
     ],
     "grimreaper": [
       "You have no limit on marks, so wait for the day a reap would end the game.",
@@ -269,7 +276,8 @@
     ],
     "eclipse": ["Shield the player whose information Evil wants gone."],
     "polestar": [
-      "Save it for a confirmed Villager the town is about to execute by mistake."
+      "Save it for a Good player the town is about to execute.",
+      "Anyone can make this declaration, and only a true one works."
     ],
     "sunspot": [
       "Your neighbors’ information is the least reliable at the table. Help the town doubt it."
@@ -282,7 +290,9 @@
       "Curse a player you are sure is a Villager: you are never told if the curse fails."
     ],
     "asterism": [
-      "One of your three is Evil. Compare notes with players who can clear the other two."
+      "Clear two of the three and you’ve found an Evil player.",
+      "The Evil one can be a Sinful Villager.",
+      "Completing the Night Rite can refresh your starting clue."
     ],
     "nova": [
       "Wait for a night when Evil is likely to strike next to you, then shine.",
