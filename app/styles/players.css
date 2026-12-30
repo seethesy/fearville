@@ -98,11 +98,18 @@
   gap: 12px;
   padding: 12px 12px 12px 17px;
 }
-/* A computer: the seats beside the steps, and the players below them. */
+/* A computer: the seats beside the steps, and below them how the table plays
+   and the Storyteller beside the players, however many there are. */
 @media (min-width: 1000px) {
   .host-lobby {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px;
+  }
+  .host-lobby:has(> .this-table) {
+    grid-template-rows: auto auto 1fr;
+  }
+  .this-table + .players-panel {
+    grid-row: span 2;
   }
   .setup-path {
     padding: 22px 24px 24px;
