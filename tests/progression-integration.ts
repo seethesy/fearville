@@ -95,8 +95,7 @@ async function setup(
     (command) => action(room, command),
   );
   {
-    // Fixed rosters: a random Divine Celestials deal may include the
-    // Guardian Angel, whose ward the Storyteller must pick before starting.
+    // Fixed rosters, with nothing for the Storyteller to pick before starting.
     const state = await ok(call('/api/game', '', undefined, room.host));
     const roster =
       script === 'horrors'
@@ -107,7 +106,7 @@ async function setup(
             'basilisk',
             'monster',
           ]
-        : ['astronaut', 'stargazer', 'halo', 'sunspot', 'miasma'];
+        : ['astronaut', 'stargazer', 'halo', 'astrophage', 'grimreaper'];
     for (const [i, role] of roster.entries()) {
       const p = state.players[i];
       await action(room, {

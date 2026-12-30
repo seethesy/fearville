@@ -187,7 +187,7 @@ void test('messages a generated game rarely reaches have a card with the same fa
 void test('the Nightmare and the Horror are shown the haunted player and their role', () => {
   const { g } = night('celestialsPlus', 'dreameater', 2);
   const [first, second] = g.players;
-  const horror = g.players.find((p) => p.role === 'supernova')!;
+  const horror = g.players.find((p) => p.role === 'grimreaper')!;
   first.role = first.shown = 'nightmare';
   const s = hms(g);
   s.nightmare = { player: first.id, bound: '' } as typeof s.nightmare;

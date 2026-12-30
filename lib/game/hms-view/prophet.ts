@@ -26,7 +26,7 @@ export function prophetFields(
       select(
         key,
         `Role ${i + 1} they named`,
-        none.concat(roleList((id) => offered.includes(id))),
+        none.concat(roleList(g, (id) => offered.includes(id))),
         sent[i] ?? '',
       ),
     );
@@ -54,7 +54,7 @@ export function prophetFields(
         'Role they are told is in play',
         none.concat(
           NONE,
-          roleList((id) => pickFrom.includes(id)),
+          roleList(g, (id) => pickFrom.includes(id)),
         ),
       ),
       select('learnplayer', 'Who they are told has it', none.concat(ps)),

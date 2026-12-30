@@ -1,7 +1,7 @@
 import { rulesFor } from '../engine/script.ts';
 import {
   uuid,
-  HMS_ROLES,
+  tableRoles,
   MAX_PLAYERS,
   type Game,
   type Player,
@@ -242,7 +242,7 @@ function guessesFrom(g: Game, spec: ChoiceSpec, sent: unknown): Guesses {
   requireThat(
     guesses.every(
       (x) =>
-        HMS_ROLES.some((r) => r.id === x.role) &&
+        tableRoles(g).some((r) => r.id === x.role) &&
         (spec.guesses === 'members'
           ? spec.members.includes(x.player)
           : g.players.some((p) => p.id === x.player && spec.eligible(p))),

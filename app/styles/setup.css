@@ -248,8 +248,19 @@
   gap: 16px;
   min-width: 0;
 }
-.role-picker > .panel {
+.role-picker > .panel,
+.kept-apart > .panel {
   margin: 0;
+}
+/* It waits for something to say, and takes no room of its own until then. */
+.role-picker > .kept-apart:empty {
+  margin-top: -16px;
+}
+.kept-apart .check-setting {
+  justify-content: space-between;
+  margin: 6px 0 0;
+  color: var(--bright);
+  font-weight: 700;
 }
 .role-counts {
   position: sticky;

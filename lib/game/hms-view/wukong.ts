@@ -40,7 +40,7 @@ export function wukongFields(
       'Ability they are told they gain',
       none.concat(
         { value: NOTHING_GAINED, label: 'No ability and no life' },
-        roleList((id) => GIVES.includes(id)),
+        roleList(g, (id) => GIVES.includes(id)),
       ),
       '',
     ),
@@ -86,7 +86,7 @@ export function taughtFields(
               value: `${q.role}:${q.id}`,
               label: holding(q),
             }))
-          : roleList((id) => team(id) === 'townsfolk'),
+          : roleList(g, (id) => team(id) === 'townsfolk'),
       ),
     ),
   );

@@ -6,7 +6,7 @@ import { RoleIcon } from '@/components/role-icon';
 import { RoleSheet } from '@/components/role-sheet';
 import { useRoleName } from '@/components/role-text';
 import { Sheet } from '@/components/ui/sheet';
-import { role, scriptRoles } from '@/lib/game/types';
+import { role, rolesWith } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import { ChoiceTiles } from './tiles.tsx';
 
@@ -89,7 +89,7 @@ export function NightGuesses({
   const others = rest.map((r) => r.player);
   // One row for each player there is to guess, and never the same one twice.
   const free = prompt.options.filter((p) => p.eligible);
-  const offered = scriptRoles(game.script).filter(
+  const offered = rolesWith(game.script, game.formerRoles).filter(
     (r) =>
       !rolesOnly ||
       (prompt.guessRoles?.roles.includes(r.id) &&

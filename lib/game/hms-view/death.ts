@@ -55,7 +55,7 @@ export function celestialDeathFields(
       select(
         'zealotRole',
         'Zealot: ability the Storyteller gains',
-        none.concat(roleList()),
+        none.concat(roleList(g)),
         '',
         true,
       ),

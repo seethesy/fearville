@@ -121,7 +121,7 @@ void test('time is up only in a phase of the day that waits for a Storyteller', 
   assert.equal(timeIsUp({ ...game, automatic }, 1000), false);
 });
 
-void test('the role counts leave out Fools, and Travelers on Divine Celestials', () => {
+void test('the role counts leave out Fools', () => {
   const counts = {
     townsfolk: 8,
     outsider: 0,
@@ -149,19 +149,19 @@ void test('the role counts leave out Fools, and Travelers on Divine Celestials',
   // A player reads both numbers, so neither says that a Celestial is there.
   assert.equal(
     distributionText(celestials),
-    '8 Villagers (2 Cursed with a Celestial) · 2 Haunts · 1 Horror',
+    '8 Villagers (2 Cursed with a Celestial) · 1 Traveler · 2 Haunts · 1 Horror',
   );
   assert.equal(
     distributionText({ ...celestials, cursedCount: 1 }),
-    '8 Villagers (1 Cursed, 3 with a Celestial) · 2 Haunts · 1 Horror',
+    '8 Villagers (1 Cursed, 3 with a Celestial) · 1 Traveler · 2 Haunts · 1 Horror',
   );
   assert.equal(
     distributionText({ ...celestials, host: true }),
-    '8 Villagers · 2 Haunts · 1 Horror',
+    '8 Villagers · 1 Traveler · 2 Haunts · 1 Horror',
   );
   assert.equal(
     distributionText({ ...celestials, cursedCount: 3, host: true }),
-    '8 Villagers (3 Cursed) · 2 Haunts · 1 Horror',
+    '8 Villagers (3 Cursed) · 1 Traveler · 2 Haunts · 1 Horror',
   );
   assert.equal(setupKind(celestials), 'Custom');
   assert.equal(distributionText({ ...horrors, roleDistribution: null }), null);

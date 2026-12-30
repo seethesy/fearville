@@ -681,6 +681,8 @@ export type RoleSet = {
   roles: string[];
   /** Curse ids to place on Villagers in the Setup step. */
   curses: string[];
+  /** The Storyteller plays with roles that are kept apart. */
+  together?: true;
 };
 /**
  * Marks a game the server runs without a human Storyteller. It pins the

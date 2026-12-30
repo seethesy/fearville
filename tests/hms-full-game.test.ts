@@ -20,7 +20,7 @@ import { view } from '../lib/game/view.ts';
 import { pendingDeath, registersEvil } from '../lib/game/hms.ts';
 import { randomizeRoles, storytellerPicks } from './setup-picks.ts';
 import { settled } from './night-answer.ts';
-import { someGuesses } from './guesses.ts';
+import { someGuesses, someSends } from './guesses.ts';
 import { nightOrWinner } from './end-day.ts';
 
 const host = { id: 'host', host: true };
@@ -28,7 +28,12 @@ const retired = HMS_RETIRED_ROLES.map((r) => r.id);
 let clock = 0;
 const later = () => (clock += 1000);
 const after = (g: Game) =>
-  (clock = Math.max(clock, g.nightChoiceDeadline ?? 0) + 1000);
+  (clock =
+    Math.max(
+      clock,
+      g.nightChoiceDeadline ?? 0,
+      ...Object.values(g.nightChoiceDeadlines ?? {}),
+    ) + 1000);
 
 // A small seeded generator, so each run plays the same game.
 function random(seed: string) {
@@ -92,7 +97,15 @@ function confirm(g: Game, fields: Field[], command: Record<string, unknown>) {
       } catch {
         // try the next player
       }
-    throw error;
+    // A rule no pick can meet: a small table may have no three players of whom
+    // one counts as Evil.
+    if (!/Use a Storyteller override/.test(String(error))) throw error;
+    execute(
+      g,
+      host,
+      { ...base, action: 'night', override: true, reason: 'testing' },
+      later(),
+    );
   }
 }
 
@@ -131,6 +144,8 @@ function choose(g: Game, pick: () => number) {
       continue;
     const guesses = someGuesses(choice, pick);
     if (guesses) command.guesses = guesses;
+    const sends = someSends(choice);
+    if (sends) command.sends = sends;
     if (
       (choice.guesses && !guesses) ||
       ids.length < (choice.min ?? choice.count ?? 0)

@@ -155,6 +155,17 @@ for (const r of KEPT)
       assert.equal(page(g).lives, 2);
     }
   });
+void test('their page keeps what the first night brings until dawn', () => {
+  const g = table(['insomniac']);
+  const before = page(g);
+  visit(g, 2);
+  upTo(g, 'wukong');
+  resolve(g);
+  assert.equal(P(g, 1).extraLife, 1, 'the life already protects them');
+  assert.deepEqual(page(g), before);
+  finishNight(g);
+  assert.equal(page(g).lives, 1);
+});
 for (const r of LEARNED)
   void test(`a visit to the ${r} brings an answer for tonight, and a life`, () => {
     const g = table([r]);

@@ -277,24 +277,28 @@ void test('the admin switch can turn Plus off without affecting Standard', () =>
 // Divine Celestials Standard (5–10) and Plus (8–20).
 const DC_PLUS_ONLY = [
   'prophet',
+  'quasar',
   'gravedigger',
-  'priest',
+  'starcrossed',
+  'amaterasu',
+  'redtulip',
+  'aurora',
+  'isis',
+  'wukong',
   'necromancer',
-  'nightmare',
-  'werewolf',
+  'dyingstar',
   'dreameater',
-  'asterism',
-  'nova',
-  'redgiant',
-  'supernova',
 ];
 const DC_MIN: Record<string, number> = {
+  phobos: 7,
   comet: 8,
   prophet: 8,
-  werewolf: 8,
   dreameater: 8,
   gravedigger: 10,
+  starcrossed: 10,
   necromancer: 11,
+  isis: 11,
+  wukong: 11,
 };
 
 void test('the lobby offers both Divine Celestials versions; a saved table is Standard', () => {
@@ -318,6 +322,10 @@ void test('the lobby offers both Divine Celestials versions; a saved table is St
 void test('a Standard role set never includes a Plus-only role; a Plus one can', () => {
   const standard = scriptRoles('holyMoonStars').map((r) => r.id);
   assert.equal(standard.length, 18);
+  assert.deepEqual(
+    scriptRoles('celestialsPlus').flatMap((r) => (r.plus ? [r.id] : [])),
+    DC_PLUS_ONLY,
+  );
   for (const id of DC_PLUS_ONLY) assert.ok(!standard.includes(id), id);
   assert.equal(
     scriptRoles('celestialsPlus').length,
@@ -341,17 +349,23 @@ void test('a Standard role set never includes a Plus-only role; a Plus one can',
   const g = table('holyMoonStars', 8);
   randomizeRoles(g, 1, 'standard');
   const villager = g.players.find((p) => role(p.role)?.team === 'townsfolk')!;
-  villager.role = villager.shown = 'priest';
+  villager.role = villager.shown = 'aurora';
   assert.ok(
     view(g, host, 1, 2).issues.some((i) =>
-      /Priest is a Divine Celestials Plus role/.test(i),
+      /Aurora is a Divine Celestials Plus role/.test(i),
     ),
   );
 });
 
 void test('restricted roles are not drawn, masked or flagged below their minimum', () => {
-  for (const [id, min] of Object.entries(DC_MIN))
-    assert.equal(role(id)?.minPlayers, min, id);
+  assert.deepEqual(
+    Object.fromEntries(
+      scriptRoles('celestialsPlus').flatMap((r) =>
+        r.minPlayers ? [[r.id, r.minPlayers]] : [],
+      ),
+    ),
+    DC_MIN,
+  );
   for (let n = 8; n <= 11; n++)
     for (let k = 0; k < 20; k++) {
       const g = table('celestialsPlus', n);

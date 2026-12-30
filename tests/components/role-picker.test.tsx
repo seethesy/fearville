@@ -45,7 +45,12 @@ async function open(
     sent.push({ ...set });
     const response = await answer();
     if (response.ok)
-      table.roleSet = { preset: null, roles: set.roles, curses: set.curses };
+      table.roleSet = {
+        preset: null,
+        roles: set.roles,
+        curses: set.curses,
+        ...(set.together && { together: true }),
+      };
     return response;
   });
   const picker = () => (
@@ -252,6 +257,29 @@ test('a curse is chosen twice only when there are too few, and a third tap takes
   await expect
     .poll(() => sent.at(-1)?.curses)
     .toEqual(['drunk', 'sinful', 'fractured', 'amnesiac']);
+});
+
+test('two roles that are kept apart say why, with an override to play with both', async () => {
+  const { sent } = await open(() => Response.json({}), {
+    script: 'holyMoonStars',
+    roleSet: { preset: null, roles: ['celestial'], curses: [] },
+  });
+  const apart = page.getByRole('region', { name: 'Roles kept apart' });
+  await expect.element(apart).not.toBeInTheDocument();
+  await tile('Black Hole').click();
+  await expect
+    .element(apart)
+    .toHaveTextContent(
+      /The Black Hole and the Celestial are kept apart\. The Celestial brings 2 more curses/,
+    );
+  const override = page.getByRole('checkbox', { name: 'Override the rules' });
+  await expect.element(override).not.toBeChecked();
+  await override.click();
+  await expect.element(override).toBeChecked();
+  await expect.poll(() => sent.at(-1)?.together).toBe(true);
+  // It goes with one of the two.
+  await tile('Black Hole').click();
+  await expect.element(apart).not.toBeInTheDocument();
 });
 
 test('the tiles stand by main category, then from the weakest to the strongest', async () => {

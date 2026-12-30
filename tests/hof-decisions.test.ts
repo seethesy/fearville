@@ -299,7 +299,13 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     'engine/ending': ['travelerKey(id)'],
     'engine/execute': ['key'],
     'engine/ruling': ['fateweaver'],
-    'engine/setup': ['team', 'key', "'charge_' + p.id", 'SECOND_ROLES[copy]'],
+    'engine/setup': [
+      'team',
+      'key',
+      "'charge_' + p.id",
+      'SECOND_ROLES[copy]',
+      'together',
+    ],
     'engine/status': ["'shown_' + p.id", "'acts_' + p.id", "'charge_' + p.id"],
     'rules/setup': [
       'key',

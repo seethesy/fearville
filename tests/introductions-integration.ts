@@ -62,10 +62,10 @@ for (const script of ['horrors', 'holyMoonStars'] as const)
             'astronaut',
             'stargazer',
             'halo',
-            'medium',
-            'eclipse',
-            'sunspot',
-            'miasma',
+            'insomniac',
+            'priest',
+            'astrophage',
+            'grimreaper',
           ];
     for (let i = 0; i < 7; i++)
       await act({
@@ -80,7 +80,7 @@ for (const script of ['horrors', 'holyMoonStars'] as const)
     const bluffs =
       script === 'horrors'
         ? ['detective', 'judge', 'vigilante']
-        : ['astrologist', 'insomniac', 'quasar'];
+        : ['astrologist', 'oracle', 'polestar'];
     await act({
       action: 'configure',
       discovery: 300,

@@ -1,12 +1,11 @@
 // Storyteller and player controls for Divine Celestials.
 import {
-  HMS_ROLES,
+  tableRoles,
   type Game,
   type Field,
   type NightChoice,
   type Option,
 } from '../types.ts';
-import { team } from '../rules/shared.ts';
 export const select = (
   key: string,
   label: string,
@@ -52,10 +51,11 @@ export const yesNo = [
   { value: 'yes', label: 'Yes' },
   { value: 'no', label: 'No' },
 ];
-export const roleList = (filter: (id: string) => boolean = () => true) =>
-  HMS_ROLES.filter((r) => filter(r.id)).map((r) => ({
-    value: r.id,
-    label: r.name,
-  }));
-export const outOfPlay = (g: Game, t: string) =>
-  roleList((id) => team(id) === t && !g.players.some((p) => p.role === id));
+/** The roles somebody at this table may have, as a list to pick from. */
+export const roleList = (
+  g: Game,
+  filter: (id: string) => boolean = () => true,
+) =>
+  tableRoles(g)
+    .filter((r) => filter(r.id))
+    .map((r) => ({ value: r.id, label: r.name }));

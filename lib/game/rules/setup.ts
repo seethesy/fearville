@@ -19,6 +19,7 @@ import {
   isPlusScript,
   plusScript,
   fitsTable,
+  keptApart,
   role,
   curseDef,
   type CardPart,
@@ -131,7 +132,18 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
           'seats',
           `${p.name}’s ${role(p.role)!.name} is a ${SCRIPTS[plusScript(g.script)]} role. Choose a Standard character or switch to Plus.`,
         );
-  const fits = roleSetFits(g, expected);
+  const set = g.roleSet?.roles ?? [];
+  const gone = set.filter(
+    (id) => !scriptRoles(g.script).some((r) => r.id === id),
+  );
+  if (gone.length)
+    add(
+      'roles',
+      `${SCRIPTS[g.script ?? 'horrors']} has no ${gone.map((id) => role(id)?.name ?? id).join(', ')}. Choose other roles for the role set.`,
+    );
+  if (!g.roleSet?.together)
+    for (const text of keptApart(g.roleSet ? set : ids)) add('roles', text);
+  const fits = !gone.length && roleSetFits(g, expected);
   if (
     (g.roleSet && !fits) ||
     TEAM_ORDER.some(

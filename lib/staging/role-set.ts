@@ -8,8 +8,10 @@ import {
   takeCurses,
   TEAM_ORDER,
   fitsTable,
+  role,
   scriptRoles,
   standardCounts,
+  takenApart,
   type Team,
 } from '../game/types.ts';
 
@@ -32,13 +34,20 @@ export function rosterRoleSet(
   cursed = 0,
 ): FixedRoleSet {
   const n = TEAM_ORDER.reduce((total, team) => total + counts[team], 0);
-  const roles = TEAM_ORDER.flatMap((team) => {
-    const ids = scriptRoles(script)
+  const pool = (team: Team) =>
+    scriptRoles(script)
       .filter((r) => r.team === team && r.id !== 'atheist' && fitsTable(r, n))
       .map((r) => r.id);
+  const first = TEAM_ORDER.flatMap((team) => {
+    const ids = pool(team);
     const k = ids.length ? offset % ids.length : 0;
     return [...ids.slice(k), ...ids.slice(0, k)].slice(0, counts[team]);
   });
+  const roles = takenApart(
+    first,
+    (pair) => pair,
+    (id) => pool(role(id)!.team).find((r) => !first.includes(r)),
+  );
   return {
     roles,
     curses: takeCurses(

@@ -41,7 +41,7 @@ import {
 } from './typical-totals.ts';
 import {
   CURSES,
-  DC_COUNTS,
+  TEAM_COUNTS,
   HMS_RETIRED_ROLES,
   HMS_ROLES,
   HOF_ROLES,
@@ -517,15 +517,15 @@ void test('a strength reads with one decimal and a true minus', () => {
 });
 
 void test('Divine Celestials compares averages with its count table and pools', () => {
-  // 9 players seat 7 Villagers (1 cursed), 1 Haunt and 1 Horror; Standard
-  // Villagers 34/12, curse average 2.2.
-  assert.deepEqual(DC_COUNTS[9], [7, 1, 1, 1]);
+  // 9 players seat 6 Villagers (1 cursed), 1 Traveler, 1 Haunt and 1 Horror;
+  // Standard Villagers 37/11, curse average 2.2, Haunts 10/3, Horrors 4.
+  assert.deepEqual(TEAM_COUNTS[9], [6, 1, 1, 1, 1]);
   const d9 = typicalAverages('holyMoonStars', 9)!;
-  near(d9.good, 34 / 12 - 2.2 / 7);
-  assert.equal(d9.evil, (3 + 3.5) / 2);
-  // Plus, 20 players: 5 Haunts (pool 19/7) and 1 Horror (pool 17/5).
+  near(d9.good, 37 / 11 - 2.2 / 6);
+  near(d9.evil, (10 / 3 + 4) / 2);
+  // Plus, 20 players: 4 Haunts (pool 15/5) and 1 Horror (pool 12/3).
   const d20 = typicalAverages('celestialsPlus', 20)!;
-  near(d20.evil, ((19 / 7) * 5 + 17 / 5) / 6);
+  near(d20.evil, (3 * 4 + 4) / 5);
   assert.equal(typicalAverages('holyMoonStars', 4), null);
 });
 
@@ -543,82 +543,72 @@ const CELESTIALS_REFERENCE: [
   [
     'holyMoonStars',
     7,
-    'oracle medium astronaut eclipse halo illomen grimreaper',
+    'oracle astronaut halo asterism comet phobos grimreaper',
     'sinful',
-    '2.400',
-    '3.500',
-    '-0.243',
-    'Balanced',
-  ],
-  [
-    'holyMoonStars',
-    7,
-    'medium guardianangel polestar oracle quasar astrophage grimreaper',
-    'drunk',
-    '2.000',
-    '3.500',
-    '-0.643',
-    'Favours Evil',
-  ],
-  [
-    'holyMoonStars',
-    9,
-    'insomniac polestar comet astrologist oracle eclipse medium astrophage miasma',
-    'drunk',
-    '2.286',
     '3.000',
-    '0.017',
+    '4.000',
+    '-0.257',
     'Balanced',
   ],
   [
     'holyMoonStars',
     9,
-    'quasar comet oracle insomniac astrologist stargazer polestar illomen grimreaper',
-    'sinful',
-    '2.286',
+    'insomniac polestar comet astrologist oracle priest loki astrophage grimreaper',
+    'drunk',
+    '2.833',
     '3.500',
-    '-0.483',
-    'Favours Evil',
-  ],
-  [
-    'celestialsPlus',
-    12,
-    'oracle prophet polestar insomniac guardianangel asterism halo comet gravedigger blackhole necromancer werewolf',
-    'fractured sinful',
-    '2.556',
-    '3.000',
-    '0.145',
+    '0.003',
     'Balanced',
   ],
   [
-    'celestialsPlus',
-    12,
-    'celestial medium halo gravedigger polestar nova asterism astrologist astronaut illomen astrophage dreameater',
-    'sinful vengeful',
-    '2.000',
-    '3.000',
-    '-0.402',
-    'Favours Evil',
-  ],
-  [
-    'celestialsPlus',
-    17,
-    'medium insomniac halo priest astrologist guardianangel nova polestar oracle eclipse gravedigger asterism necromancer redgiant nightmare sunspot supernova',
-    'drunk sinful fractured',
-    '2.250',
-    '2.800',
-    '0.018',
-    'Balanced',
-  ],
-  [
-    'celestialsPlus',
-    17,
-    'oracle gravedigger stargazer celestial quasar polestar nova medium asterism halo priest eclipse redgiant necromancer blackhole sunspot grimreaper',
-    'vengeful amnesiac sinful',
+    'holyMoonStars',
+    9,
+    'celestial comet halo insomniac astrologist stargazer vayu phobos grimreaper',
+    'sinful drunk vengeful',
     '2.333',
+    '4.000',
+    '-0.997',
+    'Favours Evil',
+  ],
+  [
+    'celestialsPlus',
+    12,
+    'oracle prophet polestar insomniac asterism halo comet gravedigger wukong blackhole necromancer dreameater',
+    'fractured sinful',
+    '2.875',
     '3.000',
-    '-0.099',
+    '0.481',
+    'Favours Good',
+  ],
+  [
+    'celestialsPlus',
+    12,
+    'celestial redtulip aurora starcrossed asterism astrologist astronaut halo isis phobos astrophage dreameater',
+    'sinful vengeful drunk amnesiac',
+    '2.000',
+    '3.667',
+    '-1.061',
+    'Favours Evil',
+  ],
+  [
+    'celestialsPlus',
+    17,
+    'quasar insomniac halo priest astrologist amaterasu starcrossed polestar oracle gravedigger loki vayu isis necromancer dyingstar phobos solareclipse',
+    'drunk sinful',
+    '2.900',
+    '3.250',
+    '0.062',
     'Balanced',
+  ],
+  [
+    'celestialsPlus',
+    17,
+    'oracle gravedigger stargazer celestial quasar polestar redtulip aurora asterism priest wukong loki vayu necromancer astrophage phobos grimreaper',
+    'vengeful amnesiac sinful drunk',
+    '2.200',
+    '3.250',
+    '-0.638',
+    'Favours Evil',
   ],
 ];
 
@@ -651,6 +641,16 @@ void test('Divine Celestials verdicts follow its own calculation and curse ratin
     );
     assert.equal(r.outOf, 5);
   }
+});
+
+void test('at Divine Celestials a curse on two players counts for each of them', () => {
+  const { good } = teamStrength({
+    roles: ['celestial', 'halo', 'astronaut'],
+    curses: ['sinful', 'sinful'],
+    script: 'celestialsPlus',
+    players: 20,
+  })!;
+  assert.equal(good.curses.total, 2 * CELESTIALS_CURSE_RATINGS.sinful.strength);
 });
 
 void test('verdict, subcategories, Travelers and unrated roles', () => {
@@ -709,11 +709,10 @@ void test('verdict, subcategories, Travelers and unrated roles', () => {
   );
 });
 
-void test('every Divine Celestials Villager, Haunt and Horror is rated in both versions', () => {
+void test('every Divine Celestials role is rated in both versions', () => {
   const missing = HMS_ROLES.filter((r) => !roleRating(r.id)).map((r) => r.id);
   assert.deepEqual(missing, [], 'Divine Celestials roles without a rating');
   assertSubcategories(HMS_ROLES);
-  assert.ok(!HMS_ROLES.some((r) => r.team === 'traveler'), 'no Travelers');
   for (const [id, r] of Object.entries(CELESTIALS_RATINGS)) {
     assert.ok(Number.isInteger(r.strength), id);
     assert.ok(r.strength >= 1 && r.strength <= 5, id);
@@ -740,13 +739,13 @@ void test('team strength totals a Divine Celestials role set', () => {
   const r = teamStrength({
     roles: [
       'halo',
-      'eclipse',
+      'celestial',
       'astronaut',
       'insomniac',
-      'quasar',
       'polestar',
       'comet',
-      'sunspot',
+      'vayu',
+      'blackhole',
       'grimreaper',
     ],
     curses: ['drunk'],
@@ -754,8 +753,8 @@ void test('team strength totals a Divine Celestials role set', () => {
     players: 9,
   })!;
   assert.ok(r, 'Divine Celestials has a result');
-  // Good: (4 + 4 + 2 + 3 + 3 + 2 + 3) / 7 − 3 / 7.
-  assert.ok(Math.abs(r.good.value! - (21 - 3) / 7) < 1e-9);
+  // Good: (4 + 5 + 2 + 3 + 2 + 4) / 6 − 3 / 6.
+  assert.ok(Math.abs(r.good.value! - (20 - 3) / 6) < 1e-9);
   assert.equal(r.evil.value, 3.5);
   assert.ok(r.good.typical !== null && r.evil.typical !== null);
   assert.ok(r.verdict);
@@ -764,22 +763,22 @@ void test('team strength totals a Divine Celestials role set', () => {
     Object.fromEntries(list.map((t) => [t.key, t.total]));
   assert.deepEqual(totals(r.subtotals.good), {
     knowledge: 2,
-    investigation: 4 + 3 + 3 + 2,
-    defense: 4 + 2,
-    utility: 1 + 2,
+    investigation: 4 + 3 + 3,
+    defense: 5 + 2,
+    utility: 1 + 2 - 2,
   });
   assert.deepEqual(totals(r.subtotals.evil), {
     killing: 4,
-    disruption: 3,
-    deception: 2,
+    disruption: 0,
+    deception: 3 + 2,
     utility: 0,
   });
   assert.equal(r.subtotals.curses, 3);
-  // No Travelers; Plus-only categories stay out of a Standard table's bars.
-  assert.equal(r.travelers.value, null);
+  // Vayu alone; Plus-only categories stay out of a Standard table's bars.
+  assert.equal(r.travelers.value, 3);
   assert.deepEqual(
     r.good.categories.map((c) => c.category),
-    ['Information', 'Protection', 'Support'],
+    ['Information', 'Protection'],
   );
   // Each script rates only its own roles.
   const crossed = teamStrength({

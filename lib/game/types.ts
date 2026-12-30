@@ -2,6 +2,7 @@ export {
   type Team,
   type RoleDef,
   HMS_ROLES,
+  HMS_LEFT_ROLES,
   HMS_RETIRED_ROLES,
   HOF_ROLES,
   HOF_RETIRED_ROLES,
@@ -29,11 +30,11 @@ export {
   SECOND_ROLES,
   FIRST_NIGHTS,
 } from './types/curse-count.ts';
+export { keptApart, takenApart } from './types/kept-apart.ts';
 export {
   MIN_PLAYERS,
   MAX_PLAYERS,
-  DC_COUNTS,
-  HOF_COUNTS,
+  TEAM_COUNTS,
   TEAM_ORDER,
   TEAM_NAMES,
   standardCounts,
@@ -46,6 +47,8 @@ export {
   teamsIn,
   rolesWith,
   dealtRoles,
+  formerRoles,
+  tableRoles,
   fitsTable,
   isHorrorsScript,
   isCelestialsScript,

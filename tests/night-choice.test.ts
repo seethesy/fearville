@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  HMS_LEFT_ROLES,
   newGame,
   newPlayer,
   scriptRoles,
@@ -224,7 +225,11 @@ function secondNight(script: RoleScript, id: string, amnesiac = false) {
 void test('every once-per-game night choice carries the question asked before it, and no other does', () => {
   const asks = new Map<string, string>();
   for (const script of ['horrorsPlus', 'celestialsPlus'] as RoleScript[])
-    for (const r of scriptRoles(script)) {
+    for (const r of [
+      ...scriptRoles(script),
+      // A table dealt before they left still plays them.
+      ...(script === 'celestialsPlus' ? HMS_LEFT_ROLES : []),
+    ]) {
       const choice = secondNight(script, r.id).seen.nightChoice;
       if (!choice) continue;
       assert.equal(!!choice.once, /once per game/i.test(choice.label), r.id);

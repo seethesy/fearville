@@ -43,7 +43,7 @@ const TABLE = [
   'quasar',
   'comet',
   'insomniac',
-  'miasma',
+  'grimreaper',
 ];
 type LastNight = NonNullable<NonNullable<Game['hms']>['lastNight']>;
 const names = (g: Game) => (id: string) =>

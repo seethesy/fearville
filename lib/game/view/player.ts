@@ -10,6 +10,7 @@ import {
   standardCounts,
   setupCounts,
   cursedCount,
+  formerRoles,
   ownCurses,
   role,
   curseDef,
@@ -112,6 +113,7 @@ function setupFields(g: Game, a: Actor) {
   return {
     standardCounts: standardCounts(g.script, g.players.length),
     roleDistribution: setupCounts(g),
+    formerRoles: formerRoles(g),
     customRoleDistribution: !!g.roleDistribution,
     // How many Villagers are cursed. Only the Storyteller sees the number with
     // a Celestial's curses in it: everybody else is told the table's own.
@@ -126,6 +128,7 @@ function setupFields(g: Game, a: Actor) {
             preset: g.roleSet.preset ?? null,
             roles: [...g.roleSet.roles],
             curses: [...g.roleSet.curses],
+            ...(g.roleSet.together && { together: true }),
           }
         : null,
   };

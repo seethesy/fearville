@@ -10,7 +10,9 @@ import {
   takeCurses,
   TEAM_ORDER,
   fitsTable,
+  role,
   scriptRoles,
+  takenApart,
   type Team,
 } from './types.ts';
 
@@ -38,6 +40,7 @@ export type RandomRoleSet = { roles: string[]; curses: string[] };
  * The set always leaves the setup picks possible: a Fractured player only
  * while an out-of-play Villager remains for their second role, and the Detective only
  * while an uncursed Villager remains for its Sinful Villager.
+ * Of two roles that are kept apart it holds one at most.
  */
 export function randomRoleSet({
   script,
@@ -60,15 +63,20 @@ export function randomRoleSet({
       .filter((r) => r.team === team && fitsTable(r, players))
       .map((r) => r.id);
   const villagers = counts.townsfolk;
-  const roles: string[] = [];
+  const drawn: string[] = [];
   for (const team of TEAM_ORDER) {
     let ids = pool(team);
     // Every Villager cursed leaves no Sinful Villager for a Detective.
     if (team === 'townsfolk' && cursed >= villagers && ids.length > villagers)
       ids = ids.filter((id) => id !== 'detective');
     if (ids.length < counts[team]) return null;
-    roles.push(...shuffle(ids).slice(0, counts[team]));
+    drawn.push(...shuffle(ids).slice(0, counts[team]));
   }
+  const roles = takenApart(
+    drawn,
+    shuffle,
+    (id) => shuffle(pool(role(id)!.team).filter((r) => !drawn.includes(r)))[0],
+  );
   const spare = pool('townsfolk').filter((id) => !roles.includes(id)).length;
   const curses = takeCurses(
     shuffle(

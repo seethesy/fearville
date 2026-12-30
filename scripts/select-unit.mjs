@@ -36,6 +36,7 @@ export const READS = {
     'app/table/page/lobby-seat-grid.tsx',
     'components/bubble-picker.tsx',
   ],
+  'tests/celestials-text.test.ts': ['lib/game/hms/', 'lib/game/hms-view/'],
   'tests/changed-files.test.ts': [
     'lib/puzzles/spell/words/words-data.ts',
     'lib/rite/bank-data.ts',

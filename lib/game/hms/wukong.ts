@@ -142,7 +142,7 @@ export function holdings(g: Game, p: Player): WukongHoldings {
  * everything else it brings. */
 export function wukongAtNightfall(g: Game) {
   for (const p of g.players.filter(isWukong))
-    if (mineOf(g, p)) stateOf(g, p).page = holdings(g, p);
+    stateOf(g, p).page = holdings(g, p);
 }
 export function wukongAtDawn(g: Game) {
   for (const mine of Object.values(g.hms?.wukong ?? {})) {
@@ -156,7 +156,7 @@ export function wukongPage(g: Game, p: Player | undefined) {
   const mine = mineOf(g, p);
   const list = mine?.list;
   return {
-    ...(mine?.page ?? holdings(g, p)),
+    ...((g.phase === 'night' && mine?.page) || holdings(g, p)),
     /** They have used the one ability they may use by day. */
     dayUsed: g.phase !== 'night' && dayIsUsed(g, p),
     canGuess: g.phase !== 'ended' && p.publicAlive && !p.departed,

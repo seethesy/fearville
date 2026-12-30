@@ -54,7 +54,7 @@ function astrologistFields(
     select(
       'reveal1',
       'Villager role to show',
-      none.concat({ value: 'none', label: 'Show nothing' }, roleList()),
+      none.concat({ value: 'none', label: 'Show nothing' }, roleList(g)),
       p && ok(p) ? sug || 'none' : '',
     ),
   );
@@ -78,7 +78,7 @@ function guardianAngelFields(
       select(
         'reveal',
         'Role to name as the ward’s',
-        none.concat(roleList((id) => team(id) === 'townsfolk')),
+        none.concat(roleList(g, (id) => team(id) === 'townsfolk')),
         '',
         true,
       ),
@@ -107,7 +107,7 @@ function starCrossedFields(
       select(
         'reveal',
         'Role to name as the lover’s',
-        none.concat(roleList((id) => team(id) === 'townsfolk')),
+        none.concat(roleList(g, (id) => team(id) === 'townsfolk')),
         '',
         true,
       ),
@@ -184,7 +184,7 @@ function dreameaterFields(
       select(
         `g${i + 1}role`,
         `Guess ${i + 1}: character`,
-        none.concat(roleList()),
+        none.concat(roleList(g)),
         x?.role ?? '',
       ),
     );
@@ -330,7 +330,7 @@ export function celestialFields(
         g.players.find((q) => q.id === chosen[0]),
         choice?.pick ?? '',
         'Ill Omen',
-        roleList((id) => team(id) === 'townsfolk'),
+        roleList(g, (id) => team(id) === 'townsfolk'),
         fields,
         notes,
       );

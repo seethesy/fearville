@@ -1,5 +1,5 @@
-// The guesses a player could send with an open night choice, for tests that
-// play random games.
+// What a player could send with an open night choice, for tests that play
+// random games.
 import { HMS_ROLES } from '../lib/game/types.ts';
 
 type Choice = {
@@ -7,6 +7,14 @@ type Choice = {
   guessRoles?: { count: number; roles: string[] };
   options: { id: string; eligible?: boolean }[];
 };
+
+/** Where a Vayu sends tonight's visitors: each to the first player on offer. */
+export const someSends = (
+  choice: { visitors?: { id: string; to: string[] }[] } | null,
+) =>
+  choice?.visitors?.flatMap((v) =>
+    v.to.slice(0, 1).map((to) => ({ visitor: v.id, to })),
+  );
 
 /** As many roles as they are to name, or one guess about a player. Null
  * where they can only pass. */

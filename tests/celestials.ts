@@ -16,6 +16,7 @@ import { pendingDeath } from '../lib/game/hms.ts';
 import { openLastChoice } from '../lib/game/rules/choices.ts';
 import { settled } from './night-answer.ts';
 import { approveQuestions } from './end-day.ts';
+import { startFormer } from './former-roster.ts';
 import { tonightPicks } from '../lib/staging/fixtures.ts';
 
 export const host = { id: 'host', host: true };
@@ -35,7 +36,7 @@ export const after = (g: Game) =>
 // player's second role is `fractured`, and each night starts with the dealt
 // one unless `prepare` picks the other. Fixtures start with a rules override,
 // so a table need not match the standard counts.
-const FILLERS = ['polestar', 'eclipse', 'halo', 'quasar', 'comet', 'oracle'];
+const FILLERS = ['polestar', 'insomniac', 'halo', 'quasar', 'comet', 'oracle'];
 export function game(
   roles: string[],
   curses: Record<number, Curse> = {},
@@ -83,11 +84,13 @@ export function game(
       : [];
   prepare?.(g);
   approveQuestions(g, later());
-  execute(
-    g,
-    host,
-    { action: 'start', override: true, reason: 'testing' },
-    later(),
+  startFormer(g, () =>
+    execute(
+      g,
+      host,
+      { action: 'start', override: true, reason: 'testing' },
+      later(),
+    ),
   );
   return g;
 }

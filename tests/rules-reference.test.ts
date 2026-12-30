@@ -87,6 +87,7 @@ void test('each script holds its own sections, in page order', () => {
   ]);
   assert.deepEqual(ids(scriptSections('holyMoonStars')), [
     'roles-holyMoonStars-townsfolk',
+    'roles-holyMoonStars-traveler',
     'roles-holyMoonStars-minion',
     'roles-holyMoonStars-demon',
     'dc-curses',
@@ -148,21 +149,15 @@ void test('every role, curse and glossary term has its anchor in a section', () 
 void test('the sides of each script add up to all of its roles and curses', () => {
   const names = (script: 'horrors' | 'holyMoonStars') =>
     referenceSides(scriptSections(script)).map((s) => s.name);
-  assert.deepEqual(names('horrors'), [
-    'All',
-    'Villagers',
-    'Travelers',
-    'Haunts',
-    'Horrors',
-    'Curses',
-  ]);
-  assert.deepEqual(names('holyMoonStars'), [
-    'All',
-    'Villagers',
-    'Haunts',
-    'Horrors',
-    'Curses',
-  ]);
+  for (const script of ['horrors', 'holyMoonStars'] as const)
+    assert.deepEqual(names(script), [
+      'All',
+      'Villagers',
+      'Travelers',
+      'Haunts',
+      'Horrors',
+      'Curses',
+    ]);
   for (const [script, roles] of [
     ['horrors', HOF_ROLES],
     ['holyMoonStars', HMS_ROLES],

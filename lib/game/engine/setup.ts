@@ -3,6 +3,7 @@ import { UserError } from '../../http/response.ts';
 import { parseTimer, TIMER_MAX, TIMER_MIN } from '../timer-format.ts';
 import { assignAvatars } from '../avatars.ts';
 import {
+  keptApart,
   role,
   scriptRoles,
   teamsIn,
@@ -38,9 +39,15 @@ import {
   hofApplyCurses,
   hofCheckPicks,
 } from '../rules/setup.ts';
-
 import { renumberSeats } from '../seat-order.ts';
 import { requireThat, clean, log, person } from './shared.ts';
+/** The Storyteller's override for roles that are kept apart. It lasts until
+ * one of the two is taken out. */
+function playedTogether(g: Game, c: Command, roles: string[]) {
+  const wanted =
+    typeof c.together === 'boolean' ? c.together : g.roleSet?.together;
+  return wanted && keptApart(roles).length ? { together: true as const } : {};
+}
 export function setupCommand(
   g: Game,
   actor: Actor,
@@ -222,6 +229,7 @@ export function setupCommand(
           : {}),
         roles: roles as string[],
         curses,
+        ...playedTogether(g, c, roles as string[]),
       };
       const cleared = clearSeatsOutside(g, g.roleSet.roles, g.roleSet.curses);
       if (!roles.length && !curses.length) delete g.roleSet;

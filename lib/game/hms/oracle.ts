@@ -3,7 +3,7 @@
 // the Storyteller approves them; once shown, none of the three comes back.
 import { fitsTable } from '../types/setup.ts';
 import {
-  scriptRoles,
+  tableRoles,
   type Command,
   type Game,
   type HmsState,
@@ -61,7 +61,7 @@ const inOrder = <T>(items: readonly T[], salt: string, of: (x: T) => string) =>
 /** The roles a question may name: never one the Oracle knows to be theirs. */
 function askableRoles(g: Game, p: Player): OracleSheet['roles'] {
   const own = [p.role, p.fractured, p.copy?.role, 'oracle'];
-  return scriptRoles(g.script)
+  return tableRoles(g)
     .filter((r) => fitsTable(r, g.players.length) && !own.includes(r.id))
     .map((r) => ({
       id: r.id,

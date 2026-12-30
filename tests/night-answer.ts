@@ -81,13 +81,13 @@ const HORRORS = [
 ];
 const CELESTIALS = [
   'halo',
-  'eclipse',
+  'insomniac',
   'comet',
-  'sunspot',
-  'supernova',
+  'blackhole',
+  'grimreaper',
   'quasar',
   'oracle',
-  'celestial',
+  'aurora',
 ];
 
 /** Seat 1 holds `role`; its task is the only one left tonight. */
@@ -110,6 +110,7 @@ export function night(
   g.night = n;
   g.bluffs = ['hoflibrarian', 'mortician', 'exorcist'];
   const s = hms(g);
+  s.startPlayers = g.players.length;
   const dead = g.players.at(-1)!;
   dead.alive = dead.publicAlive = false;
   s.nightStartDead = [dead.id];
@@ -130,7 +131,7 @@ export function night(
       asked: [],
       tonight: {
         night: n,
-        questions: ['sunspot', 'prophet', 'halo'].map((r) => ({
+        questions: ['blackhole', 'prophet', 'halo'].map((r) => ({
           id: 'inGame',
           role: r,
         })),

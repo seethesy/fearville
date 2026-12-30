@@ -2,9 +2,8 @@
 // for each question in ORACLE_BANK. A question about the Horror that hangs on
 // whether a Sinful Villager counts as one has no answer here: that is the
 // Storyteller's to decide.
-import { CURSES, cursedCount, scriptRoles } from '../types.ts';
+import { CURSES, cursedCount, setupCounts } from '../types.ts';
 import type { Game, Player, Visit } from '../types.ts';
-import { fitsTable } from '../types/setup.ts';
 import {
   duskNeighbors,
   registersEvil,
@@ -57,10 +56,7 @@ const RULES: Record<string, Rule> = {
     answer: (g, _, q) => g.players.some((p) => p.curse === q.curse),
   },
   traveler: {
-    can: (g) =>
-      scriptRoles(g.script).some(
-        (r) => r.team === 'traveler' && fitsTable(r, g.players.length),
-      ),
+    can: (g) => !!setupCounts(g)?.traveler,
     answer: (g, _, q) => inPlay(g, q.role),
   },
   neighborEvil: {

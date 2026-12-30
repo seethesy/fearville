@@ -511,19 +511,19 @@ void test('Medium opens a private channel, grants a dead player their ability, a
 // ---------------------------------------------- setup, curses and retired
 // roles
 
-// The standard rows: Villagers (incl. Cursed), Cursed, Haunts, Horrors.
+// The standard rows: Villagers (incl. Cursed), Cursed, Travelers, Haunts,
+// Horrors.
 const ROWS: Record<number, number[]> = {
-  5: [3, 0, 1, 1],
-  7: [5, 1, 1, 1],
-  10: [7, 2, 2, 1],
-  15: [11, 3, 3, 1],
-  18: [13, 3, 4, 1],
-  20: [14, 4, 5, 1],
+  5: [3, 0, 0, 1, 1],
+  7: [5, 1, 0, 1, 1],
+  10: [7, 2, 1, 1, 1],
+  15: [9, 1, 2, 3, 1],
+  18: [11, 3, 3, 3, 1],
+  20: [12, 4, 3, 4, 1],
 };
 void test('each table size needs its curses, Haunts and Horrors before dealing', () => {
-  for (const [n, [villagers, cursed, haunts, horrors]] of Object.entries(
-    ROWS,
-  )) {
+  for (const [n, row] of Object.entries(ROWS)) {
+    const [villagers, cursed, travelers, haunts, horrors] = row;
     const g = newGame('HMS', 'Host');
     g.script = Number(n) > 10 ? 'celestialsPlus' : 'holyMoonStars';
     g.players = Array.from({ length: Number(n) }, (_, i) =>
@@ -532,7 +532,7 @@ void test('each table size needs its curses, Haunts and Horrors before dealing',
     assert.deepEqual(standardCounts(g.script, Number(n)), {
       townsfolk: villagers,
       outsider: 0,
-      traveler: 0,
+      traveler: travelers,
       minion: haunts,
       demon: horrors,
     });
@@ -541,7 +541,7 @@ void test('each table size needs its curses, Haunts and Horrors before dealing',
     assert.match(
       issues,
       new RegExp(
-        `Expected ${villagers} Villagers${cursed ? ` \\(${cursed} Cursed\\)` : ''}, ${haunts} Haunts?`,
+        `Expected ${villagers} Villagers${cursed ? ` \\(${cursed} Cursed\\)` : ''}, ${travelers} Travelers?, ${haunts} Haunts?`,
       ),
     );
     randomizeRoles(g, 1, n);
@@ -1296,11 +1296,6 @@ const OMENS = [
 void test('the Sunspot, Black Hole and Ill Omen are Haunts', () => {
   for (const id of ['sunspot', 'blackhole', 'illomen'])
     assert.equal(role(id)?.team, 'minion');
-  assert.equal(
-    HMS_ROLES.filter((r) => r.team === 'minion').length,
-    9,
-    'nine Haunts, the Red Giant included',
-  );
 });
 void test('the Sunspot fears a living neighbor tonight and tomorrow', () => {
   const g = game(OMENS);
@@ -1509,13 +1504,10 @@ const PLUS_NEW: Record<string, [string, string, string]> = {
     'Every night after the first, visit a player to kill them. Once per game, you may visit a second player to kill them that same night.',
   ],
 };
-void test('the four Plus roles have their text and a tip, in Plus only', () => {
+void test('the Constellation, and three roles of older tables, have their text and a tip', () => {
   for (const [id, [name, team, text]] of Object.entries(PLUS_NEW)) {
     const r = role(id)!;
-    assert.deepEqual(
-      [r.name, r.team, r.description, r.plus],
-      [name, team, text, true],
-    );
+    assert.deepEqual([r.name, r.team, r.description], [name, team, text]);
     assert.ok(roleTips('celestialsPlus', id).length, `${id} tip`);
   }
   // The retired Holy Moon and Stars Constellation still loads.
@@ -1693,15 +1685,14 @@ void test('the night orders match the Standard and Plus script', () => {
   assert.deepEqual(
     HMS_ROLES.filter((r) => !slotted.has(r.id)).map((r) => r.id),
     [
-      'celestial',
       'polestar',
+      'celestial',
       'amaterasu',
       'redtulip',
       'aurora',
       'isis',
-      'dyingstar',
-      'redgiant',
       'astrophage',
+      'dyingstar',
     ],
   );
   // A Fractured player is still told tonight's role first.

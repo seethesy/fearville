@@ -106,7 +106,7 @@ function form(g: Game) {
       (f) => f.key === 'question',
     )!.options![0].value;
   // The three roles a Prophet names: none of them is in play.
-  for (const [i, r] of ['insomniac', 'gravedigger', 'medium'].entries())
+  for (const [i, r] of ['astronaut', 'gravedigger', 'priest'].entries())
     if (`g${i + 1}role` in c) c[`g${i + 1}role`] = r;
   return { c, answer, fields: control.fields };
 }
@@ -353,9 +353,9 @@ for (const [script, role, n] of INFORMATION) {
 
 // Exactly one of the three registers as Evil.
 function trio(g: Game, c: Command): Command {
-  const evil = g.players.find((p) => p.role === 'sunspot')!;
+  const evil = g.players.find((p) => p.role === 'blackhole')!;
   const good = g.players.filter((p) =>
-    ['halo', 'eclipse', 'comet'].includes(p.role),
+    ['halo', 'insomniac', 'comet'].includes(p.role),
   );
   return { ...c, star1: evil.id, star2: good[0].id, star3: good[1].id };
 }

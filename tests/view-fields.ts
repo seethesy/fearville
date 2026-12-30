@@ -24,6 +24,7 @@ import { enqueueDeath } from '../lib/game/rules/night.ts';
 import { LIVE_FEED_LIMIT } from '../lib/game/feed.ts';
 import { returnToLobby } from '../lib/game/lobby.ts';
 import {
+  HMS_LEFT_ROLES,
   newGame,
   newOnline,
   newPlayer,
@@ -46,6 +47,7 @@ import {
   type FixtureScript,
 } from '../lib/staging/fixtures.ts';
 import { approveQuestions } from './end-day.ts';
+import { startFormer } from './former-roster.ts';
 import { dealRoles, storytellerPicks } from './setup-picks.ts';
 
 /** Path to types (`null | string`), for each kind of viewer. */
@@ -195,9 +197,15 @@ const CHOICE: NightChoice = {
 /**
  * Two nights and days with timers. Every task of the night is seen before
  * and after its choice, and at the Storyteller's step for it. `offset`
- * picks which of the script's roles are dealt.
+ * picks which of the script's roles are dealt; `former` deals the roles a
+ * table from before the script's last roster may still hold.
  */
-function nights(show: Show, script: FixtureScript, offset: number) {
+function nights(
+  show: Show,
+  script: FixtureScript,
+  offset: number,
+  former: string[] = [],
+) {
   let now = NOW;
   const run = (command: Command) => execute(g, HOST, command, now);
   const g = newGame('FIELDS', 'Host', { backdrop: 'lake' });
@@ -207,8 +215,17 @@ function nights(show: Show, script: FixtureScript, offset: number) {
     backdrop: 'lake',
   }));
   dealRoles(g, now, offset);
+  former.forEach((id, i) => {
+    g.players[i].role = g.players[i].shown = id;
+  });
   show(g, now, 'storyteller');
-  run({ ...storytellerPicks(g), action: 'start' });
+  startFormer(g, () =>
+    run({
+      ...storytellerPicks(g),
+      action: 'start',
+      ...(former.length && { override: true }),
+    }),
+  );
   for (let night = 1; night <= 2; night++) {
     show(g, now);
     for (const p of g.players) {
@@ -228,6 +245,7 @@ function nights(show: Show, script: FixtureScript, offset: number) {
     run({ action: 'dawn' });
     show(g, now);
     run({ action: 'overridePhase', phase: 'dayReview' });
+    show(g, now, 'storyteller');
     approveQuestions(g, now);
     run({ action: 'finishDay' });
   }
@@ -416,6 +434,37 @@ function played(show: Show) {
   show(waiting);
 }
 
+/** Loki with somebody dead and a Wukong who holds something, day and night. */
+function travelers(show: Show) {
+  for (const id of ['discovery', 'night-2-no-rite'] as const) {
+    const g = fixture(id, 'celestialsPlus');
+    const [loki, wukong, dead, other] = g.players;
+    loki.role = loki.shown = 'loki';
+    wukong.role = wukong.shown = 'wukong';
+    dead.alive = dead.publicAlive = false;
+    g.hms!.wukong = {
+      [wukong.id]: {
+        held: [
+          { role: 'dreameater', night: 1 },
+          { role: 'comet', night: 1 },
+        ],
+        list: {
+          roles: [{ player: other.id, role: other.role }],
+          right: false,
+        },
+      },
+    };
+    g.nightChoiceTasks?.push({
+      key: `wukong:${wukong.id}`,
+      role: 'wukong',
+      player: wukong.id,
+      name: 'Wukong',
+      done: false,
+    });
+    show(g);
+  }
+}
+
 /** Online Play: a Discovery with a visit, a request and a held place. */
 function online(show: Show) {
   const g = lived(fixture('discovery'));
@@ -536,7 +585,14 @@ function tables(show: Show) {
   // Together these deal every role of both scripts: Plus has all of Standard.
   for (const script of ['horrorsPlus', 'celestialsPlus'] as const)
     for (const offset of [0, 11, 22, 33, 44]) nights(show, script, offset);
+  nights(
+    show,
+    'celestialsPlus',
+    0,
+    HMS_LEFT_ROLES.map((r) => r.id),
+  );
   played(show);
+  travelers(show);
   online(show);
   automatic(show);
   vigils(show);

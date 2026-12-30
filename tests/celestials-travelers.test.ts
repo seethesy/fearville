@@ -30,7 +30,7 @@ import {
 // 5 Stargazer, 6 Astrophage, 7 Shinigami.
 const SKY = [
   'astronaut',
-  'quasar',
+  'comet',
   'halo',
   'insomniac',
   'stargazer',

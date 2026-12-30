@@ -5,7 +5,7 @@ import {
   newPlayer,
   HOF_ROLES,
   HMS_ROLES,
-  HOF_COUNTS,
+  TEAM_COUNTS,
   TEAM_ORDER,
   role,
   curseDef,
@@ -209,7 +209,7 @@ void test('every Horrors of Fearville role is unique and counts match the script
   // No Fools; cursed Villagers are a sub-count of the Villagers.
   assert.ok(!HOF_ROLES.some((r) => r.team === 'outsider'));
   for (let n = 5; n <= 20; n++) {
-    const [villagers, cursed, travelers, haunts, horrors] = HOF_COUNTS[n];
+    const [villagers, cursed, travelers, haunts, horrors] = TEAM_COUNTS[n];
     assert.equal(villagers + travelers + haunts + horrors, n, `${n} players`);
     assert.ok(cursed <= villagers && cursed <= 5, `${n} players, cursed`);
     if (n > 18) continue; // Plus rows need the Plus roster.
@@ -357,7 +357,7 @@ void test('a shuffled role set deals valid setups for 5–18 players', () => {
       assert.deepEqual(g.bluffs, []);
       assert.ok(charged.every((p) => !p.charge));
       // Curses and the Detective's Sinful Villager are picks too.
-      const cursed = HOF_COUNTS[n][1];
+      const cursed = TEAM_COUNTS[n][1];
       const detective = g.players.some((p) => p.role === 'detective');
       assert.ok(g.players.every((p) => !p.curse) && !g.redHerring);
       assert.equal(
@@ -376,7 +376,7 @@ void test('a shuffled role set deals valid setups for 5–18 players', () => {
       const counts = TEAM_ORDER.map(
         (t) => g.players.filter((p) => role(p.role)?.team === t).length,
       );
-      const [v, , tr, h, d] = HOF_COUNTS[n];
+      const [v, , tr, h, d] = TEAM_COUNTS[n];
       assert.deepEqual(counts, [v, 0, tr, h, d]);
       const form = startForm(g).fields;
       assert.ok(

@@ -1,4 +1,4 @@
-import { HMS_ROLES } from '../types.ts';
+import { HMS_RETIRED_ROLES, HMS_ROLES } from '../types.ts';
 import { celestialFields } from '../hms-view/night.ts';
 import { celestialAnswer } from '../hms-view/answers.ts';
 import {
@@ -84,6 +84,7 @@ export const celestials: ScriptRules = {
     return '';
   },
   roles: HMS_ROLES,
+  retiredRoles: HMS_RETIRED_ROLES,
   deathMarks: true,
   hiddenRoles: true,
   poisonedFear: true,

@@ -100,6 +100,13 @@ const ALLOWED_REVEALS: Reveal[] = [
     when: (c) => seat(c)?.role === 'hexer',
   },
   {
+    rule: 'Loki: from Night 2 Loki is shown the true role of every player the town knows is dead, to choose whose place to take (docs/features.md Loki)',
+    secrets: ['role'],
+    at: ['deadRoles'],
+    when: (c) =>
+      seat(c)?.role === 'loki' && seat(c, c.owner)?.publicAlive === false,
+  },
+  {
     rule: "Medium's night channel: the two linked players read each other's channel messages during the night (docs/features.md Dawn)",
     secrets: ['message'],
     at: ['messages'],

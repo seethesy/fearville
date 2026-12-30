@@ -29,6 +29,7 @@ const stepButton = (page: Page, name: string) =>
   page
     .getByRole('navigation', { name: 'Setup steps' })
     .getByRole('button', { name: new RegExp(`^${name},`) });
+const TEAMS = ['Villagers', 'Travelers', 'Haunts', 'Horrors'];
 const picker = (page: Page) => rolesStep(page).locator('.role-picker');
 /** A team heading of the role picker, such as "Villagers · 5 / 5". */
 const teamHeading = (page: Page, team: string) =>
@@ -112,7 +113,13 @@ async function startFirstNight(page: Page) {
 /** Tap the first `count` roles of a team group that fit a 9-seat table. */
 async function chooseRoles(group: Locator, count: number) {
   // These Divine Celestials roles need 10 or more players.
-  const unfit = ['Gravedigger', 'Celestial', 'Necromancer'];
+  const unfit = [
+    'Gravedigger',
+    'Star-crossed',
+    'Isis',
+    'Wukong',
+    'Necromancer',
+  ];
   let chosen = 0;
   for (const name of await group
     .locator('button.role-button')
@@ -141,7 +148,7 @@ test('phone: Randomize fills a Divine Celestials role set, the Storyteller place
   // Randomize saves a full role set and its curses; no seat gets a role.
   await rolesStep(page).getByRole('button', { name: 'Randomize' }).click();
   await expect(stepButton(page, 'Roles')).toHaveAccessibleName('Roles, done');
-  for (const team of ['Villagers', 'Haunts', 'Horrors'])
+  for (const team of TEAMS)
     await expect(teamHeading(page, team)).toHaveText(
       new RegExp(`^${team} · (\\d+) / \\1$`),
     );
@@ -174,7 +181,7 @@ test('desktop: the Storyteller builds a Divine Celestials Plus role set by hand,
   await expect(picker(page)).toBeVisible();
   await expectNoRandomDeal(page);
   const expected: Record<string, number> = {};
-  for (const team of ['Villagers', 'Haunts', 'Horrors']) {
+  for (const team of TEAMS) {
     const text = (await teamHeading(page, team).textContent())!;
     const [, chosen, want] = text.match(/ · (\d+) \/ (\d+)$/)!;
     expect(Number(chosen)).toBe(0);
@@ -183,7 +190,7 @@ test('desktop: the Storyteller builds a Divine Celestials Plus role set by hand,
   expect(Object.values(expected).reduce((a, b) => a + b, 0)).toBe(9);
 
   // Every role picked by hand; the counts follow each tap.
-  for (const team of ['Villagers', 'Haunts', 'Horrors']) {
+  for (const team of TEAMS) {
     await chooseRoles(
       picker(page).getByRole('group', { name: team, exact: true }),
       expected[team],

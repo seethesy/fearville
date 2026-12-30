@@ -25,10 +25,10 @@ function setup(script: RoleScript) {
           'astronaut',
           'stargazer',
           'halo',
-          'medium',
+          'insomniac',
           'oracle',
-          'sunspot',
-          'miasma',
+          'phobos',
+          'solareclipse',
         ];
   g.players = roles.map((r, i) => ({
     ...newPlayer(`Seat ${i + 1}`, i + 1),
@@ -38,7 +38,7 @@ function setup(script: RoleScript) {
   g.bluffs =
     script === 'horrors'
       ? ['detective', 'judge', 'hunter']
-      : ['astrologist', 'insomniac', 'quasar'];
+      : ['astrologist', 'comet', 'priest'];
   execute(g, host, { action: 'start', ...storytellerPicks(g) }, 100);
   return g;
 }
@@ -75,7 +75,7 @@ for (const script of ['horrors', 'holyMoonStars'] as const) {
     assert.match(info.text, /Your Haunts: Seat 6/);
     assert.match(info.text, /Your Horror masks:/);
     if (script === 'holyMoonStars') {
-      assert.match(info.text, /Seat 6 \(Sunspot\)/);
+      assert.match(info.text, /Seat 6 \(Phobos\)/);
       assert.match(info.text, /No Celestial is in play\.$/);
     }
     assert.ok(

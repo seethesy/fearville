@@ -140,10 +140,10 @@ for (const [script, order, n] of NIGHTS)
 
 /** A Constellation's three players: exactly one registers as Evil. */
 function oneEvil(g: Game, payload: Record<string, unknown>) {
-  const [, eclipse, comet] = g.players;
-  const evil = g.players.find((p) => p.role === 'supernova')!;
+  const [, insomniac, comet] = g.players;
+  const evil = g.players.find((p) => p.role === 'grimreaper')!;
   Object.assign(payload, {
-    star1: eclipse.id,
+    star1: insomniac.id,
     star2: comet.id,
     star3: evil.id,
   });
@@ -334,7 +334,7 @@ void test('a Prophet’s three roles come from the phone, and only a lone right 
   // Not used: neither the roles nor an answer are asked for.
   assert.deepEqual(keys(formOf(g).form), ['invoke']);
   assert.equal(formOf(g).form.answer, null);
-  names('halo', 'medium', 'insomniac');
+  names('halo', 'priest', 'astronaut');
   const one = formOf(g).form;
   assert.deepEqual(keys(one), ['invoke', 'g1role', 'g2role', 'g3role']);
   assert.equal(one.missing, null);
@@ -342,7 +342,7 @@ void test('a Prophet’s three roles come from the phone, and only a lone right 
     one.told.map((f) => f.key),
     ['learn'],
   );
-  names('halo', 'medium', 'comet');
+  names('halo', 'priest', 'comet');
   const two = formOf(g).form;
   assert.match(two.missing!.text, /what to tell P1/);
   const learn = two.told[0].options!.filter((o) => o.value);
@@ -359,15 +359,15 @@ void test('an impaired Prophet is told a role and then a player', () => {
   const seat1 = night('celestialsPlus', 'prophet', 2, 'feared');
   const { g } = seat1;
   send(seat1, {
-    guesses: ['halo', 'medium', 'comet'].map((role) => ({ player: '', role })),
+    guesses: ['halo', 'priest', 'comet'].map((role) => ({ player: '', role })),
   });
   const told = (values: NightDraft['values']) =>
     formOf(g, { values }).form.told.map((f) => f.key);
   assert.deepEqual(told({}), ['learn']);
   assert.deepEqual(told({ learn: 'none' }), ['learn']);
   assert.equal(formOf(g, { values: { learn: 'none' } }).form.missing, null);
-  assert.deepEqual(told({ learn: 'medium' }), ['learn', 'learnplayer']);
-  const { missing } = formOf(g, { values: { learn: 'medium' } }).form;
+  assert.deepEqual(told({ learn: 'priest' }), ['learn', 'learnplayer']);
+  const { missing } = formOf(g, { values: { learn: 'priest' } }).form;
   assert.equal(missing!.at, 'answer');
 });
 

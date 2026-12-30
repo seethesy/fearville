@@ -108,7 +108,7 @@ for (const [label, viewport] of [
       await openSetupStep(page, 'Roles');
 
       // Roles: each character carries pips; the balance card has Good and
-      // Evil and no Travelers (the script has none).
+      // Evil, and no Travelers until one is chosen.
       const picker = page.getByRole('region', { name: 'Role set' });
       await expect(picker).toBeVisible();
       await expect(
@@ -147,6 +147,7 @@ for (const [label, viewport] of [
         .getByRole('region', { name: 'Roles step' })
         .getByRole('button', { name: 'Randomize' })
         .click();
+      await expect(card.getByText(/^Travelers/)).toBeVisible();
       await placeRoleSet(page);
       await openSetupStep(page, 'Setup');
       const options = masks(page).locator('.role-button');

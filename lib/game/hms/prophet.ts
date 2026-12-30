@@ -1,7 +1,7 @@
 // The Prophet: once per game, at night, they name three Villager roles and
 // learn who has one of those that are in play.
 import {
-  scriptRoles,
+  tableRoles,
   type Command,
   type Game,
   type NightChoice,
@@ -18,12 +18,12 @@ import { NAMED } from '../types/night.ts';
 import { usedTonight } from './used.ts';
 
 /**
- * The roles a Prophet may name: every Villager role of this version but their
+ * The roles a Prophet may name: every Villager role of this table but their
  * own. An Amnesiac is offered all of them, as a missing one would be theirs.
  */
 export function prophetRoles(g: Game, p: Player) {
   const own = isAmnesiac(p) ? [] : [p.role, p.fractured];
-  return scriptRoles(g.script)
+  return tableRoles(g)
     .filter((r) => r.team === 'townsfolk' && !own.includes(r.id))
     .map((r) => r.id);
 }

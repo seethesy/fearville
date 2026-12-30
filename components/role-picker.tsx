@@ -12,6 +12,7 @@ import {
   CELESTIAL_CURSES,
   CURSES,
   cursesWith,
+  keptApart,
   mayRepeat,
   TEAM_ORDER,
   TEAM_NAMES,
@@ -25,7 +26,7 @@ import { useRoleName } from './role-text';
 import { RoleCounts, type RoleCount } from './role-counts';
 import { BalanceCard } from './balance-card';
 
-type RoleSet = { roles: string[]; curses: string[] };
+type RoleSet = { roles: string[]; curses: string[]; together?: boolean };
 
 /** A curse taken in, used once more where the table needs more curses than
  * there are, or taken out. */
@@ -36,6 +37,41 @@ const recursed = (curses: string[], id: string, again: boolean) =>
 
 const toggled = (ids: string[], id: string) =>
   ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id];
+
+/** Why two chosen roles are kept apart, with the override that lets the
+ * Storyteller play with both. */
+function KeptApart({
+  reasons,
+  together,
+  disabled,
+  onChange,
+}: {
+  reasons: string[];
+  together: boolean;
+  disabled: boolean;
+  onChange: (together: boolean) => void;
+}) {
+  return (
+    <div className="kept-apart" aria-live="polite">
+      {reasons.length > 0 && (
+        <section className="panel" aria-label="Roles kept apart">
+          {reasons.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+          <label className="check-setting">
+            <span>Override the rules</span>
+            <input
+              type="checkbox"
+              checked={together}
+              disabled={disabled}
+              onChange={(e) => onChange(e.target.checked)}
+            />
+          </label>
+        </section>
+      )}
+    </div>
+  );
+}
 
 export function RolePicker({
   game,
@@ -56,6 +92,7 @@ export function RolePicker({
         (id): id is string => all.some((r) => r.id === id),
       ),
       curses: game.roleSet?.curses ?? [],
+      together: game.roleSet?.together,
     },
     send: (set) =>
       postAction(
@@ -65,7 +102,7 @@ export function RolePicker({
       ),
     refresh,
   });
-  const { roles, curses } = value;
+  const { roles, curses, together } = value;
   const needed = game.roleDistribution;
   // A Celestial brings two more curses, at once as they are tapped.
   const own = game.ownCurses;
@@ -110,6 +147,12 @@ export function RolePicker({
         </p>
       )}
       <RoleCounts counts={counts} />
+      <KeptApart
+        reasons={keptApart(roles)}
+        together={!!together}
+        disabled={!online}
+        onChange={(on) => save({ ...value, together: on })}
+      />
       {error && (
         <p className="error" role="alert">
           {error}
@@ -129,7 +172,9 @@ export function RolePicker({
                   script={game.script}
                   selected={roles.includes(r.id)}
                   disabled={!online}
-                  onSelect={() => save({ roles: toggled(roles, r.id), curses })}
+                  onSelect={() =>
+                    save({ ...value, roles: toggled(roles, r.id) })
+                  }
                 />
               ))}
           </fieldset>
@@ -164,7 +209,7 @@ export function RolePicker({
                 }
                 onSelect={() =>
                   save({
-                    roles,
+                    ...value,
                     curses: recursed(
                       curses,
                       k.id,

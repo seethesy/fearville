@@ -126,9 +126,10 @@ test('the letters’ widths are those of the font', async () => {
     el.style.cssText =
       'display:inline-block;max-width:none;font-size:100px;font-weight:700';
     const width = el.getBoundingClientRect().width / 100;
-    // Never too narrow, and hardly too wide.
+    // Never too narrow, and hardly too wide: the font moves some pairs of
+    // letters closer together, as in “Va”, which the sum leaves out.
     expect(longestWord(name), name).toBeGreaterThanOrEqual(width - 0.002);
-    expect(longestWord(name), name).toBeLessThan(width * 1.03);
+    expect(longestWord(name), name).toBeLessThan(width * 1.04);
   }
 });
 

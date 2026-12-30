@@ -9,7 +9,7 @@
 // introduction is made, as the standard counts and the setup rules say.
 import { ROLE_PRESETS } from '../hof/presets.ts';
 import type { Curse } from '../types/roles.ts';
-import { HOF_COUNTS } from '../types/setup.ts';
+import { TEAM_COUNTS } from '../types/setup.ts';
 
 export type AutomaticSetup = {
   /** Stable id, for example `horrors-7-lanterns`. */
@@ -149,7 +149,7 @@ export const AUTOMATIC_SETUPS: readonly AutomaticSetup[] = [
 // One explicit extension of the Courthouse family. Each row takes only
 // the seats and curses specified in that size's rule matrix.
 function largePlus(players: number): AutomaticSetup {
-  const [villagers, cursed, travelers, haunts] = HOF_COUNTS[players];
+  const [villagers, cursed, travelers, haunts] = TEAM_COUNTS[players];
   const good = [
     'judge',
     'vigilante',

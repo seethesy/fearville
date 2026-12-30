@@ -26,7 +26,7 @@ import {
   AUTOMATIC_MAX_SEATS,
   AUTOMATIC_MIN_SEATS,
   CURSES,
-  HOF_COUNTS,
+  TEAM_COUNTS,
   role,
   scriptRoles,
 } from '../lib/game/types.ts';
@@ -50,7 +50,7 @@ void test('every size from five to ten has one complete, Balanced Standard set p
       families,
       `${n} seats`,
     );
-    const [villagers, cursed, travelers, haunts, horrors] = HOF_COUNTS[n];
+    const [villagers, cursed, travelers, haunts, horrors] = TEAM_COUNTS[n];
     for (const s of mine) {
       const label = s.id;
       assert.equal(

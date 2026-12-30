@@ -157,13 +157,13 @@ function longNight(): GameView[] {
   g.players = [
     'grimreaper',
     'solareclipse',
-    'sunspot',
+    'phobos',
     'blackhole',
     'stargazer',
     'astrologist',
     'astronaut',
     'prophet',
-    'guardianangel',
+    'halo',
     'asterism',
     'quasar',
     'comet',
@@ -419,7 +419,7 @@ function quasarViews() {
   s.visits.push({
     from: g.players[1].id,
     to: g.players[5].id,
-    role: 'supernova',
+    role: 'grimreaper',
   });
   const teller = view(g, host, 1, Date.now());
   const { answer } = teller.nightConfirmation!;
@@ -446,11 +446,11 @@ function oracleViews() {
     'halo',
     'astronaut',
     'stargazer',
-    'quasar',
+    'priest',
     'comet',
     'insomniac',
     'astrophage',
-    'miasma',
+    'grimreaper',
   ];
   const g = newGame('ORACLE', 'Host');
   g.script = 'holyMoonStars';
@@ -465,7 +465,7 @@ function oracleViews() {
   for (const c of oracleApprovals(g)) execute(g, host, c, now);
   const approved = teller();
   g.night = 0;
-  g.bluffs = ['medium', 'eclipse', 'polestar'];
+  g.bluffs = ['asterism', 'celestial', 'polestar'];
   execute(g, host, { action: 'start', override: true, reason: 'testing' }, now);
   const seat = (i: number) =>
     view(g, { id: g.players[i].id, host: false }, 1, now);
@@ -667,7 +667,7 @@ function redTulipViews() {
   );
   return { night: atNight, day: byDay, after: seat() };
 }
-const NAMED = ['halo', 'comet', 'medium'].map((role) => ({ player: '', role }));
+const NAMED = ['halo', 'comet', 'priest'].map((role) => ({ player: '', role }));
 
 const tables = () => ({
   celestials: {

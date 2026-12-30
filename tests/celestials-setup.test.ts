@@ -83,7 +83,7 @@ for (const [script, n] of [
         action: 'saveSetup',
         ...Object.fromEntries(
           Object.entries(picks).filter(([key]) =>
-            /^(bluff\d|fracturedRole$|charge_)/.test(key),
+            /^(bluff\d|fracturedRole|charge_)/.test(key),
           ),
         ),
       },

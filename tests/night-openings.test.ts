@@ -16,6 +16,7 @@ import {
   tick,
 } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
+import { startFormer } from './former-roster.ts';
 import { fillRequiredPicks } from './setup-picks.ts';
 
 const host = { id: 'host', host: true };
@@ -31,6 +32,7 @@ const ROSTERS: Record<string, string[]> = {
     'detective',
     'teacher',
   ],
+  // Dealt while the script still had a Medium.
   holyMoonStars: [
     'medium',
     'halo',
@@ -57,8 +59,10 @@ function night2(
     role: r,
     shown: r,
   }));
-  fillRequiredPicks(g);
-  execute(g, host, { action: 'start', override: true }, 1);
+  startFormer(g, () => {
+    fillRequiredPicks(g);
+    execute(g, host, { action: 'start', override: true }, 1);
+  });
   g.phase = 'dayReview';
   for (const seat of [2, 4]) {
     g.players[seat - 1].alive = false;
