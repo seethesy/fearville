@@ -77,6 +77,7 @@ export const HOF_OTHER = [
 export const HMS_FIRST = [
   'minioninfo',
   'demoninfo',
+  'phobos', // before anyone else visits
   'sunspot',
   'blackhole',
   'illomen',
@@ -98,6 +99,7 @@ export const HMS_FIRST = [
 export const HMS_OTHER = [
   'plague',
   'nightmare',
+  'phobos',
   'sunspot',
   'blackhole',
   'illomen',

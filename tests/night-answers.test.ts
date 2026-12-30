@@ -372,9 +372,11 @@ void test('a feared Tracker’s true visits are shown and no name is suggested',
   );
 });
 
-void test('a Good player who visits the Black Hole’s player must have their answer settled', () => {
+void test('a player who visits the one Phobos sits on must have their answer settled', () => {
   const { g } = night('celestialsPlus', 'halo', 2);
-  hms(g).blackhole = { target: g.players[2].id, night: 2 };
+  hms(g).phobos = [
+    { player: g.players[7].id, target: g.players[2].id, night: 2 },
+  ];
   const { c, answer } = form(g);
   assert.equal(answer!.fails, false);
   assert.deepEqual(answer!.fearedAt, [3]);

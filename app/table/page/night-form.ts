@@ -40,7 +40,7 @@ export type AnswerForm = {
   spec: NightAnswer;
   /** The player's ability fails, so the answer may be false. */
   unwell: boolean;
-  /** Visiting the Black Hole's player is what makes it fail. */
+  /** Visiting a player whose visitors are feared is what makes it fail. */
   byVisit: boolean;
   /** The true answer in words, or '' where none can be worked out. */
   truth: string;

@@ -1350,8 +1350,8 @@ void test('the Sunspot, Black Hole and Ill Omen are Haunts', () => {
     assert.equal(role(id)?.team, 'minion');
   assert.equal(
     HMS_ROLES.filter((r) => r.team === 'minion').length,
-    7,
-    'seven Haunts, the Red Giant included',
+    8,
+    'eight Haunts, the Red Giant included',
   );
 });
 void test('the Sunspot fears a living neighbor tonight and tomorrow', () => {
@@ -1375,7 +1375,7 @@ void test('a Good visitor to the Black Hole’s player is feared before resolvin
   assert.match(
     view(g, host, 1, clock).controls.find((c) => c.action === 'night')!
       .description!,
-    /Black Hole’s player/,
+    /feared by the Black Hole/,
   );
   // Feared: the Storyteller may give any number.
   resolve(g, { info: '2' });
@@ -1717,6 +1717,7 @@ void test('the night orders match the Standard and Plus script', () => {
   assert.deepEqual(HMS_FIRST, [
     'minioninfo',
     'demoninfo',
+    'phobos',
     'sunspot',
     'blackhole',
     'illomen',
@@ -1738,6 +1739,7 @@ void test('the night orders match the Standard and Plus script', () => {
   assert.deepEqual(HMS_OTHER, [
     'plague',
     'nightmare',
+    'phobos',
     'sunspot',
     'blackhole',
     'illomen',

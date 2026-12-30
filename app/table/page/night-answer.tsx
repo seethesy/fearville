@@ -58,7 +58,7 @@ export function NightAnswerField({
       {unwell && (
         <p className="night-warning">
           {answer.byVisit
-            ? `Visiting the Black Hole’s player fears ${name}, so this may be false.`
+            ? `${name} is feared by ${spec.fearedBy}, so this may be false.`
             : `${name} is ${why}, so this may be false.`}
           {answer.suggested &&
             (spec.kind === 'report'

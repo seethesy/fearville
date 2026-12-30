@@ -18,6 +18,8 @@ export type NightAnswer = {
   fails: boolean;
   /** Visiting one of these seats makes the player feared before the answer. */
   fearedAt: number[];
+  /** What fears them there, as it follows "feared by". */
+  fearedBy?: string;
   /**
    * choice: one of a few answers. number: a count. names: any of the players
    * or roles in `options`. report: names and a count. visits: who visited

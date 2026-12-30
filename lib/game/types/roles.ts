@@ -28,6 +28,7 @@ const DC_PLUS = [
 // Never dealt, offered as a mask or Fractured role at smaller tables
 // (the Comet and the rest).
 const DC_MIN: Record<string, number> = {
+  phobos: 7,
   comet: 8,
   prophet: 8,
   werewolf: 8,
@@ -179,6 +180,12 @@ export const HMS_ROLES: RoleDef[] = [
     'Black Hole',
     'minion',
     'Every night, visit a player. Every actual Good player who visits them tonight is feared that night.',
+  ],
+  [
+    'phobos',
+    'Phobos',
+    'minion',
+    'Every night, visit a player. Anyone else who visits them tonight is feared, your own team included.',
   ],
   [
     'illomen',

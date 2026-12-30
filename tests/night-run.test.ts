@@ -284,7 +284,7 @@ function night(g: Game, pick: () => number, tally: Tally, label: string) {
     // A working player who chose leaves something open only where a new
     // Fractured player gets a second role, for a Prophet's neighbor, when a
     // Detective asks about a Sinful player, or when the visit itself brings the
-    // fear of a Black Hole.
+    // fear of Phobos.
     if (open && g.nightChoices?.[task.key])
       assert.ok(
         ['hexer', 'illomen', 'prophet', 'astrologist'].includes(task.role) ||
@@ -295,7 +295,7 @@ function night(g: Game, pick: () => number, tally: Tally, label: string) {
             ].some(
               (id) => g.players.find((p) => p.id === id)?.curse === 'sinful',
             )) ||
-          g.players.some((p) => p.role === 'blackhole'),
+          g.players.some((p) => p.role === 'phobos'),
         `${label}: ${task.key}`,
       );
     byHand(g, later, executeAtTable);

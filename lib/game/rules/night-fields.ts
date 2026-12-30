@@ -15,11 +15,11 @@ import {
   TARGETING,
   nightmareRedirect,
   ST,
-  isGood,
   type Task,
 } from '../rules/shared.ts';
 import { withVerdict } from '../eligibility.ts';
 import { choiceSpec } from './choices.ts';
+import { fearedVisits } from './feared-visits.ts';
 import { pickVerdict } from './pick-verdict.ts';
 
 import { select, none } from './fields.ts';
@@ -132,18 +132,12 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
           chosen[i],
         ),
       );
-    // A Good visitor to the Black Hole's player is feared first.
-    const hole = s.blackhole;
-    if (
-      hole?.night === g.night &&
-      TARGETING.includes(r) &&
-      p &&
-      p.id !== ST &&
-      isGood(p) &&
-      chosen.includes(hole.target)
-    )
+    // Whoever visits the player Phobos sits on is feared first.
+    const feared =
+      p && fearedVisits(g, p, r).find((x) => chosen.includes(x.target));
+    if (feared)
       notes.push(
-        `${nameOf(g, hole.target)} is the Black Hole’s player: ${p.name} is feared before this resolves, so their ability fails or gives false information.`,
+        `${p.name} is feared by ${feared.by} for visiting ${nameOf(g, feared.target)}, so their ability fails or gives false information.`,
       );
     if (TARGETING.includes(r) && r !== 'nightmare') nightmareNotes(g, p, notes);
   }

@@ -41,6 +41,7 @@ const EFFECTS = [
   // Divine Celestials
   'sunspot',
   'blackhole',
+  'phobos',
   'illomen',
   'eclipse',
   'nova',

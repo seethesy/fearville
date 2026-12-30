@@ -30,6 +30,7 @@ import {
 } from './shared.ts';
 import { checkPick } from '../eligibility.ts';
 import { abilityHints, messageCard } from '../message-card.ts';
+import { fearedVisits } from './feared-visits.ts';
 import { requireNoPendingDeath, enqueueDeath, visit } from './night.ts';
 // Keeps what a finished task came to, for the Storyteller's path of the night.
 function came(g: Game, t: Task, result: NightResult) {
@@ -142,18 +143,12 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
       hits.forEach((h) => visit(g, p.id, h, r, hidden));
   }
   const H = hits.map((h) => g.players.find((q) => q.id === h)!);
-  // A Good player who visits the Black Hole's player tonight is
-  // feared before their ability resolves (hidden visits count).
-  const hole = s.blackhole;
+  // A visit to the player Phobos sits on fears the visitor before their
+  // ability resolves (hidden visits count). The fear ends at dawn.
   if (
-    !isST &&
-    hole?.night === g.night &&
-    TARGETING.includes(r) &&
     !redirecting &&
-    isGood(p) &&
-    hits.includes(hole.target)
+    fearedVisits(g, p, r).some((x) => hits.includes(x.target))
   ) {
-    // The fear ends at dawn.
     fearUntilDawn(g, p);
     fine = false;
   }

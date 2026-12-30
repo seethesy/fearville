@@ -62,6 +62,13 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           'Choose a player. Every Good player who visits them tonight is feared.',
         eligible: living,
       };
+    case 'phobos':
+      return {
+        ...base,
+        label:
+          'Choose another player. Anyone else who visits them tonight is feared.',
+        eligible: (q) => living(q) && notMe(q),
+      };
     case 'illomen': {
       // Any living player; the Amnesiac is a setup-only curse.
       const curses = cursePick();

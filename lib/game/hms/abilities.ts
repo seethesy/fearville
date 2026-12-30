@@ -213,6 +213,15 @@ function resolveBlackHole(g: Game, context: ResolveAbilityContext): string {
   sendPick(context, 'You sit on');
   return `Black Hole sits on ${H[0].name}: Good visitors are feared tonight.${fine ? '' : ' Impaired: no effect.'}`;
 }
+// Everyone else who visits the player tonight is feared as their own visit
+// resolves (rules/feared-visits.ts). An impaired Phobos fears nobody.
+function resolvePhobos(g: Game, context: ResolveAbilityContext): string {
+  const { s, p, fine, H } = context;
+  if (fine)
+    (s.phobos ??= []).push({ player: p.id, target: H[0].id, night: g.night });
+  sendPick(context, 'You sit on');
+  return `Phobos sits on ${H[0].name}: everyone else who visits them tonight is feared.${fine ? '' : ' Impaired: no effect.'}`;
+}
 function resolveIllOmen(
   g: Game,
   c: Command,
@@ -812,6 +821,8 @@ export function resolveAbility(
       return resolveSunspot(g, c, context);
     case 'blackhole':
       return resolveBlackHole(g, context);
+    case 'phobos':
+      return resolvePhobos(g, context);
     case 'illomen':
       return resolveIllOmen(g, c, context);
     case 'guardianangel':

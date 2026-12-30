@@ -130,7 +130,7 @@ export const tasksFinished = (g: Game) =>
 /**
  * Finishes one task, or leaves the game as it was when the engine refuses it:
  * something about it is the Storyteller's after all, such as what a player
- * feared by the Black Hole they just visited is told.
+ * feared by the visit they just made is told.
  */
 function finish(g: Game, c: Command, now: number) {
   const next = draft(g);

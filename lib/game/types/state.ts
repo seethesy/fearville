@@ -241,7 +241,9 @@ export type HmsState = {
   comet?: { player: string; evil: boolean; alignment?: Allegiance }[];
   eclipse?: { target: string; night: number }; // tonight's Eclipse shield
   nova?: { players: string[]; night: number }; // tonight's Nova saves
-  blackhole?: { target: string; night: number };
+  // Whom each Phobos sits on tonight: everyone else who visits them is feared.
+  phobos?: { player: string; target: string; night: number }[];
+  blackhole?: { target: string; night: number }; // old saved tables only
   // Ill Omen curses placed at the next dawn
   omens?: { player: string; curse: string; second: string }[];
   polestar?: { player: string; target: string; day: number };
@@ -250,7 +252,7 @@ export type HmsState = {
   prophetReveal?: string[]; // old saved tables only
   // An invoked Prophet's cost, two death attempts on Night 2.
   prophecy?: { night: number; players: string[] };
-  // Fear that ends at the dawn after `night` (Black Hole, plague,
+  // Fear that ends at the dawn after `night` (Phobos, plague,
   // Red Giant), kept apart from `poisonUntil`, which ends at a dusk.
   fearUntilDawn?: { player: string; night: number }[];
   // The Oracles' questions: every one shown (by `questionKey`), tonight's

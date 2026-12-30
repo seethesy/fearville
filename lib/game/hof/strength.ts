@@ -243,6 +243,7 @@ export const CELESTIALS_RATINGS: Readonly<Record<string, RoleRating>> = {
   // Haunts
   sunspot: haunt(3, 'Disruption', [0, 3, 0, 0]),
   blackhole: haunt(3, 'Disruption', [0, 3, 1, 0]),
+  phobos: haunt(4, 'Disruption', [0, 4, 0, 0]),
   illomen: haunt(3, 'Disruption', [0, 3, 0, 1]),
   astrophage: haunt(3, 'Vote control', [0, 1, 0, 3]),
   necromancer: haunt(3, 'Disruption', [0, 0, 0, 3], true),
