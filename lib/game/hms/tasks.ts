@@ -24,6 +24,7 @@ import {
   seats,
   heldMarks,
 } from '../rules/shared.ts';
+import { mayPull } from './black-hole.ts';
 import { spent } from './quasar.ts';
 // ---------------------------------------------------------------- tasks
 
@@ -50,6 +51,9 @@ export function canAct(g: Game, p: Player, r: string) {
   // One prophecy, one Quasar, one Comet.
   if (r === 'quasar' && spent(u)) return false;
   if (['comet', 'prophet'].includes(r) && u.used) return false;
+  // Chosen once: on Night 1, or the first night of a later Black Hole.
+  if (r === 'blackhole' && !g.done.includes(r + ':' + p.id) && !mayPull(g, p))
+    return false;
   if (r === 'eclipse' && g.night < 2) return false;
   if (r === 'dreameater' && g.night < 2) return false;
   if (r === 'nova' && (g.night < 2 || u.used)) return false;

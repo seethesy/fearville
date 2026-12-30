@@ -1366,26 +1366,6 @@ void test('the Sunspot fears a living neighbor tonight and tomorrow', () => {
   toNight(g);
   assert.equal(P(g, 3).poisoned, false, 'until the next dusk');
 });
-void test('a Good visitor to the Black Hole’s player is feared before resolving; an Evil one is not', () => {
-  const g = game(OMENS);
-  choose(g, 7, { target: P(g, 5).id });
-  choose(g, 1, { target: P(g, 5).id });
-  choose(g, 8, { target: P(g, 5).id });
-  while (tasks(g).find((t) => !t.done)!.role !== 'halo') step(g);
-  assert.match(
-    view(g, host, 1, clock).controls.find((c) => c.action === 'night')!
-      .description!,
-    /feared by the Black Hole/,
-  );
-  // Feared: the Storyteller may give any number.
-  resolve(g, { info: '2' });
-  assert.equal(P(g, 1).poisoned, true);
-  assert.match(lastMessage(g, 1), /^2 of P5/);
-  while (tasks(g).find((t) => !t.done)!.role !== 'miasma') step(g);
-  resolve(g);
-  assert.ok(!P(g, 8).poisoned, 'the Evil visitor is not feared');
-  assert.equal(g.hms!.infected!.target, P(g, 5).id);
-});
 void test('the Ill Omen curses an uncursed Villager from the next dawn, once per game', () => {
   const g = game(OMENS);
   choose(g, 6, { target: P(g, 4).id, pick: 'drunk' });
@@ -1411,7 +1391,7 @@ const EVIL_TEXT: Record<string, string> = {
   sunspot:
     'Every night, visit one of your living neighbors. They are feared tonight and tomorrow.',
   blackhole:
-    'Every night, visit a player. Every actual Good player who visits them tonight is feared that night.',
+    'At the start of the game, choose 1 Villager, or 2 in Plus. They are Sinful while you are alive.',
   illomen:
     'Once per game, at night, visit a player and choose a Curse. If they are an eligible uncursed Villager, they carry it for the rest of the game.',
   nightmare:
@@ -1556,20 +1536,6 @@ void test('the Horror learns the haunted role; the Nightmare moves the Werewolf 
     [P(g, 1).id, P(g, 2).id].sort(),
   );
 });
-void test('the Black Hole’s fear ends at dawn', () => {
-  const g = game(OMENS);
-  finishNight(g);
-  toNight(g);
-  choose(g, 7, { target: P(g, 3).id });
-  choose(g, 1, { target: P(g, 3).id });
-  // The Sunspot fears its other neighbor, not the Halo.
-  choose(g, 2, { target: P(g, 3).id });
-  while (tasks(g).find((t) => !t.done)!.role !== 'halo') step(g);
-  resolve(g);
-  assert.equal(P(g, 1).poisoned, true, 'feared tonight');
-  finishNight(g);
-  assert.equal(P(g, 1).poisoned, false, 'not tomorrow');
-});
 // ------------------------------------------------------------------- Plus
 // roles
 
@@ -1616,7 +1582,7 @@ void test('the Constellation learns three other players, exactly one registering
       'astronaut',
       'medium',
       'halo',
-      'blackhole',
+      'astrophage',
       'miasma',
     ],
     { 2: 'sinful' },

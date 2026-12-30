@@ -214,6 +214,9 @@ export type Visit = {
 /** Three questions for one night. */
 export type OracleNight = { night: number; questions: OracleQuestion[] };
 export type HmsState = {
+  /** How many played when the game began. Tables saved by an older version
+   * have none, and keep the rules they started with. */
+  startPlayers?: number;
   visits: Visit[];
   nightStartDead: string[];
   deathQueue: DeathItem[];
@@ -241,6 +244,9 @@ export type HmsState = {
   comet?: { player: string; evil: boolean; alignment?: Allegiance }[];
   eclipse?: { target: string; night: number }; // tonight's Eclipse shield
   nova?: { players: string[]; night: number }; // tonight's Nova saves
+  // Whom each Black Hole chose. The Villagers among them are Sinful while it
+  // works.
+  blackHoles?: { player: string; targets: string[] }[];
   // Whom each Phobos sits on tonight: everyone else who visits them is feared.
   phobos?: { player: string; target: string; night: number }[];
   blackhole?: { target: string; night: number }; // old saved tables only

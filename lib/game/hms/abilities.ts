@@ -45,6 +45,7 @@ import {
 import { enqueueDeath, visit } from '../rules/night.ts';
 import { requireSettled, settledAnswer } from '../rules/answers.ts';
 import { ALLEGIANCES, type Allegiance } from '../comet.ts';
+import { resolveBlackHole } from './black-hole.ts';
 import { suggestions } from './suggestions.ts';
 import { resolveOracle, showQuestions } from './oracle.ts';
 import { resolveProphet } from './prophet.ts';
@@ -206,12 +207,6 @@ function resolveSunspot(
   }
   sendPick(context, 'You fear');
   return `Sunspot fears ${target.name} tonight and tomorrow.${fine ? '' : ' Impaired: no fear.'}`;
-}
-function resolveBlackHole(g: Game, context: ResolveAbilityContext): string {
-  const { s, fine, H } = context;
-  if (fine) s.blackhole = { target: H[0].id, night: g.night };
-  sendPick(context, 'You sit on');
-  return `Black Hole sits on ${H[0].name}: Good visitors are feared tonight.${fine ? '' : ' Impaired: no effect.'}`;
 }
 // Everyone else who visits the player tonight is feared as their own visit
 // resolves (rules/feared-visits.ts). An impaired Phobos fears nobody.

@@ -6,7 +6,7 @@ import {
   type Player,
   type Command,
 } from '../types.ts';
-import { requireThat, alignment } from '../engine/shared.ts';
+import { requireThat, alignment, healthy } from '../engine/shared.ts';
 export const roleName = (id: string) => role(id)?.name ?? id;
 export const isHofRole = (id: string | undefined) =>
   !!id && HOF_ROLES.some((r) => r.id === id);
@@ -14,11 +14,30 @@ export const isHofRole = (id: string | undefined) =>
 // Plus), or every Divine Celestials role. Retired roles are not.
 export const isScriptRole = (g: Game, id: string | undefined) =>
   !!id && rulesFor(g).roles.some((r) => r.id === id);
-// Sinful: a Villager with the Sinful curse, or the Detective's
-// Sinful Villager (g.redHerring), registers as Evil to every alignment check.
-// Team and win condition do not change.
+/** Whether a working Black Hole chose this Villager. It is no curse of the
+ * Storyteller's: a cursed Villager can be chosen too, and it ends and comes
+ * back with the Black Hole. */
+export const sinfulByBlackHole = (g: Game, p: Player) =>
+  role(p.role)?.team === 'townsfolk' &&
+  !!g.hms?.blackHoles?.some(
+    ({ player, targets }) =>
+      targets.includes(p.id) &&
+      g.players.some(
+        (q) =>
+          q.id === player &&
+          q.role === 'blackhole' &&
+          q.alive &&
+          !q.departed &&
+          healthy(q),
+      ),
+  );
+// Sinful: a Villager with the Sinful curse, the Detective's Sinful Villager
+// (g.redHerring) or one a Black Hole chose, registers as Evil to every
+// alignment check. Team and win condition do not change.
 export const isSinful = (g: Game, p: Player) =>
-  p.curse === 'sinful' || (!!g.redHerring && p.id === g.redHerring);
+  p.curse === 'sinful' ||
+  (!!g.redHerring && p.id === g.redHerring) ||
+  sinfulByBlackHole(g, p);
 export const checkedAlignment = (g: Game, p: Player) =>
   isSinful(g, p) ? 'evil' : alignment(p);
 /**

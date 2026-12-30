@@ -12,6 +12,7 @@ import {
   alignment,
 } from '../engine/shared.ts';
 import { hms, roleName, team } from '../rules/shared.ts';
+import { closeBlackHoles } from './black-hole.ts';
 import { openQuestions } from './oracle.ts';
 import { enqueueDeath } from '../rules/night.ts';
 
@@ -36,6 +37,7 @@ export function celestialNight(g: Game) {
 
 export function celestialDawn(g: Game, now: number) {
   const s = hms(g);
+  closeBlackHoles(g);
   for (const ch of s.dawnChanges) {
     const p = person(g, ch.player);
     // The Gravedigger adopts the ability, keeping their own role,

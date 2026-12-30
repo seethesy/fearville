@@ -59,8 +59,10 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
       return {
         ...base,
         label:
-          'Choose a player. Every Good player who visits them tonight is feared.',
-        eligible: living,
+          base.count === 1
+            ? 'Choose another player. If they are a Villager, they are Sinful while you are alive.'
+            : 'Choose 2 different players. The Villagers among them are Sinful while you are alive.',
+        eligible: (q) => living(q) && notMe(q),
       };
     case 'phobos':
       return {

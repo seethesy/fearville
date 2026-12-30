@@ -179,7 +179,7 @@ export const HMS_ROLES: RoleDef[] = [
     'blackhole',
     'Black Hole',
     'minion',
-    'Every night, visit a player. Every actual Good player who visits them tonight is feared that night.',
+    'At the start of the game, choose 1 Villager, or 2 in Plus. They are Sinful while you are alive.',
   ],
   [
     'phobos',

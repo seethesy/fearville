@@ -79,7 +79,7 @@ export const HMS_FIRST = [
   'demoninfo',
   'phobos', // before anyone else visits
   'sunspot',
-  'blackhole',
+  'blackhole', // before anyone learns something
   'illomen',
   'stargazer',
   'astrologist',

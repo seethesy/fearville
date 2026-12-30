@@ -13,6 +13,7 @@ import {
 } from '../types.ts';
 import { formatTimer } from '../timer-format.ts';
 import { withVerdict } from '../eligibility.ts';
+import { sinfulByBlackHole } from '../rules/identity.ts';
 import { chargeVerdict } from '../rules/picks.ts';
 import { travelerKey } from '../engine/ending.ts';
 import { winnerOf } from '../../social/derive.ts';
@@ -49,6 +50,8 @@ export function seatStatuses(g: Game, p: Player): SeatStatus[] {
   const add = (on: unknown, label: string) => {
     if (on) out.push({ label });
   };
+  if (sinfulByBlackHole(g, p))
+    out.push({ label: 'Sinful (Black Hole)', curse: true });
   // Divine Celestials keeps its fear in the poisoned flag.
   add(p.feared || p.poisoned, 'Feared');
   add(p.protected, 'Protected');

@@ -4,7 +4,10 @@ import { type Game } from '../lib/game/types.ts';
 import { execute, tasks } from '../lib/game/engine.ts';
 import { nightAnswer } from '../lib/game/rules/night-answer.ts';
 import { settledFields } from '../lib/game/rules/settled.ts';
+import { sinfulByBlackHole } from '../lib/game/rules/identity.ts';
+import { registersEvil } from '../lib/game/rules/shared.ts';
 import { view } from '../lib/game/view.ts';
+import { seatStatuses } from '../lib/game/view/seats.ts';
 import {
   P,
   after,
@@ -187,4 +190,187 @@ void test('a Good visitor is still feared by a Black Hole of a saved table', () 
   resolve(g);
   assert.equal(P(g, 1).poisoned, true);
   assert.equal(P(g, 8).poisoned, false);
+});
+
+// --------------------------------------------------------------- Black Hole
+
+const PULLED = [
+  'halo',
+  'stargazer',
+  'astronaut',
+  'insomniac',
+  'astrologist',
+  'polestar',
+  'blackhole',
+  'grimreaper',
+];
+const seat = (g: Game, n: number) => ({ id: P(g, n).id, host: false });
+const card = (g: Game, n: number) => view(g, seat(g, n), 1, clock).nightChoice;
+/** What the Storyteller's Seats page says of this player. */
+const marks = (g: Game, n: number) =>
+  seatStatuses(g, P(g, n)).map((s) => s.label);
+/** The Black Hole's choice is made and the night stands at this role. */
+function chosen(g: Game, role: string, ...seats: number[]) {
+  const [target, target2] = seats.map((n) => P(g, n).id);
+  const me = g.players.find((p) => p.role === 'blackhole')!;
+  choose(g, me.seat, { target, ...(target2 && { target2 }) });
+  return upTo(g, role);
+}
+
+void test('the Black Hole chooses 1 player at a Standard table, on Night 1 only', () => {
+  const g = game(PULLED);
+  assert.equal(card(g, 7)!.count, 1);
+  assert.throws(() => choose(g, 7, { target: P(g, 7).id }), /eligible/);
+  chosen(g, 'stargazer', 2);
+  assert.equal(lastMessage(g, 7), 'You chose P2.');
+  assert.ok(!g.hms!.visits.length, 'it is no visit');
+  finishNight(g);
+  toNight(g);
+  assert.equal(card(g, 7), null);
+  assert.ok(!tasks(g).some((t) => t.role === 'blackhole'));
+});
+void test('a choice the Storyteller skips is not asked for again', () => {
+  const g = game(PULLED);
+  upTo(g, 'blackhole');
+  execute(
+    g,
+    host,
+    { action: 'nightSkip', reason: 'no choice in test' },
+    after(g),
+  );
+  finishNight(g);
+  toNight(g);
+  assert.equal(card(g, 7), null);
+});
+void test('at a Plus table it chooses 2 different players, before anybody learns something', () => {
+  const g = game([
+    ...PULLED.slice(0, 5),
+    'asterism',
+    'blackhole',
+    'dreameater',
+  ]);
+  assert.equal(card(g, 7)!.count, 2);
+  assert.throws(
+    () => choose(g, 7, { target: P(g, 2).id, target2: P(g, 2).id }),
+    /different/,
+  );
+  const astronaut = chosen(g, 'astronaut', 2, 4);
+  assert.equal(lastMessage(g, 7), 'You chose P2 and P4.');
+  // P2 and P4 sit beside the Astronaut, the real Evil players 4 seats away.
+  assert.deepEqual(nightAnswer(g, astronaut)!.truths[''], { values: ['1'] });
+  // One Villager of the Black Hole's and two real Villagers are a true answer.
+  upTo(g, 'asterism');
+  const stars = (...n: number[]) => ({
+    star1: P(g, n[0]).id,
+    star2: P(g, n[1]).id,
+    star3: P(g, n[2]).id,
+  });
+  assert.throws(() => resolve(g, stars(2, 4, 3)), /Exactly one/);
+  assert.throws(() => resolve(g, stars(1, 3, 5)), /Exactly one/);
+  resolve(g, stars(2, 3, 5));
+  const halo = upTo(g, 'halo');
+  assert.deepEqual(nightAnswer(g, halo)!.truths['3'], { values: ['2'] });
+});
+void test('what the Black Hole did ends with it, and comes back with it', () => {
+  const g = game(PULLED);
+  choose(g, 1, { target: P(g, 3).id });
+  chosen(g, 'halo', 2);
+  const reading = () => {
+    const halo = upTo(g, 'halo');
+    return nightAnswer(g, halo)!.truths['3'].values[0];
+  };
+  assert.equal(reading(), '1');
+  resolve(g);
+  assert.match(lastMessage(g, 1), /^1 of P3/);
+  assert.deepEqual(marks(g, 2), ['Sinful (Black Hole)']);
+  finishNight(g);
+  toNight(g, 7);
+  assert.equal(reading(), '0');
+  assert.deepEqual(marks(g, 2), []);
+  assert.ok(
+    g.messages.some((m) => /^1 of P3/.test(m.text)),
+    'an old result stays as it was given',
+  );
+  finishNight(g);
+  P(g, 7).alive = P(g, 7).publicAlive = true;
+  toNight(g);
+  assert.equal(card(g, 7), null, 'nobody new is chosen');
+  assert.equal(reading(), '1');
+});
+void test('a feared Black Hole’s Villagers are not Sinful until the fear ends', () => {
+  const g = game(PULLED);
+  P(g, 7).poisoned = true;
+  P(g, 7).poisonUntil = 1;
+  const halo = chosen(g, 'halo', 2);
+  assert.equal(lastMessage(g, 7), 'You chose P2.', 'and it is not told');
+  assert.deepEqual(nightAnswer(g, halo)!.truths['3'], { values: ['0'] });
+  P(g, 7).poisoned = false;
+  assert.deepEqual(nightAnswer(g, halo)!.truths['3'], { values: ['1'] });
+});
+void test('a Villager with a curse can be Sinful too, and only their curse counts', () => {
+  const g = game(PULLED, { 1: 'drunk' });
+  chosen(g, 'halo', 2);
+  assert.deepEqual(marks(g, 2).slice(0, 2), [
+    'Drunk curse',
+    'Sinful (Black Hole)',
+  ]);
+  assert.equal(P(g, 2).curse, 'drunk');
+  assert.equal(registersEvil(g, P(g, 2)), true);
+});
+for (const [who, target] of [
+  ['a Haunt', 6],
+  ['the Horror', 8],
+] as const)
+  void test(`choosing ${who} changes nothing, and the Black Hole is not told`, () => {
+    const g = game(PULLED.with(5, 'astrophage'));
+    const halo = chosen(g, 'halo', target);
+    assert.equal(lastMessage(g, 7), `You chose P${target}.`);
+    assert.deepEqual(nightAnswer(g, halo)!.truths['3'], { values: ['0'] });
+    assert.ok(!marks(g, target).some((m) => /Sinful/.test(m)));
+    finishNight(g);
+    toNight(g);
+    assert.equal(card(g, 7), null, 'and there is no other choice');
+  });
+void test('a chosen Villager is Sinful only while they are a Villager', () => {
+  const g = game(PULLED);
+  chosen(g, 'halo', 2);
+  P(g, 2).role = 'astrophage';
+  assert.ok(!marks(g, 2).some((m) => /Sinful/.test(m)));
+  P(g, 2).role = 'comet';
+  assert.ok(marks(g, 2).includes('Sinful (Black Hole)'));
+});
+void test('a player who becomes the Black Hole later chooses on their next night', () => {
+  const g = game(PULLED.with(6, 'astrophage'));
+  finishNight(g);
+  P(g, 7).role = P(g, 7).shown = 'blackhole';
+  toNight(g);
+  assert.equal(card(g, 7)!.count, 1);
+  const halo = chosen(g, 'halo', 2);
+  assert.deepEqual(nightAnswer(g, halo)!.truths['3'], { values: ['1'] });
+  finishNight(g);
+  toNight(g);
+  assert.equal(card(g, 7), null);
+});
+void test('no player’s page says who the Black Hole chose', () => {
+  const g = game(PULLED);
+  const before = [1, 2, 3, 8].map((n) =>
+    JSON.stringify(view(g, seat(g, n), 1, clock)),
+  );
+  // The record alone, so nothing else about the views changes.
+  g.hms!.blackHoles = [{ player: P(g, 7).id, targets: [P(g, 2).id] }];
+  assert.deepEqual(
+    [1, 2, 3, 8].map((n) => JSON.stringify(view(g, seat(g, n), 1, clock))),
+    before,
+  );
+});
+void test('a table saved with the old Black Hole goes on without Sinful Villagers', () => {
+  const g = game(PULLED.with(0, 'halo'));
+  delete g.hms!.startPlayers;
+  g.hms!.blackhole = { target: P(g, 3).id, night: 1 };
+  assert.ok(!tasks(g).some((t) => t.role === 'blackhole'));
+  finishNight(g);
+  toNight(g);
+  assert.ok(!tasks(g).some((t) => t.role === 'blackhole'));
+  finishNight(g);
+  assert.ok(!g.players.some((p) => sinfulByBlackHole(g, p)));
 });

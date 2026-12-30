@@ -231,7 +231,7 @@ const WALKERS = [
   'insomniac',
   'astronaut',
   'polestar',
-  'blackhole',
+  'phobos',
   'supernova',
 ];
 /** The Quasar's turn on Night 2, with only these visits made. */

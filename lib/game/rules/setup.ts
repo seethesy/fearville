@@ -365,6 +365,7 @@ export function hofStartState(g: Game, c: Command) {
   if (!detectiveInPlay(g)) g.redHerring = '';
   g.hms = undefined;
   const s = hms(g);
+  s.startPlayers = g.players.filter((p) => !p.departed).length;
   s.history = [];
   s.saves = [];
   s.hag = {};

@@ -97,7 +97,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   asterism:      { other: 'start-knowledge' },               // + three players, exactly one Evil
   nova:          { card: 'protect' },                        // + save both neighbors
   sunspot:       { card: 'curse-or-control' },               // fear a neighbor
-  blackhole:     { card: 'curse-or-control' },               // Good visitors to a player are feared
+  blackhole:     { card: 'curse-or-control' },               // a chosen Villager is Sinful
   phobos:        { card: 'curse-or-control' },               // everyone else who visits a player is feared
   illomen:       { card: 'curse-or-control' },               // curse a Villager
   redgiant:      { other: 'triggered' },                     // + executed: fear a player

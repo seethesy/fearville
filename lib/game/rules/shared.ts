@@ -180,7 +180,6 @@ export const TARGETING = [
   'nightmare',
   'eclipse',
   'sunspot',
-  'blackhole',
   'phobos',
   'illomen',
   'halo',
@@ -245,32 +244,36 @@ export const targetCount = (r: string, g: Game, p?: Player | null) =>
     ? p?.used
       ? 1
       : 2
-    : r === 'stargazer'
-      ? g.night === 1
-        ? 1
-        : 0
-      : r === 'detective' || r === 'judge'
+    : r === 'blackhole'
+      ? g.script === 'celestialsPlus'
         ? 2
-        : r === 'werewolf'
-          ? g.night % 3 === 0
-            ? isMoon(g)
-              ? werewolfCap(g)
-              : 3
-            : 0
-          : [
-                'insomniac',
-                'astronaut',
-                'prophet',
-                'quasar',
-                'oracle',
-                'dreameater',
-              ].includes(r)
-            ? 0
-            : TARGETING.includes(r) || r === 'nightmareRedirect'
-              ? r === 'ghoul' && !g.execution
-                ? 2
-                : 1
-              : 0;
+        : 1
+      : r === 'stargazer'
+        ? g.night === 1
+          ? 1
+          : 0
+        : r === 'detective' || r === 'judge'
+          ? 2
+          : r === 'werewolf'
+            ? g.night % 3 === 0
+              ? isMoon(g)
+                ? werewolfCap(g)
+                : 3
+              : 0
+            : [
+                  'insomniac',
+                  'astronaut',
+                  'prophet',
+                  'quasar',
+                  'oracle',
+                  'dreameater',
+                ].includes(r)
+              ? 0
+              : TARGETING.includes(r) || r === 'nightmareRedirect'
+                ? r === 'ghoul' && !g.execution
+                  ? 2
+                  : 1
+                : 0;
 // The Storyteller's own seat once a Zealot grants them an ability. It cannot
 // be targeted and never appears in the player list.
 export function stActor(g: Game): Player | null {

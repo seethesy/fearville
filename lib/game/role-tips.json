@@ -239,7 +239,10 @@
     "sunspot": [
       "Your neighbors’ information is the least reliable at the table. Help the town doubt it."
     ],
-    "blackhole": ["Sit on the player Good is most likely to protect or check."],
+    "blackhole": [
+      "Pick players sitting beside your team, so counts of Evil neighbors mislead.",
+      "When you die, old results stay wrong but new ones come out right."
+    ],
     "illomen": [
       "Curse a player you are sure is a Villager: you are never told if the curse fails."
     ],
