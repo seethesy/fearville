@@ -210,7 +210,8 @@
       "Your victim faces death a night late and can still be saved. Their Good neighbors are feared that night either way."
     ],
     "quasar": [
-      "Save your two checks for players whose claims don’t add up. A cursed Villager still reads as a Villager."
+      "Wait for a night when many players are alive, then check every story.",
+      "Anyone who visited but says they slept is lying."
     ],
     "oracle": [
       "The dead can’t lie to you. Check the players whose deaths the town argued about."

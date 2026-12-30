@@ -11,7 +11,9 @@ import { enqueueDeath } from '../../lib/game/rules/night';
 import { message, tell } from '../../lib/game/engine/shared';
 import { deliverIntroduction } from '../../lib/game/introductions';
 import { messageCard } from '../../lib/game/message-card';
+import { answerText } from '../../lib/game/night-answers';
 import { characterParts } from '../../lib/game/rules/setup';
+import { hms } from '../../lib/game/rules/shared';
 import {
   organizedLanterns,
   seatId,
@@ -366,6 +368,55 @@ function celestialNight(
   g.nightChoiceDeadline = now - 1;
   return { seat, teller: view(g, host, 1, now) };
 }
+/** A Quasar's list at a full table on a feared night: the Storyteller's task
+ * and, once settled, the Quasar's message. */
+function quasarViews() {
+  const { g, task } = night('celestialsPlus', 'quasar', 2, 'feared');
+  g.nightChoices = {
+    [task.key]: { id: 'sent', target: '', target2: '' },
+  };
+  const names = [
+    'Maximilian of the Northern Gate',
+    'Evangeline',
+    'Bartholomew',
+  ];
+  while (g.players.length < 20)
+    g.players.push({
+      ...newPlayer(`P${g.players.length + 1}`, g.players.length + 1),
+      role: 'polestar',
+      shown: 'polestar',
+    });
+  g.players.forEach((p, i) => {
+    p.name = names[i % 5] ? `${names[i % 5]} ${i + 1}` : p.name;
+  });
+  const s = hms(g);
+  s.visits = g.players.slice(1, 13).map((p, i) => ({
+    from: p.id,
+    to: g.players[(i * 7 + 3) % 18].id,
+    role: 'halo',
+  }));
+  s.visits.push({
+    from: g.players[1].id,
+    to: g.players[5].id,
+    role: 'supernova',
+  });
+  const teller = view(g, host, 1, Date.now());
+  const { answer } = teller.nightConfirmation!;
+  execute(
+    g,
+    host,
+    {
+      action: 'night',
+      task: task.key,
+      choiceId: 'sent',
+      invoke: 'yes',
+      info: answerText(answer!, answer!.truths['']),
+    },
+    Date.now(),
+  );
+  const seat = (id: string) => view(g, { id, host: false }, 1, Date.now());
+  return { teller, seat: seat(g.players[0].id), other: seat(g.players[1].id) };
+}
 const NAMED = ['halo', 'comet', 'medium'].map((role) => ({ player: '', role }));
 
 const tables = () => ({
@@ -376,6 +427,7 @@ const tables = () => ({
       { target: '', guesses: NAMED },
       'feared',
     ),
+    quasar: quasarViews(),
   },
   jester: jesterViews(),
   exorcist: secondNight('exorcist'),

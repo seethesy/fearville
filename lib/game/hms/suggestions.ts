@@ -19,7 +19,6 @@ import {
   duskNeighbors,
   astrologistOptions,
   stargazerVisitors,
-  readsVillager,
   registersEvil,
 } from '../rules/shared.ts';
 /** The Halo's count: the living neighbors of the player visited, and which of
@@ -52,12 +51,6 @@ export function suggestions(g: Game, t: Task, choice?: NightChoice | null) {
   const target = g.players.find((q) => q.id === choice?.target);
   switch (t.role) {
     // The answer for the visited player.
-    case 'quasar':
-      return target
-        ? readsVillager(g, target)
-          ? 'Villager'
-          : 'not a Villager'
-        : '';
     case 'oracle':
       return target ? (registersEvil(g, target) ? 'Evil' : 'Good') : '';
     case 'halo':

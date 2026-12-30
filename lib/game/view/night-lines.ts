@@ -52,6 +52,6 @@ export function sentLine(g: Game, t: Task): string | undefined {
       c.flag && 'hidden',
     ]
       .filter(Boolean)
-      .join(' · ') || 'Sent'
+      .join(' · ') || 'to use it tonight'
   );
 }

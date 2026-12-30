@@ -84,7 +84,7 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   gravedigger:   { card: 'learn' },                          // + adopt a dead Villager's ability
   priest:        { card: 'protect' },                        // + a dead Villager returns to life
   celestial:     { other: 'passive' },                       // + the first Good day death is prevented
-  quasar:        { card: 'learn' },                          // learn if a player is a Villager
+  quasar:        { card: 'learn' },                          // once per game, learn who every player visited
   oracle:        { card: 'learn' },                          // learn a dead player's alignment
   halo:          { card: 'learn' },                          // learn how many neighbors are Evil
   comet:         { card: 'learn' },                          // everyone learns if a player is Evil

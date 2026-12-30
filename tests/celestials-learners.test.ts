@@ -1,9 +1,12 @@
-// The Celestials who learn once per game or by asking: the Prophet.
+// The Celestials who learn once per game or by asking: the Prophet and the
+// Quasar.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Curse, Game } from '../lib/game/types.ts';
 import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
+import { sentLine } from '../lib/game/view/night-lines.ts';
+import { visitPair } from '../lib/game/night-answers.ts';
 import {
   after,
   choose,
@@ -29,7 +32,7 @@ const field = (g: Game, key: string) =>
 const values = (g: Game, key: string) =>
   field(g, key)!.options!.map((o) => o.value);
 
-/** The open task confirmed as the form stands, with no answer picked. */
+/** The open task confirmed as the player chose, with no answer picked. */
 const unsettled = (g: Game) => {
   const t = tasks(g).find((x) => !x.done)!;
   return execute(
@@ -217,4 +220,150 @@ void test('undo takes a prophecy back', () => {
   assert.ok(!P(g, 4).used);
   resolve(g);
   assert.equal(lastMessage(g, 4), 'P5 is the Halo.');
+});
+
+// ----------------------------------------------------------------- Quasar
+
+const WALKERS = [
+  'quasar',
+  'halo',
+  'eclipse',
+  'insomniac',
+  'astronaut',
+  'polestar',
+  'blackhole',
+  'supernova',
+];
+/** The Quasar's turn on Night 2, with only these visits made. */
+function out(
+  went: [from: number, to: number, hidden?: boolean][],
+  curses: Record<number, Curse> = {},
+) {
+  const g = game(WALKERS, curses);
+  finishNight(g);
+  toNight(g);
+  choose(g, 1, {});
+  upTo(g, 'quasar');
+  g.hms!.visits = went.map(([from, to, hidden]) => ({
+    from: P(g, from).id,
+    to: P(g, to).id,
+    role: P(g, from).role,
+    ...(hidden && { hidden }),
+  }));
+  return g;
+}
+
+void test('the Quasar learns every visit of the night once, after all of them', () => {
+  const g = game(WALKERS);
+  finishNight(g);
+  toNight(g);
+  choose(g, 1, {});
+  choose(g, 2, { target: P(g, 4).id });
+  choose(g, 3, { target: P(g, 2).id });
+  choose(g, 7, { target: P(g, 6).id });
+  choose(g, 8, { target: P(g, 3).id, target2: P(g, 5).id });
+  // The Nightmare sent the Halo to P5; the list says where they went.
+  g.hms!.nightmare = { player: P(g, 7).id, bound: P(g, 2).id, used: true };
+  g.hms!.nightmareRedirectTarget = P(g, 5).id;
+  g.hms!.nightmareRedirectNight = g.night;
+  upTo(g, 'quasar');
+  assert.equal(
+    sentLine(
+      g,
+      tasks(g).find((t) => t.role === 'quasar')!,
+    ),
+    'to use it tonight',
+  );
+  assert.deepEqual(
+    tasks(g)
+      .filter((t) => !t.done)
+      .map((t) => t.role),
+    ['quasar', 'deaths'],
+  );
+  resolve(g);
+  assert.equal(
+    lastMessage(g, 1),
+    [
+      'P2 visited P5.',
+      'P3 visited P2.',
+      'P7 visited P6.',
+      'P8 visited P3 and P5.',
+      'Visited nobody: P1, P4, P5, P6.',
+    ].join('\n'),
+  );
+  // Nobody else is told, and it is not a visit of the Quasar's own.
+  const text = lastMessage(g, 1);
+  assert.equal(g.messages.filter((m) => m.text === text).length, 1);
+  assert.ok(!g.hms!.visits.some((v) => v.from === P(g, 1).id));
+  finishNight(g);
+  toNight(g);
+  assert.ok(!tasks(g).some((t) => t.role === 'quasar'), 'once per game');
+});
+
+void test('a hidden visit does not show, and no role or effect is named', () => {
+  const g = out([
+    [2, 3],
+    [8, 4, true],
+    // A visit turned back onto its own visitor.
+    [6, 6],
+  ]);
+  resolve(g);
+  assert.equal(
+    lastMessage(g, 1),
+    'P2 visited P3.\nVisited nobody: P1, P3, P4, P5, P6, P7, P8.',
+  );
+});
+
+void test('a Quasar who passes keeps it, and a night with no visits is an answer', () => {
+  const g = game(WALKERS);
+  choose(g, 1, { pass: true });
+  upTo(g, 'quasar');
+  resolve(g);
+  assert.match(lastMessage(g, 1), /save your ability/);
+  assert.ok(!P(g, 1).used);
+  finishNight(g);
+  toNight(g);
+  choose(g, 1, {});
+  upTo(g, 'quasar');
+  g.hms!.visits = [];
+  resolve(g);
+  assert.equal(
+    lastMessage(g, 1),
+    'Visited nobody: P1, P2, P3, P4, P5, P6, P7, P8.',
+  );
+});
+
+void test('an impaired Quasar is told the list the Storyteller settled', () => {
+  const g = out(
+    [
+      [2, 3],
+      [7, 3],
+    ],
+    { 0: 'drunk' },
+  );
+  const { answer } = view(g, host, 1, clock).nightConfirmation!;
+  assert.equal(answer!.fails, true);
+  const pair = (from: number, to: number) =>
+    visitPair(P(g, from).id, P(g, to).id);
+  assert.deepEqual(answer!.truths[''].values, [pair(2, 3), pair(7, 3)]);
+  assert.throws(() => unsettled(g), /ability fails tonight/);
+  assert.throws(
+    () => resolve(g, { info: 'P2 stayed home' }),
+    /who each player/,
+  );
+  resolve(g, { info: [pair(2, 3), pair(4, 7), pair(4, 8)].join(';') });
+  assert.equal(
+    lastMessage(g, 1),
+    'P2 visited P3.\nP4 visited P7 and P8.\nVisited nobody: P1, P3, P5, P6, P7, P8.',
+  );
+  assert.equal(P(g, 1).used, true);
+});
+
+void test('a saved Quasar with one of two checks used has none left until a Rite', () => {
+  const g = game(WALKERS);
+  P(g, 1).uses = 1;
+  finishNight(g);
+  toNight(g);
+  assert.ok(!tasks(g).some((t) => t.role === 'quasar'));
+  assert.equal(nightChoiceTask(g, P(g, 1).id), null);
 });

@@ -473,6 +473,56 @@
   flex: none;
   max-width: 50%;
 }
+/* Who a player is told visited whom: each line opens to change it. */
+.night-visits > ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.night-visits h5 {
+  margin: 14px 0 0;
+  color: var(--soft);
+  font-family: var(--font-geist-sans);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.night-visit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px 8px 14px;
+  border: 0;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--soft);
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+.night-visit > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.night-visit strong {
+  color: var(--bright);
+}
+.night-visit > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.night-visits [aria-expanded='true'] {
+  color: var(--gold);
+}
+.night-visit[aria-expanded='true'] > svg {
+  rotate: 180deg;
+}
 .night-override {
   display: flex;
   align-items: center;

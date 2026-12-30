@@ -17,6 +17,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { glossaryTerm } from '@/lib/game/glossary';
+import { listed } from '@/lib/game/listed';
 import {
   curseDef,
   role,
@@ -90,6 +91,8 @@ function CardPartView({ part, players }: { part: CardPart; players: Seats }) {
       );
     case 'answer':
       return <Answer part={part} players={players} />;
+    case 'visits':
+      return <Visits part={part} />;
   }
 }
 
@@ -108,6 +111,31 @@ function Answer({ part, players }: { part: Part<'answer'>; players: Seats }) {
     </div>
   );
 }
+
+/** Who visited whom, a line for each visitor, so that a full table's night
+ * still reads at a glance. */
+const Visits = ({ part }: { part: Part<'visits'> }) => (
+  <>
+    {part.visits.length > 0 && (
+      <ul className="note-visits">
+        {part.visits.map(({ from, to }) => (
+          <li key={from}>
+            <b>{from}</b>
+            <span>
+              <span className="sr-only">visited </span>
+              {listed(to)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    )}
+    {part.nobody.length > 0 && (
+      <p>
+        <b>Visited nobody:</b> {part.nobody.join(', ')}
+      </p>
+    )}
+  </>
+);
 
 function PlayerChips({
   named,

@@ -297,14 +297,17 @@ function answerForm(
   const truth = spec.truths[seatsKey(seats)] ?? spec.truths[''];
   const key = `${seatsKey(seats)}:${unwell}`;
   const theirs = draft.answer?.for === key ? draft.answer : null;
-  const start: AnswerDraft = unwell
-    ? (suggestedAnswer(spec, truth) ?? {
-        values: null,
-        count: suggestedCount(spec, truth),
-      })
-    : truth
-      ? { ...truth }
-      : { values: null };
+  // Who visited whom starts from the truth, which the Storyteller changes
+  // line by line.
+  const start: AnswerDraft =
+    unwell && spec.kind !== 'visits'
+      ? (suggestedAnswer(spec, truth) ?? {
+          values: null,
+          count: suggestedCount(spec, truth),
+        })
+      : truth
+        ? { ...truth }
+        : { values: null };
   const form: AnswerForm = {
     spec,
     unwell,
@@ -316,7 +319,11 @@ function answerForm(
           ? answerLabel(spec, truth)
           : '',
     told: theirs ? { values: theirs.values, count: theirs.count } : start,
-    suggested: unwell && !theirs && !!(start.values ?? start.count),
+    suggested:
+      unwell &&
+      !theirs &&
+      spec.kind !== 'visits' &&
+      !!(start.values ?? start.count),
     differs: false,
     honest: false,
     for: key,

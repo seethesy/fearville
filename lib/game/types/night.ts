@@ -86,12 +86,12 @@ export const HMS_FIRST = [
   'guardianangel',
   'asterism', // the Plus Constellation
   'prophet',
-  'quasar',
   'comet',
   'halo',
   'miasma',
   'grimreaper',
   'insomniac',
+  'quasar', // after every visit of the night
   'deaths',
 ];
 export const HMS_OTHER = [
@@ -108,7 +108,6 @@ export const HMS_OTHER = [
   'priest',
   'necromancer',
   'prophet',
-  'quasar',
   'comet',
   'oracle',
   'halo',
@@ -120,5 +119,6 @@ export const HMS_OTHER = [
   'supernova',
   'stargazer', // learns tonight's visitors to the watched player
   'insomniac',
+  'quasar', // after every visit of the night
   'deaths',
 ];

@@ -110,7 +110,6 @@ export const TARGET_LIFE: Record<string, 'living' | 'dead'> = {
   sunspot: 'living',
   blackhole: 'living',
   illomen: 'living',
-  quasar: 'living',
   oracle: 'dead',
   halo: 'living',
   comet: 'living',
@@ -163,7 +162,6 @@ export const mayPass = (g: Game, r: string) =>
     'medium',
     'exorcist',
     'hexer',
-    'quasar',
     'comet',
     'illomen',
     'mortician',
@@ -184,7 +182,6 @@ export const TARGETING = [
   'sunspot',
   'blackhole',
   'illomen',
-  'quasar',
   'oracle',
   'halo',
   'comet',
@@ -260,7 +257,13 @@ export const targetCount = (r: string, g: Game, p?: Player | null) =>
               ? werewolfCap(g)
               : 3
             : 0
-          : ['insomniac', 'astronaut', 'prophet', 'dreameater'].includes(r)
+          : [
+                'insomniac',
+                'astronaut',
+                'prophet',
+                'quasar',
+                'dreameater',
+              ].includes(r)
             ? 0
             : TARGETING.includes(r) || r === 'nightmareRedirect'
               ? r === 'ghoul' && !g.execution
@@ -407,11 +410,6 @@ export function nightmareRedirect(g: Game) {
     ? s.nightmareRedirectTarget
     : '';
 }
-// A Quasar reads a Villager unless they register as Evil (Sinful).
-// The Quasar checks the actual role type, so a Sinful Villager is
-// still a Villager.
-export const readsVillager = (_g: Game, p: Player) =>
-  team(p.role) === 'townsfolk';
 // The player the Polestar shielded from execution today.
 export const polestarShielded = (g: Game) =>
   g.hms?.polestar?.day === g.day ? g.hms.polestar.target : '';

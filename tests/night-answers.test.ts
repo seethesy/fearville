@@ -22,6 +22,7 @@ import {
   seatsKey,
   suggestedAnswer,
   suggestedCount,
+  visitPair,
 } from '../lib/game/night-answers.ts';
 import { night } from './night-answer.ts';
 
@@ -289,7 +290,15 @@ for (const [script, role, n] of INFORMATION) {
       const lies = [
         suggestedAnswer(answer!, truth),
         { values: [], count: truth.count },
-        ...options.map((o) => ({ values: [o.value], count: truth.count })),
+        ...options.map((o) => ({
+          // A visit names two players.
+          values: [
+            answer!.kind === 'visits'
+              ? visitPair(g.players[7].id, options[0].value)
+              : o.value,
+          ],
+          count: truth.count,
+        })),
       ].filter((lie) => lie && answerText(answer!, lie));
       assert.ok(lies.length);
       for (const lie of lies)

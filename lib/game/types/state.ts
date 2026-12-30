@@ -61,7 +61,7 @@ export type Player = {
   executed?: boolean;
   revived?: boolean; // Priest self-revival spent
   misses?: number; // Dreameater wrong guesses
-  uses?: number; // Quasar checks used
+  uses?: number; // saved data only: Quasar checks used before it was once a game
   // A Gravedigger's adopted ability and the player it came from.
   copy?: { role: string; from: string };
   marked?: boolean; // Grim Reaper mark
@@ -119,6 +119,12 @@ export type CardPart =
       text: string;
       players?: CardPlayer[];
       roles?: string[];
+    }
+  /** Who visited whom in one night, by name, and who visited nobody. */
+  | {
+      kind: 'visits';
+      visits: { from: string; to: string[] }[];
+      nobody: string[];
     };
 /** How a message the game wrote is laid out. It holds nothing `text` doesn't
  * say: no player or role that isn't named there. */

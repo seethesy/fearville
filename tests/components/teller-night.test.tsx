@@ -121,6 +121,31 @@ test('a list of names is the Storyteller’s to choose, and the button waits for
   expect(sent()[1]).toMatchObject({ info: 'P5, P4' });
 });
 
+test('an impaired Quasar’s visits start as they happened, and each line can be changed', async () => {
+  const { sent } = await show(inject('tables').celestials.quasar.teller, {
+    width: 320,
+  });
+  const name = 'Tell Maximilian of the Northern Gate 1';
+  const button = page.getByRole('button', { name });
+  const lines = page.getByRole('list', { name: 'Who visited whom' });
+  const line = lines.getByRole('button', { name: /^Evangeline 2 visited/ });
+  await line.click();
+  const whom = tiles('Whom Evangeline 2 visited');
+  const chosen = () => whom.element().querySelectorAll('[aria-pressed="true"]');
+  expect(chosen()).toHaveLength(2);
+  await page.getByRole('button', { name: 'Nobody', exact: true }).click();
+  await expect.element(line).not.toBeInTheDocument();
+  // Someone who stayed in can be sent out.
+  await page.getByRole('button', { name: 'P15', exact: true }).click();
+  await tiles('Whom P15 visited').getByRole('button', { name: /^P19/ }).click();
+  await expect
+    .element(lines.getByRole('button', { name: 'P15 visited P19' }))
+    .toBeVisible();
+  await button.click();
+  const { info } = sent()[1] as { info: string };
+  expect(info.split(';')).toHaveLength(12);
+});
+
 test('three picks and an answer finish on the smallest phone with the button on screen', async () => {
   const { game, sent } = await open('constellation', {
     width: 320,

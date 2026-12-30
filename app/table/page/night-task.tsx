@@ -190,7 +190,7 @@ export function OpenTask(props: OpenTaskProps) {
       <Confirm
         open={asking === 'truth'}
         title={`Tell ${step.playerName} the truth?`}
-        text={`Their ability fails tonight, and this is the true answer${form.answer && form.answer.spec.kind !== 'fields' ? `: ${form.answer.truth}` : ''}.`}
+        text={`Their ability fails tonight, and this is the true answer${form.answer && !['fields', 'visits'].includes(form.answer.spec.kind) ? `: ${form.answer.truth}` : ''}.`}
         action="Send the truth"
         connected={socket.connected}
         onClose={() => setAsking(null)}

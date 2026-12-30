@@ -23,6 +23,25 @@
   gap: 6px;
   max-width: 100%;
 }
+/* Who visited whom: the visitor, an arrow and whom they visited. */
+.note-visits {
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  gap: 5px 10px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.note-visits li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  overflow-wrap: anywhere;
+}
+.note-visits li > span::before {
+  content: '→ ' / '';
+}
 /* A player's picture and name. A role is a button, with an outline. */
 .note-chip {
   display: inline-flex;

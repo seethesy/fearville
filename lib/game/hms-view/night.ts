@@ -117,7 +117,6 @@ export function celestialFields(
     case 'stargazer':
       if (count) break;
     // falls through: later nights learn who visited the watched player
-    case 'quasar':
     case 'oracle':
     case 'halo':
     case 'comet':
@@ -155,6 +154,10 @@ export function celestialFields(
       );
       break;
     }
+    case 'quasar':
+      fields.push(usedField('Quasar used', choice), text('info', 'Visits'));
+      notes.push('Once per game. The use is spent even if impaired.');
+      break;
     case 'nova': {
       fields.push(usedField('Nova used', choice));
       const near = p && p.id !== ST ? livingNeighbors(g, p) : [];

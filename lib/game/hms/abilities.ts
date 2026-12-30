@@ -46,6 +46,7 @@ import { enqueueDeath, visit } from '../rules/night.ts';
 import { requireSettled, settledAnswer } from '../rules/answers.ts';
 import { suggestions } from './suggestions.ts';
 import { resolveProphet } from './prophet.ts';
+import { resolveQuasar, spent } from './quasar.ts';
 import { usedTonight } from './used.ts';
 import {
   answerPart,
@@ -62,7 +63,7 @@ function grantableTonight(target: Player, r: string) {
   return (
     GRANTABLE.includes(r) &&
     !(['comet', 'nova', 'prophet'].includes(r) && target.used) &&
-    !(r === 'quasar' && (target.uses ?? 0) >= 2)
+    !(r === 'quasar' && spent(target))
   );
 }
 /** Tells the player whom they picked: "You fear Ana." */
@@ -295,7 +296,7 @@ function resolveEclipse(g: Game, context: ResolveAbilityContext): string {
   );
   return `Eclipse shields ${H[0].name} tonight.${fine ? '' : ' Impaired: no shield.'}`;
 }
-// The Quasar, Oracle, Halo and Comet read the player they visit. The
+// The Oracle, Halo and Comet read the player they visit. The
 // Storyteller may give false information only when the player is impaired.
 function resolveReading(
   g: Game,
@@ -303,7 +304,7 @@ function resolveReading(
   c: Command,
   context: ResolveAbilityContext,
 ): string {
-  const { r, s, p, fine, send, H, told, isST, pass, once } = context;
+  const { r, s, p, fine, send, H, told, pass, once } = context;
   if (pass) {
     sendWords(context, 'You save your ability for another night.');
     return `${role(r)?.name} passed.`;
@@ -316,11 +317,6 @@ function resolveReading(
   // A visit redirected where the ability can't work lands, and
   // the effect fails: the Storyteller may give anything.
   const works = fine && !(r === 'oracle' && target.alive);
-  if (r === 'quasar' && !isST) {
-    const u = context.holder;
-    requireThat((u.uses ?? 0) < 2, 'The Quasar has no checks left.');
-    u.uses = (u.uses ?? 0) + 1;
-  }
   if (r === 'comet') once();
   const suggested = suggestions(g, t, {
     id: '',
@@ -353,17 +349,13 @@ function resolveReading(
     return `Comet reads ${target.name}: ${given}, announced at dawn.`;
   }
   const text =
-    r === 'quasar'
-      ? `${name} is ${given === 'Villager' ? 'a Villager' : 'not a Villager'}.`
-      : r === 'oracle'
-        ? `${name} is ${given}.`
-        : `${given} of ${name}’s living neighbors ${given === '1' ? 'is' : 'are'} Evil.`;
+    r === 'oracle'
+      ? `${name} is ${given}.`
+      : `${given} of ${name}’s living neighbors ${given === '1' ? 'is' : 'are'} Evil.`;
   const answer =
-    r === 'quasar'
-      ? answerPart(given === 'Villager' ? 'A Villager' : given)
-      : r === 'oracle'
-        ? answerPart(given)
-        : answerPart(given, 'Evil living neighbors');
+    r === 'oracle'
+      ? answerPart(given)
+      : answerPart(given, 'Evil living neighbors');
   send(text, [playersPart([told[0]]), answer], [given, [answerPart(given)]]);
   return text;
 }
@@ -832,13 +824,14 @@ export function resolveAbility(
       return resolveGuardianAngel(g, c, context);
     case 'eclipse':
       return resolveEclipse(g, context);
-    case 'quasar':
     case 'oracle':
     case 'halo':
     case 'comet':
       return resolveReading(g, t, c, context);
     case 'prophet':
       return resolveProphet(g, c, context);
+    case 'quasar':
+      return resolveQuasar(g, c, context);
     case 'asterism':
       return resolveAsterism(g, c, context);
     case 'nova':

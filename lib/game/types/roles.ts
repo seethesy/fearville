@@ -97,7 +97,7 @@ export const HMS_ROLES: RoleDef[] = [
     'quasar',
     'Quasar',
     'townsfolk',
-    'Twice per game, at night, visit a player. Learn whether they are a Villager.',
+    'Once per game, at night, learn who every player visited tonight.',
   ],
   [
     'oracle',

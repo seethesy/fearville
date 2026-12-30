@@ -90,9 +90,10 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         ...base,
         optional: true,
         label: lost
-          ? pick(1) + ', or pass.'
-          : 'Twice per game: choose a player to learn whether they are a Villager, or pass to save it.',
-        eligible: (q) => living(q) && notMe(q),
+          ? 'Confirm to use your ability, or pass.'
+          : 'Once per game: confirm to learn who every player visited tonight, or pass to save it.',
+        once: { ask: 'Learn who every player visited tonight?' },
+        eligible: () => false,
       };
     case 'oracle':
       return {

@@ -887,8 +887,7 @@ const VILLAGER_TEXT: Record<string, string> = {
     'At the start of the game, visit a player. Each night after, learn the names of players who visit them.',
   prophet:
     'Once per game, at night, name 3 Villager roles you think are in play. If you are right about any, learn who has one of them.',
-  quasar:
-    'Twice per game, at night, visit a player. Learn whether they are a Villager.',
+  quasar: 'Once per game, at night, learn who every player visited tonight.',
   insomniac:
     'Every night, learn which players visited you and how many of your living neighbors visited someone else.',
   oracle:
@@ -1147,24 +1146,6 @@ const SEEKERS = [
   'astrophage',
   'dreameater',
 ];
-void test('the Quasar checks on two nights only; a Sinful Villager is still a Villager', () => {
-  const g = game(SEEKERS);
-  P(g, 5).curse = 'sinful';
-  choose(g, 1, { target: P(g, 5).id });
-  finishNight(g);
-  assert.ok(
-    g.messages.some(
-      (m) => m.to === P(g, 1).id && m.text === 'P5 is a Villager.',
-    ),
-  );
-  toNight(g);
-  choose(g, 1, { target: P(g, 6).id });
-  finishNight(g);
-  assert.match(lastMessage(g, 1), /P6 is a Villager\./);
-  assert.equal(P(g, 1).uses, 2);
-  toNight(g);
-  assert.ok(!tasks(g).some((t) => t.role === 'quasar'), 'no third check');
-});
 void test('the Oracle visits only the dead and reads a dead Sinful Villager as Evil', () => {
   const g = game(SEEKERS);
   P(g, 6).curse = 'sinful';
@@ -1776,12 +1757,12 @@ void test('the night orders match the Standard and Plus script', () => {
     'guardianangel',
     'asterism',
     'prophet',
-    'quasar',
     'comet',
     'halo',
     'miasma',
     'grimreaper',
     'insomniac',
+    'quasar',
     'deaths',
   ]);
   assert.deepEqual(HMS_OTHER, [
@@ -1798,7 +1779,6 @@ void test('the night orders match the Standard and Plus script', () => {
     'priest',
     'necromancer',
     'prophet',
-    'quasar',
     'comet',
     'oracle',
     'halo',
@@ -1810,6 +1790,7 @@ void test('the night orders match the Standard and Plus script', () => {
     'supernova',
     'stargazer',
     'insomniac',
+    'quasar',
     'deaths',
   ]);
   // Only the day and passive roles have no night slot.
@@ -2106,22 +2087,17 @@ void test('a Gravedigger can’t adopt a Medium, Priest, starting ability or a H
     assert.equal(P(g, 1).role, 'gravedigger');
   }
 });
-void test('an adopted Quasar shares the source’s checks', () => {
-  const g = game(AFTERLIFE);
-  choose(g, 5, { target: P(g, 4).id });
-  finishNight(g);
-  assert.equal(P(g, 5).uses, 1);
-  toNight(g, 5);
+void test('an adopted Quasar spends the source’s one use', () => {
+  const g = afterlife(5);
   choose(g, 1, { target: P(g, 5).id });
   finishNight(g);
   assert.equal(P(g, 1).copy?.role, 'quasar');
   toNight(g);
-  choose(g, 1, { target: P(g, 6).id });
+  choose(g, 1, {});
   finishNight(g);
-  assert.equal(P(g, 5).uses, 2, 'the source’s ledger');
-  assert.equal(P(g, 1).uses, undefined);
+  assert.equal(P(g, 5).used, true, 'the source’s ledger');
   toNight(g);
-  assert.ok(!order(g).includes('quasar:1'), 'no checks left');
+  assert.ok(!order(g).includes('quasar:1'), 'spent');
 });
 void test('the Medium reaches a dead Villager once; a dead Haunt gets nothing', () => {
   const g = afterlife(4);
