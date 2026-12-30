@@ -4,8 +4,10 @@ import { Download, Trash2 } from 'lucide-react';
 import { STYLES, STYLE_PARTS } from '@/lib/game/storyteller/styles';
 import { capital, one } from '@/lib/ai-games/figures';
 import { versionOf, type GameLog } from '@/lib/ai-games/log';
-import type { GameRow } from '@/lib/ai-games/library';
+import { FORMULA } from '@/lib/ai-games/enjoyment';
+import type { GameRow, SeatRow } from '@/lib/ai-games/library';
 import { PageTitle, Seg, Stat } from './controls';
+import { ENJOYMENT, OLD_WAY, PartStats, PlayerEnjoyment } from './enjoyment';
 import { LogView } from './log-view';
 import { Remove } from './remove';
 import { ask, reason } from './request';
@@ -40,7 +42,6 @@ function PlayerFigures({ log }: { log: GameLog }) {
             <th scope="col">At random</th>
             <th scope="col">True information</th>
             <th scope="col">Votes for their team</th>
-            <th scope="col">Enjoyment</th>
           </tr>
         </thead>
         <tbody>
@@ -53,7 +54,6 @@ function PlayerFigures({ log }: { log: GameLog }) {
                 <td>{x.random}</td>
                 <td>{share(x.toldTrue, x.told)}</td>
                 <td>{share(x.votesHelped, x.votes)}</td>
-                <td>{one(x.enjoyment?.score ?? null)}</td>
               </tr>
             );
           })}
@@ -63,7 +63,27 @@ function PlayerFigures({ log }: { log: GameLog }) {
   );
 }
 
-type Finished = { row: GameRow; log: GameLog | null };
+/** What the game was like: the table's parts, then every player's. */
+function Felt({ row, seats }: { row: GameRow; seats: readonly SeatRow[] }) {
+  if (row.enjoyment === null) return null;
+  return (
+    <section className="panel">
+      <h3>{ENJOYMENT}</h3>
+      {row.formula === FORMULA ? (
+        <>
+          <PartStats of={row} />
+          <PlayerEnjoyment row={row} seats={seats} />
+        </>
+      ) : (
+        <p>
+          {OLD_WAY}: {one(row.enjoyment)} from five other parts.
+        </p>
+      )}
+    </section>
+  );
+}
+
+type Finished = { row: GameRow; seats: SeatRow[]; log: GameLog | null };
 /** One finished game: its result, its players, its log and their figures. */
 export function Game({ id, onRecord }: { id: number; onRecord: () => void }) {
   const [game, setGame] = useState<Finished | null>(null);
@@ -106,7 +126,7 @@ export function Game({ id, onRecord }: { id: number; onRecord: () => void }) {
               <Stat name="Players" value={row.players} />
               <Stat name="Storyteller" value={styleName(row.style)} />
               <Stat name="Days" value={row.day ?? '–'} />
-              <Stat name="Enjoyment" value={one(row.enjoyment)} />
+              <Stat name={ENJOYMENT} value={one(row.enjoyment)} />
               <Stat
                 name="Rule checks failed"
                 value={row.checks_failed ?? '–'}
@@ -150,6 +170,7 @@ export function Game({ id, onRecord }: { id: number; onRecord: () => void }) {
           </div>
         </>
       )}
+      {game && <Felt row={game.row} seats={game.seats} />}
       {log && (
         <div className="ai-cols">
           <section className="panel">

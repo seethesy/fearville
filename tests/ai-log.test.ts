@@ -2,6 +2,7 @@
 // action is missing or told twice, and the longest log is kept in full.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PART_IDS, type Enjoyment } from '../lib/ai-games/enjoyment.ts';
 import { entriesOf } from '../lib/ai-games/entries.ts';
 import type {
   MatchEvent,
@@ -28,6 +29,7 @@ const played = {
   realMs: 60_000,
   app: 'build-1',
   policy: 'policy-1',
+  bots: 3,
 };
 function logged(settings: GameSettings, engine?: Engine): [GameLog, Match] {
   const { match, events } = engine ? through(settings, engine) : play(settings);
@@ -152,6 +154,7 @@ void test('the log of the largest table is kept in D1 and opens in full', async 
       speed: 8,
       app: 'a',
       policy: 'p',
+      bots: 3,
     },
     1,
   );
@@ -196,19 +199,28 @@ void test('what a table keeps of its AI Storyteller has no options and no scores
     assert.ok(!keys.has(key), key);
 });
 
-void test('enjoyment is an estimate out of 10 from five equal parts, and none is given for a stopped game', () => {
+void test('the log says what enjoyment is made of, for each player and the table, and none is given for a stopped game', () => {
   const [log, match] = logged(aiSettings('horrors', 7, 'fun'));
   const { enjoyment, seats } = log.result;
-  for (const e of [enjoyment!, ...seats.map((s) => s.enjoyment!)]) {
-    const parts = Object.values(e.parts);
-    assert.equal(parts.length, 5);
-    for (const p of [...parts, e.score]) assert.ok(p >= 0 && p <= 10);
+  const markdown = markdownOf(log);
+  assert.match(
+    markdown,
+    /Enjoyment \d+\.\d of 10, an estimate: 70% the average/,
+  );
+  const rows: [string, Enjoyment][] = [
+    ...seats.map((s, i): [string, Enjoyment] => [
+      log.seats[i].name,
+      s.enjoyment!,
+    ]),
+    ['The table', enjoyment!],
+  ];
+  for (const [name, e] of rows) {
+    const cells = [e.score, ...PART_IDS.map((p) => e.parts[p])];
+    for (const n of cells) assert.ok(n >= 0 && n <= 10);
+    const row = `| ${name} | ${cells.map((n) => n.toFixed(1)).join(' | ')} |`;
+    assert.ok(markdown.includes(row), row);
   }
-  const [first] = seats;
-  const mean =
-    Object.values(first.enjoyment!.parts).reduce((a, b) => a + b, 0) / 5;
-  assert.ok(Math.abs(mean - first.enjoyment!.score) < 0.051);
-  assert.match(markdownOf(log), /Enjoyment \d+\.\d of 10, an estimate/);
+  assert.match(markdown, /AI Storyteller policy-1, bots 3/);
   const stopped = logOf(
     { ...match, ending: undefined },
     log.events.slice(0, 40),
@@ -219,7 +231,8 @@ void test('enjoyment is an estimate out of 10 from five equal parts, and none is
   );
   assert.equal(stopped.result.state, 'stopped');
   assert.equal(stopped.result.enjoyment, null);
-  assert.ok(stopped.result.seats.every((s) => s.won === null));
+  assert.ok(stopped.result.seats.every((s) => s.won === null && !s.enjoyment));
+  assert.ok(!markdownOf(stopped).includes('Enjoyment'));
 });
 
 void test('a game the Jester wins says so, and nobody else in it has won', () => {

@@ -3,6 +3,7 @@ import { appleAppSiteAssociation } from './lib/mobile/apple-association';
 import { runtimeEnvironment, environmentHeaders } from './lib/runtime/config';
 import { GET as tableSocket } from './app/api/table/socket/route';
 import { pruneExpired } from './lib/runtime/expiry';
+import { rescore } from './lib/ai-games/rescore';
 export { EnvironmentProbe } from './lib/runtime/probe';
 export { GameTable } from './lib/game/table-object';
 
@@ -41,12 +42,14 @@ const worker = {
       bindings,
     );
   },
-  // The cron trigger in wrangler.jsonc: delete rows that have lapsed.
+  // The cron trigger in wrangler.jsonc: delete rows that have lapsed, then
+  // carry on with saved AI games that need a new score.
   async scheduled(
     _controller: ScheduledController,
     bindings: Cloudflare.Env,
   ): Promise<void> {
     await pruneExpired(bindings.DB, Date.now());
+    await rescore(bindings.DB);
   },
 };
 export default worker;

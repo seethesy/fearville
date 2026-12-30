@@ -2,6 +2,7 @@
 // log, and deleting a game. Every figure is counted from the stored games each
 // time it is asked for, so nothing has to be put right when one is deleted.
 import type { WinningSide } from '../game/winner.ts';
+import { FORMULA, PART_IDS, type Part } from './enjoyment.ts';
 import type { AiScript } from './role-sets.ts';
 import type { GameState } from './log.ts';
 import { packedOf, type LogRow, type RunState } from './record.ts';
@@ -13,6 +14,14 @@ export type Filters = {
   winner?: WinningSide;
 };
 /**
+ * Enjoyment and its parts, on average, of the scores the formula in use made.
+ * One of the old way is another thing and is never taken in.
+ */
+export type Averages = { enjoyment: number | null } & Record<
+  Part,
+  number | null
+>;
+/**
  * The figures of one role, curse, style and so on. They count games that had
  * a winner. `wins` are the wins of the seats that were it, out of `seats`;
  * for a style or a number of players they are Good's, out of `games`.
@@ -22,14 +31,15 @@ export type Line = {
   games: number;
   seats: number;
   wins: number;
-  enjoyment: number | null;
-};
+} & Averages;
 export const GROUPS = {
   roles: 'role',
   curses: 'curse',
   archetypes: 'archetype',
   skills: 'skill',
 } as const;
+/** What the figures can be split by. */
+export type Split = keyof typeof GROUPS | 'styles' | 'players';
 export type Figures = {
   /** Every finished game, with those that were stopped or stuck. */
   games: number;
@@ -38,11 +48,11 @@ export type Figures = {
   jester: number;
   /** On average, of the games with a winner. */
   days: number | null;
-  enjoyment: number | null;
+  /** Games with a winner whose score is of the old way, and left out. */
+  old: number;
   checks: { tried: number; failed: number };
-  styles: Line[];
-  players: Line[];
-} & Record<keyof typeof GROUPS, Line[]>;
+} & Averages &
+  Record<Split, Line[]>;
 export type GameRow = {
   id: number;
   run: string;
@@ -65,7 +75,14 @@ export type GameRow = {
   ended: number | null;
   real_ms: number | null;
   table_ms: number | null;
-};
+  /** Null for the bots of version 1. */
+  bots: number | null;
+  /** Null for no score, or one of the old way. */
+  formula: number | null;
+} & Record<Part, number | null>;
+/** A score of the old way: its log went before it could be scored again. */
+export const isOldScore = (g: Pick<GameRow, 'enjoyment' | 'formula'>) =>
+  g.enjoyment !== null && g.formula !== FORMULA;
 export type SeatRow = {
   game: number;
   seat: number;
@@ -87,7 +104,7 @@ export type SeatRow = {
   votes: number;
   votes_helped: number;
   enjoyment: number | null;
-};
+} & Record<Part, number | null>;
 
 /** The finished games a filter leaves, as a condition on `ai_games g`. */
 function finished({ script, winner }: Filters) {
@@ -106,16 +123,25 @@ function finished({ script, winner }: Filters) {
 
 // Averages are taken of whole tenths, which add up exactly, and shown to one.
 const tenth = (n: number | null) => (n === null ? null : Math.round(n) / 10);
+const AVERAGED = ['enjoyment', ...PART_IDS] as const;
+/** The averages of `t`, a table that keeps scores, joined to `ai_games g`. */
+const averages = (t: 'g' | 's') =>
+  AVERAGED.map(
+    (c) =>
+      `AVG(CASE WHEN g.formula=${FORMULA} THEN ROUND(${t}.${c}*10) END) AS ${c}`,
+  ).join(',');
+const averaged = (row: Averages) =>
+  Object.fromEntries(AVERAGED.map((c) => [c, tenth(row[c])])) as Averages;
 type Totals = {
   games: number;
   good: number | null;
   evil: number | null;
   jester: number | null;
   days: number | null;
-  enjoyment: number | null;
+  old: number | null;
   tried: number | null;
   failed: number | null;
-};
+} & Averages;
 function figureStatements(db: D1Database, filters: Filters) {
   const { where, values } = finished(filters);
   const of = (query: string) => db.prepare(query).bind(...values);
@@ -123,18 +149,19 @@ function figureStatements(db: D1Database, filters: Filters) {
   const perGame = (column: string) =>
     of(
       `SELECT g.${column} AS key,COUNT(*) AS games,COUNT(*) AS seats,SUM(g.winner='good') AS wins,
-       AVG(ROUND(g.enjoyment*10)) AS enjoyment FROM ai_games g WHERE ${won} GROUP BY g.${column} ORDER BY g.${column}`,
+       ${averages('g')} FROM ai_games g WHERE ${won} GROUP BY g.${column} ORDER BY g.${column}`,
     );
   const perSeat = (column: string) =>
     of(
       `SELECT s.${column} AS key,COUNT(DISTINCT s.game) AS games,COUNT(*) AS seats,SUM(s.won) AS wins,
-       AVG(ROUND(s.enjoyment*10)) AS enjoyment FROM ai_game_seats s JOIN ai_games g ON g.id=s.game
+       ${averages('s')} FROM ai_game_seats s JOIN ai_games g ON g.id=s.game
        WHERE ${won} AND s.${column}!='' GROUP BY s.${column} ORDER BY s.${column}`,
     );
   return [
     of(
       `SELECT COUNT(*) AS games,SUM(g.winner='good') AS good,SUM(g.winner='evil') AS evil,SUM(g.winner='jester') AS jester,
-       AVG(CASE WHEN g.winner IS NOT NULL THEN g.day*10 END) AS days,AVG(ROUND(g.enjoyment*10)) AS enjoyment,
+       AVG(CASE WHEN g.winner IS NOT NULL THEN g.day*10 END) AS days,${averages('g')},
+       SUM(g.enjoyment IS NOT NULL AND g.formula IS NOT ${FORMULA}) AS old,
        SUM(g.checks_tried) AS tried,SUM(g.checks_failed) AS failed FROM ai_games g WHERE ${where}`,
     ),
     perGame('style'),
@@ -146,10 +173,11 @@ function figuresFrom(results: readonly D1Result[]): Figures {
   const [totals] = results[0].results as Totals[];
   const lines = (i: number) =>
     (results[i].results as Line[]).map((l) => ({
-      ...l,
+      ...averaged(l),
       key: String(l.key),
+      games: l.games,
+      seats: l.seats,
       wins: l.wins ?? 0,
-      enjoyment: tenth(l.enjoyment),
     }));
   return {
     games: totals.games,
@@ -157,7 +185,8 @@ function figuresFrom(results: readonly D1Result[]): Figures {
     evil: totals.evil ?? 0,
     jester: totals.jester ?? 0,
     days: tenth(totals.days),
-    enjoyment: tenth(totals.enjoyment),
+    old: totals.old ?? 0,
+    ...averaged(totals),
     checks: { tried: totals.tried ?? 0, failed: totals.failed ?? 0 },
     styles: lines(1),
     players: lines(2),

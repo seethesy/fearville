@@ -908,6 +908,19 @@ export const aiGames = sqliteTable(
     ended: integer('ended'),
     realMs: integer('real_ms'),
     tableMs: integer('table_ms'),
+    // The version of the bots that played it (lib/game/cpu/version.ts); null
+    // for version 1, from before it was kept.
+    bots: integer('bots'),
+    // The version of the formula behind enjoyment, and the parts it was made
+    // of (lib/ai-games/enjoyment.ts). Null for a score of the old way.
+    formula: integer('formula'),
+    suspense: real('suspense'),
+    surprise: real('surprise'),
+    agency: real('agency'),
+    social: real('social'),
+    presence: real('presence'),
+    mastery: real('mastery'),
+    fairness: real('fairness'),
   },
   (t) => [
     uniqueIndex('idx_ai_games_run').on(t.run, t.place),
@@ -941,6 +954,14 @@ export const aiGameSeats = sqliteTable(
     votes: integer('votes').notNull(),
     votesHelped: integer('votes_helped').notNull(),
     enjoyment: real('enjoyment'),
+    // As in ai_games.
+    suspense: real('suspense'),
+    surprise: real('surprise'),
+    agency: real('agency'),
+    social: real('social'),
+    presence: real('presence'),
+    mastery: real('mastery'),
+    fairness: real('fairness'),
   },
   (t) => [primaryKey({ columns: [t.game, t.seat] })],
 );

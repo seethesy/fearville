@@ -2,7 +2,14 @@
 import { useEffect, useState } from 'react';
 import { Download, Eye, Trash2 } from 'lucide-react';
 import { one, plural } from '@/lib/ai-games/figures';
-import type { Figures, GameRow, Line, RunRow } from '@/lib/ai-games/library';
+import { PART_IDS, PARTS } from '@/lib/ai-games/enjoyment';
+import type {
+  Figures,
+  GameRow,
+  Line,
+  RunRow,
+  Split,
+} from '@/lib/ai-games/library';
 import { versionOf } from '@/lib/ai-games/log';
 import type { RunView } from '@/lib/ai-games/keeper';
 import { phaseText, relisted, type Listed } from '@/lib/ai-games/watch';
@@ -19,6 +26,7 @@ import {
   VERSIONS,
   WinRate,
 } from './controls';
+import { ENJOYMENT, OLD_WAY, PartStats } from './enjoyment';
 import { downloadOf, hasLog, Outcome, styleName } from './game';
 import { Remove } from './remove';
 import { ask, reason } from './request';
@@ -42,11 +50,6 @@ const queryOf = (filter: Filter, before?: number) =>
   }).toString();
 const at = (path: string, query: string) => (query ? `${path}?${query}` : path);
 
-/** What the figures can be split by. */
-type Split = Exclude<
-  keyof Figures,
-  'games' | 'good' | 'evil' | 'jester' | 'days' | 'enjoyment' | 'checks'
->;
 const SPLITS: {
   id: Split;
   name: string;
@@ -124,7 +127,12 @@ function Splits({ figures }: { figures: Figures }) {
                 <th scope="col">
                   {split.of === 'game' ? 'Good wins' : 'Wins'}
                 </th>
-                <th scope="col">Enjoyment</th>
+                <th scope="col">{ENJOYMENT}</th>
+                {PART_IDS.map((p) => (
+                  <th key={p} scope="col">
+                    {PARTS[p].name}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -137,6 +145,9 @@ function Splits({ figures }: { figures: Figures }) {
                     <WinRate wins={l.wins} of={l.seats} games={l.games} />
                   </td>
                   <td>{one(l.enjoyment)}</td>
+                  {PART_IDS.map((p) => (
+                    <td key={p}>{one(l[p])}</td>
+                  ))}
                 </tr>
               ))}
             </tbody>
@@ -185,7 +196,7 @@ function GameList({
           <span>{styleName(g.style)}</span>
           <Outcome game={g} />
           <span>{g.day === null ? '–' : plural(g.day, 'day')}</span>
-          <span title="Enjoyment">{one(g.enjoyment)}</span>
+          <span title={ENJOYMENT}>{one(g.enjoyment)}</span>
           <span className="ai-acts">
             <button
               type="button"
@@ -357,9 +368,19 @@ export function AiRecord({
               }
             />
             <Stat name="Days" value={one(figures.days)} />
-            <Stat name="Enjoyment" value={one(figures.enjoyment)} />
+            <Stat name={ENJOYMENT} value={one(figures.enjoyment)} />
             <Stat name="Rule checks failed" value={figures.checks.failed} />
           </dl>
+          <section className="panel">
+            <h3>{ENJOYMENT}</h3>
+            <PartStats of={figures} />
+            {figures.old > 0 && (
+              <p className="hint">
+                {OLD_WAY}, and in no average here: {plural(figures.old, 'game')}
+                .
+              </p>
+            )}
+          </section>
           <Splits figures={figures} />
           <section className="panel">
             <h3>Games</h3>

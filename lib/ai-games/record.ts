@@ -1,5 +1,6 @@
 // Where AI games are kept in D1: what a run writes as it goes and the record
 // of a game that is over. No statement here names a table of the real game.
+import { PART_IDS, type Enjoyment } from './enjoyment.ts';
 import type { GameLog } from './log.ts';
 import { markdownOf } from './markdown.ts';
 import type { RunSettings } from './settings.ts';
@@ -78,6 +79,7 @@ export type GameHead = {
   speed: number;
   app: string;
   policy: string;
+  bots: number;
 };
 /**
  * Gives a game that begins its number. A start that is tried again after a
@@ -90,8 +92,8 @@ export async function openGame(
 ): Promise<number> {
   await db
     .prepare(
-      `INSERT INTO ai_games(run,place,seed,script,players,style,speed,state,app,policy,started)
-       VALUES (?,?,?,?,?,?,?,'running',?,?,?) ON CONFLICT(run,place) DO NOTHING`,
+      `INSERT INTO ai_games(run,place,seed,script,players,style,speed,state,app,policy,bots,started)
+       VALUES (?,?,?,?,?,?,?,'running',?,?,?,?) ON CONFLICT(run,place) DO NOTHING`,
     )
     .bind(
       g.run,
@@ -103,6 +105,7 @@ export async function openGame(
       g.speed,
       g.app,
       g.policy,
+      g.bots,
       now,
     )
     .run();
@@ -114,6 +117,41 @@ export async function openGame(
   return row.id;
 }
 
+/** The columns of a score with its parts, in both tables that keep one. */
+export const SCORE_COLUMNS = ['enjoyment', ...PART_IDS] as const;
+export const scoreValues = (e: Enjoyment | null): (number | null)[] => [
+  e?.score ?? null,
+  ...PART_IDS.map((p) => e?.parts[p] ?? null),
+];
+/** A row for each part of a packed file. */
+export type FilePart = [
+  kind: LogRow['kind'],
+  part: number,
+  crc: number,
+  size: number,
+  data: string,
+];
+/** The two files of a game, cut into the rows that keep them. */
+export async function fileParts(log: GameLog): Promise<FilePart[]> {
+  const files: [LogRow['kind'], Packed][] = [
+    ['md', await pack(markdownOf(log))],
+    ['json', await pack(JSON.stringify(log))],
+  ];
+  return files.flatMap(([kind, { crc, size, data }]) => {
+    const text = toBase64(data);
+    return Array.from(
+      { length: Math.max(1, Math.ceil(text.length / PART)) },
+      (_, part): FilePart => [
+        kind,
+        part,
+        crc,
+        size,
+        text.slice(part * PART, (part + 1) * PART),
+      ],
+    );
+  });
+}
+
 /** Keeps a game that is over: its row, its seats and its two files. */
 export async function saveGame(
   db: D1Database,
@@ -121,30 +159,30 @@ export async function saveGame(
   now: number,
 ): Promise<void> {
   const { game, result } = log;
-  const files: [string, Packed][] = [
-    ['md', await pack(markdownOf(log))],
-    ['json', await pack(JSON.stringify(log))],
-  ];
+  const files = await fileParts(log);
   // Written in one go, and over what an earlier try may have left.
   await db.batch([
     db
       .prepare(
-        `UPDATE ai_games SET state=?,winner=?,day=?,reason=?,enjoyment=?,checks_tried=?,
-         checks_failed=?,app=?,speed=?,ended=?,real_ms=?,table_ms=? WHERE id=?`,
+        `UPDATE ai_games SET state=?,winner=?,day=?,reason=?,checks_tried=?,
+         checks_failed=?,app=?,bots=?,speed=?,ended=?,real_ms=?,table_ms=?,formula=?,
+         ${SCORE_COLUMNS.map((c) => c + '=?').join(',')} WHERE id=?`,
       )
       .bind(
         result.state,
         result.winner,
         result.day,
         result.reason,
-        result.enjoyment?.score ?? null,
         result.ruleChecks.tried,
         result.ruleChecks.failed.length,
         game.app,
+        game.bots ?? null,
         game.speeds.at(-1) ?? 1,
         now,
         game.realMs,
         game.tableMs,
+        result.enjoyment?.formula ?? null,
+        ...scoreValues(result.enjoyment),
         game.id,
       ),
     db.prepare('DELETE FROM ai_game_seats WHERE game=?').bind(game.id),
@@ -154,8 +192,8 @@ export async function saveGame(
       return db
         .prepare(
           `INSERT INTO ai_game_seats(game,seat,name,role,curse,side,archetype,skill,randomness,
-           alive,died,how,won,choices,random,told,told_true,votes,votes_helped,enjoyment)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+           alive,died,how,won,choices,random,told,told_true,votes,votes_helped,
+           ${SCORE_COLUMNS.join(',')}) VALUES (?${',?'.repeat(18 + SCORE_COLUMNS.length)})`,
         )
         .bind(
           game.id,
@@ -177,28 +215,16 @@ export async function saveGame(
           x.toldTrue,
           x.votes,
           x.votesHelped,
-          x.enjoyment?.score ?? null,
+          ...scoreValues(x.enjoyment),
         );
     }),
-    ...files.flatMap(([kind, packed]) => {
-      const text = toBase64(packed.data);
-      return Array.from(
-        { length: Math.max(1, Math.ceil(text.length / PART)) },
-        (_, part) =>
-          db
-            .prepare(
-              'INSERT INTO ai_game_logs(game,kind,part,crc,size,data) VALUES (?,?,?,?,?,?)',
-            )
-            .bind(
-              game.id,
-              kind,
-              part,
-              packed.crc,
-              packed.size,
-              text.slice(part * PART, (part + 1) * PART),
-            ),
-      );
-    }),
+    ...files.map((part) =>
+      db
+        .prepare(
+          'INSERT INTO ai_game_logs(game,kind,part,crc,size,data) VALUES (?,?,?,?,?,?)',
+        )
+        .bind(game.id, ...part),
+    ),
   ]);
 }
 

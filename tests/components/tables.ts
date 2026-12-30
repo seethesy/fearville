@@ -392,6 +392,7 @@ function aiGame() {
     realMs: 300_000,
     app: 'test',
     policy: 'test',
+    bots: 1,
   });
 }
 

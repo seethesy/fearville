@@ -4,6 +4,7 @@
 // after a restart from where its storage has it. It has no players to
 // connect, no row among the tables and no account: nothing it does can reach
 // a real game, a push or anybody's stats.
+import { BOTS_VERSION } from '../game/cpu/version.ts';
 import { POLICY_VERSION } from '../game/storyteller/score.ts';
 import { SerialQueue } from '../game/serial.ts';
 import { logTableFault } from '../http/response.ts';
@@ -262,6 +263,7 @@ export class RunKeeper {
         speed: run.speed,
         app: this.app,
         policy: POLICY_VERSION,
+        bots: BOTS_VERSION,
       },
       now,
     );
@@ -308,6 +310,8 @@ export class RunKeeper {
           realMs: spent,
           app: apps.join(', then '),
           policy: match.director?.policy ?? POLICY_VERSION,
+          // After a deploy, the bots that finished it.
+          bots: BOTS_VERSION,
           stopped,
         }),
         now,

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { BOTS_VERSION } from '../lib/game/cpu/version.ts';
 import { runSettings, runner } from './ai-runner.ts';
 
 type GameRow = {
@@ -13,6 +14,7 @@ type GameRow = {
   seed: string;
   speed: number;
   app: string;
+  bots: number;
   real_ms: number;
   table_ms: number;
   reason: string;
@@ -44,6 +46,8 @@ void test('a run of ten games finishes by itself, and leaves every table of the 
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   );
   for (const g of games) assert.equal(g.state, 'won');
+  // The figures of two kinds of bots are told apart by this.
+  for (const g of games) assert.equal(g.bots, BOTS_VERSION);
   // A new seed each.
   assert.equal(new Set(games.map((g) => g.seed)).size, 10);
   assert.equal(

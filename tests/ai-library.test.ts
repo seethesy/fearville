@@ -10,12 +10,14 @@ import {
   recordZip,
   summaryOf,
 } from '../lib/ai-games/download.ts';
+import { FORMULA, PART_IDS } from '../lib/ai-games/enjoyment.ts';
 import {
   deleteStatements,
   gameRow,
   library,
   PAGE,
   snapshot,
+  type Averages,
   type Figures,
   type Filters,
   type GameRow,
@@ -88,6 +90,7 @@ async function stored(plays: readonly Play[] = PLAYS): Promise<Store> {
         speed: 8,
         app: 'app',
         policy: 'policy',
+        bots: 1,
       },
       1_800_000_000_000,
     );
@@ -99,6 +102,7 @@ async function stored(plays: readonly Play[] = PLAYS): Promise<Store> {
       realMs: 90_000,
       app: 'app',
       policy: 'policy',
+      bots: 1,
       stopped: !match.ending,
     });
     await saveGame(db, log, 1_800_000_100_000);
@@ -121,13 +125,24 @@ const mean = (list: number[]) =>
 function counted(games: GameRow[], seats: SeatRow[]): Figures {
   const won = games.filter((g) => g.winner);
   const of = new Map(won.map((g) => [g.id, g]));
+  // A score of the old way is another thing, so no average has it.
+  const averages = (rows: (GameRow | SeatRow)[]): Averages => {
+    const fresh = rows.filter(
+      (r) => of.get('game' in r ? r.game : r.id)?.formula === FORMULA,
+    );
+    return Object.fromEntries(
+      (['enjoyment', ...PART_IDS] as const).map((c) => [
+        c,
+        mean(fresh.map((r) => r[c]!)),
+      ]),
+    ) as Averages;
+  };
   const mine = seats.filter((s) => of.has(s.game));
-  const lines = <T>(
+  const lines = <T extends GameRow | SeatRow>(
     list: T[],
     key: (x: T) => string,
     game: (x: T) => number,
     wins: (x: T) => boolean,
-    fun: (x: T) => number,
   ): Line[] =>
     [...Map.groupBy(list.filter(key), key)]
       .map(([k, xs]) => ({
@@ -135,7 +150,7 @@ function counted(games: GameRow[], seats: SeatRow[]): Figures {
         games: new Set(xs.map(game)).size,
         seats: xs.length,
         wins: xs.filter(wins).length,
-        enjoyment: mean(xs.map(fun)),
+        ...averages(xs),
       }))
       .toSorted((a, b) =>
         Number.isNaN(Number(a.key))
@@ -150,7 +165,6 @@ function counted(games: GameRow[], seats: SeatRow[]): Figures {
       key,
       (g) => g.id,
       (g) => g.winner === 'good',
-      (g) => g.enjoyment!,
     );
   const perSeat = (key: (s: SeatRow) => string) =>
     lines(
@@ -158,7 +172,6 @@ function counted(games: GameRow[], seats: SeatRow[]): Figures {
       key,
       (s) => s.game,
       (s) => !!s.won,
-      (s) => s.enjoyment!,
     );
   return {
     games: games.length,
@@ -166,7 +179,8 @@ function counted(games: GameRow[], seats: SeatRow[]): Figures {
     evil: won.filter((g) => g.winner === 'evil').length,
     jester: won.filter((g) => g.winner === 'jester').length,
     days: mean(won.map((g) => g.day!)),
-    enjoyment: mean(won.map((g) => g.enjoyment!)),
+    ...averages(won),
+    old: won.filter((g) => g.formula !== FORMULA).length,
     checks: {
       tried: games.reduce((n, g) => n + g.checks_tried!, 0),
       failed: games.reduce((n, g) => n + g.checks_failed!, 0),
@@ -276,6 +290,7 @@ void test('a game that is being played cannot be deleted', async () => {
     speed: 1,
     app: 'a',
     policy: 'p',
+    bots: 1,
   };
   const id = await openGame(db, head, 1);
   const game = (await gameRow(db, id))!;
@@ -367,10 +382,15 @@ void test('the rows of both tables add up to the figures on the page, under ever
     assert.equal(won.filter((g) => g.Winner === 'Good').length, figures.good);
     assert.equal(won.filter((g) => g.Winner === 'Evil').length, figures.evil);
     assert.equal(mean(won.map((g) => Number(g.Days))), figures.days);
-    assert.equal(
-      mean(won.map((g) => Number(g['Enjoyment (estimate)']))),
-      figures.enjoyment,
-    );
+    for (const [name, value] of [
+      ['Enjoyment', figures.enjoyment],
+      ['Suspense', figures.suspense],
+      ['Social spark', figures.social],
+    ] as const)
+      assert.equal(
+        mean(won.map((g) => Number(g[`${name} (estimate)`]))),
+        value,
+      );
     assert.equal(
       games.reduce((n, g) => n + Number(g['Rule checks failed']), 0),
       figures.checks.failed,
@@ -415,19 +435,23 @@ void test('a win rate from fewer than 20 games says how many', async () => {
 });
 
 /** As many games as `n`, each the copy of one that was played. */
-function multiply({ sqlite }: Store, n: number, logs: boolean) {
+function multiply(store: Store, n: number, logs: boolean) {
+  const { sqlite } = store;
+  // Every column as it is, but for those that tell the copies apart.
+  const columns = (table: string, own: Record<string, string>) =>
+    (
+      sqlite.prepare(`SELECT name FROM pragma_table_info(?)`).all(table) as {
+        name: string;
+      }[]
+    )
+      .map(({ name }) => own[name] ?? 't.' + name)
+      .join(',');
   sqlite.exec(`WITH RECURSIVE k(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM k WHERE i<${Math.ceil(n / 8) - 1})
-    INSERT INTO ai_games SELECT g.id+k.i*8,g.run,g.place+k.i*8,g.seed,g.script,g.players,g.style,g.speed,g.state,
-    g.winner,g.day,g.reason,g.enjoyment,g.checks_tried,g.checks_failed,g.app,g.policy,g.started,g.ended,g.real_ms,g.table_ms
-    FROM ai_games g CROSS JOIN k`);
-  const copy = (table: string, columns: string) =>
-    sqlite.exec(`INSERT INTO ${table} SELECT g.id,${columns} FROM ai_games g
+    INSERT INTO ai_games SELECT ${columns('ai_games', { id: 't.id+k.i*8', place: 't.place+k.i*8' })}
+    FROM ai_games t CROSS JOIN k`);
+  for (const table of ['ai_game_seats', ...(logs ? ['ai_game_logs'] : [])])
+    sqlite.exec(`INSERT INTO ${table} SELECT ${columns(table, { game: 'g.id' })} FROM ai_games g
       JOIN ${table} t ON t.game=(g.id-1)%8+1 WHERE g.id>8`);
-  copy(
-    'ai_game_seats',
-    't.seat,t.name,t.role,t.curse,t.side,t.archetype,t.skill,t.randomness,t.alive,t.died,t.how,t.won,t.choices,t.random,t.told,t.told_true,t.votes,t.votes_helped,t.enjoyment',
-  );
-  if (logs) copy('ai_game_logs', 't.kind,t.part,t.crc,t.size,t.data');
 }
 
 void test('the page of a record of 1,000 games is ready well inside two seconds, and turns page by page', async () => {
