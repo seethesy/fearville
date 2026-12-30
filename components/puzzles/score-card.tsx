@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import type { AttemptState, AttemptView } from '@/lib/puzzles/types';
+import type {
+  AttemptState,
+  AttemptView,
+  PuzzleScore,
+} from '@/lib/puzzles/types';
 import { clockText } from '@/lib/puzzles/clock';
 import type { RoomGame } from '@/lib/puzzles/games';
 import { ERROR_NAMES, FULL_ACCURACY } from '@/lib/puzzles/score';
@@ -11,19 +15,22 @@ const figure = (value: number) => value.toLocaleString('en-US');
 function EffortRow({
   pattern,
   result: { moves, checks },
-  points,
+  score: { effort, extras },
 }: {
   pattern: RoomGame;
   result: AttemptState;
-  points: number;
+  score: PuzzleScore;
 }) {
+  const points = extras ?? effort;
   const errors = ERROR_NAMES[pattern];
   const [name, count] =
-    errors !== undefined
-      ? [errors, checks]
-      : pattern === 'grid'
-        ? ['Checks', checks]
-        : ['Moves', moves];
+    extras !== undefined
+      ? ['Extra words', checks]
+      : errors !== undefined
+        ? [errors, checks]
+        : pattern === 'grid'
+          ? ['Checks', checks]
+          : ['Moves', moves];
   return (
     <div>
       <dt>
@@ -81,11 +88,7 @@ export function ScoreCard({
               <dt>Time · {clockText(score.duration ?? result.active)}</dt>
               <dd>{figure(score.time)}</dd>
             </div>
-            <EffortRow
-              pattern={view.pattern}
-              result={result}
-              points={score.effort}
-            />
+            <EffortRow pattern={view.pattern} result={result} score={score} />
             <div>
               <dt>Difficulty · Level {view.level}</dt>
               <dd>× {score.modifier}</dd>

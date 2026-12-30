@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { effortOf, scorePuzzle } from '../lib/puzzles/score.ts';
+import { effortOf, scaleOf, scorePuzzle } from '../lib/puzzles/score.ts';
 void test('active seconds and difficulty at every level', () => {
   [6000, 5500, 5000, 4500, 4000, 3500, 3000, 2500, 2000, 1000].forEach(
     (rate, i) => {
@@ -46,4 +46,65 @@ void test('every mistake at Lost Souls and Seal of Warding counts, the first one
       assert.equal(score.time, 21750);
       assert.equal(score.total, (21750 + points) * 1.5);
     });
+});
+void test('Spellcaster is judged by its time, and a little by ten extra words', () => {
+  const score = (level: number, seconds: number, checks: number) =>
+    scorePuzzle(
+      level,
+      seconds * 1000,
+      effortOf('spell', undefined, { moves: 9, checks }),
+    );
+  assert.deepEqual(score(3, 62, 1), {
+    time: 44833,
+    effort: 0,
+    extras: 250,
+    modifier: 2,
+    total: 90166,
+    stars: 3,
+  });
+  assert.deepEqual(
+    [0, 10, 11, 40].map((extras) => score(1, 0, extras).extras),
+    [0, 2500, 2500, 2500],
+  );
+  // Ten minutes leave nothing for time, and it still counts as solved.
+  assert.deepEqual(score(1, 600, 2), {
+    time: 0,
+    effort: 0,
+    extras: 500,
+    modifier: 1,
+    total: 500,
+    stars: 1,
+    next: 27500,
+  });
+  assert.equal(score(10, 60, 0).total, 49000 * 5.5);
+});
+void test('its stars come at the same shares of its own full score', () => {
+  // The time part falls 100 a second here; ten extra words fill it up.
+  const { stars, most } = scaleOf('spell');
+  assert.deepEqual([stars, most], [[27500, 40000], 52500]);
+  assert.deepEqual(scaleOf('lab'), {
+    time: 30000,
+    stars: [44000, 64000],
+    most: 80000,
+  });
+  const at = (seconds: number, extras: number) =>
+    scorePuzzle(1, seconds * 1000, { extras });
+  assert.deepEqual(
+    [
+      at(226, 0),
+      at(225, 0),
+      at(101, 0),
+      at(100, 0),
+      at(127, 10),
+      at(125, 10),
+    ].map(({ total, stars: won, next }) => [total, won, next]),
+    [
+      [27400, 1, 27500],
+      [27500, 2, 40000],
+      [39900, 2, 40000],
+      [40000, 3, undefined],
+      [39800, 2, 40000],
+      [40000, 3, undefined],
+    ],
+  );
 });

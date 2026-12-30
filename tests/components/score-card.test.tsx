@@ -60,3 +60,20 @@ test('a case still says its checks, the right one among them', async () => {
   expect(rows()[1]).toEqual(['Checks · 2', '40,000']);
   await expect.element(page.getByText('88,500')).toBeVisible();
 });
+
+test('Spellcaster counts its extra words, and says no moves and no checks', async () => {
+  for (const [checks, points] of [
+    [0, '0'],
+    [1, '250'],
+    [13, '2,500'],
+  ] as const) {
+    const { unmount } = await card('spell', { moves: 6, checks });
+    expect(rows()).toEqual([
+      ['Time · 2:00', '39,000'],
+      [`Extra words · ${checks}`, points],
+      ['Difficulty · Level 2', '× 1.5'],
+    ]);
+    expect(document.body.textContent).not.toMatch(/moves|checks/i);
+    await unmount();
+  }
+});

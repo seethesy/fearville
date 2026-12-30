@@ -1,7 +1,6 @@
 import type { Level } from '../rite/levels.ts';
 import type { PuzzleRequest } from '../rite/puzzle.ts';
-import type { Pattern } from '../rite/types.ts';
-import type { RoomGame } from './games.ts';
+import type { RoomGame, TableGame } from './games.ts';
 import type { OpenPuzzle } from './run.ts';
 
 /** The games with a campaign. */
@@ -37,7 +36,7 @@ export type PuzzleSource =
    * Played beside a game at a table: the unfinished board of this game and
    * level, or a new one. It has no score, so it counts for no rank or result.
    */
-  | { source: 'table'; pattern: Pattern; level: Level };
+  | { source: 'table'; pattern: TableGame; level: Level };
 
 /**
  * What a player writes beside a puzzle: the clues they have crossed out, in
@@ -50,6 +49,8 @@ export type PuzzleScore = {
   /** Server duration when it differs from the offline play clock. */ duration?: number;
   time: number;
   effort: number;
+  /** Spellcaster: the points for extra words. */
+  extras?: number;
   modifier: number;
   total: number;
   stars: number;
