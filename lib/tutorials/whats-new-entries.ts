@@ -8,6 +8,19 @@ import type { WhatsNewEntry } from './types.ts';
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
     date: '2026-12-30',
+    id: '2026-12-30-c',
+    points: [
+      'Divine Celestials has a new set of roles: 18 in the Standard version for 5 to 10 players, and 12 more in Plus for 8 to 20. Every role has its own drawn icon. Games being played keep their roles.',
+      'New roles: the Celestial shields Good by day, the Quasar sees who visited whom, the Red Tulip breaks a curse in death, and an executed Aurora shows the town how many Evil players voted. The Solar Eclipse and the Dreameater join the Shinigami as Horrors.',
+      'Four Travelers play for themselves in Divine Celestials: Loki takes the role of a dead player, Vayu sends visitors to somebody else, Isis revives the dead, and Wukong gathers abilities and names every role.',
+      'The Oracle picks one of three questions a night. When a Comet identifies somebody, a comet falls on them at dawn and the whole town hears their alignment. The Amaterasu can secretly skip a night.',
+      'With 7 or fewer players in Divine Celestials, the Horror first visits on Night 2.',
+      'Advanced Rules now covers every Divine Celestials role too.',
+      'For Storytellers: the setup warns you when a curse suits a role badly, keeps roles apart that spoil a game together, and lets you override that.',
+    ],
+  },
+  {
+    date: '2026-12-30',
     id: '2026-12-30-b',
     points: [
       'Advanced Rules, one tap from Rules: what to read to new players, and the exact ruling for the unusual cases of every Horrors of Fearville role and every curse.',
