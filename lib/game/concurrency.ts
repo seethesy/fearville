@@ -143,6 +143,7 @@ export function decidedOn(g: Game): string {
     'mvpVotes',
     'rite',
     'online',
+    'squareKept',
     'deadline',
     'remaining',
     'nominationRemaining',

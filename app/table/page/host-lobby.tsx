@@ -1,6 +1,7 @@
 'use client';
 // The Storyteller's Lobby tab: the seats round the fire, the way to the
-// first night (four setup steps and the start), and everyone at the table.
+// first night (four setup steps and the start), how the table plays, and
+// everyone at it.
 import { useId, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { GlossaryText } from '@/components/glossary-text';
@@ -11,6 +12,7 @@ import { AvatarPicker } from '@/components/avatar-picker';
 import { StorytellerFace } from '@/components/storyteller-face';
 import { TableMembership } from '@/components/table-membership';
 import { TablePlayers, type SeatItem } from '@/components/table-players';
+import { ThisTable } from '@/components/this-table';
 import { Sheet } from '@/components/ui/sheet';
 import { useDragPlace } from '@/hooks/use-drag-place';
 import { useSeatOrder } from '@/hooks/use-seat-order';
@@ -97,6 +99,7 @@ export function HostLobby({
           <div className="actions">{other.map((c) => button(c))}</div>
         )}
       </PathToNight>
+      <ThisTable {...{ game, refresh }} heading />
       <section className="panel players-panel" aria-labelledby={titleId}>
         <div className="players-heading">
           <h2 id={titleId}>Players</h2>

@@ -13,6 +13,7 @@ const GAME_KEYS = new Set<string>(
     roleSet: true,
     rite: true,
     online: true,
+    squareKept: true,
     ranked: true,
     progression: true,
     deferredNightTasks: true,

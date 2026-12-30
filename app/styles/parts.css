@@ -359,6 +359,37 @@ input[type='checkbox']:disabled {
   cursor: not-allowed;
 }
 
+/* Two choices in one pill (components/pill-switch.tsx): the lit half is the
+   one that holds. */
+.pill-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pill-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--soft);
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+.pill-switch button[aria-pressed='true'] {
+  background: var(--button-gold);
+  color: var(--gold-ink);
+}
+
 /* A slider: `--fill` is how far it is filled, as a percentage. */
 input[type='range'] {
   --track: linear-gradient(

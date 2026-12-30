@@ -21,6 +21,7 @@ import {
 } from './catalog.ts';
 import { SCRIPTS } from '../game/types/setup.ts';
 import { messageCard, words } from '../game/message-card.ts';
+import { meetInPerson } from '../game/online/setting.ts';
 
 export const RITE_CLOSED =
   'The Night Rite was closed by the developers for this game. No reward will be given.';
@@ -28,6 +29,8 @@ export const ONLINE_CLOSED =
   'Online Play was turned off by the developers for this table. The game continues without it.';
 export const ONLINE_OFF =
   'Online Play is unavailable right now. Create the table without it.';
+export const ONLINE_STAYS_OFF =
+  'Online Play is unavailable right now. The table stays in person.';
 export const AUTOMATIC_OFF =
   'AI Storyteller tables are not open right now. Host the game yourself instead.';
 export const NEW_GAMES_OFF =
@@ -159,8 +162,7 @@ export function applyStartFlags(g: Game, f: Flags, now: number) {
  * and the table plays on as one that meets in person.
  */
 export function closeOnline(g: Game, now: number, text = ONLINE_CLOSED) {
-  if (!g.online) return false;
-  delete g.online;
+  if (!meetInPerson(g)) return false;
   g.log.push({ id: uuid(), text, at: now, public: true });
   tell(g, ['all'], text, now);
   return true;

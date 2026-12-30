@@ -14,6 +14,7 @@ import type { GameView } from '@/lib/game/view';
 import type { Control } from '@/lib/game/types';
 import { AiTableFacts } from '@/components/ai-table-facts';
 import { ListeningQuestion } from '@/components/online/listening';
+import { TableFacts } from '@/components/this-table';
 import { CodeChip } from './banner.tsx';
 import { lobbySeats } from './lobby-seats.ts';
 import { useRingAtFire } from './use-ring-at-fire.ts';
@@ -32,8 +33,8 @@ type LobbySheet = 'seat' | 'people' | 'invite';
 
 /**
  * A player's lobby while they wait for the deal: everyone in a ring round the
- * square's fire with their own seat lit, how many are seated and who the
- * table waits for, then what they can do. A tap on an empty stump moves them
+ * square's fire with their own seat lit, how many are seated, how the table
+ * plays and who it waits for, then what they can do. A tap on an empty stump moves them
  * there, one on their own seat opens it, and one on another player names
  * them.
  */
@@ -143,6 +144,7 @@ export function PlayerLobby({
           <b className="figure">{seated.length}</b> of{' '}
           <b className="figure">{count}</b> seated
         </button>
+        <TableFacts game={game} />
         <p id={waitingId}>
           {ai
             ? aiWaiting(ai, !!me?.seat)

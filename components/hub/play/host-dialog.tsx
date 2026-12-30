@@ -5,6 +5,7 @@ import { ActionLabel } from '@/components/action-label';
 import { useRemoteSwitches } from '@/components/remote-switches';
 import { shareInvite } from '@/components/share-invite';
 import { scriptSigns, ShopSigns } from '@/components/shop-signs';
+import { WhereSwitch } from '@/components/this-table';
 import {
   Dialog,
   DialogContent,
@@ -18,8 +19,8 @@ import { sessionAction } from '@/lib/session-client';
 import { Stones } from './stones';
 
 /**
- * Choose the script on its shop sign and open the table; then its code, to
- * share, and the way in. Closing it keeps the table, which the page then
+ * Choose the script on its shop sign and how the table plays, and open it;
+ * then its code, to share, and the way in. Closing it keeps the table, which the page then
  * shows under Rejoin.
  */
 export function HostDialog({
@@ -38,6 +39,8 @@ export function HostDialog({
   const script = signs.some(({ id }) => id === picked)
     ? picked
     : (signs[0]?.id ?? '');
+  const onlineOpen = publicEnabled(switches, 'online');
+  const [online, setOnline] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -49,7 +52,13 @@ export function HostDialog({
       // A sign stands for both versions; a table opens on the one that is on.
       const version = enabled(script) ? script : plusScript(script);
       setCode(
-        (await sessionAction({ action: 'create', script: version })).code,
+        (
+          await sessionAction({
+            action: 'create',
+            script: version,
+            online: online && onlineOpen,
+          })
+        ).code,
       );
     } catch (e) {
       setError((e as Error).message);
@@ -68,13 +77,24 @@ export function HostDialog({
               <DialogTitle>Host a Table</DialogTitle>
             </DialogHeader>
             {signs.length ? (
-              <ShopSigns
-                signs={signs}
-                value={script}
-                onChange={setPicked}
-                label="Script"
-                disabled={busy}
-              />
+              <>
+                <ShopSigns
+                  signs={signs}
+                  value={script}
+                  onChange={setPicked}
+                  label="Script"
+                  disabled={busy}
+                />
+                {onlineOpen && (
+                  <div className="table-choices">
+                    <WhereSwitch
+                      online={online}
+                      disabled={busy}
+                      onChange={setOnline}
+                    />
+                  </div>
+                )}
+              </>
             ) : (
               <p className="muted">No script is open right now.</p>
             )}

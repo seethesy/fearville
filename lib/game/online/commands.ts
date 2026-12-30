@@ -27,10 +27,12 @@ import {
   shutHouse,
 } from './houses.ts';
 import { answerListening } from './listening.ts';
+import { SET_ONLINE, setOnline } from './setting.ts';
 import { closeHouses } from './settle.ts';
 
-// Commands that change who is where in an Online Play table, and the
-// Storyteller's controls over its conversations. They are not game
+// Commands that change who is where in an Online Play table, the
+// Storyteller's controls over its conversations and the switch between online
+// and in person (`setting.ts`). They are not game
 // decisions: they take no rewind snapshot, never enter the decision
 // history, the log or a recap, and apply to the table as it is now. A
 // command that fails changes nothing; `settleOnline` runs after one that
@@ -443,7 +445,8 @@ const ANSWERS: Record<string, Handler> = {
 
 export const isOnlineAction = (action: unknown): action is string =>
   typeof action === 'string' &&
-  [HANDLERS, CONTROLS, ANSWERS].some((map) => Object.hasOwn(map, action));
+  (action === SET_ONLINE ||
+    [HANDLERS, CONTROLS, ANSWERS].some((map) => Object.hasOwn(map, action)));
 
 /**
  * Run an Online Play command, or return undefined for any other. The
@@ -457,6 +460,7 @@ export function onlineCommand(
   now: number,
 ): string | undefined {
   if (!isOnlineAction(c.action)) return undefined;
+  if (c.action === SET_ONLINE) return setOnline(g, actor, c, now);
   if (!g.online) throw new UserError('Online Play is off at this table.');
   const context = (c.comms as CommsContext | undefined) ?? {};
   if (Object.hasOwn(CONTROLS, c.action)) {
