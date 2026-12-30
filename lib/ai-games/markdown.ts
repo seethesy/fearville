@@ -18,7 +18,15 @@ import {
 import type { TellerOption } from './events.ts';
 import { capital } from './figures.ts';
 import type { GameLog } from './log.ts';
-import { ENJOYMENT, type EnjoymentPart, type SeatStats } from './stats.ts';
+import {
+  AVERAGE,
+  isScored,
+  PART_IDS,
+  PARTS,
+  type Enjoyment,
+} from './enjoyment.ts';
+import { speedName } from './settings.ts';
+import type { SeatStats } from './stats.ts';
 
 const cell = (text: string) => text.replaceAll('|', '\\|');
 const row = (cells: readonly string[]) => `| ${cells.map(cell).join(' | ')} |`;
@@ -72,14 +80,17 @@ function settings(log: GameLog): string[] {
       ],
       [
         'Speed',
-        `${game.speeds.map((s) => `${s}x`).join(', then ')}: ${span(game.realMs)} real time, ${span(game.tableMs)} table time`,
+        `${game.speeds.map(speedName).join(', then ')}: ${span(game.realMs)} real time, ${span(game.tableMs)} table time`,
       ],
       ['Game', `${game.place} of ${game.of} started together`],
       [
         'Seed',
         `${game.seed} (the same seed, settings and game version replay the same game)`,
       ],
-      ['Game version', `app ${game.app}, AI Storyteller ${game.policy}`],
+      [
+        'Game version',
+        `app ${game.app}, AI Storyteller ${game.policy}, bots ${game.bots ?? 1}`,
+      ],
     ],
   );
 }
@@ -137,11 +148,14 @@ function options(list: readonly TellerOption[], scored: boolean): string[] {
     ),
   );
 }
+/** An entry begins with its event's number, so that a reader can name it. */
 function entry(e: Entry): string[] {
   if (e.heading) return [`## ${e.did}`, ...(e.said ? ['', e.said] : []), ''];
   const { choice } = e;
   const did = [e.who, e.did].filter(Boolean).join(' ');
-  const lines = [`**${clock(e.at)} · ${did}**${e.said && ` ${e.said}`}`];
+  const lines = [
+    `**#${e.n} · ${clock(e.at)} · ${did}**${e.said && ` ${e.said}`}`,
+  ];
   const why = choice?.why ?? e.why;
   if (why) lines.push(`- Why: ${why}`);
   if (choice) {
@@ -151,6 +165,31 @@ function entry(e: Entry): string[] {
   if (e.options) lines.push('', ...options(e.options, !!e.scored));
   if (e.table) lines.push('', ...table(e.table.head, e.table.rows));
   return [...lines, ''];
+}
+
+/** The table's score and every player's, each with the parts it is made of. */
+function enjoyment({ seats, result: r }: GameLog, all: Enjoyment): string[] {
+  const score = `Enjoyment ${all.score.toFixed(1)} of 10, an estimate`;
+  // A log from before the formula in use has other parts and no version.
+  if (!isScored(all)) return [`${score} made the old way.`];
+  const parts = (e: Enjoyment) => PART_IDS.map((p) => e.parts[p].toFixed(1));
+  return [
+    `${score}: ${AVERAGE}% the average player and ${100 - AVERAGE}% the unhappiest quarter of them. Each player's is made of seven parts (formula ${all.formula}).`,
+    '',
+    ...table(
+      ['Player', 'Score', ...PART_IDS.map((p) => PARTS[p].name)],
+      [
+        ['Weight', '', ...PART_IDS.map((p) => `${PARTS[p].weight}%`)],
+        ...seats.flatMap((s, i) => {
+          const e = r.seats[i].enjoyment;
+          return e ? [[s.name, e.score.toFixed(1), ...parts(e)]] : [];
+        }),
+        ['The table', all.score.toFixed(1), ...parts(all)],
+      ],
+    ),
+    '',
+    ...PART_IDS.map((p) => `- ${PARTS[p].name}: ${PARTS[p].says}.`),
+  ];
 }
 
 function result(log: GameLog): string[] {
@@ -170,7 +209,6 @@ function result(log: GameLog): string[] {
         'Drawn at random',
         'True information',
         'Votes that helped their side',
-        'Enjoyment',
       ],
       seats.map((s, i) => {
         const x = r.seats[i];
@@ -180,23 +218,12 @@ function result(log: GameLog): string[] {
           String(x.random),
           of(x.toldTrue, x.told),
           of(x.votesHelped, x.votes),
-          x.enjoyment ? x.enjoyment.score.toFixed(1) : '–',
         ];
       }),
     ),
     '',
   ];
-  if (r.enjoyment) {
-    const { score, parts } = r.enjoyment;
-    lines.push(
-      `Enjoyment ${score.toFixed(1)} of 10, an estimate from five equal parts: ${(
-        Object.keys(ENJOYMENT) as EnjoymentPart[]
-      )
-        .map((p) => `${ENJOYMENT[p]} ${parts[p].toFixed(1)}`)
-        .join(', ')}.`,
-      '',
-    );
-  }
+  if (r.enjoyment) lines.push(...enjoyment(log, r.enjoyment), '');
   const { tried, failed } = r.ruleChecks;
   lines.push(
     `Rule checks: ${tried} tried, ${tried - failed.length} passed.`,

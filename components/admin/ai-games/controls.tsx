@@ -4,14 +4,17 @@ import { Minus, Plus } from 'lucide-react';
 import { CurseIcon, RoleIcon } from '@/components/role-icon';
 import { curseName, roleName } from '@/lib/ai-games/entries';
 import { isFew, percent, plural } from '@/lib/ai-games/figures';
-import { SPEEDS } from '@/lib/ai-games/settings';
+import { speedName, SPEEDS } from '@/lib/ai-games/settings';
 
 export type Choice<T> = { id: T; name: string };
 export const VERSIONS = [
   { id: 'horrors', name: 'Standard' },
   { id: 'horrorsPlus', name: 'Plus' },
 ] as const;
-export const SPEED_CHOICES = SPEEDS.map((id) => ({ id, name: `${id}x` }));
+export const SPEED_CHOICES = SPEEDS.map((id) => ({
+  id,
+  name: speedName(id),
+}));
 
 /** One of a few choices, all of them in view. */
 export function Seg<T extends string | number>({
@@ -19,18 +22,25 @@ export function Seg<T extends string | number>({
   options,
   value,
   disabled,
+  help,
   onChange,
 }: {
   label: string;
   options: readonly Choice<T>[];
   value: T;
   disabled?: boolean;
+  /** Stands beside the label. */
+  help?: ReactNode;
   onChange: (id: T) => void;
 }) {
   const name = useId();
   return (
-    <fieldset className="ai-seg" disabled={disabled}>
+    <fieldset
+      className={`ai-seg${help ? ' is-helped' : ''}`}
+      disabled={disabled}
+    >
       <legend>{label}</legend>
+      {help}
       <div>
         {options.map((o) => (
           <label key={o.id}>
@@ -144,6 +154,33 @@ export function Pick<T extends string>({
   );
 }
 
+/** A dropdown under its name. */
+export function Choose({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly (readonly [value: string, name: string])[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="ai-field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map(([key, name]) => (
+          <option key={key} value={key}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 /** A slider in percent. `counts` is what it comes to, where that differs. */
 export function Range({
   label,
@@ -174,10 +211,27 @@ export function Range({
   );
 }
 
-export const Stat = ({ name, value }: { name: string; value: ReactNode }) => (
+/** A figure under its name, with the number of games it is from. */
+export const Stat = ({
+  name,
+  value,
+  games,
+}: {
+  name: string;
+  value: ReactNode;
+  games?: number;
+}) => (
   <div>
     <dt>{name}</dt>
-    <dd>{value}</dd>
+    <dd>
+      {value}
+      {games !== undefined && (
+        <>
+          {' '}
+          <small>of {plural(games, 'game')}</small>
+        </>
+      )}
+    </dd>
   </div>
 );
 

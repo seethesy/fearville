@@ -2,7 +2,8 @@
 // as Village Square text, so there is a table's talk to study without any
 // person's. The AI Storyteller plays by its mechanics alone, or, in the
 // second game of a matched pair, with the evidence the talk gave.
-import { defaultSeat, type GameSettings } from '../lib/ai-games/settings.ts';
+import type { GameSettings } from '../lib/ai-games/settings.ts';
+import { settledSeat } from './ai-table.ts';
 import { startMatch, step } from '../lib/ai-games/match.ts';
 import type { MatchEvent } from '../lib/ai-games/events.ts';
 import { ENGINE, type Engine } from '../lib/ai-games/state.ts';
@@ -58,7 +59,7 @@ export type TrialOptions = {
 const settingsOf = (o: TrialOptions): GameSettings => ({
   seed: o.seed,
   script: o.script ?? 'horrors',
-  seats: Array.from({ length: o.seats ?? 8 }, (_, i) => defaultSeat(i)),
+  seats: Array.from({ length: o.seats ?? 8 }, (_, i) => settledSeat(i)),
   roles: { from: 'random' },
   storyteller: styleOf('balanced'),
 });

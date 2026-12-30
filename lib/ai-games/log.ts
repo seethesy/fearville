@@ -8,12 +8,8 @@ import type { LogSeat, Side } from './entries.ts';
 import type { MatchEvent } from './events.ts';
 import type { GameSettings, Speed } from './settings.ts';
 import type { Failure, Match } from './state.ts';
-import {
-  gameEnjoyment,
-  statsOf,
-  type Enjoyment,
-  type SeatStats,
-} from './stats.ts';
+import type { Enjoyment } from './enjoyment.ts';
+import { statsOf, type SeatStats } from './stats.ts';
 
 /** What a game was under, besides its settings. */
 export type Played = {
@@ -28,6 +24,8 @@ export type Played = {
   /** The build that played it, and the AI Storyteller's scoring. */
   app: string;
   policy: string;
+  /** The version of the bots that played it. */
+  bots: number;
   stopped?: boolean;
 };
 export type GameState = 'won' | 'stuck' | 'stopped';
@@ -45,6 +43,8 @@ export type GameLog = {
     tableMs: number;
     app: string;
     policy: string;
+    /** Missing in a game of version 1, from before it was kept. */
+    bots?: number;
     storyteller: { style: string; weights: StyleWeights | null };
     /** With the seed, all it takes to play the same game again. */
     settings: GameSettings;
@@ -142,9 +142,9 @@ export function logOf(
           : done.kind === 'stuck'
             ? `${done.reason}, after ${done.last}`
             : 'an admin stopped it',
-      enjoyment: gameEnjoyment(stats),
+      enjoyment: stats.enjoyment,
       ruleChecks: { tried: checks.tried, failed: checks.failed },
-      seats: stats,
+      seats: stats.seats,
     },
   };
 }

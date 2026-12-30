@@ -355,3 +355,35 @@ void test('account deletion anonymises earlier recaps at a table the account has
     f.sqlite.close();
   }
 });
+
+void test('the AI games stay when an admin goes, without a word of who that was', async () => {
+  const f = fixture();
+  try {
+    await f.seed();
+    f.sqlite.exec(`
+      INSERT INTO ai_runs(id,settings,games,speed,state,created,admin)
+        VALUES ('r','{}',2,8,'done',1,'deleted'),('w','{}',2,8,'waiting',1,'other');
+      INSERT INTO ai_games(run,place,seed,script,players,style,speed,state,app,policy,started,log_gone,log_by)
+        VALUES ('r',1,'s','horrors',5,'balanced',8,'won','a','p',1,2,'deleted'),
+               ('r',2,'t','horrors',5,'balanced',8,'won','a','p',1,2,'other');
+      INSERT INTO ai_game_pairs(admin,n,first,second,answer,parts,at)
+        VALUES ('deleted',1,1,2,'same','[]',1),('other',1,1,2,'same','[]',1);`);
+    await deleteAccountData(f.db, 'deleted');
+    const rows = (query: string) =>
+      f.sqlite
+        .prepare(query)
+        .all()
+        .map((r) => Object.values(r)[0]);
+    assert.deepEqual(rows('SELECT log_by FROM ai_games ORDER BY id'), [
+      null,
+      'other',
+    ]);
+    assert.deepEqual(rows('SELECT admin FROM ai_game_pairs'), ['other']);
+    assert.deepEqual(rows('SELECT admin FROM ai_runs ORDER BY id'), [
+      null,
+      'other',
+    ]);
+  } finally {
+    f.sqlite.close();
+  }
+});

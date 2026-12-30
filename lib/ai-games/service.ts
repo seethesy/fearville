@@ -7,88 +7,37 @@ import {
   rethrowPublic,
   type Admin,
 } from '@/lib/admin/service/audit';
+import { adminName } from '@/lib/admin/access';
 import { table } from '@/lib/game/table-client';
 import { gameZip, recordZip } from './download.ts';
+import { filterWords, readFilters, type Filters } from './filters.ts';
 import { runName, type RunOrder, type RunView } from './keeper.ts';
 import {
   deleteStatements,
   filesOf,
   gameRow,
   library,
-  openRuns,
-  type Filters,
-  type RunRow,
+  seatRows,
 } from './library.ts';
-import { abandonRun, openRun } from './record.ts';
-import { readRun, SPEEDS, type Speed } from './settings.ts';
+import { countLeft, isMany, matching, nextStep } from './many.ts';
+import { readMarks, type Loaded } from './marks.ts';
+import { marksOf, placeMarks } from './marks-store.ts';
+import { keepQueue } from './objects.ts';
+import { readQueue, type RunRow } from './queue.ts';
+import { resultsOf, type Result, type RunState } from './record.ts';
+import { FAST, MOST_QUEUED, SPEEDS, type Speed } from './settings.ts';
 import { unpack } from './zip.ts';
 
-/**
- * How many runs may go on side by side. Each has a thread of its own and
- * plays a moment every few seconds; the limit is on what an admin can lose
- * sight of, not on what the server can carry.
- */
-export const MOST_RUNS = 5;
-/** A run younger than this may not have reached its object yet. */
-const SETTLED = 60_000;
 const NONE = Number.MAX_SAFE_INTEGER;
 
 const gone = () => new UserError('This AI game is over.', 404, 'AI_GAME_OVER');
 const missing = () => new UserError('There is no such AI game.', 404);
 
 const isId = (id: string) => /^[0-9a-f-]{36}$/.test(id);
+const isPlayed = (state: RunState) => state === 'running' || state === 'paused';
 /** The run from its object, or null once it is over. */
-async function ask(
-  run: Pick<RunRow, 'id' | 'created'>,
-  game = 0,
-  after = NONE,
-): Promise<RunView | null> {
-  const view = (await table(runName(run.id)).aiView(
-    game,
-    after,
-  )) as RunView | null;
-  // Nothing keeps it, though D1 has it running: it was given up.
-  if (!view && Date.now() - run.created > SETTLED)
-    await abandonRun(db(), run.id, Date.now());
-  return view;
-}
-
-/** Starts the games in `input` and returns the run they are. */
-export async function startRun(admin: Admin, input: unknown) {
-  const settings = readRun(input);
-  const id = crypto.randomUUID();
-  const now = Date.now();
-  if ((await openRuns(db())).length >= MOST_RUNS)
-    throw new UserError(
-      `${MOST_RUNS} sets of AI games are running. Stop one or wait for it.`,
-    );
-  try {
-    await commit(
-      admin,
-      'ai games start',
-      {
-        script: settings.script,
-        players: settings.seats.length,
-        games: settings.games,
-        speed: settings.speed,
-      },
-      {
-        target: runName(id),
-        statements: [openRun(db(), id, settings, now)],
-        output: '',
-      },
-    );
-  } catch (e) {
-    rethrowPublic(e);
-  }
-  try {
-    await table(runName(id)).aiStart(id, settings);
-  } catch (e) {
-    await abandonRun(db(), id, now);
-    throw e;
-  }
-  return { id };
-}
+const ask = async (id: string, game = 0, after = NONE) =>
+  (await table(runName(id)).aiView(game, after)) as RunView | null;
 
 const readSpeed = (v: unknown): Speed => {
   const speed = SPEEDS.find((s) => s === v);
@@ -130,34 +79,61 @@ export async function orderRun(
   return { ok: true };
 }
 
+/** `results` is what came of it so far, for a run nobody can follow. */
+export type RunPage = RunView & { results?: Result[] };
 /** A run as its page shows it, with the events after `after` of `game`. */
-export async function runView(id: string, game: number, after: number) {
-  const run = isId(id)
+export async function runView(
+  id: string,
+  game: number,
+  after: number,
+): Promise<RunPage> {
+  const state = isId(id)
     ? await db()
-        .prepare('SELECT id,created FROM ai_runs WHERE id=?')
+        .prepare('SELECT state FROM ai_runs WHERE id=?')
         .bind(id)
-        .first<Pick<RunRow, 'id' | 'created'>>()
+        .first<RunState>('state')
     : null;
-  if (!run) throw missing();
-  const view = await ask(run, game, after);
+  if (!state) throw missing();
+  const view = await ask(id, game, after);
+  if (view?.speed === FAST)
+    return { ...view, results: await resultsOf(db(), id) };
   if (view) return view;
+  if (isPlayed(state)) await keepQueue(db(), Date.now());
   throw gone();
 }
 
-/** The record page: what runs now, the figures and the list of games. */
+/** Who added each run, by name. */
+async function namesOf(runs: readonly RunRow[]) {
+  const ids = [...new Set(runs.map((r) => r.admin))].filter(
+    (id) => id !== null,
+  );
+  const names = await Promise.all(ids.map(adminName));
+  return new Map(ids.map((id, i) => [id, names[i]]));
+}
+/** A run in the queue, as the record page shows it. */
+export type QueuedRun = Omit<RunRow, 'admin' | 'created' | 'began'> & {
+  /** Who added it, by name. */
+  by: string | null;
+  /** The game it is at, for one that is played. */
+  game: Pick<NonNullable<RunView['game']>, 'id' | 'phase' | 'cycle'> | null;
+};
+/** The record page: the queue, the figures and the list of games. */
 export async function aiRecord(filters: Filters, before?: number) {
-  const [runs, record] = await Promise.all([
-    openRuns(db()),
+  const [{ runs, ...queue }, record] = await Promise.all([
+    readQueue(db()),
     library(db(), filters, before),
   ]);
-  const live = await Promise.all(
-    runs.map(async (run) => {
-      const { created: _, ...row } = run;
-      const view = await ask(run);
+  const names = await namesOf(runs);
+  const rows = await Promise.all(
+    runs.map(async (run): Promise<QueuedRun | null> => {
+      const { admin, created: _, began: _began, ...row } = run;
+      const shown = { ...row, by: admin && (names.get(admin) ?? null) };
+      if (!isPlayed(run.state)) return { ...shown, game: null };
+      const view = await ask(run.id);
       if (!view) return null;
       const { state, place, speed, game } = view;
       return {
-        ...row,
+        ...shown,
         state,
         place,
         speed,
@@ -165,19 +141,42 @@ export async function aiRecord(filters: Filters, before?: number) {
       };
     }),
   );
-  return { ...record, live: live.filter((r) => r !== null) };
+  // One that should be played and is not: it is put right for the next look.
+  if (rows.includes(null)) await keepQueue(db(), Date.now());
+  const sets = rows.filter((r) => r !== null);
+  return {
+    ...record,
+    live: sets.filter((r) => isPlayed(r.state)),
+    queue: {
+      ...queue,
+      room: Math.max(0, MOST_QUEUED - queue.left),
+      waiting: sets.filter((r) => r.state === 'waiting'),
+      failed: sets.filter((r) => r.state === 'failed'),
+    },
+  };
 }
+export type AiRecordPage = Awaited<ReturnType<typeof aiRecord>>;
 
 async function finishedGame(id: number) {
   const game = Number.isSafeInteger(id) ? await gameRow(db(), id) : null;
   if (!game || (game.state as string) === 'running') throw missing();
   return game;
 }
-/** A finished game's log as JSON text, or null for one that has none. */
+/**
+ * A finished game as JSON text. Its log is null for one that has none, and
+ * `remover` is the admin who removed it, by name.
+ */
 export async function gameLog(id: number) {
-  const game = await finishedGame(id);
-  const file = (await filesOf(db(), [id], 'json')).get(`${id}.json`);
-  return `{"row":${JSON.stringify(game)},"log":${file ? await unpack(file.data) : 'null'}}`;
+  const row = await finishedGame(id);
+  const [files, seats, marks] = await Promise.all([
+    filesOf(db(), [id], 'json'),
+    seatRows(db(), id, id),
+    marksOf(db(), id),
+  ]);
+  const file = files.get(`${id}.json`);
+  const remover = row.log_by ? await adminName(row.log_by) : null;
+  const rest = JSON.stringify({ row, seats, marks, remover });
+  return `${rest.slice(0, -1)},"log":${file ? await unpack(file.data) : 'null'}}`;
 }
 export async function deleteGame(admin: Admin, id: number) {
   const game = await finishedGame(id);
@@ -198,22 +197,110 @@ export async function deleteGame(admin: Admin, id: number) {
   return { ok: true };
 }
 
-export async function downloadGame(id: number) {
-  await finishedGame(id);
-  if (!(await filesOf(db(), [id], 'md')).size)
-    throw new UserError('This game has no log to download.', 404);
-  return gameZip(db(), id, new Date());
+/**
+ * The numbers of every game the filters leave, and the moment they were
+ * looked up, by which a download can be of the same games.
+ */
+export async function pickAll(filters: Filters) {
+  const by = Date.now();
+  return { ...(await matching(db(), filters)), by };
 }
-export const downloadRecord = (filters: Filters) =>
-  recordZip(db(), filters, new Date());
-/** The filters in a query string. Anything else is no filter. */
-export function readFilters(params: URLSearchParams): Filters {
-  const script = params.get('script');
-  const winner = params.get('winner');
-  return {
-    ...((script === 'horrors' || script === 'horrorsPlus') && { script }),
-    ...((winner === 'good' || winner === 'evil' || winner === 'jester') && {
-      winner,
-    }),
+/** What the admin history calls it. */
+const AS = {
+  delete: 'ai games delete',
+  logs: 'ai games remove logs',
+} as const;
+/** More than any record has, and a list of them still fits in one value. */
+const MOST_PICKED = 50_000;
+/** How long one request goes on with step after step, in milliseconds. */
+const AT_IT = 1000;
+/**
+ * Does to many games what an admin asked, and says how many are left. The page
+ * sends the same again until none is. `job` names the whole of it, so that the
+ * admin history has one entry for it, written with the first step.
+ */
+export async function doMany(admin: Admin, body: Record<string, unknown>) {
+  const { action, job, filters } = body;
+  if (!isMany(action))
+    throw new UserError('Choose what to do with these AI games.');
+  const games = Array.isArray(body.games) ? body.games.map(Number) : [];
+  if (
+    !games.length ||
+    games.length > MOST_PICKED ||
+    new Set(games).size < games.length ||
+    !games.every((id) => Number.isSafeInteger(id) && id > 0) ||
+    typeof job !== 'string' ||
+    !isId(job)
+  )
+    throw new UserError('Choose the AI games again.');
+  const inOrder = games.toSorted((a, b) => a - b);
+  const parameters = {
+    games: games.length,
+    oldest: inOrder[0],
+    newest: inOrder.at(-1),
+    filters: filterWords(readFilters(new URLSearchParams(String(filters)))),
   };
+  const until = Date.now() + AT_IT;
+  try {
+    for (;;) {
+      const statements = await nextStep(db(), action, games, {
+        admin: admin.id,
+        now: Date.now(),
+      });
+      if (!statements.length) return { left: 0 };
+      await commit(admin, AS[action], parameters, {
+        target: 'AI games',
+        statements,
+        output: '',
+        entry: job,
+      });
+      if (Date.now() >= until) break;
+    }
+  } catch (e) {
+    rethrowPublic(e);
+  }
+  return { left: await countLeft(db(), action, games) };
 }
+
+/** Loads a file of marks. The ones to be replaced are named in `replace`. */
+export async function loadMarks(
+  admin: Admin,
+  body: Record<string, unknown>,
+): Promise<Loaded> {
+  const { text, replace } = body;
+  if (typeof text !== 'string') throw new UserError('Choose a file of marks.');
+  const again = Array.isArray(replace) ? replace.map(Number) : undefined;
+  const { loaded, statements } = await placeMarks(
+    db(),
+    readMarks(text),
+    Date.now(),
+    again,
+  );
+  if (!statements.length) return loaded;
+  const { taken, replaced, refused } = loaded;
+  try {
+    await commit(
+      admin,
+      'ai games marks',
+      {
+        taken: taken.length,
+        replaced: replaced.length,
+        refused: refused.length,
+      },
+      { target: 'AI games', statements, output: '' },
+    );
+  } catch (e) {
+    rethrowPublic(e);
+  }
+  return loaded;
+}
+
+export async function downloadGame(id: number, questions: boolean) {
+  return gameZip(db(), await finishedGame(id), new Date(), questions);
+}
+/** `by` leaves out what finished after that moment. */
+export const downloadRecord = (
+  filters: Filters,
+  questions: boolean,
+  by?: number,
+) => recordZip(db(), filters, new Date(), questions, by);
