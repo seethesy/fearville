@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "fb6cba69-f245-46e5-aba9-779e851c48cc",
+  "id": "db87b472-e054-403f-9344-2872306f444b",
   "prevId": "b708cff0-580c-4775-b360-95a0c4d9589b",
   "tables": {
     "account_items": {
@@ -1252,7 +1252,32 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "idx_ai_game_seats_role": {
+          "name": "idx_ai_game_seats_role",
+          "columns": [
+            "role",
+            "game"
+          ],
+          "isUnique": false
+        },
+        "idx_ai_game_seats_archetype": {
+          "name": "idx_ai_game_seats_archetype",
+          "columns": [
+            "archetype",
+            "game"
+          ],
+          "isUnique": false
+        },
+        "idx_ai_game_seats_skill": {
+          "name": "idx_ai_game_seats_skill",
+          "columns": [
+            "skill",
+            "game"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "ai_game_seats_game_ai_games_id_fk": {
           "name": "ai_game_seats_game_ai_games_id_fk",
@@ -1435,7 +1460,8 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": 1
         },
         "formula": {
           "name": "formula",
@@ -1507,6 +1533,15 @@
           "name": "idx_ai_games_state",
           "columns": [
             "state",
+            "id"
+          ],
+          "isUnique": false
+        },
+        "idx_ai_games_bots": {
+          "name": "idx_ai_games_bots",
+          "columns": [
+            "state",
+            "bots",
             "id"
           ],
           "isUnique": false

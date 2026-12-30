@@ -1,9 +1,6 @@
 import { requireAdmin } from '@/lib/admin/auth';
-import {
-  downloadGame,
-  downloadRecord,
-  readFilters,
-} from '@/lib/ai-games/service';
+import { readFilters } from '@/lib/ai-games/filters';
+import { downloadGame, downloadRecord } from '@/lib/ai-games/service';
 import { errorResponse } from '@/lib/http';
 
 /**

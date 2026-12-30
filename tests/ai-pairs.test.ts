@@ -142,7 +142,8 @@ void test('nothing is said of the score before there are enough different pairs'
 
 void test('pairs differ in score and in size, and some come back the other way around', () => {
   const kept = answered('ann', 48, byWeights(WEIGHTS));
-  const key = (a: Answered) => `${Math.min(a.first, a.second)} ${Math.max(a.first, a.second)}`;
+  const key = (a: Answered) =>
+    `${Math.min(a.first, a.second)} ${Math.max(a.first, a.second)}`;
   const twice = kept.filter(
     (a) => kept.filter((b) => key(a) === key(b)).length > 1,
   );

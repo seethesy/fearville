@@ -174,10 +174,27 @@ export function Range({
   );
 }
 
-export const Stat = ({ name, value }: { name: string; value: ReactNode }) => (
+/** A figure under its name, with the number of games it is from. */
+export const Stat = ({
+  name,
+  value,
+  games,
+}: {
+  name: string;
+  value: ReactNode;
+  games?: number;
+}) => (
   <div>
     <dt>{name}</dt>
-    <dd>{value}</dd>
+    <dd>
+      {value}
+      {games !== undefined && (
+        <>
+          {' '}
+          <small>of {plural(games, 'game')}</small>
+        </>
+      )}
+    </dd>
   </div>
 );
 

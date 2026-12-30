@@ -9,6 +9,7 @@ import { render } from 'vitest-browser-react';
 import { AiGames } from '@/components/admin/ai-games';
 import { FORMULA } from '@/lib/ai-games/enjoyment';
 import type {
+  BotsOf,
   Figures,
   GameRow,
   MarkLine,
@@ -67,6 +68,7 @@ export const line = (
 ) => ({
   key,
   games,
+  scored: games,
   seats,
   wins,
   ...FELT,
@@ -80,6 +82,7 @@ export const figuresOf = (games: readonly GameRow[]): Figures => {
     jester: won('jester'),
     days: 3,
     ...FELT,
+    scored: games.filter((g) => g.winner && g.formula !== null).length,
     old: games.filter((g) => g.formula === null).length,
     checks: { tried: 100, failed: 0 },
     marks: server.marked,
@@ -113,6 +116,8 @@ export const server = {
     | ((at: string, query: URLSearchParams, sent: Sent) => unknown)
     | null,
   fails: '',
+  /** The versions of the bots that have games. */
+  versions: [{ bots: 1, games: 60 }] as BotsOf[],
 };
 function answer({ path, body }: Sent): Response {
   const url = new URL(path, 'http://here');
@@ -174,14 +179,21 @@ function answer({ path, body }: Sent): Response {
     server.shown = 5;
     return Response.json({ id: RUN });
   }
-  const winner = query.get('winner');
   const before = Number(query.get('before') ?? Infinity);
-  const found = server.games.filter((g) => !winner || g.winner === winner);
+  const bots = query.get('bots') ?? String(server.versions[0]?.bots);
+  const found = server.games.filter(
+    (g) =>
+      (bots === 'all' || String(g.bots) === bots) &&
+      (['winner', 'script', 'players', 'style'] as const).every(
+        (key) => !query.has(key) || String(g[key]) === query.get(key),
+      ),
+  );
   const older = found.filter((g) => g.id < before);
   return Response.json({
     figures: figuresOf(found),
     games: older.slice(0, 50),
     more: older.length > 50,
+    versions: server.versions,
     live:
       server.shown === null
         ? []
@@ -202,6 +214,7 @@ function answer({ path, body }: Sent): Response {
 /** Every test begins with an empty server. */
 export function standIn() {
   beforeEach(() => {
+    window.history.replaceState(null, '', window.location.pathname);
     Object.assign(server, {
       sent: [],
       games: [],
@@ -214,6 +227,7 @@ export function standIn() {
       loaded: [],
       more: null,
       fails: '',
+      versions: [{ bots: 1, games: 60 }],
     });
     vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
       const sent: Sent = {
@@ -239,6 +253,11 @@ export const button = (name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' });
 export const heading = (name: string) =>
   page.getByRole('heading', { name, exact: true });
+/** One choice of a row of them. */
+export const segment = (group: string, name: string) =>
+  page
+    .getByRole('group', { name: group, exact: true })
+    .getByText(name, { exact: true });
 export const lines = () => document.querySelectorAll('.ai-log > li').length;
 export const fits = () =>
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(

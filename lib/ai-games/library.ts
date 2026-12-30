@@ -3,16 +3,12 @@
 // time it is asked for, so nothing has to be put right when one is deleted.
 import type { WinningSide } from '../game/winner.ts';
 import { FORMULA, PART_IDS, type Part } from './enjoyment.ts';
+import type { Filters } from './filters.ts';
 import type { AiScript } from './role-sets.ts';
 import type { GameState } from './log.ts';
 import { packedOf, type LogRow, type RunState } from './record.ts';
 import type { Packed } from './zip.ts';
 
-/** What the record page is narrowed to. It counts, lists and downloads that. */
-export type Filters = {
-  script?: AiScript;
-  winner?: WinningSide;
-};
 /**
  * Enjoyment and its parts, on average, of the scores the formula in use made.
  * One of the old way is another thing and is never taken in.
@@ -29,6 +25,8 @@ export type Averages = { enjoyment: number | null } & Record<
 export type Line = {
   key: string;
   games: number;
+  /** Of those, the ones whose score the averages are of. */
+  scored: number;
   seats: number;
   wins: number;
 } & Averages;
@@ -61,6 +59,8 @@ export type Figures = {
   jester: number;
   /** On average, of the games with a winner. */
   days: number | null;
+  /** Games whose score the averages of enjoyment are of. */
+  scored: number;
   /** Games with a winner whose score is of the old way, and left out. */
   old: number;
   checks: { tried: number; failed: number };
@@ -89,8 +89,8 @@ export type GameRow = {
   ended: number | null;
   real_ms: number | null;
   table_ms: number | null;
-  /** Null for the bots of version 1. */
-  bots: number | null;
+  /** The version of the bots that played it. */
+  bots: number;
   /** Null for no score, or one of the old way. */
   formula: number | null;
 } & Record<Part, number | null>;
@@ -120,20 +120,46 @@ export type SeatRow = {
   enjoyment: number | null;
 } & Record<Part, number | null>;
 
-/** The finished games a filter leaves, as a condition on `ai_games g`. */
-function finished({ script, winner }: Filters) {
-  const values: string[] = [];
-  let where = "g.state!='running'";
-  if (script) {
-    where += ' AND g.script=?';
-    values.push(script);
-  }
-  if (winner) {
-    where += ' AND g.winner=?';
-    values.push(winner);
-  }
-  return { where, values };
+/** Named one by one, so that a query can go by an index. */
+const OVER = "IN ('won','stuck','stopped')";
+const NEWEST = `(SELECT MAX(n.bots) FROM ai_games n WHERE n.state ${OVER})`;
+/** Somebody in the game was it. Each column has an index of its own. */
+const somebody = (column: 'role' | 'archetype' | 'skill') =>
+  `EXISTS (SELECT 1 FROM ai_game_seats x WHERE x.game=g.id AND x.${column}=?)`;
+/** The finished games the filters leave, as a condition on `ai_games g`. */
+function finished(filters: Filters) {
+  const { bots } = filters;
+  const asked = (
+    [
+      ['g.bots=?', bots === 'all' ? undefined : bots],
+      ['g.script=?', filters.script],
+      ['g.players=?', filters.players],
+      ['g.winner=?', filters.winner],
+      ['g.style=?', filters.style],
+      [somebody('role'), filters.role],
+      [somebody('archetype'), filters.archetype],
+      [somebody('skill'), filters.skill],
+      ['g.ended>=?', filters.from],
+      ['g.ended<?', filters.until],
+    ] as const
+  ).flatMap(([where, value]) =>
+    value === undefined ? [] : [{ where, value }],
+  );
+  return {
+    where: [
+      `g.state ${OVER}`,
+      ...(bots === undefined ? [`g.bots=${NEWEST}`] : []),
+      ...asked.map((a) => a.where),
+    ].join(' AND '),
+    values: asked.map((a) => a.value),
+  };
 }
+/** The versions of the bots that have finished games, newest first. */
+export type BotsOf = { bots: number; games: number };
+const versionsOf = (db: D1Database) =>
+  db.prepare(
+    `SELECT g.bots,COUNT(*) AS games FROM ai_games g WHERE g.state ${OVER} GROUP BY g.bots ORDER BY g.bots DESC`,
+  );
 
 // Averages are taken of whole tenths, which add up exactly, and shown to one.
 const tenth = (n: number | null) => (n === null ? null : Math.round(n) / 10);
@@ -152,6 +178,7 @@ type Totals = {
   evil: number | null;
   jester: number | null;
   days: number | null;
+  scored: number | null;
   old: number | null;
   tried: number | null;
   failed: number | null;
@@ -163,19 +190,19 @@ function figureStatements(db: D1Database, filters: Filters) {
   const perGame = (column: string) =>
     of(
       `SELECT g.${column} AS key,COUNT(*) AS games,COUNT(*) AS seats,SUM(g.winner='good') AS wins,
-       ${averages('g')} FROM ai_games g WHERE ${won} GROUP BY g.${column} ORDER BY g.${column}`,
+       COUNT(CASE WHEN g.formula=${FORMULA} THEN 1 END) AS scored,${averages('g')} FROM ai_games g WHERE ${won} GROUP BY g.${column} ORDER BY g.${column}`,
     );
   const perSeat = (column: string) =>
     of(
       `SELECT s.${column} AS key,COUNT(DISTINCT s.game) AS games,COUNT(*) AS seats,SUM(s.won) AS wins,
-       ${averages('s')} FROM ai_game_seats s JOIN ai_games g ON g.id=s.game
+       COUNT(DISTINCT CASE WHEN g.formula=${FORMULA} THEN s.game END) AS scored,${averages('s')} FROM ai_game_seats s JOIN ai_games g ON g.id=s.game
        WHERE ${won} AND s.${column}!='' GROUP BY s.${column} ORDER BY s.${column}`,
     );
   return [
     of(
       `SELECT COUNT(*) AS games,SUM(g.winner='good') AS good,SUM(g.winner='evil') AS evil,SUM(g.winner='jester') AS jester,
        AVG(CASE WHEN g.winner IS NOT NULL THEN g.day*10 END) AS days,${averages('g')},
-       SUM(g.enjoyment IS NOT NULL AND g.formula IS NOT ${FORMULA}) AS old,
+       SUM(g.formula=${FORMULA}) AS scored,SUM(g.enjoyment IS NOT NULL AND g.formula IS NOT ${FORMULA}) AS old,
        SUM(g.checks_tried) AS tried,SUM(g.checks_failed) AS failed FROM ai_games g WHERE ${where}`,
     ),
     perGame('style'),
@@ -196,6 +223,7 @@ function figuresFrom(results: readonly D1Result[]): Figures {
       ...averaged(l),
       key: String(l.key),
       games: l.games,
+      scored: l.scored,
       seats: l.seats,
       wins: l.wins ?? 0,
     }));
@@ -206,6 +234,7 @@ function figuresFrom(results: readonly D1Result[]): Figures {
     evil: totals.evil ?? 0,
     jester: totals.jester ?? 0,
     days: tenth(totals.days),
+    scored: totals.scored ?? 0,
     old: totals.old ?? 0,
     ...averaged(totals),
     checks: { tried: totals.tried ?? 0, failed: totals.failed ?? 0 },
@@ -226,44 +255,57 @@ function figuresFrom(results: readonly D1Result[]): Figures {
 const FIGURES = 4 + Object.keys(GROUPS).length;
 
 export const PAGE = 50;
+/** A record page, and which bots it is of. */
+export type RecordPage = {
+  figures: Figures;
+  games: GameRow[];
+  /** Every version of the bots that has finished games, newest first. */
+  versions: BotsOf[];
+};
+const pageOf = (results: readonly D1Result[]): RecordPage => ({
+  figures: figuresFrom(results),
+  games: results[FIGURES].results as GameRow[],
+  versions: results[FIGURES + 1].results as BotsOf[],
+});
 /** The record page: its figures and the newest games before `before`. */
 export async function library(
   db: D1Database,
   filters: Filters,
   before = Number.MAX_SAFE_INTEGER,
-): Promise<{ figures: Figures; games: GameRow[]; more: boolean }> {
+): Promise<RecordPage & { more: boolean }> {
   const { where, values } = finished(filters);
-  const results = await db.batch([
-    ...figureStatements(db, filters),
-    db
-      .prepare(
-        `SELECT g.* FROM ai_games g WHERE ${where} AND g.id<? ORDER BY g.id DESC LIMIT ?`,
-      )
-      .bind(...values, before, PAGE + 1),
-  ]);
-  const games = results[FIGURES].results as GameRow[];
+  const page = pageOf(
+    await db.batch([
+      ...figureStatements(db, filters),
+      db
+        .prepare(
+          `SELECT g.* FROM ai_games g WHERE ${where} AND g.id<? ORDER BY g.id DESC LIMIT ?`,
+        )
+        .bind(...values, before, PAGE + 1),
+      versionsOf(db),
+    ]),
+  );
   return {
-    figures: figuresFrom(results),
-    games: games.slice(0, PAGE),
-    more: games.length > PAGE,
+    ...page,
+    games: page.games.slice(0, PAGE),
+    more: page.games.length > PAGE,
   };
 }
 /** The figures and every game behind them, as they are at one moment. */
 export async function snapshot(
   db: D1Database,
   filters: Filters,
-): Promise<{ figures: Figures; games: GameRow[] }> {
+): Promise<RecordPage> {
   const { where, values } = finished(filters);
-  const results = await db.batch([
-    ...figureStatements(db, filters),
-    db
-      .prepare(`SELECT g.* FROM ai_games g WHERE ${where} ORDER BY g.id`)
-      .bind(...values),
-  ]);
-  return {
-    figures: figuresFrom(results),
-    games: results[FIGURES].results as GameRow[],
-  };
+  return pageOf(
+    await db.batch([
+      ...figureStatements(db, filters),
+      db
+        .prepare(`SELECT g.* FROM ai_games g WHERE ${where} ORDER BY g.id`)
+        .bind(...values),
+      versionsOf(db),
+    ]),
+  );
 }
 /** The seats of games `from` to `to`, game by game. */
 export const seatRows = async (db: D1Database, from: number, to: number) =>

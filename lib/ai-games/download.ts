@@ -5,6 +5,7 @@
 import { curseName, roleName } from './entries.ts';
 import { PART_IDS, PARTS } from './enjoyment.ts';
 import { capital, one, rate } from './figures.ts';
+import { filterWords, type Filters } from './filters.ts';
 import { versionOf } from './log.ts';
 import {
   filesOf,
@@ -13,7 +14,6 @@ import {
   snapshot,
   type Averages,
   type Figures,
-  type Filters,
   type GameRow,
   type Line,
   type SeatRow,
@@ -83,7 +83,7 @@ const GAME_COLUMNS: Columns<GameRow> = [
   ['Place in run', (g) => g.place],
   ['App version', (g) => g.app],
   ['AI Storyteller version', (g) => g.policy],
-  ['Bots version', (g) => g.bots ?? 1],
+  ['Bots version', (g) => g.bots],
 ];
 const SEAT_COLUMNS: Columns<SeatRow> = [
   ['Game', (s) => s.game],
@@ -131,13 +131,14 @@ function lines(
   return [
     `## ${title}`,
     '',
-    ...heading([title, 'Games', 'Players', wins, ...SCORES]),
+    ...heading([title, 'Games', 'Players', wins, 'Scored', ...SCORES]),
     ...list.map((l) =>
       row([
         name(l.key),
         l.games,
         l.seats,
         rate(l.wins, l.seats, l.games),
+        l.scored,
         ...scores(l),
       ]),
     ),
@@ -174,21 +175,18 @@ function marks({ marks: list }: Figures): string[] {
 /** The figures of the record page as Markdown. */
 export function summaryOf(f: Figures, filters: Filters, now: Date): string {
   const decided = f.good + f.evil + f.jester;
-  const only = [
-    filters.script && `${versionOf(filters.script)} games`,
-    filters.winner &&
-      `games ${filters.winner === 'jester' ? 'the Jester' : capital(filters.winner)} won`,
-  ].filter(Boolean);
+  const only = filterWords(filters);
   // A line for a style or a table size counts games, and not the seats in it.
   const perGame = (title: string, list: readonly Line[]) => [
     `## ${title}`,
     '',
-    ...heading([title, 'Games', 'Good wins', ...SCORES]),
+    ...heading([title, 'Games', 'Good wins', 'Scored', ...SCORES]),
     ...list.map((l) =>
       row([
         capital(l.key),
         l.games,
         rate(l.wins, l.games, l.games),
+        l.scored,
         ...scores(l),
       ]),
     ),
@@ -197,7 +195,8 @@ export function summaryOf(f: Figures, filters: Filters, now: Date): string {
   return [
     '# AI games of Fearville',
     '',
-    `Made ${now.toISOString().slice(0, 16).replace('T', ' ')} UTC${only.length ? `, of ${only.join(' that are ')} only` : ''}.`,
+    `Made ${now.toISOString().slice(0, 16).replace('T', ' ')} UTC.`,
+    ...(only ? ['', `Which games: ${only}.`] : []),
     '',
     row(['Figure', 'Value']),
     '|---|---|',
@@ -207,6 +206,7 @@ export function summaryOf(f: Figures, filters: Filters, now: Date): string {
     row(['Evil wins', rate(f.evil, decided, decided)]),
     row(['Jester wins', rate(f.jester, decided, decided)]),
     row(['Days, on average', one(f.days)]),
+    row(['Games with a score', f.scored]),
     row(['Enjoyment (estimate), on average', one(f.enjoyment)]),
     ...PART_IDS.map((p) => row([`${PARTS[p].name}, on average`, one(f[p])])),
     ...(f.old ? [row(['Games scored the old way', f.old])] : []),
@@ -262,9 +262,10 @@ async function* everything(
   now: Date,
   asked: boolean,
 ): AsyncGenerator<File> {
-  const { figures, games } = await snapshot(db, filters);
+  const { figures, games, versions } = await snapshot(db, filters);
+  const shown = { ...filters, bots: filters.bots ?? versions[0]?.bots };
   yield* questions(asked);
-  yield await file('summary.md', summaryOf(figures, filters, now));
+  yield await file('summary.md', summaryOf(figures, shown, now));
   yield await file('games.csv', gamesCsv(games));
   const seats: SeatRow[] = [];
   const known = new Set(games.map((g) => g.id));

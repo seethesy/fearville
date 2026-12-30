@@ -9,6 +9,7 @@ import {
 } from '@/lib/admin/service/audit';
 import { table } from '@/lib/game/table-client';
 import { gameZip, recordZip } from './download.ts';
+import type { Filters } from './filters.ts';
 import { runName, type RunOrder, type RunView } from './keeper.ts';
 import {
   deleteStatements,
@@ -17,7 +18,6 @@ import {
   library,
   openRuns,
   seatRows,
-  type Filters,
   type RunRow,
 } from './library.ts';
 import { readMarks, type Loaded } from './marks.ts';
@@ -248,14 +248,3 @@ export async function downloadGame(id: number, questions: boolean) {
 }
 export const downloadRecord = (filters: Filters, questions: boolean) =>
   recordZip(db(), filters, new Date(), questions);
-/** The filters in a query string. Anything else is no filter. */
-export function readFilters(params: URLSearchParams): Filters {
-  const script = params.get('script');
-  const winner = params.get('winner');
-  return {
-    ...((script === 'horrors' || script === 'horrorsPlus') && { script }),
-    ...((winner === 'good' || winner === 'evil' || winner === 'jester') && {
-      winner,
-    }),
-  };
-}

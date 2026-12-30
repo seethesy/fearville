@@ -1,5 +1,6 @@
 import { requireAdmin } from '@/lib/admin/auth';
-import { aiRecord, readFilters, startRun } from '@/lib/ai-games/service';
+import { readFilters } from '@/lib/ai-games/filters';
+import { aiRecord, startRun } from '@/lib/ai-games/service';
 import {
   checkOrigin,
   errorResponse,

@@ -34,7 +34,10 @@ ALTER TABLE `ai_game_seats` ADD `social` real;--> statement-breakpoint
 ALTER TABLE `ai_game_seats` ADD `presence` real;--> statement-breakpoint
 ALTER TABLE `ai_game_seats` ADD `mastery` real;--> statement-breakpoint
 ALTER TABLE `ai_game_seats` ADD `fairness` real;--> statement-breakpoint
-ALTER TABLE `ai_games` ADD `bots` integer;--> statement-breakpoint
+CREATE INDEX `idx_ai_game_seats_role` ON `ai_game_seats` (`role`,`game`);--> statement-breakpoint
+CREATE INDEX `idx_ai_game_seats_archetype` ON `ai_game_seats` (`archetype`,`game`);--> statement-breakpoint
+CREATE INDEX `idx_ai_game_seats_skill` ON `ai_game_seats` (`skill`,`game`);--> statement-breakpoint
+ALTER TABLE `ai_games` ADD `bots` integer DEFAULT 1;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `formula` integer;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `suspense` real;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `surprise` real;--> statement-breakpoint
@@ -42,4 +45,5 @@ ALTER TABLE `ai_games` ADD `agency` real;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `social` real;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `presence` real;--> statement-breakpoint
 ALTER TABLE `ai_games` ADD `mastery` real;--> statement-breakpoint
-ALTER TABLE `ai_games` ADD `fairness` real;
+ALTER TABLE `ai_games` ADD `fairness` real;--> statement-breakpoint
+CREATE INDEX `idx_ai_games_bots` ON `ai_games` (`state`,`bots`,`id`);

@@ -176,7 +176,7 @@ export async function saveGame(
         result.ruleChecks.tried,
         result.ruleChecks.failed.length,
         game.app,
-        game.bots ?? null,
+        game.bots ?? 1,
         game.speeds.at(-1) ?? 1,
         now,
         game.realMs,

@@ -76,7 +76,7 @@ async function kept(store: Store) {
 async function age({ db, sqlite }: Store, id: number, score = 3.3) {
   const none = PART_IDS.map((p) => p + '=NULL').join(',');
   sqlite.exec(
-    `UPDATE ai_games SET formula=NULL,bots=NULL,enjoyment=${score},${none} WHERE id=${id};
+    `UPDATE ai_games SET formula=NULL,enjoyment=${score},${none} WHERE id=${id};
      UPDATE ai_game_seats SET enjoyment=${score},${none} WHERE game=${id}`,
   );
   const log = await logIn({ db, sqlite }, id);
@@ -105,8 +105,6 @@ void test('a saved game with a log gets the score and the parts it would have ha
   await age(store, 2);
   assert.equal(await rescore(store.db), 2);
   const after = await kept(store);
-  // Which bots played it stays unknown, and reads as version 1.
-  for (const g of before.games.slice(0, 2)) g.bots = null;
   assert.deepEqual(after, before);
   // Its log says the same as the table, in both files.
   for (const [i, id] of [1, 2].entries()) {

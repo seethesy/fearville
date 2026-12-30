@@ -141,6 +141,22 @@
   color: var(--text);
   font: 600 1rem/1.2 var(--font-geist-sans);
 }
+.ai-games .ai-field {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  color: var(--soft);
+  font-weight: 700;
+}
+.ai-games .ai-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 10px;
+  font-size: 1rem;
+}
 .ai-range {
   display: flex;
   gap: 10px;
@@ -606,6 +622,53 @@
 }
 
 /* The record. */
+.ai-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, 45%), 1fr));
+  gap: 14px;
+}
+.ai-matched,
+.ai-nothing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  min-height: 44px;
+}
+.ai-matched {
+  margin-top: 16px;
+}
+.ai-games :is(.ai-matched, .ai-nothing) button {
+  width: auto;
+}
+.ai-matched output {
+  color: var(--gold);
+  font-weight: 700;
+}
+.ai-games .ai-matched + .hint {
+  margin-top: 8px;
+}
+.ai-games .ai-sort {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ai-sort svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--gold);
+}
 .ai-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -625,6 +688,11 @@
   margin: 0;
   color: var(--bright);
   font: 700 1.75rem/1.15 var(--font-figures);
+}
+.ai-stats small {
+  display: block;
+  color: var(--mute);
+  font: 600 0.8125rem/1.3 var(--font-geist-sans);
 }
 .ai-games .panel .ai-ending {
   margin-top: 16px;

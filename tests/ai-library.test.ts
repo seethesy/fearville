@@ -11,6 +11,13 @@ import {
 } from '../lib/ai-games/download.ts';
 import { FORMULA, PART_IDS } from '../lib/ai-games/enjoyment.ts';
 import {
+  filterWords,
+  isNarrowed,
+  readFilters,
+  writeFilters,
+  type Filters,
+} from '../lib/ai-games/filters.ts';
+import {
   deleteStatements,
   gameRow,
   library,
@@ -18,7 +25,6 @@ import {
   snapshot,
   type Averages,
   type Figures,
-  type Filters,
   type GameRow,
   type Line,
   type SeatRow,
@@ -63,6 +69,9 @@ function counted(games: GameRow[], seats: SeatRow[]): Figures {
       .map(([k, xs]) => ({
         key: k,
         games: new Set(xs.map(game)).size,
+        scored: new Set(
+          xs.map(game).filter((id) => of.get(id)!.formula === FORMULA),
+        ).size,
         seats: xs.length,
         wins: xs.filter(wins).length,
         ...averages(xs),
@@ -95,6 +104,7 @@ function counted(games: GameRow[], seats: SeatRow[]): Figures {
     jester: won.filter((g) => g.winner === 'jester').length,
     days: mean(won.map((g) => g.day!)),
     ...averages(won),
+    scored: won.filter((g) => g.formula === FORMULA).length,
     old: won.filter((g) => g.formula !== FORMULA).length,
     checks: {
       tried: games.reduce((n, g) => n + g.checks_tried!, 0),
@@ -109,27 +119,70 @@ function counted(games: GameRow[], seats: SeatRow[]): Figures {
     skills: perSeat((s) => s.skill),
   };
 }
+/** One of each filter. */
+const EACH: Filters = {
+  script: 'horrors',
+  players: 5,
+  winner: 'good',
+  style: 'balanced',
+  archetype: 'Sleuth',
+  skill: 'Expert',
+  role: 'doctor',
+  from: 3,
+  until: 7,
+  bots: 1,
+};
+/** None, each alone, and each with every two others next to it. */
 const FILTERS: Filters[] = [
   {},
-  { script: 'horrors' },
-  { script: 'horrorsPlus' },
-  { winner: 'good' },
-  { winner: 'evil', script: 'horrors' },
-  { winner: 'jester' },
+  { bots: 'all' },
+  { winner: 'jester', bots: 'all' },
+  { players: 10, role: 'mayor' },
+  ...Object.entries(EACH).flatMap(([key, value], i, list) => {
+    const one = Object.fromEntries([[key, value]]) as Filters;
+    const two = Object.fromEntries([
+      list[(i + 1) % list.length],
+      list[(i + 2) % list.length],
+    ]) as Filters;
+    return [one, { ...one, bots: one.bots ?? 'all' }, { ...one, ...two }];
+  }),
 ];
-const passes = (g: GameRow, f: Filters) =>
-  (!f.script || g.script === f.script) && (!f.winner || g.winner === f.winner);
+/** Whether a game is one of them, looked at by itself. */
+function passes(g: GameRow, seats: SeatRow[], f: Filters, newest: number) {
+  const mine = seats.filter((s) => s.game === g.id);
+  return (
+    (f.bots === 'all' || g.bots === (f.bots ?? newest)) &&
+    (!f.script || g.script === f.script) &&
+    (!f.players || g.players === f.players) &&
+    (!f.winner || g.winner === f.winner) &&
+    (!f.style || g.style === f.style) &&
+    (!f.archetype || mine.some((s) => s.archetype === f.archetype)) &&
+    (!f.skill || mine.some((s) => s.skill === f.skill)) &&
+    (!f.role || mine.some((s) => s.role === f.role)) &&
+    (!f.from || g.ended! >= f.from) &&
+    (!f.until || g.ended! < f.until)
+  );
+}
+/** The games, some of older bots, each finished a moment after the last. */
+const mixed = stored().then((store) => {
+  store.sqlite.exec(
+    'UPDATE ai_games SET ended=id,bots=CASE WHEN id%3=0 THEN 1 ELSE 2 END',
+  );
+  return store;
+});
 
 void test('every figure is a count of the stored games, whatever the filter', async () => {
-  const store = await kept;
+  const store = await mixed;
   const games = all<GameRow>(store, 'ai_games');
   const seats = all<SeatRow>(store, 'ai_game_seats');
   assert.deepEqual(
     new Set(games.map((g) => g.state)),
     new Set(['won', 'stopped', 'stuck']),
   );
+  const found = new Set<number>();
   for (const filter of FILTERS) {
-    const mine = games.filter((g) => passes(g, filter));
+    const mine = games.filter((g) => passes(g, seats, filter, 2));
+    found.add(mine.length);
     const page = await library(store.db, filter);
     assert.deepEqual(
       page.figures,
@@ -141,14 +194,60 @@ void test('every figure is a count of the stored games, whatever the filter', as
       mine.map((g) => g.id).toReversed(),
     );
   }
+  // Between them they leave nothing, everything and much in between.
+  assert.ok(found.has(0) && found.has(8) && found.size > 4, [...found].join());
   // A stopped game is a game, and has no part in any win rate.
-  const { figures } = await library(store.db, {});
+  const { figures } = await library(store.db, { bots: 'all' });
   assert.equal(figures.games, 8);
   assert.equal(figures.good + figures.evil + figures.jester, 6);
   assert.equal(
     figures.styles.reduce((n, l) => n + l.games, 0),
     6,
   );
+});
+
+void test('the page opens on the newest bots that have games, and shows no game of older ones', async () => {
+  const store = await mixed;
+  const page = await library(store.db, {});
+  assert.deepEqual(
+    page.versions.map((v) => ({ ...v })),
+    [
+      { bots: 2, games: 6 },
+      { bots: 1, games: 2 },
+    ],
+  );
+  assert.ok(page.games.every((g) => g.bots === 2));
+  assert.equal(page.figures.games, 6);
+  assert.equal((await library(store.db, { bots: 'all' })).figures.games, 8);
+  assert.equal((await library(store.db, { bots: 1 })).figures.games, 2);
+  const text = (await unzipped(recordZip(store.db, {}, new Date()))).get(
+    'summary.md',
+  )!;
+  assert.match(text, /^Which games: bots version 2\.$/m);
+});
+
+void test('filters go into an address and come back, and what it does not know is left out', () => {
+  const round = (f: Filters) =>
+    readFilters(new URLSearchParams(writeFilters(f)));
+  assert.deepEqual(round(EACH), EACH);
+  assert.deepEqual(round({ bots: 'all' }), { bots: 'all' });
+  assert.deepEqual(round({}), {});
+  assert.deepEqual(
+    readFilters(
+      new URLSearchParams(
+        'script=lanterns&players=4&winner=nobody&style=x&archetype=sleuth&skill=&role=constructor&from=soon&until=-1&bots=1e3&other=1',
+      ),
+    ),
+    {},
+  );
+  assert.equal(
+    filterWords({ script: 'horrorsPlus', players: 9, role: 'mayor' }),
+    'version Plus, 9 players, Mayor in play',
+  );
+  // The bots the page opens on narrow nothing. Any others do.
+  assert.ok(!isNarrowed({}, 2) && !isNarrowed({ bots: 2 }, 2));
+  assert.ok(isNarrowed({ bots: 'all' }, 2) && isNarrowed({ bots: 1 }, 2));
+  assert.ok(isNarrowed({ players: 5 }, 2));
 });
 
 void test('with no games there is nothing to count and nothing breaks', async () => {
@@ -259,7 +358,7 @@ void test('one game downloads as its two files', async () => {
 });
 
 void test('the rows of both tables add up to the figures on the page, under every filter', async () => {
-  const { db } = await kept;
+  const { db } = await mixed;
   for (const filter of FILTERS) {
     const { figures } = await library(db, filter);
     const files = await unzipped(recordZip(db, filter, new Date()));
@@ -363,6 +462,43 @@ void test('the page of a record of 1,000 games is ready well inside two seconds,
     seen,
     Array.from({ length: 1000 }, (_, i) => 1000 - i),
   );
+});
+
+void test('with 5,000 games every query of a filtered page goes by an index, and none reads a log', async () => {
+  const store = await stored();
+  multiply(store, 5000, false);
+  const queries: string[] = [];
+  const db = new Proxy(store.db, {
+    get: (of, key) =>
+      key === 'prepare'
+        ? (query: string) => {
+            queries.push(query);
+            return of.prepare(query);
+          }
+        : (Reflect.get(of, key) as () => unknown).bind(of),
+  });
+  const started = performance.now();
+  const page = await library(db, {
+    script: 'horrors',
+    role: 'doctor',
+    from: 3,
+  });
+  const took = performance.now() - started;
+  assert.ok(page.figures.games > 0 && page.figures.games < 5000);
+  assert.ok(took < 2000, `${took} ms`);
+  await library(db, {});
+  await library(db, EACH);
+  assert.ok(queries.length >= 30);
+  for (const query of queries) {
+    assert.doesNotMatch(query, /ai_game_logs/);
+    const plan = (
+      store.sqlite.prepare('EXPLAIN QUERY PLAN ' + query).all() as {
+        detail: string;
+      }[]
+    ).map((r) => r.detail);
+    const full = plan.filter((d) => d.startsWith('SCAN') && !/USING/.test(d));
+    assert.deepEqual(full, [], `${query}\n${plan.join('\n')}`);
+  }
 });
 
 void test('a record of 500 games downloads in full', async () => {

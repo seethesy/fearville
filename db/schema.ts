@@ -908,9 +908,9 @@ export const aiGames = sqliteTable(
     ended: integer('ended'),
     realMs: integer('real_ms'),
     tableMs: integer('table_ms'),
-    // The version of the bots that played it (lib/game/cpu/version.ts); null
-    // for version 1, from before it was kept.
-    bots: integer('bots'),
+    // The version of the bots that played it (lib/game/cpu/version.ts). A game
+    // from before it was kept is of version 1.
+    bots: integer('bots').default(1),
     // The version of the formula behind enjoyment, and the parts it was made
     // of (lib/ai-games/enjoyment.ts). Null for a score of the old way.
     formula: integer('formula'),
@@ -925,6 +925,7 @@ export const aiGames = sqliteTable(
   (t) => [
     uniqueIndex('idx_ai_games_run').on(t.run, t.place),
     index('idx_ai_games_state').on(t.state, t.id),
+    index('idx_ai_games_bots').on(t.state, t.bots, t.id),
   ],
 );
 export const aiGameSeats = sqliteTable(
@@ -963,7 +964,12 @@ export const aiGameSeats = sqliteTable(
     mastery: real('mastery'),
     fairness: real('fairness'),
   },
-  (t) => [primaryKey({ columns: [t.game, t.seat] })],
+  (t) => [
+    primaryKey({ columns: [t.game, t.seat] }),
+    index('idx_ai_game_seats_role').on(t.role, t.game),
+    index('idx_ai_game_seats_archetype').on(t.archetype, t.game),
+    index('idx_ai_game_seats_skill').on(t.skill, t.game),
+  ],
 );
 // What a reader outside the app made of a game (lib/ai-games/marks.ts). They
 // stay when the log is removed.

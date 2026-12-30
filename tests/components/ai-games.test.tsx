@@ -15,6 +15,7 @@ import {
   posted,
   rowOf,
   seats,
+  segment,
   server,
   standIn,
 } from './ai-console';
@@ -229,12 +230,12 @@ test('the record counts, narrows, lists and downloads the games', async () => {
     [...document.querySelectorAll('.ai-stats > div')].map((d) => d.textContent);
   expect(figures().slice(0, 7)).toEqual([
     'Games60',
-    'Good wins25%',
-    'Evil wins75%',
-    'Jester wins0%',
-    'Days3.0',
-    'Enjoyment (estimate)6.5',
-    'Rule checks failed0',
+    'Good wins25% of 60 games',
+    'Evil wins75% of 60 games',
+    'Jester wins0% of 60 games',
+    'Days3.0 of 60 games',
+    'Enjoyment (estimate)6.5 of 60 games',
+    'Rule checks failed0 of 60 games',
   ]);
   // What the score is made of stands under it, on average.
   expect(figures().slice(7)).toEqual(
@@ -249,7 +250,7 @@ test('the record counts, narrows, lists and downloads the games', async () => {
     ['Doctor', '40', '25%', ...felt],
     ['Monster', '12', '75% (12 games)', ...felt],
   ]);
-  await page.getByText('Skill', { exact: true }).click();
+  await segment('By', 'Skill').click();
   expect(rows()).toEqual([['Expert', '40', '60', '50%', ...felt]]);
 
   const listed = () => document.querySelectorAll('.ai-list > li').length;
@@ -265,21 +266,21 @@ test('the record counts, narrows, lists and downloads the games', async () => {
     .element(taken)
     .toHaveAttribute('href', '/api/admin/ai-games/download');
   await button('Close').first().click();
-  await page.getByText('Good', { exact: true }).first().click();
+  await userEvent.selectOptions(page.getByLabelText('Winner'), 'Good');
   await expect.poll(() => figures()[0]).toBe('Games15');
-  expect(figures()[1]).toBe('Good wins100% (15 games)');
+  expect(figures()[1]).toBe('Good wins100% of 15 games');
   expect(listed()).toBe(15);
   await button('Download all').click();
   await expect
     .element(taken)
-    .toHaveAttribute('href', '/api/admin/ai-games/download?winner=good');
+    .toHaveAttribute('href', '/api/admin/ai-games/download?winner=good&bots=1');
   // The questions for an LLM go with it when they are asked for.
   await page.getByRole('checkbox').click();
   await expect
     .element(taken)
     .toHaveAttribute(
       'href',
-      '/api/admin/ai-games/download?winner=good&questions=1',
+      '/api/admin/ai-games/download?winner=good&bots=1&questions=1',
     );
   await button('Close').first().click();
   await expect
@@ -314,7 +315,9 @@ test('a score of the old way says so, in the game and beside the averages', asyn
   await open();
   await expect
     .element(
-      page.getByText('Scored the old way, and in no average here: 1 game.'),
+      page.getByText(
+        'On average, of 1 game. Scored the old way, and in no average here: 1 game.',
+      ),
     )
     .toBeVisible();
   await button('View game 12').click();
