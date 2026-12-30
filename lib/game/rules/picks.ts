@@ -7,7 +7,8 @@
 //
 // Hard rules (never choosable): a curse or the Sinful Villager on a
 // non-Villager, two curses on one player, an Executioner or Guardian naming
-// themself, an Executioner naming the Jester, a Fractured second role that is in play or not a Villager.
+// themself, an Executioner naming the Jester, a Fractured second role that is
+// in play or not a Villager.
 // Soft rules (the override allows them): the Horror as an Executioner's target
 // or Guardian's ward, and a cursed Sinful Villager.
 //

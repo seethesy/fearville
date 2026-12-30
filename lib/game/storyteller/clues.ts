@@ -173,15 +173,17 @@ function teacherCandidates(g: Game, key: string, recipient: Player) {
   const pair = near.map((q) => q.id).sort();
   return [...new Set(near.map((q) => q.role))]
     .filter((id) => !teacherRefusal(g, recipient, id))
-    .map((id): ClueCandidate => ({
-      id: `${key}/${pair.join('+')}/${id}`,
-      task: key,
-      ability: 'teacher',
-      recipient: recipient.id,
-      proposition: { kind: 'oneOf', seats: pair, role: id },
-      fields: { reveal: id },
-      impact: 'information',
-    }));
+    .map(
+      (id): ClueCandidate => ({
+        id: `${key}/${pair.join('+')}/${id}`,
+        task: key,
+        ability: 'teacher',
+        recipient: recipient.id,
+        proposition: { kind: 'oneOf', seats: pair, role: id },
+        fields: { reveal: id },
+        impact: 'information',
+      }),
+    );
 }
 
 export type CluePreview = {

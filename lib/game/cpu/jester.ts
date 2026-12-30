@@ -13,7 +13,7 @@ const THINKS: Record<Skill, number> = {
   Skilled: 1,
   Expert: 1.1,
 };
-/** The first skill that hears who never denies it, too. */
+/** The skills that also hear who never denies it. */
 const LISTENS: readonly Skill[] = ['Skilled', 'Expert'];
 
 type Sign = { weight: number; text: string };
