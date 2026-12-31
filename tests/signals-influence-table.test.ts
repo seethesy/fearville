@@ -5,10 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tasks } from '../lib/game/engine.ts';
 import { LISTENING_TERMS } from '../lib/game/online/listening.ts';
-import {
-  INFLUENCE_RELEASED,
-  INFLUENCE_TERMS,
-} from '../lib/game/signals/gate.ts';
+import { INFLUENCE_TERMS, type Influence } from '../lib/game/signals/gate.ts';
 import { listeningScope } from '../lib/game/signals/hearing.ts';
 import type { Observation } from '../lib/game/signals/observe.ts';
 import { clueOptions } from '../lib/game/storyteller/clues.ts';
@@ -28,7 +25,7 @@ const held = (t: ReadingTable) =>
 
 type Setup = {
   /** Any part of what has to be in place, left out or changed. */
-  released?: boolean;
+  influence?: Influence;
   terms?: string;
   switched?: boolean;
   /** The organizer leaves the game rated. */
@@ -51,7 +48,7 @@ async function evening(o: Setup = {}): Promise<ReadingTable> {
   if (!o.rated)
     assert.equal(await t.act(1, { action: 'setRanked', ranked: false }), '');
   assert.deepEqual(await t.start(), []);
-  t.inside.influence = o.released ?? true;
+  t.inside.influence = o.influence ?? 'trial';
   if (o.switched !== false) await t.flip('ai.text.influence', 'on');
   const day = structuredClone(t.game());
   day.players.forEach((p, i) => {
@@ -170,7 +167,9 @@ void test('with everything in place, talk moves a near tie and nothing else', as
 void test('anything missing leaves exactly the mechanical clue', async () => {
   const plain = await plainly();
   const missing: [string, Setup][] = [
-    ['no release', { released: INFLUENCE_RELEASED }],
+    ['no release', { influence: 'closed' }],
+    // Released, it still weighs only what people's messages have proven.
+    ['a release with nothing proven', { influence: 'released' }],
     ['the switch is off', { switched: false }],
     ['the notice promised no effect', { terms: LISTENING_TERMS }],
     ['the game is rated', { rated: true }],
@@ -263,7 +262,7 @@ void test('a clue once given stands, once, and what moved it never comes back', 
     env: unknown,
   ) => typeof t.table;
   const again = new GameTable(t.inside.ctx, {}) as unknown as typeof t.inside;
-  again.influence = true;
+  again.influence = 'trial';
   await again.current(t.code);
   assert.equal(listeningScope(again.game, again.meta!.director), null);
   assert.equal(
@@ -289,7 +288,7 @@ void test('a table that wakes before the clue is due gives the mechanical one', 
     env: unknown,
   ) => typeof t.table;
   const again = new GameTable(t.inside.ctx, {}) as unknown as typeof t.inside;
-  again.influence = true;
+  again.influence = 'trial';
   await again.current(t.code);
   // The agreement still stands, but nothing that was heard under it does.
   assert.ok(listeningScope(again.game, again.meta!.director));

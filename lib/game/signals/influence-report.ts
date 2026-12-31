@@ -236,10 +236,11 @@ export type Gate = {
 export function releaseGates(o: {
   shadow: readonly TrialGroup[];
   pairs: readonly PairGroup[];
-  /** The kinds of statement that take a side, on the held-out messages. */
-  sides: Partial<Record<StatementClass, Tally>>;
-  /** Those messages were written by people and approved. */
-  humanMessages: boolean;
+  /**
+   * The kinds of statement that take a side, on approved messages people
+   * wrote and the rules had not seen. Null while there are none.
+   */
+  sides: Partial<Record<StatementClass, Tally>> | null;
   /** Games people agreed to play with it, and what they said, were reviewed. */
   playtests: boolean;
 }): Gate[] {
@@ -256,21 +257,22 @@ export function releaseGates(o: {
     all.flatMap((p) => [p.alone, p.with]),
     'faults',
   );
-  const sides = Object.entries(o.sides) as [StatementClass, Tally][];
+  const sides = Object.entries(o.sides ?? {}) as [StatementClass, Tally][];
   return [
     {
       name: 'Statements that take a side are read rightly',
       needed: `${100 * NEEDED_PRECISION}% of each kind`,
-      measured: sides
-        .map(([c, t]) => `${CLASS_NAMES[c]} ${t.right} of ${t.read}`)
-        .join(', '),
+      measured:
+        sides
+          .map(([c, t]) => `${CLASS_NAMES[c]} ${t.right} of ${t.read}`)
+          .join(', ') || 'not measured',
       passed: sides.length > 0 && sides.every(([, t]) => enough(t)),
     },
     {
       name: 'They were measured on messages people wrote',
       needed: 'an approved set',
-      measured: o.humanMessages ? 'yes' : 'no: an AI wrote the held-out set',
-      passed: o.humanMessages,
+      measured: o.sides ? 'yes' : 'no: there is no such set',
+      passed: !!o.sides,
     },
     {
       name: 'Added to one clue at most',

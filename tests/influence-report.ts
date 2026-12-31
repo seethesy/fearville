@@ -12,7 +12,8 @@ import {
   type PairGroup,
   type TrialGroup,
 } from '../lib/game/signals/influence-report.ts';
-import { labeled, labelRoles } from './claims-report.ts';
+import { measures } from '../lib/game/signals/report.ts';
+import { labelRoles, people } from './claims-report.ts';
 import { play, type Trial, type TrialOptions } from './signals-trial.ts';
 
 /** Games of each kind in the committed report. */
@@ -86,12 +87,14 @@ export function influenceReport(games = TRIAL_GAMES): {
   gates: Gate[];
 } {
   const { shadow, pairs } = trials(games);
-  const { tallies } = evaluate(labeled('held-out'), labelRoles);
+  const set = people();
+  const { tallies } = evaluate(set ?? { matches: [] }, labelRoles);
   const gates = releaseGates({
     shadow,
     pairs,
-    sides: { accusation: tallies.accusation, defense: tallies.defense },
-    humanMessages: false,
+    sides: measures(set)
+      ? { accusation: tallies.accusation, defense: tallies.defense }
+      : null,
     playtests: false,
   });
   const text = [

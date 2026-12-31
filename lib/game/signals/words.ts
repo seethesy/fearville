@@ -2,7 +2,23 @@
 // are a player's name or a role's. A name is taken only where it can mean one
 // player and nothing else; every other word that could be a name becomes
 // `~`, which no rule in parse.ts accepts.
+import { slipped } from './spelling.ts';
 import type { ReadContext } from './types.ts';
+
+/** Letters that hold their mark, as people without them type them. */
+const UNMARKED: Record<string, string> = {
+  ø: 'o',
+  ł: 'l',
+  đ: 'd',
+  ß: 'ss',
+  æ: 'ae',
+  œ: 'oe',
+  Ø: 'O',
+  Ł: 'L',
+  Đ: 'D',
+  Æ: 'Ae',
+  Œ: 'Oe',
+};
 
 /** Lower case, plain quotes and spaces, no accents, emoji or hidden marks. */
 export const plain = (text: string) =>
@@ -12,6 +28,7 @@ export const plain = (text: string) =>
     .replace(/[“”„‟″«»]/g, '"')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
+    .replace(/[øłđßæœØŁĐÆŒ]/gu, (c) => UNMARKED[c])
     .replace(/\p{Extended_Pictographic}|\p{Cf}|\p{Emoji_Modifier}/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -52,7 +69,10 @@ const GRAMMAR = set(`
 const EVERYDAY = set(`
   able ago air any ask art away bar bed best big bit black blue bob box boy bro
   bus came can car case cat cause come con cool cut dad damn dark date dead deal
-  den dog done door down due each ear early eat edge end even eye face fact fair
+  den dog done door down due each fat fit fix fly fog fur gap gas gun gut hat hip huge ill
+  jar jet jog joke key lab lap leg lip log mad mix mud net nut pan pig pin pot pro
+  rag rap raw rib rip rod row rub rug sad sea ski sky sob soup spin spy sum tab tag
+  tax tea ton toy tub van vet vow wax web wet wig zip ear early eat edge end even eye face fact fair
   far fast fell few find fire five folks food four free fun game gave gen girl
   give glad gone gonna guy guys had half hand hang hard has head hear heard help
   hen hey high hit hold home hope hour house huh idea inn jam jan job jon joy
@@ -86,6 +106,8 @@ const SHORT_ROLES: Record<string, string> = {
   doc: 'doctor',
   det: 'detective',
   lib: 'librarian',
+  libr: 'librarian',
+  detec: 'detective',
   exec: 'executioner',
 };
 
@@ -143,18 +165,19 @@ export function lexicon(context: ReadContext): Lexicon {
  * first and the last: "hunted" and "trackers" are words of their own.
  */
 function slip(a: string, b: string) {
-  if (Math.abs(a.length - b.length) > 1 || a === b) return false;
-  if (a[0] !== b[0] || a.at(-1) !== b.at(-1)) return false;
-  let i = 0;
-  while (i < a.length && a[i] === b[i]) i++;
-  const rest = (x: string, n: number) => x.slice(i + n);
-  return (
-    rest(a, 1) === rest(b, 1) ||
-    rest(a, 1) === rest(b, 0) ||
-    rest(a, 0) === rest(b, 1) ||
-    (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(a, 2) === rest(b, 2))
-  );
+  if (slipped(a, b)) return true;
+  if (a.length !== b.length || a[0] !== b[0] || a.at(-1) !== b.at(-1))
+    return false;
+  return a.split('').filter((c, i) => c !== b[i]).length === 1;
 }
+/** The same for a word of five letters, where another letter is another word. */
+const near = (word: string, name: string) =>
+  word.length > 5
+    ? slip(word, name) || ended(word) === name
+    : word.length === 5 && slipped(word, name);
+/** The last two letters the other way around: "nightstalkre". */
+const ended = (word: string) =>
+  word.slice(0, -2) + (word.at(-1) ?? '') + (word.at(-2) ?? '');
 
 /** The one player whose name this word shortens, `~` for several, or none. */
 function shortened(word: string, lex: Lexicon): string | null {
@@ -169,7 +192,9 @@ function shortened(word: string, lex: Lexicon): string | null {
 const AFTER_A_NAME = set(
   "is 's are was and or says said claims claimed thinks told came",
 );
-const BEFORE_A_NAME = set('on about suspect of for against accuse than');
+const BEFORE_A_NAME = set('on about suspect of for against accuse than voting');
+/** A name that is also a role is the player's where somebody speaks. */
+const SPEAKS = set('says said claims claimed thinks told');
 
 /** A sentence as the grammar reads it, and what its words cost in certainty. */
 export type Encoded = { text: string; cost: Map<string, number> };
@@ -210,10 +235,27 @@ export function encode(words: readonly string[], lex: Lexicon): Encoded {
       i++;
       continue;
     }
+    // "May be Evil" is no May: "be" needs the other word.
+    if (word === 'may' && words[i + 1] === 'be') {
+      out.push(word);
+      i++;
+      continue;
+    }
     const role = lex.roles.find((r) => at(i, r));
+    // "Judge Dee is evil": the whole name before the role in it.
+    const longer = lex.names.find(
+      (n) => n.words.length > (role?.words.length ?? 1) && at(i, n),
+    );
+    if (role && longer) {
+      put('@' + longer.seat, longer.sure);
+      i += longer.words.length;
+      continue;
+    }
     // "Hunter is evil" where Hunter also plays: the role needs its article.
     if (role && lex.marked.has(word) && !article) {
-      out.push('~');
+      const speaks = SPEAKS.has(words[i + 1]) && !lex.unclear.has(word);
+      if (speaks) put('@' + lex.marked.get(word), -0.05);
+      else out.push('~');
       i += role.words.length;
       continue;
     }
@@ -239,13 +281,20 @@ export function encode(words: readonly string[], lex: Lexicon): Encoded {
       else put('@' + short, -0.08);
       continue;
     }
-    const near =
-      word.length > 5 && !GRAMMAR.has(word) && !EVERYDAY.has(word)
-        ? lex.roles.filter(
-            (r) => r.words.length === 1 && slip(word, r.words[0]),
-          )
-        : [];
-    if (near.length === 1) put('#' + near[0].id, -0.06);
+    const known = word.length < 5 || GRAMMAR.has(word) || EVERYDAY.has(word);
+    const meant = known
+      ? []
+      : lex.roles.filter((r) => r.words.length === 1 && near(word, r.words[0]));
+    // A name with two of its letters the wrong way around: "qiunn".
+    const called = known
+      ? []
+      : lex.names.filter(
+          (n) => n.words.length === 1 && slipped(word, n.words[0]),
+        );
+    if (meant.length === 1 && !called.length) put('#' + meant[0].id, -0.06);
+    else if (called.length === 1 && !meant.length)
+      put('@' + called[0].seat, Math.min(called[0].sure, -0.06));
+    else if (called.length) out.push('~');
     else out.push(word);
   }
   return { text: out.join(' '), cost };

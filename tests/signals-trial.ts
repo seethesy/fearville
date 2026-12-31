@@ -7,7 +7,7 @@ import { settledSeat } from './ai-table.ts';
 import { startMatch, step } from '../lib/ai-games/match.ts';
 import type { MatchEvent } from '../lib/ai-games/events.ts';
 import { ENGINE, type Engine } from '../lib/ai-games/state.ts';
-import { heatOf, project } from '../lib/game/signals/graph.ts';
+import { heatOf, project, TRIAL_SETTINGS } from '../lib/game/signals/graph.ts';
 import { observe, type Observation } from '../lib/game/signals/observe.ts';
 import { sceneOf, type Scene } from '../lib/game/signals/shadow.ts';
 import { styleOf } from '../lib/game/storyteller/styles.ts';
@@ -104,7 +104,7 @@ export function play(o: TrialOptions): Trial {
     turn(g, d, revision, now, _none, talk) {
       if (o.listen === false || !d)
         return ENGINE.turn(g, d, revision, now, null, talk);
-      const evidence = project(g, observations);
+      const evidence = project(g, observations, TRIAL_SETTINGS);
       const scene = sceneOf(g, d, evidence, now);
       const turn = (o.turn ?? ENGINE.turn)(
         g,

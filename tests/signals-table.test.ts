@@ -46,7 +46,7 @@ void test('words and claims are taken in with who said them, when and to whom', 
     polarity: 'affirm',
     modality: 'stated',
     confidence: 0.96,
-    parser: 'claims-rules-2',
+    parser: 'claims-rules-3',
   });
   assert.equal(accusation.modality, 'claimed');
   assert.equal(accusation.confidence, 1);

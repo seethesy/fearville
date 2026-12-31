@@ -14,6 +14,12 @@ import type { Game } from '../types.ts';
 export const INFLUENCE_RELEASED: boolean = false;
 
 /**
+ * How far public evidence goes at a table: nowhere, as a trial of its own
+ * players, or as part of the release.
+ */
+export type Influence = 'closed' | 'trial' | 'released';
+
+/**
  * The name of a notice that tells the players what they say may break a near
  * tie between clues. No such notice exists yet: `LISTENING_TERMS` names the
  * one they are shown.
