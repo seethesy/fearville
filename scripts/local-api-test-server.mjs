@@ -16,6 +16,13 @@ import path from 'node:path';
 import { text } from 'node:stream/consumers';
 import { splitStatements } from './sql-statements.mjs';
 
+// A voice service on this computer (scripts/voice-trial/table.mjs). Without
+// one the Worker has no voice, as in every test suite.
+const voice = Object.fromEntries(
+  ['VOICE_URL', 'VOICE_API_KEY', 'VOICE_API_SECRET'].flatMap((key) =>
+    process.env[key] ? [[key, process.env[key]]] : [],
+  ),
+);
 const root = path.resolve('dist/server');
 const files = fs
   .readdirSync(root, { recursive: true })
@@ -92,6 +99,7 @@ const worker = new Miniflare({
   bindings: {
     ENVIRONMENT: 'local',
     ADMIN_EMAIL_ALLOWLIST: 'switches@example.invalid',
+    ...voice,
   },
   d1Databases: { DB: '00000000-0000-4000-8000-000000000000' },
   d1Persist: path.join(process.env.CT_D1_PERSIST || '.wrangler/state', 'v3/d1'),

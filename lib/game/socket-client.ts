@@ -14,6 +14,12 @@ import {
   type TextDelivery,
   type TextRequest,
 } from './online/text.ts';
+import {
+  parseVoiceAnswer,
+  VOICE_UNANSWERED,
+  type VoiceAnswer,
+  type VoiceRequest,
+} from '../voice/frames.ts';
 export const FALLBACK_POLL_MS = 30_000;
 /** How long an open socket has to answer a ping before it is replaced. */
 export const RESUME_PROBE_MS = 2000;
@@ -63,6 +69,13 @@ export function reconnectDelay(failures: number, random = Math.random()) {
     Math.min(5000, 250 * 2 ** Math.min(failures, 5)) * (0.8 + random * 0.2)
   );
 }
+/** What a request for voice comes to when the table did not answer it. */
+export const unansweredVoice = (id: string): VoiceAnswer => ({
+  type: 'voice',
+  id,
+  ok: false,
+  error: VOICE_UNANSWERED,
+});
 // A single ordered queue retains ids until ack, including when a socket dies
 // after commit. It waits for a current authorized view before replaying.
 export class TableConnection {
@@ -81,6 +94,8 @@ export class TableConnection {
   // Text sent and not yet answered. It is never replayed: an unanswered
   // message is refused, and its sender says it again with the same id.
   private said = new Map<string, (ack?: TextAck) => void>();
+  // The same for a place in voice.
+  private asked = new Map<string, (answer?: VoiceAnswer) => void>();
   private inFlight?: string;
   private pollTimer?: ReturnType<typeof setTimeout>;
   private retryTimer?: ReturnType<typeof setTimeout>;
@@ -196,6 +211,11 @@ export class TableConnection {
             this.options.session?.(hello.session);
           return;
         }
+        const voice = parseVoiceAnswer(ack);
+        if (voice) {
+          this.asked.get(voice.id)?.(voice);
+          return;
+        }
         const text = parseTextFrame(ack);
         if (text) {
           if (text.type === 'textAck') this.said.get(text.id)?.(text);
@@ -288,6 +308,7 @@ export class TableConnection {
     this.clearTimer(this.actionTimer);
     this.inFlight = undefined;
     for (const refuse of this.said.values()) refuse();
+    for (const refuse of this.asked.values()) refuse();
     const socket = this.socket;
     this.socket = undefined;
     if (socket) this.options.session?.(undefined);
@@ -389,20 +410,36 @@ export class TableConnection {
    * or with no answer in ten seconds, it resolves as refused.
    */
   say(request: TextRequest): Promise<TextAck> {
+    return this.ask(this.said, 'text', request, unsentText(request.id));
+  }
+  /**
+   * Ask for a place in the voice of an Online Play conversation, or give it
+   * up. It waits for no action and is never replayed, as with text.
+   */
+  voice(request: VoiceRequest): Promise<VoiceAnswer> {
+    return this.ask(this.asked, 'voice', request, unansweredVoice(request.id));
+  }
+  /** One request beside the actions, and its answer, or `none` without one. */
+  private ask<Request extends { id: string }, Answer>(
+    waiting: Map<string, (answer?: Answer) => void>,
+    type: string,
+    request: Request,
+    none: Answer,
+  ): Promise<Answer> {
     const socket = this.socket;
     if (this.stopped || !this.open || socket?.readyState !== 1)
-      return Promise.resolve(unsentText(request.id));
-    this.said.get(request.id)?.();
+      return Promise.resolve(none);
+    waiting.get(request.id)?.();
     return new Promise((resolve) => {
-      const settle = (ack = unsentText(request.id)) => {
+      const settle = (answer = none) => {
         this.clearTimer(timer);
-        if (this.said.get(request.id) === settle) this.said.delete(request.id);
-        resolve(ack);
+        if (waiting.get(request.id) === settle) waiting.delete(request.id);
+        resolve(answer);
       };
       const timer = this.setTimer(() => settle(), 10000);
-      this.said.set(request.id, settle);
+      waiting.set(request.id, settle);
       try {
-        socket.send(JSON.stringify({ type: 'text', ...request }));
+        socket.send(JSON.stringify({ type, ...request }));
       } catch {
         settle();
       }

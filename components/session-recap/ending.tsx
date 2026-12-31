@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import AppLink from '@/components/app-link';
 import type { GameView } from '@/lib/game/view';
@@ -26,6 +26,7 @@ export function PlayerEnding({
   refresh,
   onReturn,
   onClose,
+  voice,
 }: {
   game: GameView;
   ending: OpenEnding;
@@ -33,6 +34,8 @@ export function PlayerEnding({
   onReturn: () => void;
   /** Leads to the finished game's recap. */
   onClose: () => void;
+  /** Voice goes on after a game, and this page hides the table's own bar. */
+  voice?: ReactNode;
 }) {
   const { recap } = ending;
   const verdict = winnerVerdict(recap.winner);
@@ -83,6 +86,7 @@ export function PlayerEnding({
         )}
       </header>
       <div className="ending-column">
+        {voice}
         <WinnersBox
           recap={recap}
           me={mine?.id}

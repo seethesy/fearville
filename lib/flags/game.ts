@@ -22,6 +22,7 @@ import {
 import { SCRIPTS } from '../game/types/setup.ts';
 import { messageCard, words } from '../game/message-card.ts';
 import { meetInPerson } from '../game/online/setting.ts';
+import { silenceVoice } from '../game/online/voice.ts';
 
 export const RITE_CLOSED =
   'The Night Rite was closed by the developers for this game. No reward will be given.';
@@ -176,7 +177,8 @@ export function closeOnline(g: Game, now: number, text = ONLINE_CLOSED) {
  */
 export function enforceKills(g: Game, f: Flags, now: number) {
   const online = state(f, 'online') === 'kill' && closeOnline(g, now);
-  return killRite(g, f, now) || online;
+  const voice = state(f, 'online.voice') === 'kill' && silenceVoice(g);
+  return killRite(g, f, now) || online || voice;
 }
 
 function killRite(g: Game, f: Flags, now: number) {

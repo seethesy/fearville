@@ -106,28 +106,39 @@ void test('a pass opens one room for one speaker for a minute, and says nothing 
   assert.deepEqual(asked, []);
 });
 
-void test('ending a speaker refuses every pass they had, and somebody long gone is done', async () => {
-  for (const status of [200, 404]) {
-    const { asked, provider } = service(() => status);
-    await provider.end('room-1', 'speaker-1', NOW);
-    assert.equal(
-      asked[0].url,
-      'https://voice.example.invalid/twirp/livekit.RoomService/RemoveParticipant',
-    );
-    assert.deepEqual(body(asked[0]), {
-      room: 'room-1',
-      identity: 'speaker-1',
-      revoke_token_ts: NOW / 1000 + 5,
-    });
-    // The right to do it reaches this one room.
-    assert.deepEqual((await read(bearer(asked[0]))).video, {
-      roomAdmin: true,
-      room: 'room-1',
-    });
-    await provider.close('room-1', NOW);
-    assert.match(asked[1].url, /RoomService\/DeleteRoom$/);
-    assert.deepEqual(body(asked[1]), { room: 'room-1' });
-  }
+void test('ending a speaker puts them out and refuses every pass they had', async () => {
+  const { asked, provider } = service();
+  await provider.end('room-1', 'speaker-1', NOW);
+  assert.equal(asked.length, 1);
+  assert.equal(
+    asked[0].url,
+    'https://voice.example.invalid/twirp/livekit.RoomService/RemoveParticipant',
+  );
+  assert.deepEqual(body(asked[0]), {
+    room: 'room-1',
+    identity: 'speaker-1',
+    revoke_token_ts: NOW / 1000 + 5,
+  });
+  // The right to do it reaches this one room.
+  assert.deepEqual((await read(bearer(asked[0]))).video, {
+    roomAdmin: true,
+    room: 'room-1',
+  });
+  // Somebody who is not there any more is done once their pass is refused.
+  const gone = (validated: number) =>
+    service((_, count) => (count === 1 ? 404 : validated));
+  const refused = gone(401);
+  await refused.provider.end('room-1', 'speaker-1', NOW);
+  const [, probe] = refused.asked;
+  assert.match(probe.url, /\/rtc\/validate\?access_token=/);
+  const shown = await read(
+    new URL(probe.url).searchParams.get('access_token')!,
+  );
+  assert.equal(shown.sub, 'speaker-1');
+  assert.equal(shown.video.room, 'room-1');
+  await assert.rejects(gone(200).provider.end('room-1', 'speaker-1', NOW), {
+    message: 'The voice service answered 404.',
+  });
   for (const status of [401, 500, 503]) {
     const { provider } = service(() => status);
     await assert.rejects(

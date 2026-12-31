@@ -241,6 +241,8 @@ export const TABLE_ACTION_LIMIT = 600;
  * private conversation it opens and each message that arrives in it.
  */
 export const READ_MARK_LIMIT = 120;
+/** Requests to join or leave voice, for one seat in one minute. */
+export const VOICE_LIMIT = 60;
 export async function limitTableAction(actor: Actor, code: string) {
   if (!actor.credentialHash) throw Error('AUTH');
   await table(code).limitAction(actor);

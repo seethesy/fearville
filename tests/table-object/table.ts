@@ -127,6 +127,9 @@ export async function connect(table: Table, by: Actor) {
     closed: () => closed,
     send: (id: string, command: Command) =>
       socket!.send(JSON.stringify({ type: 'action', id, command })),
+    /** Any other message. */
+    post: (frame: object) => socket!.send(JSON.stringify(frame)),
+    hangUp: () => socket!.close(1000, 'Done.'),
     /** The reply to the action sent as `id`. */
     reply: (id: string) =>
       until(() => frames.find((f) => f.type === 'ack' && f.id === id)),

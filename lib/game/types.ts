@@ -112,6 +112,8 @@ export {
   type HouseCooldown,
   type OnlineState,
   type KeptSquare,
+  type VoiceGrant,
+  type VoiceState,
   type Listening,
   type Game,
   type AutomaticTable,

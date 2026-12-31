@@ -91,6 +91,16 @@ export const SWITCHES: SwitchDef[] = [
   ),
   // Off: no new Online Play tables. Kill: running tables lose it too.
   { key: 'online', label: 'Online Play', group: 'Online Play', killable: true },
+  // Off until someone turns it on, and without effect where the environment
+  // has no voice service. Off: nobody can join voice and whoever is in it
+  // stays. Kill: everyone leaves it at once. Text goes on either way.
+  {
+    key: 'online.voice',
+    label: 'Voice at Online Play tables',
+    group: 'Online Play',
+    initial: 'off',
+    killable: true,
+  },
   // Off until someone turns it on. Off: no new tables the AI Storyteller
   // runs and no new games at them; a game already running plays on with
   // neutral picks, as it does with scored choices off.
@@ -201,6 +211,8 @@ export const patternEnabled = (f: Flags, p: Pattern) =>
   riteEnabled(f) && enabled(f, 'rite.' + p);
 export const scriptEnabled = (f: Flags, s: string) => enabled(f, 'script.' + s);
 export const onlineEnabled = (f: Flags) => enabled(f, 'online');
+/** Players at an Online Play table may join voice. */
+export const voiceOpen = (f: Flags) => enabled(f, 'online.voice');
 /** New tables the AI Storyteller runs, and new games at them, are open. */
 export const automaticEnabled = (f: Flags) => enabled(f, 'ai');
 /** A new game a person runs is never rated. */

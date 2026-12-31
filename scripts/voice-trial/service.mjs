@@ -65,7 +65,13 @@ ${store ? `redis:\n  address: 127.0.0.1:${STORE}\n` : ''}`,
   const child = spawn(path, ['--config', config], {
     stdio: ['ignore', out, out],
   });
-  const ended = new Promise((resolve) => child.once('exit', resolve));
+  let gone = false;
+  const ended = new Promise((resolve) => child.once('exit', resolve)).then(
+    () => (gone = true),
+  );
+  // Nothing is left running, however the trial ends.
+  const kill = () => child.kill('SIGKILL');
+  process.once('exit', kill);
   for (let tries = 0; ; tries++) {
     if (
       await fetch(`http://127.0.0.1:${PORT}`).then(
@@ -77,6 +83,9 @@ ${store ? `redis:\n  address: 127.0.0.1:${STORE}\n` : ''}`,
     if (tries > 50) throw new Error('The voice service did not start.');
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
+  // Another server may have answered in its place, on ports it holds.
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  if (gone) throw new Error(`The voice service ended at once: see ${log}.`);
   return {
     /** Processor seconds this server has used since it started. */
     cpu() {
@@ -92,9 +101,10 @@ ${store ? `redis:\n  address: 127.0.0.1:${STORE}\n` : ''}`,
         )[1],
       ) / 1024,
     async stop() {
-      child.kill('SIGKILL');
+      process.off('exit', kill);
+      kill();
       await ended;
-      rmSync(folder, { recursive: true });
+      rmSync(folder, { recursive: true, force: true });
     },
   };
 }

@@ -15,8 +15,8 @@ import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { TableMessages } from '@/components/table-messages';
 import { OnlineMessages } from '@/components/online/online-messages';
 import { DiscoveryWarning } from '@/components/online/discovery-warning';
-import { HouseRequests } from '@/components/online/house-requests';
-import { TableActions, TableOnline } from '@/hooks/use-table-actions';
+import { VoiceBar } from '@/components/online/voice-bar';
+import { TableActions } from '@/hooks/use-table-actions';
 import { TableConnectionBanner } from '@/components/table-connection-banner';
 import { TableTutorials } from '@/components/tutorials/table-tutorials';
 import { type TableContext } from './display.tsx';
@@ -46,6 +46,7 @@ import { WhereNotice } from './where-notice.tsx';
 import { useTonight } from './night.tsx';
 import { TablePuzzle, useTablePuzzle } from './table-puzzle.tsx';
 import { ChoiceReminder } from './choice-reminder.tsx';
+import { LiveNotices, LiveTable } from './live-table.tsx';
 import { useTabChange } from '@/hooks/use-page-motion';
 
 /** The tab panels on screen, in the shell's page area. */
@@ -154,7 +155,7 @@ export function TableScreen({
   );
   return (
     <TableActions.Provider value={socket.fetch}>
-      <TableOnline.Provider value={socket.connected}>
+      <LiveTable game={game} socket={socket}>
         <TableEffects music={playsTableMusic(game)}>
           <TableTutorials
             game={game}
@@ -236,11 +237,7 @@ export function TableScreen({
                 />
               )}
               <DiscoveryWarning game={game} />
-              <HouseRequests
-                game={game}
-                session={socket.session}
-                connected={socket.connected}
-              />
+              <LiveNotices {...{ game, socket, tab }} />
               {ending.recap && ending.open && !game.host && (
                 <PlayerEnding
                   key={ending.recap.id + game.me}
@@ -252,6 +249,7 @@ export function TableScreen({
                     ending.close();
                     setActiveTab('recap');
                   }}
+                  voice={<VoiceBar game={game} session={socket.session} />}
                 />
               )}
               <TableNotice {...{ notice, setNotice }} />
@@ -421,6 +419,7 @@ export function TableScreen({
               )}
               <TablePuzzle
                 {...{ game, timer, clock, setActiveTab, tonight, puzzle }}
+                session={socket.session}
               />
               <LobbyExit game={game} />
               <SeatSheet
@@ -464,7 +463,7 @@ export function TableScreen({
             </NavShell>
           </Tabs>
         </TableEffects>
-      </TableOnline.Provider>
+      </LiveTable>
     </TableActions.Provider>
   );
 }

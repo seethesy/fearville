@@ -6,6 +6,7 @@ import {
   type Command,
   type Game,
 } from '../types.ts';
+import { keptVoice } from './voice.ts';
 
 // Where a table plays: online, with the Village Square and houses, or in
 // person, with no conversations in the app. The Storyteller changes it in any
@@ -23,7 +24,8 @@ const SWITCHED = {
 };
 
 /**
- * Every conversation closes: houses end and nothing said in them is left.
+ * Every conversation closes, with its voice: houses end and nothing said in
+ * them is left.
  * The Village Square's transcript stays with the game, so a switch back in
  * the same game finds it and the game's recap has it. Returns whether
  * anything changed.
@@ -31,14 +33,19 @@ const SWITCHED = {
 export function meetInPerson(g: Game): boolean {
   if (!g.online) return false;
   const { transcript, restricted } = g.online;
-  g.squareKept = { transcript, ...(restricted?.length && { restricted }) };
+  const voice = keptVoice(g);
+  g.squareKept = {
+    transcript,
+    ...(restricted?.length && { restricted }),
+    ...(voice && { voice }),
+  };
   delete g.online;
   return true;
 }
 
 /**
  * The Village Square opens, with what this game already said in it and the
- * players whose chat is restricted. Returns whether anything changed.
+ * players whose chat is restricted or whose voice is muted. Returns whether anything changed.
  */
 export function meetOnline(g: Game): boolean {
   if (g.online) return false;

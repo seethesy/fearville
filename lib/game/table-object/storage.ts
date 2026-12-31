@@ -10,7 +10,8 @@ import {
   directorWake,
   withdrawConsent,
 } from '../storyteller/director.ts';
-import { closeListening } from '../online.ts';
+import { closeListening, silenceVoice } from '../online.ts';
+import { endAllVoice, nextEnd, owedEnds } from './voice.ts';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
 import {
@@ -85,6 +86,10 @@ export async function importD1Method(
   const loaded = await readD1(code);
   const previous = this.meta;
   const shown = this.game;
+  // A table that lost its own copy, or whose copy was refused, starts voice
+  // anew: whoever the loaded copy has in it is asked to join again.
+  const voiced = shown ?? structuredClone(loaded.game);
+  if (reset || !shown) silenceVoice(loaded.game);
   this.dropSeats();
   this.d1PartsUnknown = false;
   if (reset) this.parts.reset();
@@ -109,6 +114,7 @@ export async function importD1Method(
   this.meta = {
     code,
     version,
+    voiceEnds: owedEnds(previous?.voiceEnds, voiced, loaded.game, Date.now()),
     // Setup commands sent before the load need review, unless it brought
     // back the table their sender was shown.
     revised:
@@ -154,6 +160,7 @@ export async function importD1Method(
     entry.before ||= byID.get(entry.id) ?? '';
   this.parts.save(this.game, this.meta);
   for (const entry of this.game.history) entry.before = '';
+  this.flushVoice();
   await this.schedule();
   this.publish();
 }
@@ -217,10 +224,14 @@ export async function scheduleMethod(this: TableContext): Promise<void> {
         this.meta.projection || this.meta.effects
           ? Date.now() + 2000
           : this.meta.retainAt,
+        nextEnd(this.meta.voiceEnds) ?? this.meta.retainAt,
       ),
     );
 }
 export async function destroyMethod(this: TableContext): Promise<void> {
+  this.ctx.waitUntil(
+    endAllVoice(this.voice.provider, this.game, this.meta?.voiceEnds),
+  );
   for (const socket of this.ctx.getWebSockets())
     socket.close(1001, 'Table closed.');
   await this.ctx.storage.deleteAlarm();

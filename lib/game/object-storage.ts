@@ -8,6 +8,7 @@ import { savedGameValue } from './saved-state.ts';
 import type { Game } from './types.ts';
 import type { ActionAck } from './socket-protocol.ts';
 import type { DirectorState } from './storyteller/director.ts';
+import type { PendingEnd } from './table-object/voice.ts';
 
 export type TableMeta = {
   code: string;
@@ -47,6 +48,11 @@ export type TableMeta = {
      */
     snapshots?: string[];
   };
+  /**
+   * Voice rights the game took back and the voice service has not confirmed
+   * as ended. Written with the change that ended them.
+   */
+  voiceEnds?: PendingEnd[];
   effects?: {
     before: Game['phase'];
     started: number;

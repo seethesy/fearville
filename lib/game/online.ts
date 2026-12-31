@@ -23,6 +23,7 @@ export {
 export {
   isOnlineAction,
   onlineCommand,
+  MUTE_IN_GAME,
   RESTRICT_IN_GAME,
 } from './online/commands.ts';
 export { meetInPerson, SET_ONLINE } from './online/setting.ts';
@@ -46,6 +47,18 @@ export {
   type ListeningView,
   type Standing,
 } from './online/listening.ts';
+export {
+  BROADCAST,
+  emptyRoom,
+  endedVoice,
+  endVoice,
+  joinVoice,
+  leaveVoice,
+  settleVoice,
+  silenceVoice,
+  voiceAccess,
+  type VoiceEnd,
+} from './online/voice.ts';
 export { onlineView, type OnlineView } from './online/view.ts';
 export type {
   DirectoryHouse,

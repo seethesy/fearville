@@ -680,7 +680,15 @@ void test('Square text is never game state: no message, recap, snapshot or view 
   assert.equal(recap.square, g.online.transcript);
   assert.deepEqual(
     Object.keys(view(g, seat('ada'), 1, 3).online ?? {}).sort(),
-    ['place', 'restricted', 'square', 'transcript', 'visit', 'warning'],
+    [
+      'place',
+      'restricted',
+      'square',
+      'transcript',
+      'visit',
+      'voice',
+      'warning',
+    ],
   );
   // Only the Square's own store writes its table, and it reads nothing of
   // the game: chat, notes, role messages and reports have no way in.

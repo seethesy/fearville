@@ -15,6 +15,7 @@ import { type TableContext, type SocketSeat } from './context.ts';
 import { hiddenSenders, seated } from './seats.ts';
 import { diffView } from '../view-delta';
 import { textMethod } from './square.ts';
+import { voiceMethod } from './voice.ts';
 export function publishMethod(
   this: TableContext,
   cause?: string,
@@ -275,6 +276,12 @@ export async function webSocketMessageMethod(
       // Conversation text is not an action: it runs beside the table's
       // queue, and this connection's next action does not wait for it.
       this.ctx.waitUntil(textMethod.call(this, socket, frame));
+      return;
+    }
+    if (frame.type === 'voice') {
+      // Nor is a place in voice: it may wait for the voice service, and no
+      // action waits for it.
+      this.ctx.waitUntil(voiceMethod.call(this, socket, frame));
       return;
     }
     requireThat(
