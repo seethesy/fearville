@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { TabsContent } from '@/components/ui/tabs';
 import { AiTablePause } from '@/components/ai-table-pause';
 import { type TableContext } from './display.tsx';
+import { BreakCurse, breaksCurse } from './break-curse.tsx';
 import { DayDeeds, isDeed } from './day-deeds.tsx';
 import { DayVotes } from './day-votes.tsx';
 import { doomedPlayer } from './doomed.ts';
@@ -59,7 +60,10 @@ export function PlayerGame({
   const ended = phase === 'ended';
   const deeds = core.filter(isDeed);
   const taken = ['nominate', 'vote'];
-  const rest = core.filter((c) => !isDeed(c) && !taken.includes(c.action));
+  const curse = core.find(breaksCurse);
+  const rest = core.filter(
+    (c) => !isDeed(c) && c !== curse && !taken.includes(c.action),
+  );
   const nominate = core.find((c) => c.action === 'nominate');
   const chat = game.controls.find((c) => c.action === 'chat');
   const town = <Town game={game} setActiveTab={setActiveTab} />;
@@ -138,12 +142,18 @@ export function PlayerGame({
           {ended && <p className="day-word">Thank you for playing.</p>}
         </div>
         <div className="day-side" data-tutorial="flow-actions">
+          {curse && (
+            <BreakCurse
+              control={curse}
+              {...{ submit, controlPending, online }}
+            />
+          )}
           {!ended && <DeadRow game={game} />}
           {rest.map((c) => button(c, true))}
           {!ended && (
             <DayDeeds
               {...{ game, submit, controlPending, deeds, online }}
-              gold={talking}
+              gold={talking && !curse}
             />
           )}
           {!talking && !ended && <DawnRow game={game} />}
@@ -210,6 +220,9 @@ function DayEnd({
       {who && <Stage game={game} nominee={who} doomed={doomed} />}
       <section className="panel day-box">
         <h2>{title}</h2>
+        {game.executionNews && (
+          <p className="execution-news">{game.executionNews}</p>
+        )}
         <p>
           {/* Why nobody is executed is only said while it is the count alone. */}
           {!ruled && leader.tied && 'The vote is tied. '}

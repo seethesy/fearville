@@ -1,3 +1,4 @@
+import type { CometNews } from '@/lib/game/comet';
 import type { GameView } from '@/lib/game/view';
 import { MOTION } from '../../../lib/motion.ts';
 
@@ -6,20 +7,21 @@ import { MOTION } from '../../../lib/motion.ts';
 // moment plays once for it on a device (lib/motion.ts, useMoment) and never
 // again after a reload, a reconnect or the Storyteller's rewind.
 
-type MomentGame = Pick<
-  GameView,
-  | 'code'
-  | 'gameStartedAt'
-  | 'phase'
-  | 'day'
-  | 'night'
-  | 'dawnAnnouncement'
-  | 'declaredDeath'
-  | 'execution'
-  | 'players'
-  | 'active'
-  | 'ballots'
->;
+type MomentGame = Partial<Pick<GameView, 'executionNews'>> &
+  Pick<
+    GameView,
+    | 'code'
+    | 'gameStartedAt'
+    | 'phase'
+    | 'day'
+    | 'night'
+    | 'dawnAnnouncement'
+    | 'declaredDeath'
+    | 'execution'
+    | 'players'
+    | 'active'
+    | 'ballots'
+  >;
 
 const DAY_PHASES = [
   'discovery',
@@ -38,6 +40,8 @@ export type TitleMoment = {
   kind: 'night' | 'dawn';
   /** The night's or the day's number, as its title names it. */
   number: number;
+  /** The night before this day was skipped. */
+  skipped?: true;
 };
 
 /**
@@ -57,6 +61,7 @@ export function titleMoment(game: MomentGame): TitleMoment | null {
       key: `title:${gameOf(game)}:dawn:${game.day}`,
       kind: 'dawn',
       number: game.day,
+      ...(game.dawnAnnouncement?.skipped && { skipped: true }),
     };
   return null;
 }
@@ -71,6 +76,8 @@ export type DeathMoment = {
   /** A declaration's acting player, and the role its public message named
    * (none for an Amnesiac). */
   by?: { name: string; role: string | null };
+  /** What everyone is told as they die: the Aurora's number. */
+  news?: string;
 };
 
 /**
@@ -94,6 +101,7 @@ export function deathMoment(game: MomentGame): DeathMoment | null {
             backdrop: executed.backdrop,
           },
         ],
+        ...(game.executionNews && { news: game.executionNews }),
       };
   }
   // A public ability's kill by day (the Vigilante's), once the death is
@@ -128,6 +136,32 @@ export function deathMoment(game: MomentGame): DeathMoment | null {
       const id = dawn.playerIds?.[i] ?? name;
       const player = game.players.find((p) => p.id === id);
       return { id, name, avatar: player?.avatar, backdrop: player?.backdrop };
+    }),
+  };
+}
+
+/** What the Comets found out, in the order announced at one dawn. */
+export type CometMoment = {
+  key: string;
+  /** The night that ended. */
+  number: number;
+  results: (CometNews & { avatar?: string; backdrop?: string })[];
+};
+
+/**
+ * The Comet's results the table heard this dawn, all day long: one event, so
+ * they play once, one after another. The portrait never shows a death, which
+ * the announcement before it told.
+ */
+export function cometMoment(game: MomentGame): CometMoment | null {
+  const dawn = game.dawnAnnouncement;
+  if (!dawn?.comets?.length || !DAY_PHASES.includes(game.phase)) return null;
+  return {
+    key: `comet:${dawn.id}`,
+    number: dawn.night,
+    results: dawn.comets.map((found) => {
+      const player = game.players.find((p) => p.id === found.player);
+      return { ...found, avatar: player?.avatar, backdrop: player?.backdrop };
     }),
   };
 }

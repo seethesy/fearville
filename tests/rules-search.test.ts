@@ -126,13 +126,17 @@ void test('Advanced Rules is searched on its own page', () => {
 });
 
 void test('a Standard table never searches the Plus roles', () => {
-  for (const [script, role] of [
-    ['horrors', 'Tracker'],
-    ['holyMoonStars', 'Dreameater'],
+  for (const [script, role, plus] of [
+    ['horrors', 'Tracker', 0],
+    // The Black Hole's text says what it does in either version.
+    ['holyMoonStars', 'Dreameater', 1],
   ] as const) {
     const standard = referenceSections({ script, includePlus: false });
-    for (const query of ['Plus', role]) {
-      assert.equal(searchReference(standard, query)?.total, 0);
+    for (const [query, found] of [
+      ['Plus', plus],
+      [role, 0],
+    ] as const) {
+      assert.equal(searchReference(standard, query)?.total, found);
       assert.ok(searchReference(referenceSections({ script }), query)?.total);
     }
   }

@@ -7,7 +7,9 @@ import { PlayerAvatar } from '@/components/player-avatar';
 import { openNoteOn, useNotebook } from '@/components/player-notes';
 import { CrossedPicture } from '@/components/table-marks/crossed-picture';
 import { SeatRing } from '@/components/table-marks/seat-ring';
+import { CometLine } from '@/components/comet-line';
 import { Sheet } from '@/components/ui/sheet';
+import { NIGHT_SKIPPED } from '@/lib/game/dawn-news';
 import { role } from '@/lib/game/types';
 import { confidenceLabel, markName, marksOf } from '@/lib/game/notebook';
 import type { GameView } from '@/lib/game/view';
@@ -21,8 +23,8 @@ const list = (names: string[]) =>
     ? names.join('')
     : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
-/** Who died in the night before this day, or that no one did: one short row
- * that stays until night falls again. */
+/** Who died in the night before this day, or that no one did, and what a Comet
+ * found out: one short row that stays until night falls again. */
 export function DawnRow({ game }: Pick<TableContext, 'game'>) {
   const dawn = game.dawnAnnouncement;
   if (!dawn) return null;
@@ -45,11 +47,18 @@ export function DawnRow({ game }: Pick<TableContext, 'game'>) {
           })}
         </span>
       )}
-      <p>
-        {dawn.names.length
-          ? `${list(dawn.names)} died in the night.`
-          : 'No one died in the night.'}
-      </p>
+      <div className="dawn-row-words">
+        <p>
+          {dawn.skipped
+            ? NIGHT_SKIPPED
+            : dawn.names.length
+              ? `${list(dawn.names)} died in the night.`
+              : 'No one died in the night.'}
+        </p>
+        {dawn.comets?.map((found) => (
+          <CometLine found={found} key={found.player} />
+        ))}
+      </div>
     </section>
   );
 }

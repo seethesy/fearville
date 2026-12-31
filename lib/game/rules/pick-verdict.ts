@@ -9,13 +9,21 @@ import { hms, targetLifeVerdict, type Task } from './shared.ts';
 
 // Abilities the engine refuses to turn on their own holder, whatever the
 // Storyteller says.
-const NEVER_SELF = ['doctor', 'judge', 'bodydouble', 'hofmedium', 'eclipse'];
+const NEVER_SELF = [
+  'doctor',
+  'judge',
+  'bodydouble',
+  'hofmedium',
+  'eclipse',
+  'wukong',
+];
 // Abilities that reach only players who were dead as the night began.
 const DEAD_AT_DUSK = [
   'medium',
   'gravedigger',
   'priest',
   'necromancer',
+  'loki',
   'hofmedium',
   'mortician',
 ];

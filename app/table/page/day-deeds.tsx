@@ -24,7 +24,9 @@ const DEEDS: Record<string, (target: string) => string> = {
   hagDeclare: (who) => `Declare ${who}`,
   researcherDeclare: () => 'Declare three roles',
   polestar: (who) => `Declare a shield for ${who}`,
+  dyingStar: (who) => `Declare a supernova with ${who}`,
   astrophage: () => 'End the day',
+  amaterasu: () => 'Skip tonight',
   reap: () => 'Reap your marks',
   fateweaverPref: (who) => (who ? `Redirect to ${who}` : 'Redirect to nobody'),
 };
@@ -36,6 +38,7 @@ const CLAIMS: Record<string, string> = {
   vigilanteDeclare: 'kill',
   magistrateDeclare: 'pardon',
   polestar: 'shield',
+  dyingStar: 'die with',
 };
 /** What a player is asked before a deed is final, and what follows from it. */
 function questionOf(control: Control, label: string, target: string) {
@@ -73,6 +76,8 @@ function declaredText({ ownDeclaration: made }: GameView) {
       return 'You declared three roles today.';
     case 'shield':
       return `You declared a shield for ${made.target} today.`;
+    case 'supernova':
+      return `You declared a supernova with ${made.target} today.`;
     default:
       return `You declared ${made.target} today.`;
   }

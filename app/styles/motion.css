@@ -735,6 +735,15 @@ html[data-first-open='reopen'] body {
     moment-rise-8 320ms var(--ease-out) calc(var(--last-stroke) + 560ms) both,
     moment-fade-out 220ms linear var(--moment-exit) forwards;
 }
+.moment-death-news {
+  display: block;
+  max-width: 34ch;
+  margin: 10px auto 0;
+  color: var(--gold);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
 .moment-death > .moment-death-skip {
   position: absolute;
   left: 0;
@@ -745,6 +754,265 @@ html[data-first-open='reopen'] body {
   animation:
     moment-fade-in 300ms linear 1000ms both,
     moment-fade-out 220ms linear var(--moment-exit) forwards;
+}
+
+/* What a Comet found out (app/table/page/comet-announcement.tsx). Every step
+   is a share of --moment-length (MOTION.comet), so the fall, the strike and
+   the sentence stay together. Nothing shows the alignment's color before the
+   strike. */
+.moment-comet {
+  --moment-avatar: min(44vw, 216px);
+  --steps: var(--moment-length) linear both;
+  overflow: hidden;
+}
+.moment-comet[data-side='good'] {
+  --side: var(--good);
+}
+.moment-comet[data-side='evil'] {
+  --side: var(--horror);
+}
+.moment-comet[data-side='neutral'] {
+  --side: var(--traveler);
+}
+.moment-comet > .moment-comet-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    color-mix(in srgb, var(--slate) 91%, transparent),
+    color-mix(in srgb, var(--night) 97%, transparent) 70%
+  );
+  animation: moment-fade-in 280ms linear both;
+}
+.moment-comet[data-last] > .moment-comet-scrim {
+  animation:
+    moment-fade-in 280ms linear both,
+    moment-fade-out 380ms linear calc(var(--moment-length) - 380ms) forwards;
+}
+.moment-comet-result {
+  display: contents;
+}
+.moment-comet-result > * {
+  position: relative;
+}
+.moment-comet-line {
+  color: var(--gold);
+  font-size: 1rem;
+  animation: moment-comet-in var(--steps);
+}
+.moment-comet-portrait {
+  display: block;
+  width: var(--moment-avatar);
+  height: var(--moment-avatar);
+  margin-top: calc(var(--moment-avatar) * 0.2);
+  animation: moment-comet-rise var(--steps);
+}
+.moment-comet-portrait :is(.portrait-stage, .player-avatar) {
+  width: 100%;
+  height: 100%;
+}
+.moment-comet-portrait > * {
+  position: absolute;
+  inset: 0;
+}
+.moment-comet-portrait > .moment-comet-glow {
+  inset: -34%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--side) 72%, transparent) 30%,
+    color-mix(in srgb, var(--side) 26%, transparent) 52%,
+    transparent 70%
+  );
+  animation: moment-comet-glow var(--steps);
+}
+.moment-comet-glow {
+  opacity: 0.8;
+}
+.moment-comet-lit {
+  animation: moment-comet-shake var(--steps);
+}
+/* The same portrait in the dark, over the lit one until the strike. */
+.moment-comet-dark {
+  filter: brightness(0.16) saturate(0.4);
+  animation: moment-comet-dark var(--steps);
+}
+.moment-comet-ring {
+  border: 5px solid var(--side);
+  border-radius: 50%;
+  animation: moment-comet-ring var(--steps);
+}
+.moment-comet-portrait > .moment-comet-fall {
+  inset: 50% auto auto 50%;
+  animation: moment-comet-fall var(--steps);
+}
+.moment-comet-fall svg {
+  position: absolute;
+  top: -28px;
+  right: -20px;
+  display: block;
+  width: 280px;
+  height: 56px;
+  overflow: visible;
+}
+.moment-comet-name {
+  max-width: 100%;
+  color: var(--bright);
+  font-family: var(--font-heading);
+  font-size: clamp(1.75rem, 5vw, 2.4rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  animation: moment-comet-in var(--steps);
+}
+.moment-comet-words {
+  max-width: min(100%, 24em);
+  /* Room for the longest name, so nothing moves when the words come. */
+  min-height: 3.2em;
+  color: var(--soft);
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+  animation: moment-comet-tell var(--steps);
+}
+.moment-comet-words strong {
+  color: var(--side);
+}
+.moment-comet .moment-comet-skip {
+  position: absolute;
+  right: 0;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  left: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  animation: moment-comet-in var(--steps);
+}
+/* Reduce motion: the end picture, at once. */
+.moment-comet[data-still] :is(.moment-comet-dark, .moment-comet-ring),
+.moment-comet[data-still] .moment-comet-fall {
+  display: none;
+}
+.moment-comet[data-still] * {
+  animation: none !important;
+}
+@keyframes moment-comet-in {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  91% {
+    opacity: 1;
+  }
+}
+@keyframes moment-comet-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(26px) scale(0.94);
+  }
+  14%,
+  91% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes moment-comet-dark {
+  0%,
+  39% {
+    opacity: 1;
+  }
+  48%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes moment-comet-glow {
+  0%,
+  39% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  49% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  58%,
+  91% {
+    opacity: 0.8;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes moment-comet-fall {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translate(60vmax, -90vmax) rotate(123.7deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  25% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 1;
+    transform: rotate(123.7deg);
+  }
+  42%,
+  100% {
+    opacity: 0;
+    transform: rotate(123.7deg);
+  }
+}
+@keyframes moment-comet-ring {
+  0%,
+  39% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  41% {
+    opacity: 1;
+  }
+  58%,
+  100% {
+    opacity: 0;
+    transform: scale(2.5);
+  }
+}
+@keyframes moment-comet-shake {
+  0%,
+  40%,
+  49%,
+  100% {
+    transform: none;
+  }
+  42% {
+    transform: translate(-7px, 6px);
+  }
+  44% {
+    transform: translate(6px, -4px);
+  }
+  46% {
+    transform: translate(-4px, 3px);
+  }
+}
+@keyframes moment-comet-tell {
+  0%,
+  48% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  57%,
+  91% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @keyframes moment-rise-8 {
   from {

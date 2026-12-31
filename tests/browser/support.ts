@@ -333,7 +333,7 @@ export async function openSizedFixture(
   fixture: string,
   options: {
     seats?: number;
-    script?: 'horrors' | 'horrorsPlus' | 'holyMoonStars';
+    script?: 'horrors' | 'horrorsPlus' | 'holyMoonStars' | 'celestialsPlus';
   },
 ) {
   const response = await page.request.post('/api/staging', {

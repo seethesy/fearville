@@ -22,6 +22,21 @@ import {
 } from '../lib/game/storyteller/setups.ts';
 import { controls } from '../lib/game/view.ts';
 
+const CELESTIALS_ACTIONS = [
+  'astrophage',
+  'amaterasu',
+  'reap',
+  'wukongGuess',
+  'polestar',
+  'dyingStar',
+  'eclipseFalls',
+  'redTulip',
+  'tulipHolder',
+  'newLover',
+  'isisRevives',
+  'fateweaverPref',
+  'approveQuestions',
+];
 const source = (path: string) =>
   readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const cells = source('docs/horrors-decisions.md')
@@ -284,10 +299,19 @@ void test('command handlers and saved choice and death shapes cannot add unclass
     'engine/ending': ['travelerKey(id)'],
     'engine/execute': ['key'],
     'engine/ruling': ['fateweaver'],
-    'engine/setup': ['team', 'key', "'charge_' + p.id"],
+    'engine/setup': [
+      'team',
+      'key',
+      "'charge_' + p.id",
+      'SECOND_ROLES[copy]',
+      'together',
+    ],
     'engine/status': ["'shown_' + p.id", "'acts_' + p.id", "'charge_' + p.id"],
     'rules/setup': [
-      "'curse_' + k.id",
+      'key',
+      "curseKey('fractured', copy)",
+      'SECOND_ROLES[copy]',
+      'FIRST_NIGHTS[copy]',
       "'charge_' + p.id",
       "'charge_' + holder.id",
     ],
@@ -348,11 +372,8 @@ void test('command handlers and saved choice and death shapes cannot add unclass
       true,
     );
     const action = (name: string) => {
-      if (
-        file === 'hms/actions' &&
-        ['astrophage', 'reap', 'polestar', 'fateweaverPref'].includes(name)
-      )
-        return;
+      // Divine Celestials alone has these.
+      if (CELESTIALS_ACTIONS.includes(name)) return;
       assert.ok(actions.has(name), file + ': unclassified action ' + name);
     };
     function visit(node: ts.Node, task?: string) {

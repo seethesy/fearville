@@ -11,7 +11,9 @@ import { enqueueDeath } from '../../lib/game/rules/night';
 import { message, tell } from '../../lib/game/engine/shared';
 import { deliverIntroduction } from '../../lib/game/introductions';
 import { messageCard } from '../../lib/game/message-card';
+import { answerText } from '../../lib/game/night-answers';
 import { characterParts } from '../../lib/game/rules/setup';
+import { hms } from '../../lib/game/rules/shared';
 import {
   organizedLanterns,
   seatId,
@@ -20,6 +22,7 @@ import {
 import { newGame, newOnline, newPlayer, type Game } from '../../lib/game/types';
 import { view, type GameView } from '../../lib/game/view';
 import { buildFixture, type FixtureId } from '../../lib/staging/fixtures';
+import { oracleApprovals } from '../../lib/staging/oracle-questions';
 import { aiSettings, play } from '../ai-table';
 import { night } from '../night-answer';
 
@@ -153,13 +156,14 @@ function longNight(): GameView[] {
   g.sandbox = true;
   g.players = [
     'grimreaper',
-    'sunspot',
+    'solareclipse',
+    'phobos',
     'blackhole',
     'stargazer',
     'astrologist',
     'astronaut',
     'prophet',
-    'guardianangel',
+    'halo',
     'asterism',
     'quasar',
     'comet',
@@ -368,7 +372,344 @@ function secondNight(role: string, amnesiac = false) {
   return { first: seat(0), hexer: seat(1) };
 }
 
+/** A Celestials night as this role in seat 1 and the Storyteller see it,
+ * with the choice the seat has sent. */
+function celestialNight(
+  role: string,
+  choice?: Omit<NonNullable<Game['nightChoices']>[string], 'id' | 'target2'>,
+  state: 'healthy' | 'feared' = 'healthy',
+) {
+  const { g, task } = night('celestialsPlus', role, 2, state);
+  const now = Date.now();
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  const seat = view(g, { id: g.players[0].id, host: false }, 1, now);
+  if (choice)
+    g.nightChoices = { [task.key]: { id: 'sent', target2: '', ...choice } };
+  g.nightChoiceDeadline = now - 1;
+  return { seat, teller: view(g, host, 1, now) };
+}
+/** A Quasar's list at a full table on a feared night: the Storyteller's task
+ * and, once settled, the Quasar's message. */
+function quasarViews() {
+  const { g, task } = night('celestialsPlus', 'quasar', 2, 'feared');
+  g.nightChoices = {
+    [task.key]: { id: 'sent', target: '', target2: '' },
+  };
+  const names = [
+    'Maximilian of the Northern Gate',
+    'Evangeline',
+    'Bartholomew',
+  ];
+  while (g.players.length < 20)
+    g.players.push({
+      ...newPlayer(`P${g.players.length + 1}`, g.players.length + 1),
+      role: 'polestar',
+      shown: 'polestar',
+    });
+  g.players.forEach((p, i) => {
+    p.name = names[i % 5] ? `${names[i % 5]} ${i + 1}` : p.name;
+  });
+  const s = hms(g);
+  s.visits = g.players.slice(1, 13).map((p, i) => ({
+    from: p.id,
+    to: g.players[(i * 7 + 3) % 18].id,
+    role: 'halo',
+  }));
+  s.visits.push({
+    from: g.players[1].id,
+    to: g.players[5].id,
+    role: 'grimreaper',
+  });
+  const teller = view(g, host, 1, Date.now());
+  const { answer } = teller.nightConfirmation!;
+  execute(
+    g,
+    host,
+    {
+      action: 'night',
+      task: task.key,
+      choiceId: 'sent',
+      invoke: 'yes',
+      info: answerText(answer!, answer!.truths['']),
+    },
+    Date.now(),
+  );
+  const seat = (id: string) => view(g, { id, host: false }, 1, Date.now());
+  return { teller, seat: seat(g.players[0].id), other: seat(g.players[1].id) };
+}
+/** An Oracle at a table of nine: the lobby and a later day, each with
+ * questions to approve, and the night as the Oracle and their neighbor see it. */
+function oracleViews() {
+  const roles = [
+    'oracle',
+    'halo',
+    'astronaut',
+    'stargazer',
+    'priest',
+    'comet',
+    'insomniac',
+    'astrophage',
+    'grimreaper',
+  ];
+  const g = newGame('ORACLE', 'Host');
+  g.script = 'holyMoonStars';
+  g.players = roles.map((id, i) => ({
+    ...newPlayer('P' + (i + 1), i + 1),
+    role: id,
+    shown: id,
+  }));
+  const now = Date.now();
+  const teller = () => view(g, host, 1, now);
+  const lobby = teller();
+  for (const c of oracleApprovals(g)) execute(g, host, c, now);
+  const approved = teller();
+  g.night = 0;
+  g.bluffs = ['asterism', 'celestial', 'polestar'];
+  execute(g, host, { action: 'start', override: true, reason: 'testing' }, now);
+  const seat = (i: number) =>
+    view(g, { id: g.players[i].id, host: false }, 1, now);
+  const night = seat(0);
+  const other = seat(1);
+  // The fourth night comes next, with nobody named yet.
+  g.phase = 'dayReview';
+  g.night = g.day = 3;
+  g.nightChoiceTasks = [];
+  execute(g, host, { action: 'noExecution' }, now);
+  return { lobby, approved, night, other, day: teller() };
+}
+/** A player's phone before and after a dawn that tells of one death and of two
+ * Comets, one of whom visited the player who died. */
+function cometViews() {
+  const { g } = night('celestialsPlus', 'halo', 2);
+  const [, dead, other] = g.players;
+  dead.name = 'Maximilian of the Northern Gate';
+  const look = () =>
+    view(g, { id: g.players[0].id, host: false }, 1, Date.now());
+  const before = look();
+  dead.alive = dead.publicAlive = false;
+  g.phase = 'discovery';
+  g.day = 2;
+  g.dawnAnnouncement = {
+    id: 'dawn',
+    night: 2,
+    names: [dead.name],
+    playerIds: [dead.id],
+    comets: [
+      { player: dead.id, name: dead.name, alignment: 'evil' },
+      { player: other.id, name: other.name, alignment: 'neutral' },
+    ],
+  };
+  return { night: before, day: look() };
+}
+/** A Dreameater in seat 1 among thirteen players: before they choose, with ten
+ * guesses sent, of which the first four are right, and the Storyteller's task
+ * for those. */
+function dreameaterViews() {
+  const { g, task } = night('celestialsPlus', 'dreameater', 2);
+  g.players[1].name = 'Maximilian of the Northern Gate';
+  while (g.players.length < 13)
+    g.players.push({
+      ...newPlayer(`P${g.players.length + 1}`, g.players.length + 1),
+      role: 'polestar',
+      shown: 'polestar',
+    });
+  const now = Date.now();
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  const seat = () => view(g, { id: g.players[0].id, host: false }, 1, now);
+  const open = seat();
+  const guesses = g.players
+    .filter((p) => p.alive && p.role !== 'dreameater')
+    .slice(0, 10)
+    .map((p, i) => ({ player: p.id, role: i < 4 ? p.role : 'priest' }));
+  g.nightChoices = {
+    [task.key]: { id: 'sent', target: '', target2: '', guesses },
+  };
+  const sent = seat();
+  g.nightChoiceDeadline = now - 1;
+  return { open, sent, teller: view(g, host, 1, now) };
+}
+/** A Shinigami in seat 1 with two players back from the dead. */
+function shinigamiView() {
+  const { g, task } = night('celestialsPlus', 'grimreaper', 2);
+  const now = Date.now();
+  hms(g).revived = [2, 4].map((i) => ({ player: g.players[i].id, by: '' }));
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  return view(g, { id: g.players[0].id, host: false }, 1, now);
+}
+/** A Loki in seat 1: on the first day, with nobody dead, and on the night they
+ * choose, with four players dead. */
+function lokiViews() {
+  const { g, task } = night('celestialsPlus', 'loki', 3);
+  const now = Date.now();
+  g.players[1].name = 'Maximilian of the Northern Gate';
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  const seat = () => view(g, { id: g.players[0].id, host: false }, 1, now);
+  const alive = g.players.map((p) => p.alive);
+  for (const p of g.players) p.alive = p.publicAlive = true;
+  const start = seat();
+  g.players.forEach((p, i) => {
+    p.alive = p.publicAlive = alive[i] && i !== 1 && i !== 2;
+  });
+  hms(g).nightStartDead = g.players.filter((p) => !p.alive).map((p) => p.id);
+  return { start, night: seat() };
+}
+/** A Vayu in seat 1: while the others choose, once they know who is coming,
+ * and once they have sent two of their three visitors on. */
+function vayuViews() {
+  const { g, task } = night('celestialsPlus', 'vayu', 2);
+  const [me, long, ...rest] = g.players;
+  const now = Date.now();
+  long.name = 'Maximilian of the Northern Gate';
+  delete hms(g).vayu;
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  const seat = () => view(g, { id: me.id, host: false }, 1, now);
+  const waiting = seat();
+  const living = rest.filter((p) => p.alive);
+  const visitors = [long, living[0], living[1]].map((p) => p.id);
+  hms(g).vayu = { [me.id]: { night: g.night, visitors } };
+  const open = seat();
+  g.nightChoices = {
+    [task.key]: {
+      id: 'sent',
+      target: '',
+      target2: '',
+      sends: visitors
+        .slice(0, 2)
+        .map((visitor) => ({ visitor, to: living[2].id })),
+    },
+  };
+  const sent = seat();
+  g.nightChoiceDeadline = now - 1;
+  return { waiting, open, sent, teller: view(g, host, 1, now) };
+}
+/** A Wukong in seat 1 who holds five abilities: choosing, once they have sent a
+ * visit with an ability beside it, their page by day, and the Storyteller's. */
+function wukongViews() {
+  const { g, task } = night('celestialsPlus', 'wukong', 3);
+  const [me, long, ...rest] = g.players;
+  const now = Date.now();
+  long.name = 'Maximilian of the Northern Gate';
+  const dead = rest.find((p) => p.role === 'halo') ?? rest[0];
+  Object.assign(dead, { alive: false, publicAlive: false });
+  me.extraLife = 2;
+  hms(g).nightStartDead = [dead.id];
+  const held = ['priest', 'dreameater', 'grimreaper', 'solareclipse'];
+  hms(g).wukong = {
+    [me.id]: {
+      held: [
+        ...held.map((role) => ({ role, night: 1 })),
+        { role: 'comet', night: 1, used: true },
+        { role: 'polestar', night: 2, hollow: true },
+      ],
+      hollowLives: 1,
+      list: {
+        roles: g.players
+          .slice(1)
+          .map((p, i) => ({ player: p.id, role: i % 3 ? p.role : 'oracle' })),
+        right: false,
+      },
+    },
+  };
+  g.nightChoiceTasks = [task];
+  g.nightChoiceDeadline = now + 60_000;
+  const seat = () => view(g, { id: me.id, host: false }, 1, now);
+  const open = seat();
+  g.nightChoices = {
+    [task.key]: {
+      id: 'sent',
+      target: long.id,
+      target2: '',
+      use: { role: 'priest', target: dead.id },
+    },
+  };
+  const sent = seat();
+  g.nightChoiceDeadline = now - 1;
+  return { open, sent, dead: dead.name, teller: view(g, host, 1, now) };
+}
+/** A Red Tulip in seat 1 whom the Horror killed by day, with every curse in
+ * play: that day and the night after it before they have chosen, and once they
+ * have. */
+function redTulipViews() {
+  const { g } = night('celestialsPlus', 'halo', 2);
+  for (const [i, curse] of (
+    ['drunk', 'vengeful', 'sinful', 'fractured', 'amnesiac'] as const
+  ).entries()) {
+    const p = g.players[i + 1];
+    p.role = p.shown = 'astronaut';
+    p.curse = curse;
+  }
+  const now = Date.now();
+  const [tulip] = g.players;
+  tulip.role = tulip.shown = 'redtulip';
+  g.phase = 'discovery';
+  g.day = 2;
+  enqueueDeath(g, tulip.id, 'reaped', { by: 'grimreaper', ready: true });
+  execute(
+    g,
+    host,
+    { action: 'resolveDeath', death: g.hms!.deathQueue[0].id },
+    now,
+  );
+  const seat = () => view(g, { id: tulip.id, host: false }, 1, now);
+  const byDay = seat();
+  g.phase = 'night';
+  const atNight = seat();
+  execute(
+    g,
+    { id: tulip.id, host: false },
+    { action: 'redTulip', curse: 'drunk' },
+    now,
+  );
+  return { night: atNight, day: byDay, after: seat() };
+}
+/** The Storyteller's lobby and second night at a table where seat 1, Sunlight,
+ * is Drunk and seat 2, a Priest, is Sinful. */
+function curseWarningViews() {
+  const now = Date.now();
+  const put = (g: Game) => {
+    for (const [i, role, curse] of [
+      [0, 'polestar', 'drunk'],
+      [1, 'priest', 'sinful'],
+    ] as const)
+      Object.assign(g.players[i], { role, shown: role, curse });
+    return view(g, host, 1, now);
+  };
+  const lobby = newGame('WARN', 'Host');
+  lobby.script = 'celestialsPlus';
+  lobby.players = Array.from({ length: 9 }, (_, i) =>
+    newPlayer('P' + (i + 1), i + 1),
+  );
+  return {
+    lobby: put(lobby),
+    night: put(night('celestialsPlus', 'halo', 2).g),
+  };
+}
+const NAMED = ['halo', 'comet', 'priest'].map((role) => ({ player: '', role }));
+
 const tables = () => ({
+  celestials: {
+    prophet: celestialNight('prophet', { target: '', guesses: NAMED }),
+    drunkProphet: celestialNight(
+      'prophet',
+      { target: '', guesses: NAMED },
+      'feared',
+    ),
+    quasar: quasarViews(),
+    oracle: oracleViews(),
+    comet: cometViews(),
+    dreameater: dreameaterViews(),
+    shinigami: shinigamiView(),
+    redTulip: redTulipViews(),
+    curseWarnings: curseWarningViews(),
+    loki: lokiViews(),
+    vayu: vayuViews(),
+    wukong: wukongViews(),
+  },
   jester: jesterViews(),
   exorcist: secondNight('exorcist'),
   amnesiacExorcist: secondNight('exorcist', true).first,

@@ -16,7 +16,6 @@ import {
   isGood,
   clean,
   actorOf,
-  ok,
   ST,
   targetCount,
   TARGETING,
@@ -26,10 +25,12 @@ import {
   targetLifeVerdict,
   mayPass,
   mayPickFewer,
+  works,
   nightmareRedirect,
 } from './shared.ts';
 import { checkPick } from '../eligibility.ts';
 import { abilityHints, messageCard } from '../message-card.ts';
+import { fearedVisits } from './feared-visits.ts';
 import { requireNoPendingDeath, enqueueDeath, visit } from './night.ts';
 // Keeps what a finished task came to, for the Storyteller's path of the night.
 function came(g: Game, t: Task, result: NightResult) {
@@ -79,7 +80,7 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   }
   const p = actorOf(g, t.player);
   const choice = g.nightChoices?.[t.key];
-  let fine = ok(p);
+  let fine = works(g, t, p);
   const isST = p.id === ST;
   // A Lost Soul (retired) and an Amnesiac get only the raw answer.
   const lost = p.role === 'lostsoul' || p.curse === 'amnesiac';
@@ -93,10 +94,11 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   // The Nightmare's redirect is optional, like once-per-game picks.
   const redirecting = r === 'nightmare' && !!s.nightmare?.bound;
   const pass =
-    c.pass === true || (count > 0 && chosen.every((x) => !x) && mayPass(g, r));
+    c.pass === true ||
+    (count > 0 && chosen.every((x) => !x) && mayPass(g, r, p));
   const hits = chosen.slice();
   let redirectNote = '';
-  let doubleNote = '';
+  let movedNote = '';
   if (count && !pass) {
     requireThat(
       chosen.every((x) => g.players.some((q) => q.id === x)),
@@ -127,33 +129,29 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
         )
         .filter(Boolean)
         .join(', ')}.`;
-    // Horrors of Fearville: an Evil visit to the Body Double's player goes to
-    // the Body Double instead. The player is not told.
+    // An Evil visit to the Body Double's player goes to the Body Double, and
+    // one to Vayu where Vayu sends it. The player is not told.
     hits.forEach((h, i) => {
-      const bd = rulesFor(g).redirect?.(g, p, r, h);
-      if (!bd) return;
-      hits[i] = bd.id;
-      doubleNote += ` Body Double: the visit to ${nameOf(g, h)} goes to ${bd.name} instead.`;
+      const to = rulesFor(g).redirect?.(g, p, r, h);
+      if (!to) return;
+      hits[i] = to.id;
+      movedNote += ` ${rulesFor(g).redirectedBy}: the visit to ${nameOf(g, h)} goes to ${to.name} instead.`;
     });
     // A Wraith may choose not to be detected visiting.
     const hidden = r === 'wraith' && c.hidden === true;
-    // Choosing where the haunted player's visit goes isn't a visit.
-    if (TARGETING.includes(r) && !redirecting)
+    // Choosing where the haunted player's visit goes isn't a visit, and what a
+    // player Wukong visited would learn belongs to that visit.
+    if (TARGETING.includes(r) && !redirecting && !t.lesson)
       hits.forEach((h) => visit(g, p.id, h, r, hidden));
   }
   const H = hits.map((h) => g.players.find((q) => q.id === h)!);
-  // A Good player who visits the Black Hole's player tonight is
-  // feared before their ability resolves (hidden visits count).
-  const hole = s.blackhole;
+  // A visit to the player Phobos sits on fears the visitor before their
+  // ability resolves (hidden visits count). The fear ends at dawn.
   if (
-    !isST &&
-    hole?.night === g.night &&
-    TARGETING.includes(r) &&
     !redirecting &&
-    isGood(p) &&
-    hits.includes(hole.target)
+    !t.lesson &&
+    fearedVisits(g, p, r).some((x) => hits.includes(x.target))
   ) {
-    // The fear ends at dawn.
     fearUntilDawn(g, p);
     fine = false;
   }
@@ -164,8 +162,9 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   let info = '';
   let summary = '';
   // The answer to a choice the player made on their Tonight card names
-  // that card, so it shows there too.
-  const onCard = g.nightChoiceTasks?.some((x) => x.key === t.key);
+  // that card, so it shows there too. A step Wukong's opened belongs to theirs.
+  const asked = t.from ?? t.key;
+  const onCard = g.nightChoiceTasks?.some((x) => x.key === asked);
   const send: SendResult = (text, parts, raw) => {
     const [delivered, shown] = lost && raw ? raw : [text, parts];
     if (!isST) {
@@ -178,13 +177,14 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
           shown,
           lost ? [] : abilityHints(r),
         );
-      if (onCard) g.messages.at(-1)!.answers = choiceAnswerKey(g, p, t.key);
+      if (onCard) g.messages.at(-1)!.answers = choiceAnswerKey(g, p, asked);
       else keepStartInformation(g, p.id, t.key, delivered);
     }
     info = delivered;
   };
-  // An adopted ability spends the source player's uses.
-  const holder = isST ? p : usageHolder(g, p, r);
+  // An adopted ability spends the source player's uses. What a player would
+  // learn spends nothing.
+  const holder = isST ? p : t.lesson ? {} : usageHolder(g, p, r);
   const once = () => {
     if (isST) s.stUsed = true;
     else holder.used = true;
@@ -221,10 +221,10 @@ export function hmsResolve(g: Game, t: Task, c: Command, now: number): string {
   const text =
     summary +
     redirectNote +
-    doubleNote +
+    movedNote +
     (overridden(c) ? ' Storyteller override.' : '');
   log(g, t.name + ': ' + text, now);
   return info && !isST
-    ? `Send privately to ${p.name}:\n${info}${redirectNote}${doubleNote ? `\nStoryteller only:${doubleNote}` : ''}`
+    ? `Send privately to ${p.name}:\n${info}${redirectNote}${movedNote ? `\nStoryteller only:${movedNote}` : ''}`
     : text;
 }

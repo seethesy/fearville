@@ -8,16 +8,8 @@ import {
   type NightAnswer,
   type TrueAnswer,
 } from '../night-answers.ts';
-import {
-  actorOf,
-  hms,
-  isGood,
-  ok,
-  seats,
-  ST,
-  TARGETING,
-  type Task,
-} from './shared.ts';
+import { fearedVisits } from './feared-visits.ts';
+import { actorOf, seats, works, type Task } from './shared.ts';
 
 /** What a script says about one role's answer. */
 export type AnswerParts = Pick<NightAnswer, 'kind' | 'label'> &
@@ -54,13 +46,13 @@ export function nightAnswer(g: Game, t: Task): NightAnswer | null {
   const parts = rulesFor(g).nightAnswer?.(g, t, p);
   if (!parts) return null;
   const { picks = 0, tell, ...rest } = parts;
+  // An Evil visit to the Body Double's player lands on the Body Double, and
+  // one to Vayu where Vayu sends it.
+  const lands = (q: Player) => rulesFor(g).redirect?.(g, p, t.role, q.id) ?? q;
   const truths: Record<string, TrueAnswer> = {};
   if (tell)
     for (const set of picksOf(g, picks)) {
-      // An Evil visit to the Body Double's player lands on the Body Double.
-      const truth = tell(
-        set.map((q) => rulesFor(g).redirect?.(g, p, t.role, q.id) ?? q),
-      );
+      const truth = tell(set.map(lands));
       if (truth) truths[seatsKey(set.map((q) => q.seat))] = truth;
     }
   // A true answer may name someone who has left since.
@@ -69,15 +61,14 @@ export function nightAnswer(g: Game, t: Task): NightAnswer | null {
     for (const id of Object.values(truths).flatMap((x) => x.values))
       if (!options.some((o) => o.value === id))
         options.push({ value: id, label: nameOf(g, id) });
-  // A Good visitor to the Black Hole's player is feared before the answer.
-  const hole = hms(g).blackhole;
-  const feared =
-    hole?.night === g.night &&
-    p.id !== ST &&
-    TARGETING.includes(t.role) &&
-    isGood(p)
-      ? g.players.find((q) => q.id === hole.target)?.seat
-      : undefined;
+  // A visit to one of these players fears the visitor before the answer.
+  const fears = t.lesson ? [] : fearedVisits(g, p, t.role);
+  const feared = !fears.length
+    ? []
+    : seats(g).flatMap((q) => {
+        const by = fears.find((x) => x.target === lands(q).id)?.by;
+        return by ? [{ seat: q.seat, by }] : [];
+      });
   return {
     nothing: '',
     nothingLabel: '',
@@ -87,8 +78,9 @@ export function nightAnswer(g: Game, t: Task): NightAnswer | null {
     when: null,
     ...rest,
     options,
-    fails: !ok(p),
-    fearedAt: feared === undefined ? [] : [feared],
-    truths,
+    fails: !works(g, t, p),
+    fearedAt: feared.map((x) => x.seat),
+    ...(feared.length && { fearedBy: feared[0].by }),
+    truths: { ...truths, ...rest.truths },
   };
 }

@@ -421,11 +421,11 @@ void test('a timed Night Rite stays locked while the choices are paused, and its
 void test('every day phase of both scripts has its next step, with or without a timer', () => {
   const CELESTIALS = [
     'grimreaper',
-    'sunspot',
+    'phobos',
     'astrologist',
     'halo',
     'polestar',
-    'oracle',
+    'priest',
     'comet',
   ];
   for (const [roles, script] of [

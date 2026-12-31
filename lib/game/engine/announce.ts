@@ -10,6 +10,7 @@ import { hmsAction } from '../rules/actions.ts';
 import { fateweaverFor, preventedBy } from '../rules/death.ts';
 import { enqueueDeath, pendingDeath } from '../rules/night.ts';
 import { select } from '../rules/fields.ts';
+import { dawnWaits } from '../rules/nightfall.ts';
 import { awaitingTarget, newTargets, targetField } from '../rules/target.ts';
 import {
   role,
@@ -20,7 +21,7 @@ import {
   type Player,
 } from '../types.ts';
 import { automaticWinner, tasks } from './lifecycle.ts';
-import { phaseCommand } from './phases.ts';
+import { dawnBreaks, phaseCommand } from './phases.ts';
 import { rulesFor } from './script.ts';
 import { clean, healthy, nameOf, person, requireThat } from './shared.ts';
 
@@ -267,6 +268,17 @@ function settleTargets(
   });
 }
 
+/** The picks of the script's own that these deaths leave. */
+function settlePicks(
+  g: Game,
+  { picks }: DawnChoices,
+  run: RunStep,
+): DawnTarget[] {
+  const own = rulesFor(g).dawnPicks?.(g, picks);
+  if (own?.command) run(own.command);
+  return own?.asks ?? [];
+}
+
 /** What tonight's Doctor, Eclipse or Pastor does for a player not attacked. */
 function shieldsOf(g: Game) {
   const by = g.players.find((p) => role(p.role)?.team === 'demon')?.role;
@@ -308,20 +320,24 @@ export function dawnPlan(
   const run = (c: Command) => stepCommand(sim, c, now);
   const events = settleDeaths(sim, choices, run);
   const targets = settleTargets(sim, choices, run);
-  // One still missing holds the announcement up, not the plan.
-  delete sim.hms?.targetsOwed;
   const open = targets.find((t) => !t.ask.value);
+  const asked = [...targets, ...settlePicks(sim, choices, run)];
   const dead = sim.players.filter((p) => !p.alive);
-  run({ action: 'dawn' });
+  // Something still missing holds the announcement up, not the plan.
+  const waits = dawnWaits(sim);
+  dawnBreaks(sim, now);
   return {
     events,
-    ...(targets.length && { targets }),
+    ...(asked.length && { targets: asked }),
     announced: sim.dawnAnnouncement?.playerIds ?? [],
+    ...(sim.dawnAnnouncement?.comets && {
+      comets: sim.dawnAnnouncement.comets,
+    }),
     returns: dead.filter((p) => p.alive).map((p) => p.id),
     shields: shieldsOf(g),
     missing:
       events.find((e) => e.missing)?.missing ??
-      (open ? `Choose ${nameOf(g, open.player)}’s new target.` : null),
+      (open ? `Choose ${nameOf(g, open.player)}’s new target.` : waits || null),
     winner: automaticWinner(sim),
   };
 }
@@ -367,5 +383,6 @@ export function announceDawn(
   );
   settleDeaths(g, choices, run);
   settleTargets(g, choices, run);
+  settlePicks(g, choices, run);
   return run({ action: 'dawn' });
 }

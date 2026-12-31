@@ -11,6 +11,7 @@ import { buildFixture } from '../lib/staging/fixtures.ts';
 import { MOTION } from '../lib/motion.ts';
 import {
   bannerKey,
+  cometMoment,
   deathLength,
   deathMoment,
   newestCorrection,
@@ -104,6 +105,60 @@ void test('dawn announces the night deaths in order, and every seat sees the sam
   // Moving through the day keeps the same event, so nothing replays.
   execute(g, host, { action: 'advance' }, NOW + 1);
   assert.equal(deathMoment(view(g, seat, 3, NOW))?.key, moment?.key);
+});
+
+void test('the sunrise after a skipped night says so', () => {
+  const g = buildFixture('discussion', NOW);
+  const sunrise = () => titleMoment(view(g, host, 1, NOW));
+  assert.equal(sunrise()?.skipped, undefined);
+  g.dawnAnnouncement = { id: 'dawn', night: 1, names: [], skipped: true };
+  assert.equal(sunrise()?.skipped, true);
+  g.phase = 'night';
+  assert.equal(sunrise()?.skipped, undefined);
+});
+
+void test('a Comet’s result is one event of its dawn, in the order announced, without a sign of who the Comet is', () => {
+  const g = buildFixture('discussion', NOW);
+  const [visited, other] = g.players;
+  const looks = () =>
+    [host, { id: g.players[4].id, host: false }].map((actor) =>
+      cometMoment(view(g, actor, 1, NOW)),
+    );
+  g.dawnAnnouncement = { id: 'quiet', night: 1, names: [] };
+  assert.deepEqual(looks(), [null, null], 'a dawn without a result');
+  g.dawnAnnouncement = {
+    id: 'dawn',
+    night: 1,
+    names: [visited.name],
+    playerIds: [visited.id],
+    comets: [
+      { player: visited.id, name: visited.name, alignment: 'evil' },
+      { player: other.id, name: other.name, alignment: 'neutral' },
+    ],
+  };
+  const [teller, player] = looks();
+  assert.deepEqual(teller, player);
+  assert.equal(player?.key, 'comet:dawn');
+  assert.deepEqual(
+    player?.results.map((r) => [r.player, r.alignment]),
+    [
+      [visited.id, 'evil'],
+      [other.id, 'neutral'],
+    ],
+  );
+  for (const result of player!.results)
+    assert.deepEqual(Object.keys(result).sort(), [
+      'alignment',
+      'avatar',
+      'backdrop',
+      'name',
+      'player',
+    ]);
+  // The rest of the day keeps the same event; the night has none.
+  execute(g, host, { action: 'advance' }, NOW + 1);
+  assert.deepEqual(looks()[1], player);
+  g.phase = 'night';
+  assert.deepEqual(looks(), [null, null]);
 });
 
 /** Confirm every pending death with the form's defaults. */

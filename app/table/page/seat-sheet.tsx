@@ -3,11 +3,13 @@
 // every correction by hand. The Seats tab, the day page's town and a night
 // task open it with the player's `edit` control. Storyteller only.
 import { useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
+import { Check, Minus, Plus, X } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
 import { BubblePicker } from '@/components/bubble-picker';
 import { CurseMark } from '@/components/curse-mark';
-import { CurseIcon } from '@/components/role-icon';
+import { CurseWarning } from '@/components/curse-warning';
+import { CurseIcon, RoleIcon } from '@/components/role-icon';
+import { RoleName } from '@/components/role-text';
 import { GlossaryText } from '@/components/glossary-text';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { Sheet } from '@/components/ui/sheet';
@@ -187,6 +189,40 @@ function SeatForm({
   );
 }
 
+/** The roles Wukong last named for everybody, each right or wrong. */
+function NamedRoles({
+  guessed,
+}: {
+  guessed: NonNullable<TableContext['game']['players'][number]['guessed']>;
+}) {
+  const right = guessed.roles.filter((x) => x.right).length;
+  return (
+    <section className="seat-sheet-named" aria-label="Roles they named">
+      <h3>
+        {guessed.right
+          ? 'Named every role: all right'
+          : `Named every role: ${right} of ${guessed.roles.length} right`}
+      </h3>
+      <ul>
+        {guessed.roles.map((x) => (
+          <li key={x.player} data-right={x.right || undefined}>
+            <RoleIcon role={x.role} tone="team" />
+            <strong>{x.name}</strong>
+            <span>
+              <RoleName id={x.role} fallback={role(x.role)?.name ?? x.role} />
+            </span>
+            {x.right ? (
+              <Check aria-label="Right" />
+            ) : (
+              <X aria-label="Not right" />
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Everything in the sheet that scrolls. */
 function SeatFields({
   game,
@@ -252,6 +288,11 @@ function SeatFields({
           </span>
         </p>
       )}
+      <CurseWarning
+        warnings={game.curseWarnings}
+        curse={curse?.id}
+        role={character?.id}
+      />
       {seatPicks(control, values).map(draw)}
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A named group of buttons, not form fields. */}
       <div className="seat-life" role="group" aria-label="Life">
@@ -315,6 +356,7 @@ function SeatFields({
           {declared && <li>{declared}</li>}
         </ul>
       )}
+      {player.guessed && <NamedRoles guessed={player.guessed} />}
       {draw({
         ...fieldOf('notes')!,
         label: 'Private notes and reminders',

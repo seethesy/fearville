@@ -17,6 +17,7 @@ import {
 } from '../../../lib/game/night-answers.ts';
 import type { Control, Field, Option } from '../../../lib/game/types.ts';
 import type { GameView } from '../../../lib/game/view.ts';
+import type { Guess } from '../../../components/night-choice/guesses.tsx';
 import type { Values } from './fields.tsx';
 import { controlValues } from './pending.ts';
 
@@ -28,6 +29,8 @@ export type NightDraft = {
   values: Values;
   /** Nobody is chosen tonight, for an ability that may be kept. */
   passed?: boolean;
+  /** The guesses as the Storyteller changed them. */
+  guesses?: Guess[];
   /** Their answer, for one set of picks: other picks have another truth. */
   answer?: AnswerDraft & { for: string };
 };
@@ -40,7 +43,7 @@ export type AnswerForm = {
   spec: NightAnswer;
   /** The player's ability fails, so the answer may be false. */
   unwell: boolean;
-  /** Visiting the Black Hole's player is what makes it fail. */
+  /** Visiting a player whose visitors are feared is what makes it fail. */
   byVisit: boolean;
   /** The true answer in words, or '' where none can be worked out. */
   truth: string;
@@ -68,6 +71,8 @@ export type NightForm = {
   passed: boolean;
   /** The player chose something else than what stands here. */
   overruled: boolean;
+  /** Rows of a player and a role, any number of them. */
+  guesses: { rows: Guess[]; options: Option[] } | null;
   /** Every other field, as the rules and the other fields leave it. */
   fields: Field[];
   /** The fields that make up the answer, where it has fields of its own. */
@@ -80,11 +85,36 @@ export type NightForm = {
 
 const PICKS = ['target', 'target2', 'target3'];
 // Fields that mean something only beside another field's value.
-const ONLY_WITH: Record<string, [string, string]> = {
-  fracturedRole: ['curse', 'fractured'],
-  neighbor: ['invoke', 'yes'],
-  g1role: ['g1player', '*'],
+const ONLY_WITH: Record<string, (v: Values, fields: Field[]) => boolean> = {
+  fracturedRole: (v) => v.curse === 'fractured',
+  learnplayer: (v) => !!v.learn && v.learn !== 'none',
 };
+// What stands with no visit too: whom the ability reaches without one, and the
+// ability Wukong uses in place of it.
+const BESIDE = /^(also_|use$)/;
+// Roles named alone wait for the ability to be used.
+const GUESSED_ROLE = /^g\d+role$/;
+
+/** The guesses of a player and a role, each two fields of the step. */
+function guessForm(
+  control: Control,
+  draft: NightDraft,
+): { rows: Guess[]; options: Option[]; keys: string[] } | null {
+  const players = control.fields.filter((f) => /^g\d+player$/.test(f.key));
+  if (!players.length) return null;
+  const valueOf = (key: string) =>
+    String(control.fields.find((f) => f.key === key)?.value ?? '');
+  return {
+    rows:
+      draft.guesses ??
+      players.map((f) => ({
+        player: String(f.value ?? ''),
+        role: valueOf(f.key.replace('player', 'role')),
+      })),
+    options: (players[0].options ?? []).filter((o) => o.value),
+    keys: players.flatMap((f) => [f.key, f.key.replace('player', 'role')]),
+  };
+}
 export const OVERRIDE = 'Turn on “Override the rules” to do it anyway.';
 
 /** The players a field offers, when that is all it offers. */
@@ -131,12 +161,11 @@ export function nightForm(
   const own = spec?.kind === 'fields' ? spec.fields : [];
   const values: Values = { ...controlValues(control), ...draft.values };
   const override = values.override === true;
-  const shown = (f: Field) => {
-    const [key, value] = ONLY_WITH[f.key] ?? [];
-    return (
-      !key || (value === '*' ? !!values[key] : String(values[key]) === value)
-    );
-  };
+  const guesses = guessForm(control, draft);
+  const shown = (f: Field) =>
+    GUESSED_ROLE.test(f.key)
+      ? values.invoke !== 'no'
+      : (ONLY_WITH[f.key]?.(values, control.fields) ?? true);
 
   // The players the ability chooses. The Storyteller's own pick goes when the
   // rules no longer allow it; the player's stays and says why it cannot be.
@@ -145,7 +174,10 @@ export function nightForm(
   );
   const options = (pickFields[0]?.options ?? []).filter((o) => o.value);
   const mayPass = !!step.mayPass && pickFields.length > 0;
-  const passed = mayPass && (draft.passed ?? !!step.choice?.pass);
+  const sent = pickFields.map((f) => String(f.value ?? '')).filter(Boolean);
+  // A choice may leave the visit out without passing.
+  const stays = !!step.choice && !sent.length;
+  const passed = mayPass && (draft.passed ?? stays);
   const touched =
     draft.passed !== undefined || pickFields.some((f) => f.key in draft.values);
   const optionOf = (id: string) => options.find((o) => o.value === id);
@@ -156,11 +188,10 @@ export function nightForm(
         const o = optionOf(id);
         return !!id && (!touched || (!!o && choosable(o, override)));
       });
-  const sent = pickFields.map((f) => String(f.value ?? '')).filter(Boolean);
   const overruled =
     !!step.choice &&
     touched &&
-    (passed !== !!step.choice.pass ||
+    (passed !== stays ||
       sent.length !== picked.length ||
       sent.some((id) => !picked.includes(id)));
 
@@ -178,30 +209,35 @@ export function nightForm(
       values[f.key] = '';
     return field;
   };
-  const fields = passed
-    ? []
-    : control.fields
-        .filter(
-          (f) =>
-            f.type !== 'hidden' &&
-            f.key !== 'override' &&
-            !(f.key === 'info' && spec && spec.kind !== 'fields') &&
-            !pickFields.includes(f) &&
-            !own.includes(f.key),
-        )
-        .map(settle)
-        .filter(shown);
-  const told = control.fields.filter((f) => own.includes(f.key)).map(settle);
+  const fields = control.fields
+    .filter(
+      (f) =>
+        (!passed || BESIDE.test(f.key)) &&
+        f.type !== 'hidden' &&
+        f.key !== 'override' &&
+        !(f.key === 'info' && spec && spec.kind !== 'fields') &&
+        !pickFields.includes(f) &&
+        !guesses?.keys.includes(f.key) &&
+        !own.includes(f.key),
+    )
+    .map(settle)
+    .filter(shown);
+  const told = control.fields
+    .filter((f) => own.includes(f.key))
+    .map(settle)
+    .filter(shown);
 
   const least = step.mayPickFewer ? 1 : pickFields.length;
   const enough = passed || picked.length >= least;
-  const answer =
+  const asked =
     spec &&
     !passed &&
     enough &&
-    (!spec.when || String(values[spec.when.field]) === spec.when.value)
-      ? answerForm(game, spec, picked, draft)
+    (!spec.when || String(values[spec.when.field]) === spec.when.value) &&
+    (!spec.by || spec.by.values.includes(String(values[spec.by.field])))
+      ? answerForm(game, spec, picked, values, draft)
       : null;
+  const answer = asked?.unwell || !spec?.failing ? asked : null;
 
   const blocked = picked
     .map(optionOf)
@@ -219,6 +255,8 @@ export function nightForm(
           .filter(Boolean)
           .join(' '),
       };
+    if (guesses?.rows.some((x) => !x.player !== !x.role))
+      return { at: 'fields', text: 'Complete each guess, or remove it.' };
     const empty = fields.find((f) => needed(f) && !values[f.key]);
     if (empty) return { at: 'fields', text: `Choose: ${empty.label}.` };
     if (!answer) return null;
@@ -248,11 +286,21 @@ export function nightForm(
     passed,
     overruled,
     fields,
+    guesses,
     told,
     answer,
     missing,
     payload: {
       ...all,
+      ...(guesses && {
+        ...Object.fromEntries(guesses.keys.map((key) => [key, ''])),
+        ...Object.fromEntries(
+          guesses.rows.flatMap((x, i) => [
+            [`g${i + 1}player`, x.player],
+            [`g${i + 1}role`, x.role],
+          ]),
+        ),
+      }),
       ...Object.fromEntries(pickFields.map((f, i) => [f.key, picked[i] ?? ''])),
       ...(answer && answer.spec.kind !== 'fields'
         ? { info: answerText(answer.spec, settledPick(answer)) }
@@ -265,7 +313,8 @@ export function nightForm(
 // A field the command cannot do without.
 const needed = (f: Field) =>
   !!f.required ||
-  ['curse', 'fracturedRole', 'g1role', 'invoke'].includes(f.key);
+  GUESSED_ROLE.test(f.key) ||
+  ['curse', 'fracturedRole', 'invoke'].includes(f.key);
 
 /** The answer as the command carries it, or null while unsettled. */
 export function settledPick(a: AnswerForm): AnswerPick | null {
@@ -284,6 +333,7 @@ function answerForm(
   game: GameView,
   spec: NightAnswer,
   picked: string[],
+  values: Values,
   draft: NightDraft,
 ): AnswerForm {
   const seats = picked.map(
@@ -291,12 +341,15 @@ function answerForm(
   );
   const byVisit = !spec.fails && seats.some((s) => spec.fearedAt.includes(s));
   const unwell = spec.fails || byVisit;
-  const truth = spec.truths[seatsKey(seats)] ?? spec.truths[''];
-  const key = `${seatsKey(seats)}:${unwell}`;
+  const at = spec.by ? String(values[spec.by.field]) : seatsKey(seats);
+  const truth = spec.truths[at] ?? spec.truths[''];
+  const key = `${at}:${unwell}`;
   const theirs = draft.answer?.for === key ? draft.answer : null;
   const open = truth?.open ? answerLabel(spec, truth) : '';
+  // Who visited whom starts from the truth, which the Storyteller changes
+  // line by line.
   const start: AnswerDraft =
-    unwell && !open
+    unwell && !open && spec.kind !== 'visits'
       ? (suggestedAnswer(spec, truth) ?? {
           values: null,
           count: suggestedCount(spec, truth),
@@ -315,7 +368,12 @@ function answerForm(
           ? answerLabel(spec, truth)
           : '',
     told: theirs ? { values: theirs.values, count: theirs.count } : start,
-    suggested: unwell && !open && !theirs && !!(start.values ?? start.count),
+    suggested:
+      unwell &&
+      !open &&
+      !theirs &&
+      spec.kind !== 'visits' &&
+      !!(start.values ?? start.count),
     differs: false,
     honest: false,
     open,

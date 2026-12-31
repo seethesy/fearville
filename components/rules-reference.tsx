@@ -14,13 +14,14 @@ import { ADVANCED_PATH, advancedSections } from '@/lib/game/advanced-rules';
 import { GLOSSARY } from '@/lib/game/glossary';
 import {
   ADVANCED_RULES,
-  HOW_TO_PLAY,
   REFERENCE_SCRIPTS,
   SECTION_IDS,
   guidesOf,
+  howToPlay,
   referenceSections,
   riteGuideAnchor,
   sectionOf,
+  type ReferenceScript,
 } from '@/lib/game/rules-reference';
 import { goTo, keepAddress } from '@/lib/page-change';
 
@@ -32,7 +33,13 @@ const TEAM_COLORS: Record<string, string> = {
 };
 const teamNames = new RegExp(`(${Object.keys(TEAM_COLORS).join('|')})`, 'g');
 
-function SharedReference({ riteGuides }: { riteGuides: string[] }) {
+function SharedReference({
+  script,
+  riteGuides,
+}: {
+  script: ReferenceScript;
+  riteGuides: string[];
+}) {
   const examples = useContext(GlossaryExamples);
   const live = useLiveText();
   const { edit } = useTextEditor();
@@ -40,7 +47,7 @@ function SharedReference({ riteGuides }: { riteGuides: string[] }) {
   return (
     <>
       <RulesCard id={SECTION_IDS.howToPlay} title="How to Play">
-        {HOW_TO_PLAY.map(({ id, title, body }) => (
+        {howToPlay(script).map(({ id, title, body }) => (
           <RulesPart key={id} id={id} title={title}>
             <p>
               {body.split(teamNames).map((part) =>
@@ -174,7 +181,7 @@ export function RulesReference({
     >
       {(script, { soon }) => (
         <>
-          <SharedReference riteGuides={riteGuides} />
+          <SharedReference {...{ script, riteGuides }} />
           <AdvancedRow onOpen={onAdvanced && (() => onAdvanced())} />
           {soon && <SoonRoles />}
           <RulesRoles

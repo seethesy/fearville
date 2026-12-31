@@ -1,3 +1,10 @@
+// What keeps a Divine Celestials player alive, and what a death sets off.
+//
+// A visit that was sent on is applied when the ability is settled, so a queued
+// death already names whom it reached. Then the first of these that applies
+// prevents it: the living lover of a Star-crossed player, the Celestial by
+// day, an extra life. An ability that a role of older tables has to save
+// somebody comes before all three.
 import {
   uuid,
   HMS_ROLES,
@@ -7,16 +14,22 @@ import {
   type Command,
 } from '../types.ts';
 import { person, log, nameOf, requireThat, healthy } from '../engine/shared.ts';
-import {
-  hms,
-  team,
-  clean,
-  roleName,
-  isGood,
-  fearUntilDawn,
-} from '../rules/shared.ts';
+import { hms, clean, roleName, fearUntilDawn } from '../rules/shared.ts';
 import { enqueueDeath } from '../rules/night.ts';
 import { vengefulDied } from '../rules/vengeful.ts';
+import { auroraDied, missingNumber } from './aurora.ts';
+import {
+  CELESTIAL,
+  celestialDrunkOptions,
+  isWorkingCelestial,
+  keptByCelestial,
+} from './celestial.ts';
+import { isisDied, isisReceives } from './isis.ts';
+import { lokiFollows } from './loki.ts';
+import { missingList, tulipDeath, tulipDied } from './red-tulip.ts';
+import { dropMarks } from './wukong.ts';
+import { keptByLover, loverLost, LOVER_LIVES } from './star-crossed.ts';
+/** What prevents this death, or nothing. */
 export function prevent(g: Game, d: DeathItem) {
   const v = person(g, d.player);
   // The Eclipse stops every night death of their player tonight.
@@ -27,37 +40,28 @@ export function prevent(g: Game, d: DeathItem) {
   const nova = hms(g).nova;
   if (d.night && nova?.night === g.night && nova.players.includes(v.id))
     return 'the Nova';
+  if (keptByLover(g, v, d)) return LOVER_LIVES;
+  if (keptByCelestial(g, v, d)) return CELESTIAL;
   if ((v.extraLife ?? 0) > 0) return 'an extra life';
-  if (!d.night && isGood(v) && celestialShield(g, v)) return 'the Celestial';
   return '';
 }
-// A living, healthy Celestial saves the first other Good player who
-// would die by day, once per game (the Celestial's `used`).
-export function celestialShield(g: Game, v: Player) {
-  return g.players.find(
-    (q) =>
-      q.role === 'celestial' &&
-      q.id !== v.id &&
-      q.alive &&
-      healthy(q) &&
-      !q.used,
-  );
+/** What keeps a player alive, as the Storyteller reads it, where one act may
+ * kill whoever does it. */
+const KEPT: Record<string, string> = {
+  [LOVER_LIVES]: 'their lover was alive',
+  [CELESTIAL]: 'the Celestial was alive',
+};
+/** Several deaths by one act are judged as things stood before the first. */
+export function judgeTogether(g: Game, deaths: readonly DeathItem[]) {
+  for (const d of deaths) {
+    d.act = deaths[0].id;
+    const kept = KEPT[prevent(g, d)];
+    if (kept) d.spare = kept;
+  }
 }
-// The Priest never returns themselves.
 // Players an executed Red Giant may fear.
 export function redGiantOptions(g: Game, v: Player) {
   return g.players.filter((q) => q.id !== v.id && q.alive && !q.departed);
-}
-// Villagers an executed Celestial may make Drunk: uncursed, alive.
-export function celestialDrunkOptions(g: Game, v: Player) {
-  return g.players.filter(
-    (q) =>
-      q.id !== v.id &&
-      q.alive &&
-      !q.departed &&
-      team(q.role) === 'townsfolk' &&
-      !q.curse,
-  );
 }
 export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {
   if (v.role === 'zealot')
@@ -75,8 +79,11 @@ export function validateTriggers(g: Game, v: Player, d: DeathItem, c: Command) {
       'Choose the living player the Red Giant fears.',
     );
   }
+  if (tulipDeath(g, v, d) === 'fails')
+    requireThat(!missingList(c), missingList(c));
+  requireThat(!missingNumber(g, v, d, c), missingNumber(g, v, d, c));
   const drunk = clean(c.celestialDrunk);
-  if (v.role === 'celestial' && d.cause === 'execution' && healthy(v)) {
+  if (d.cause === 'execution' && isWorkingCelestial(g, v)) {
     const options = celestialDrunkOptions(g, v);
     requireThat(
       drunk ? options.some((q) => q.id === drunk) : !options.length,
@@ -97,7 +104,7 @@ export function afterKill(
   if (con?.linked && con.members.includes(v.id))
     for (const m of con.members)
       if (m !== v.id && c['link_' + m] === true && person(g, m).alive)
-        enqueueDeath(g, m, 'Constellation link', { ready: true });
+        enqueueDeath(g, m, 'Constellation link', { ready: true, act: d.id });
   // The Zealot's death always grants the Storyteller an ability, even drunk.
   if (v.role === 'zealot') {
     const granted = clean(c.zealotRole);
@@ -114,9 +121,8 @@ export function afterKill(
       now,
     );
   }
-  if (v.role === 'celestial' && d.cause === 'execution' && healthy(v)) {
-    // One uncursed Villager the Storyteller picks gets
-    // the Drunk curse. Nobody else is feared.
+  if (d.cause === 'execution' && isWorkingCelestial(g, v)) {
+    // Nobody is told, the new Drunk included.
     const drunk = clean(c.celestialDrunk);
     if (drunk) person(g, drunk).curse = 'drunk';
     log(
@@ -172,6 +178,13 @@ export function afterKill(
       now,
     );
   }
+  judgeTogether(g, isisDied(g, v, d, now));
+  isisReceives(g, v, d, now);
+  loverLost(g, v, now);
+  lokiFollows(g, v, now);
+  tulipDied(g, v, d, c, now);
+  auroraDied(g, v, d, c, now);
+  dropMarks(g, v.id);
   if (v.role === 'moonshiner')
     log(g, 'The Moonshiner died: you may sober up the Fools at any time.', now);
   vengefulDied(g, v, d, now);

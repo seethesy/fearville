@@ -6,10 +6,17 @@ import {
   targetCount,
   livingNeighbors,
   actsAs,
+  freeMarks,
+  knownMark,
+  taskFor,
   werewolfCap,
 } from '../rules/shared.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
 import { cursePick } from '../rules/curses.ts';
+import { oracleSpec } from './oracle.ts';
+import { prophetSpec } from './prophet.ts';
+import { vayuSpec } from './vayu.ts';
+import { wukongSpec } from './wukong.ts';
 export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
   const s = hms(g);
   const me = g.players.find((p) => p.id === t.player);
@@ -33,7 +40,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
     `Choose ${n === 1 ? 'a player' : n + ' different players'}`;
   switch (r) {
     case 'stargazer':
-      // Night 1 only: later nights the Stargazer just learns.
+      // Their first night only: later nights the Stargazer just learns.
       if (!base.count) return null;
       return {
         ...base,
@@ -42,16 +49,14 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
           : 'Choose a player to watch for the rest of the game.',
         eligible: (q) => living(q) && notMe(q),
       };
-    // Invoking is optional; Confirm invokes, Pass stays silent.
     case 'prophet':
-      return {
-        ...base,
-        optional: true,
-        label: lost
-          ? 'Confirm to use your ability, or pass.'
-          : 'Invoke your prophecy? Confirm to learn which Haunts and Horror are in play: you and one of your neighbors will then face death on Night 2. Pass to stay silent.',
-        eligible: () => false,
-      };
+      return prophetSpec(g, me, base, lost);
+    case 'vayu':
+      return vayuSpec(g, me, base);
+    case 'wukong':
+      return wukongSpec(g, me, base, (role) =>
+        choiceSpec(g, taskFor(role, me, [])),
+      );
     case 'sunspot': {
       const near = livingNeighbors(g, me);
       return {
@@ -65,8 +70,17 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
       return {
         ...base,
         label:
-          'Choose a player. Every Good player who visits them tonight is feared.',
-        eligible: living,
+          base.count === 1
+            ? 'Choose another player. If they are a Villager, they are Sinful while you are alive.'
+            : 'Choose 2 different players. The Villagers among them are Sinful while you are alive.',
+        eligible: (q) => living(q) && notMe(q),
+      };
+    case 'phobos':
+      return {
+        ...base,
+        label:
+          'Choose another player. Anyone else who visits them tonight is feared.',
+        eligible: (q) => living(q) && notMe(q),
       };
     case 'illomen': {
       // Any living player; the Amnesiac is a setup-only curse.
@@ -97,18 +111,13 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         ...base,
         optional: true,
         label: lost
-          ? pick(1) + ', or pass.'
-          : 'Twice per game: choose a player to learn whether they are a Villager, or pass to save it.',
-        eligible: (q) => living(q) && notMe(q),
+          ? 'Confirm to use your ability, or pass.'
+          : 'Once per game: confirm to learn who every player visited tonight, or pass to save it.',
+        once: { ask: 'Learn who every player visited tonight?' },
+        eligible: () => false,
       };
     case 'oracle':
-      return {
-        ...base,
-        label: lost
-          ? pick(1)
-          : 'Choose a dead player to learn their alignment.',
-        eligible: dead,
-      };
+      return oracleSpec(g, me, base);
     case 'halo':
       return {
         ...base,
@@ -123,7 +132,7 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         optional: true,
         label: lost
           ? pick(1) + ', or pass.'
-          : 'Once per game: choose a player. At dawn everyone learns whether they are Evil. Or pass to save it.',
+          : 'Once per game: choose a player. At dawn everyone learns their alignment. Or pass to save it.',
         once: { ask: 'Visit {who}?' },
         eligible: (q) => living(q) && notMe(q),
       };
@@ -143,10 +152,17 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
               r === 'medium'
                 ? 'to reach tonight'
                 : r === 'gravedigger'
-                  ? 'whose ability you adopt at dawn'
+                  ? 'whose ability you have from tomorrow'
                   : 'to bring back at dawn'
             }, or pass to save it.`,
         once: { ask: 'Visit {who}?' },
+        eligible: dead,
+      };
+    case 'loki':
+      return {
+        ...base,
+        label:
+          'Choose a dead player. At dawn you become their role, win condition included.',
         eligible: dead,
       };
     case 'miasma':
@@ -155,11 +171,28 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         label: 'Choose a player to infect with the plague.',
         eligible: (q) => living(q) && notMe(q),
       };
-    case 'grimreaper':
+    case 'grimreaper': {
+      const free = freeMarks(g, me);
       return {
         ...base,
         label: 'Choose a player to mark for death.',
-        eligible: (q) => living(q) && notMe(q) && !q.marked,
+        eligible: (q) => living(q) && notMe(q) && !knownMark(g, me, q.id),
+        ...(free.length && {
+          min: 0,
+          also: {
+            label:
+              'Mark revived players too, without a visit. You may leave this empty.',
+            eligible: (q) => free.includes(q),
+          },
+        }),
+      };
+    }
+    case 'solareclipse':
+      return {
+        ...base,
+        label:
+          'Choose a player. They are feared until they die during tomorrow’s Discovery.',
+        eligible: (q) => living(q) && notMe(q),
       };
     case 'werewolf':
       if (!base.count) return null;
@@ -193,14 +226,13 @@ export function choiceSpec(g: Game, t: Task): ChoiceSpec | null {
         eligible: () => false,
       };
     case 'dreameater':
-      // One optional guess a night, from the second night.
+      // From the second night; the same player never twice in a night.
       return {
         ...base,
         guesses: 'free',
-        guessLimit: 1,
         optional: true,
         label:
-          'You may guess one player’s character. If you are right, they die. Three wrong guesses in total and you die. Or pass.',
+          'Visit any number of players and guess each one’s role. Everyone you guess correctly dies. After 3 wrong guesses in the game, you die.',
         eligible: (q) => living(q) && notMe(q),
       };
     case 'nightmare': {

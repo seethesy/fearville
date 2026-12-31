@@ -72,10 +72,14 @@ const playerActions = new Set([
   'researcherDeclare',
   'hagDeclare',
   'astrophage',
+  'amaterasu',
   'reap',
+  'wukongGuess',
+  'redTulip',
   'fateweaverPref',
   'magistrateDeclare',
   'polestar',
+  'dyingStar',
 ]);
 
 export function canApplyLatest(actor: Actor, command: Command): boolean {

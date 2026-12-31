@@ -10,7 +10,7 @@ import {
 import { teamStrength, BALANCE_MARGIN } from '../lib/game/hof/strength.ts';
 import {
   CURSES,
-  HOF_COUNTS,
+  TEAM_COUNTS,
   newGame,
   newPlayer,
   role,
@@ -54,14 +54,14 @@ void test('24 presets, three per Standard 8–10 and Plus 8–12 count', () => {
 for (const p of ROLE_PRESETS)
   void test(`${p.version} ${p.players} “${p.name}” is a valid, Balanced setup`, () => {
     const [villagers, cursed, travelers, haunts, horrors] =
-      HOF_COUNTS[p.players];
+      TEAM_COUNTS[p.players];
     const team = (id: string) => role(id)?.team;
     const count = (t: Team) => p.roles.filter((id) => team(id) === t).length;
     assert.equal(p.roles.length, p.players, 'one role per seat');
     assert.deepEqual(
       COLUMNS.map(count),
       [villagers, travelers, haunts, horrors],
-      'team counts match HOF_COUNTS',
+      'team counts match TEAM_COUNTS',
     );
     const roster = scriptRoles(p.version).map((r) => r.id);
     for (const id of p.roles) assert.ok(roster.includes(id), `${id} in roster`);

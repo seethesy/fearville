@@ -1,3 +1,4 @@
+import '../../app/styles/setup.css';
 import { expect, inject, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -23,11 +24,18 @@ async function open(
     roleSet,
     online = true,
     script,
-  }: { roleSet?: RoleSet; online?: boolean; script?: GameView['script'] } = {},
+    ownCurses,
+  }: {
+    roleSet?: RoleSet;
+    online?: boolean;
+    script?: GameView['script'];
+    ownCurses?: number;
+  } = {},
 ) {
   const { lobby } = inject('tables');
   const table = {
     ...lobby,
+    ownCurses: ownCurses ?? lobby.ownCurses,
     roleSet: roleSet ?? null,
     script: script ?? lobby.script,
   };
@@ -38,7 +46,12 @@ async function open(
     sent.push({ ...set });
     const response = await answer();
     if (response.ok)
-      table.roleSet = { preset: null, roles: set.roles, curses: set.curses };
+      table.roleSet = {
+        preset: null,
+        roles: set.roles,
+        curses: set.curses,
+        ...(set.together && { together: true }),
+      };
     return response;
   });
   const picker = () => (
@@ -206,6 +219,73 @@ const VILLAGERS = [
   'doctor',
   'vigilante',
 ];
+
+test('a Celestial asks for two more curses, never Drunk, as it is chosen', async () => {
+  const { sent } = await open(() => Response.json({}), {
+    script: 'celestialsPlus',
+    ownCurses: 0,
+  });
+  await expect.element(heading(/^Curses · 0 \/ 0$/)).toBeVisible();
+  await tile('Celestial').click();
+  await expect.element(heading(/^Curses · 0 \/ 2$/)).toBeVisible();
+  const drunk = tile('Drunk, hidden curse');
+  await expect.element(drunk).toHaveAttribute('aria-disabled', 'true');
+  await drunk.click({ force: true });
+  await expect
+    .element(page.getByRole('note', { name: 'Drunk card' }))
+    .toHaveTextContent('The 2 curses a Celestial adds are never Drunk.');
+  await tile('Sinful, hidden curse').click();
+  await expect.poll(() => sent.at(-1)?.curses).toEqual(['sinful']);
+});
+
+test('a curse is chosen twice only when there are too few, and a third tap takes both out', async () => {
+  const { sent } = await open(() => Response.json({}), {
+    script: 'celestialsPlus',
+    ownCurses: 4,
+    roleSet: {
+      preset: null,
+      roles: ['celestial'],
+      curses: ['drunk', 'sinful', 'vengeful', 'fractured'],
+    },
+  });
+  await tile('Amnesiac, known curse').click();
+  await expect.element(heading(/^Curses · 5 \/ 6$/)).toBeVisible();
+  await tile('Vengeful, known curse').click();
+  const twice = tile('Vengeful, known curse, chosen 2 times');
+  await expect.element(twice).toHaveTextContent('×2');
+  await expect.element(heading(/^Curses · 6 \/ 6$/)).toBeVisible();
+  await twice.click();
+  await expect
+    .poll(() => sent.at(-1)?.curses)
+    .toEqual(['drunk', 'sinful', 'fractured', 'amnesiac']);
+});
+
+test('two roles that are kept apart say why, with an override to play with both', async () => {
+  const { sent } = await open(() => Response.json({}), {
+    script: 'holyMoonStars',
+    roleSet: { preset: null, roles: ['celestial'], curses: [] },
+  });
+  const apart = page.getByRole('region', { name: 'Roles kept apart' });
+  await expect.element(apart).not.toBeInTheDocument();
+  // With nothing to say it leaves no gap of its own above the Villagers.
+  const box = (selector: string) =>
+    document.querySelector(selector)!.getBoundingClientRect();
+  expect(box('.kept-apart + .panel').top - box('.role-counts').bottom).toBe(16);
+  await tile('Black Hole').click();
+  await expect
+    .element(apart)
+    .toHaveTextContent(
+      /The Black Hole and the Celestial are kept apart\. The Celestial brings 2 more curses/,
+    );
+  const override = page.getByRole('checkbox', { name: 'Override the rules' });
+  await expect.element(override).not.toBeChecked();
+  await override.click();
+  await expect.element(override).toBeChecked();
+  await expect.poll(() => sent.at(-1)?.together).toBe(true);
+  // It goes with one of the two.
+  await tile('Black Hole').click();
+  await expect.element(apart).not.toBeInTheDocument();
+});
 
 test('the tiles stand by main category, then from the weakest to the strongest', async () => {
   const table = { ...inject('tables').lobby, script: 'horrors' as const };

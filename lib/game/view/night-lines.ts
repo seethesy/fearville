@@ -1,8 +1,8 @@
 // One line for each lantern on the Storyteller's path of the night: what a
 // finished task came to, or what its player has chosen while it waits. Host
 // only: both name what players do at night.
-import { curseDef, role, type Game } from '../types.ts';
-import { nameOf } from '../engine/shared.ts';
+import { curseDef, type Game } from '../types.ts';
+import { guessLine, nameOf, usedLine } from '../engine/shared.ts';
 import { choiceSpec, type Task } from '../hms.ts';
 
 const names = (g: Game, ids: (string | undefined)[]) =>
@@ -20,6 +20,7 @@ export function resultLine(g: Game, key: string): string | undefined {
   return (
     [
       names(g, r.to ?? []),
+      r.also && `free: ${names(g, r.also)}`,
       r.answer && `“${r.answer}”${r.untrue ? ' (false)' : ''}`,
       !r.answer && r.untrue && 'false',
     ]
@@ -41,14 +42,14 @@ export function sentLine(g: Game, t: Task): string | undefined {
   return (
     [
       names(g, [c.target, c.target2, c.target3]),
+      c.also?.length && `free: ${names(g, c.also)}`,
       pick,
-      ...(c.guesses ?? []).map(
-        (x) => `${nameOf(g, x.player)} as ${role(x.role)?.name ?? x.role}`,
-      ),
+      ...(c.guesses ?? []).map((x) => guessLine(g, x)),
       c.text && `“${c.text}”`,
       c.flag && 'hidden',
+      c.use && usedLine(g, c.use),
     ]
       .filter(Boolean)
-      .join(' · ') || 'Sent'
+      .join(' · ') || 'to use it tonight'
   );
 }

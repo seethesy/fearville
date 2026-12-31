@@ -4,6 +4,7 @@ import './hub.css';
 import './styles/shell.css';
 import './styles/scenes.css';
 import './styles/table-top.css';
+import './styles/oracle.css';
 import './styles/table-marks.css';
 import './styles/overlays.css';
 import './styles/gate.css';

@@ -9,8 +9,10 @@ import { revealKind } from '@/lib/game/ability-kinds';
 import { GlossaryText } from '@/components/glossary-text';
 import { RoleAbility, RoleName } from '@/components/role-text';
 import { RoleTipsPanel } from '@/components/role-tips';
+import { WukongCard, type Holdings } from '@/components/wukong-card';
 import { useReducedMotion } from '@/hooks/use-motion';
 import type { GameView } from '@/lib/game/view';
+import { role } from '@/lib/game/types';
 import { MOTION } from '@/lib/motion';
 import { playSound } from '@/components/hub/sound';
 import {
@@ -23,6 +25,7 @@ import {
 } from '@/lib/role-reveal';
 
 type Character = NonNullable<GameView['character']>;
+type DeadRoles = GameView['deadRoles'];
 
 const TIMING = {
   '--reveal-rise': `${MOTION.revealRise}ms`,
@@ -41,6 +44,9 @@ const TIMING = {
  */
 export function RoleRevealCard({
   character,
+  dead,
+  held,
+  onNameRoles,
   script,
   open,
   dealt = false,
@@ -51,6 +57,12 @@ export function RoleRevealCard({
   finalFocus,
 }: {
   character: Character;
+  /** Who the dead players were, for a character that learns it (Loki). */
+  dead?: DeadRoles;
+  /** The abilities and lives a character has gained (Wukong). */
+  held?: Holdings | null;
+  /** Opens the list they name everybody's role in. */
+  onNameRoles?: () => void;
   /** The table's script, whose tips for the role can be edited. */
   script?: string;
   open: boolean;
@@ -174,7 +186,10 @@ export function RoleRevealCard({
             >
               {faceShown && (
                 <>
-                  <CardFace id={faceId} {...{ character, script }} />
+                  <CardFace
+                    id={faceId}
+                    {...{ character, dead, held, onNameRoles, script }}
+                  />
                   <div className="role-reveal-actions">
                     {onRules && (
                       <button
@@ -215,14 +230,42 @@ export function RoleRevealCard({
   );
 }
 
+/** The real role of each dead player, as the viewer's ability tells them. */
+function TheDead({ dead }: { dead: NonNullable<DeadRoles> }) {
+  return (
+    <section className="role-reveal-told">
+      <h3>Roles of the dead</h3>
+      {dead.length ? (
+        <ul className="role-reveal-dead">
+          {dead.map((d) => (
+            <li key={d.player}>
+              <RoleIcon role={d.role} tone="team" />
+              <strong>{d.name}</strong>
+              <RoleName id={d.role} fallback={role(d.role)?.name ?? ''} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Nobody has died.</p>
+      )}
+    </section>
+  );
+}
+
 /** What the card says: the only part of it that differs between players. */
 function CardFace({
   id,
   character,
+  dead,
+  held,
+  onNameRoles,
   script,
 }: {
   id: string;
   character: Character;
+  dead?: DeadRoles;
+  held?: Holdings | null;
+  onNameRoles?: () => void;
   script?: string;
 }) {
   const icons = character.roles?.map((r) => r.id) ?? [character.id];
@@ -238,11 +281,11 @@ function CardFace({
     <div id={id} className="role-reveal-details" tabIndex={0}>
       <div className="role-reveal-icons">
         {icons.map(
-          (role) =>
-            role && (
-              <span key={role} className="role-reveal-icon">
+          (own) =>
+            own && (
+              <span key={own} className="role-reveal-icon">
                 {/* The viewer's own role, whose team the card names. */}
-                <RoleIcon role={role} tone="team" />
+                <RoleIcon role={own} tone="team" />
                 {/* A role with no night choice card shows its ability's
                     mark here, still. */}
                 {mark && <AbilityMark kind={mark} />}
@@ -284,6 +327,8 @@ function CardFace({
           ))}
         </section>
       )}
+      {dead && <TheDead dead={dead} />}
+      {held && <WukongCard {...{ held, onNameRoles }} />}
       <RoleTipsPanel
         tips={character.tips}
         script={script}

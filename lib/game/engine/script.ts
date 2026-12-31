@@ -8,6 +8,7 @@ import type {
   HmsState,
   NightChoice,
   NightResult,
+  CurseWarning,
   SetupCheck,
   DeathItem,
   Nomination,
@@ -17,7 +18,11 @@ import type {
   Actor,
   Field,
 } from '../types.ts';
-import type { Task } from '../rules/shared.ts';
+import type { Ledger, Task } from '../rules/shared.ts';
+import type { DawnNews } from '../dawn-news.ts';
+import type { DawnChoices, DawnTarget } from '../dawn-plan.ts';
+import type { OracleSheet } from '../oracle.ts';
+import type { NightFields } from '../rules/settled.ts';
 import type { ChoiceSpec } from '../rules/choices.ts';
 import type { AnswerParts } from '../rules/night-answer.ts';
 /**
@@ -47,7 +52,7 @@ export type ResolveAbilityContext = {
   isST: boolean;
   pass: boolean;
   once: () => void;
-  holder: Player; // whose limited uses this ability spends
+  holder: Ledger; // whose limited uses this ability spends
   count: number;
   // What the task came to, for the Storyteller's path of the night.
   came?: (result: NightResult) => void;
@@ -84,8 +89,9 @@ export type ClaimRule = {
   one?: boolean;
   /** Too late for this target: it does nothing any more. */
   lost?(target: Player): boolean;
-  /** The public line once it works. */
-  result(g: Game, target: string): string;
+  /** The public line once it works. Without the player who declares, where
+   * the line names them it says `{who}`. */
+  result(g: Game, target: string, player?: string): string;
   /** Carries it out and tells the table. The Storyteller's summary, or ''
    * for the public line. */
   works(g: Game, claim: Claim, c: Command, now: number): string;
@@ -120,11 +126,51 @@ export interface ScriptRules {
   retiredRoles?: readonly RoleDef[];
   tasks(g: Game): Task[];
   choice(g: Game, t: Task): ChoiceSpec | null;
-  beginNight?(g: Game): void;
+  beginNight?(g: Game, now: number): void;
+  /** Why a night asks nothing of a player who would act by their role; with
+   * no player, what the Storyteller is told about it. */
+  nightNote?(g: Game, p: Player | null): string;
+  /** What the Storyteller still has to settle before the coming night. */
+  nightWaits?(g: Game): string;
+  /** The same before the next dawn, whether or not the night is played. */
+  dawnWaits?(g: Game): string;
+  /** What the dawn screen asks besides the deaths, with what is picked so far,
+   * and the command that settles it once nothing is missing. */
+  dawnPicks?(
+    g: Game,
+    picks: DawnChoices['picks'],
+  ): { asks: DawnTarget[]; command?: Command };
+  /** Whether a night task of the script's own needs nothing from the
+   * Storyteller; undefined leaves it to the shared rules. */
+  settled?(
+    g: Game,
+    t: Task,
+    p: Player,
+    fields: NightFields,
+  ): boolean | undefined;
+  /** Curses that suit a role badly at this table. The Storyteller alone reads
+   * them, and they block nothing. */
+  curseWarnings?(g: Game): CurseWarning[];
+  /** The Oracles' questions to approve before the coming night. */
+  questionSheets?(g: Game): OracleSheet[];
   /** The Medium, whose choice wakes a dead player the moment it is known. */
   medium?: MediumRules;
+  /** The choice that answers to everybody else's: its round opens once those
+   * are final, and the night goes on after it. */
+  lastChoice?: {
+    /** The least time it stays open. */
+    seconds: number;
+    /** Whether a round has still to open tonight. */
+    due(g: Game): boolean;
+    open(g: Game, deadline: number): void;
+    /** Whether this player is still waiting for theirs. */
+    waits(g: Game, p: Player): boolean;
+  };
   keepVisits?: boolean;
+  /** Whoever this visit reaches in place of the player it was meant for. */
   redirect?(g: Game, p: Player, r: string, id: string): Player | undefined;
+  /** The role whose ability `redirect` is, as the Storyteller reads it. */
+  redirectedBy?: string;
   resolve(
     g: Game,
     t: Task,
@@ -135,7 +181,6 @@ export interface ScriptRules {
   prevent(g: Game, d: DeathItem): string;
   guardian?(g: Game, p: Player): Player | undefined;
   bodyguard?(g: Game, p: Player): Player | undefined;
-  shield?(g: Game, p: Player): Player | undefined;
   validateDeath(g: Game, p: Player, d: DeathItem, c: Command): void;
   afterKill(g: Game, p: Player, d: DeathItem, c: Command, now: number): void;
   action(
@@ -144,7 +189,13 @@ export interface ScriptRules {
     c: Command,
     now: number,
   ): string | null;
-  dawn?(g: Game, now: number): void;
+  /** What the night leaves for the morning, and what the town is told of it. */
+  dawn?(g: Game, now: number): DawnNews | void;
+  /** A player has left the table for good, during the game. */
+  left?(g: Game, p: Player, now: number): void;
+  /** What has to happen before Discovery is over, however it ends. Returns why
+   * it can't be over yet, or ''. */
+  endDiscovery?(g: Game, now: number): string;
   reviewSeconds?(g: Game): number;
   tally?(g: Game, b: Nomination, at: number, corrected?: string): void;
   /** The one answer a role replaces when this vote is counted, as things
@@ -167,7 +218,6 @@ export interface ScriptRules {
   presets?: boolean;
   detective?: boolean;
   automaticClues?: boolean;
-  adjacentOnly?: boolean;
   deathMarks?: boolean;
   hiddenRoles?: boolean;
   poisonedFear?: boolean;

@@ -3,8 +3,10 @@ import { UserError } from '../../http/response.ts';
 import { parseTimer, TIMER_MAX, TIMER_MIN } from '../timer-format.ts';
 import { assignAvatars } from '../avatars.ts';
 import {
+  keptApart,
   role,
   scriptRoles,
+  teamsIn,
   newPlayer,
   maxPlayers,
   playerRange,
@@ -17,6 +19,12 @@ import {
   standardCounts,
   CURSES,
   curseDef,
+  cursesWith,
+  curseRepeats,
+  repeatsIn,
+  ownCurses,
+  setupCounts,
+  SECOND_ROLES,
   type Team,
   type Game,
   type Actor,
@@ -27,12 +35,19 @@ import { presetById, presetsFor } from '../rules/presets.ts';
 import { CHARGED } from '../rules/identity.ts';
 import {
   checkHofRetired,
+  fracturedHolders,
   hofApplyCurses,
   hofCheckPicks,
 } from '../rules/setup.ts';
-
 import { renumberSeats } from '../seat-order.ts';
 import { requireThat, clean, log, person } from './shared.ts';
+/** The Storyteller's override for roles that are kept apart. It lasts until
+ * one of the two is taken out. */
+function playedTogether(g: Game, c: Command, roles: string[]) {
+  const wanted =
+    typeof c.together === 'boolean' ? c.together : g.roleSet?.together;
+  return wanted && keptApart(roles).length ? { together: true as const } : {};
+}
 export function setupCommand(
   g: Game,
   actor: Actor,
@@ -106,11 +121,8 @@ export function setupCommand(
       );
       const distribution = {} as Record<Team, number>;
       for (const team of TEAM_ORDER) {
-        // Teams the script does not use (Fools in every script, Divine
-        // Celestials Travelers) stay at zero.
-        const count = scriptRoles(g.script).some((r) => r.team === team)
-          ? Number(c[team])
-          : 0;
+        // Teams the script does not use stay at zero.
+        const count = teamsIn(g.script).includes(team) ? Number(c[team]) : 0;
         requireThat(
           Number.isInteger(count) && count >= 0 && count <= g.players.length,
           `Choose a valid ${TEAM_NAMES[team]} count.`,
@@ -205,24 +217,19 @@ export function setupCommand(
         ) && new Set(roles).size === roles.length,
         'Choose different characters from this script.',
       );
-      const curses = Array.isArray(c.curses) ? c.curses : [];
-      requireThat(
-        curses.every(
-          (id) => typeof id === 'string' && CURSES.some((k) => k.id === id),
-        ) && new Set(curses).size === curses.length,
-        'Choose different curses.',
-      );
+      const curses = setCurses(g, c, roles as string[]);
       const preset = presetById(g.roleSet?.preset ?? '');
       const same = (a: readonly string[], b: readonly string[]) =>
         a.length === b.length && a.every((id) => b.includes(id));
       g.roleSet = {
         ...(preset &&
         same(preset.roles, roles as string[]) &&
-        same(preset.curses, curses as string[])
+        same(preset.curses, curses)
           ? { preset: preset.id }
           : {}),
         roles: roles as string[],
-        curses: curses as string[],
+        curses,
+        ...playedTogether(g, c, roles as string[]),
       };
       const cleared = clearSeatsOutside(g, g.roleSet.roles, g.roleSet.curses);
       if (!roles.length && !curses.length) delete g.roleSet;
@@ -315,8 +322,9 @@ export function setupCommand(
           else delete p.charge;
         }
       hofApplyCurses(g, c);
-      if ('fracturedRole' in c && !clean(c.fracturedRole))
-        for (const p of g.players) delete p.fractured;
+      for (const [copy, p] of fracturedHolders(g, c).entries())
+        if (p && SECOND_ROLES[copy] in c && !clean(c[SECOND_ROLES[copy]]))
+          delete p.fractured;
       log(g, 'Saved the setup picks.', now);
       return 'Setup picks saved.';
     }
@@ -351,6 +359,28 @@ export function setupCommand(
         : 'Save timers, Horror masks, and the Sinful Villager. Active timers keep their current time.';
     }
   }
+}
+
+// The curses sent for a role set with these roles. One is used twice only where
+// the table asks for more than there are; a set saved with such a curse keeps
+// it when the Celestial that asked for it leaves, and the setup checks say to
+// change it.
+function setCurses(g: Game, c: Command, roles: string[]): string[] {
+  const curses: unknown[] = Array.isArray(c.curses) ? c.curses : [];
+  const known = curses.filter(
+    (id): id is string =>
+      typeof id === 'string' && CURSES.some((k) => k.id === id),
+  );
+  const total = cursesWith(ownCurses(g), roles, setupCounts(g)?.townsfolk ?? 0);
+  const repeats = Math.max(
+    curseRepeats(ownCurses(g), total),
+    repeatsIn(g.roleSet?.curses ?? []),
+  );
+  requireThat(
+    known.length === curses.length && repeatsIn(known) <= repeats,
+    'Choose different curses.',
+  );
+  return known;
 }
 
 // Puts a role on a seat, or none. The player keeps their curse while the new

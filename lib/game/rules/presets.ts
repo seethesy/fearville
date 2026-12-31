@@ -4,7 +4,7 @@
 // role set (Game.roleSet); the Storyteller then places each role on a seat
 // and each curse on a Villager (lib/game/engine/setup.ts).
 //
-// Static data and pure lookups only. Every preset fits the HOF_COUNTS row for
+// Static data and pure lookups only. Every preset fits the TEAM_COUNTS row for
 // its player count, uses roles from its version's roster, leaves at least 3
 // out-of-play Villagers for Horror masks and is Balanced under the team
 // strength verdict (tests/presets.test.ts). Holy Moon and Stars has none.

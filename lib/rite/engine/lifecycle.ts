@@ -199,7 +199,10 @@ export function resolveRite(g: Game, now: number, force = false) {
   r.status = 'complete';
   r.completedNight = g.night;
   if (!r.rewardApplied) {
-    g.players.forEach((p) => (p.used = false));
+    for (const p of g.players) {
+      p.used = false;
+      delete p.uses;
+    }
     if (g.hms?.nightmare) g.hms.nightmare.used = false;
     if (g.hms) g.hms.stUsed = false;
     // Everybody learns of the reward, so everybody may declare again.

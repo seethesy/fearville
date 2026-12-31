@@ -21,8 +21,9 @@
 // `kind="plain"` lists any value/label options (settings, filters); `values`
 // makes a multi-pick, where the group is role="group" and each bubble a
 // role="checkbox" (onChange gets the toggled value). `dropdown` opens a plain
-// pick from a button, as the role popover does: only the Storyteller's script
-// and preset pickers in the Roles step use it.
+// or player pick from a button, as the role popover does: only the
+// Storyteller's script and preset pickers in the Roles step and the blanks of
+// an Oracle's three questions use it.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronDown, Check, Ban } from 'lucide-react';
 import { curseDef, role } from '@/lib/game/types';
@@ -71,7 +72,7 @@ export type BubblePickerProps = {
    * picker that already sits in its own dialog). */
   inline?: boolean;
   disabled?: boolean;
-  /** Open a plain pick from a button, floating under it (a dropdown). */
+  /** Open the pick from a button, floating under it (a dropdown). */
   dropdown?: boolean;
 };
 

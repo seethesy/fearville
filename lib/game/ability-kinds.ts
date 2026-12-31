@@ -78,29 +78,40 @@ export const ROLE_KINDS: Record<string, RoleKinds> = {
   astrologist:   { other: 'learn' },                         // learn a Villager role in play
   astronaut:     { other: 'start-knowledge' },               // seats to the nearest Evil
   stargazer:     { card: 'start-knowledge', other: 'learn' },// visit one at the start, then learn their visitors
-  prophet:       { card: 'start-knowledge' },                // + invoke a prophecy at the start
+  prophet:       { card: 'learn' },                          // + name three roles, learn who has one
   insomniac:     { other: 'learn' },                         // learn who visited you
   medium:        { card: 'curse-or-control' },               // a dead Villager may act tonight
   gravedigger:   { card: 'learn' },                          // + adopt a dead Villager's ability
   priest:        { card: 'protect' },                        // + a dead Villager returns to life
-  celestial:     { other: 'passive' },                       // + the first Good day death is prevented
-  quasar:        { card: 'learn' },                          // learn if a player is a Villager
-  oracle:        { card: 'learn' },                          // learn a dead player's alignment
+  celestial:     { other: 'passive' },                       // + other Good players can't die by day
+  starcrossed:   { other: 'passive' },                       // + can't die before their lover, then take on their ability
+  quasar:        { card: 'learn' },                          // once per game, learn who every player visited
+  oracle:        { card: 'learn' },                          // one of three yes or no questions a night
   halo:          { card: 'learn' },                          // learn how many neighbors are Evil
-  comet:         { card: 'learn' },                          // everyone learns if a player is Evil
+  comet:         { card: 'learn' },                          // everyone learns a player's alignment
   guardianangel: { other: 'triggered' },                     // your Villager returns once after dying
   eclipse:       { card: 'protect' },                        // save a player
   polestar:      { other: 'declaration' },                   // declare a player who can't be executed
+  amaterasu:     { other: 'curse-or-control' },              // + secretly skip tonight
+  redtulip:      { other: 'triggered' },                     // + killed by the Horror: break a curse
+  aurora:        { other: 'triggered' },                     // + executed: how many Evil players voted for them
+  loki:          { card: 'curse-or-control', other: 'learn' }, // see the dead's roles, then become one of them
+  vayu:          { card: 'curse-or-control', other: 'learn' }, // see tonight's visitors, then send them elsewhere
+  isis:          { other: 'passive' },                       // + the first three to die return, and die with her
+  wukong:        { card: 'learn' },                          // + gain the ability of a player, and use one a night
   necromancer:   { card: 'protect' },                        // + a dead Haunt returns to life
   nightmare:     { card: 'learn', later: 'curse-or-control' },// + learn a role; later redirect a visit
   asterism:      { other: 'start-knowledge' },               // + three players, exactly one Evil
   nova:          { card: 'protect' },                        // + save both neighbors
   sunspot:       { card: 'curse-or-control' },               // fear a neighbor
-  blackhole:     { card: 'curse-or-control' },               // Good visitors to a player are feared
+  blackhole:     { card: 'curse-or-control' },               // a chosen Villager is Sinful
+  phobos:        { card: 'curse-or-control' },               // everyone else who visits a player is feared
+  dyingstar:     { other: 'declaration' },                   // + declare a supernova: both die
   illomen:       { card: 'curse-or-control' },               // curse a Villager
   redgiant:      { other: 'triggered' },                     // + executed: fear a player
   astrophage:    { other: 'curse-or-control' },              // secretly end the day
   grimreaper:    { card: 'harm' },                           // mark players to reap
+  solareclipse:  { card: 'harm' },                           // fear, then kill by day
   werewolf:      { card: 'harm' },                           // + kill on full moons
   dreameater:    { card: 'harm' },                           // + guess a role; a right guess kills
   miasma:        { card: 'harm' },                           // infect a player with plague

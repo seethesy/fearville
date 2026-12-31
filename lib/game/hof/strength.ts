@@ -23,10 +23,10 @@
 // (node --experimental-strip-types scripts/generate-typical-totals.mjs).
 import { type Curse } from '../types/roles.ts';
 import {
-  DC_COUNTS,
   isCelestialsScript,
   isHorrorsScript,
   isPlusScript,
+  TEAM_COUNTS,
 } from '../types/setup.ts';
 import { TYPICAL_TOTALS } from './typical-totals.ts';
 
@@ -215,44 +215,45 @@ export const ROLE_RATINGS: Readonly<Record<string, RoleRating>> = {
 /**
  * Every Divine Celestials role (script ids `holyMoonStars` and
  * `celestialsPlus`), keyed by role id (the Plus Constellation is `asterism`).
- * Same scale, subcategories and order as `ROLE_RATINGS`. The script has no
- * Travelers.
+ * Same scale, subcategories and order as `ROLE_RATINGS`.
  */
 export const CELESTIALS_RATINGS: Readonly<Record<string, RoleRating>> = {
   // Villagers, Standard
-  astrologist: villager(2, 'Information', [0, 2, 0, 0]),
   astronaut: villager(2, 'Information', [2, 0, 0, 0]),
+  astrologist: villager(3, 'Information', [0, 3, 0, 0]),
   stargazer: villager(3, 'Information', [0, 3, 0, 0]),
   insomniac: villager(3, 'Information', [0, 3, 0, 0]),
-  medium: villager(2, 'Support', [0, 0, 0, 2]),
-  quasar: villager(3, 'Information', [0, 3, 0, 0]),
-  oracle: villager(3, 'Information', [0, 3, 0, 0]),
   halo: villager(4, 'Information', [0, 4, 0, 0]),
-  comet: villager(3, 'Information', [0, 2, 0, 2]),
-  guardianangel: villager(3, 'Protection', [1, 0, 3, 0]),
-  eclipse: villager(4, 'Protection', [0, 0, 4, 0]),
+  oracle: villager(5, 'Information', [0, 5, 0, 0]),
+  asterism: villager(3, 'Information', [3, 0, 0, 0]),
+  comet: villager(4, 'Information', [0, 3, 0, 2]),
   polestar: villager(2, 'Protection', [0, 0, 2, 1]),
+  priest: villager(3, 'Protection', [0, 0, 3, 1]),
+  // Two more Villagers start the game cursed.
+  celestial: villager(5, 'Protection', [0, 0, 5, -2]),
   // Villagers, Plus only
-  prophet: villager(3, 'Information', [4, 0, 0, 0], true),
+  prophet: villager(3, 'Information', [0, 3, 0, 0], true),
+  quasar: villager(4, 'Information', [0, 4, 0, 0], true),
   gravedigger: villager(3, 'Support', [0, 0, 0, 3], true),
-  priest: villager(3, 'Protection', [0, 0, 3, 1], true),
-  celestial: villager(3, 'Protection', [0, 0, 3, 0], true),
-  asterism: villager(3, 'Information', [3, 0, 0, 0], true),
-  nova: villager(2, 'Protection', [0, 0, 2, 0], true),
+  starcrossed: villager(5, 'Protection', [2, 0, 4, 2], true),
+  amaterasu: villager(3, 'Protection', [0, 0, 3, 0], true),
+  redtulip: villager(2, 'Support', [0, 1, 0, 2], true),
+  aurora: villager(2, 'Information', [0, 2, 0, 0], true),
+  // Travelers: a lean, no subcategory ratings
+  loki: traveler(3, 'Neutral'),
+  vayu: traveler(3, 'Neutral'),
+  isis: traveler(4, 'Neutral', true),
+  wukong: traveler(5, 'Neutral', true),
   // Haunts
-  sunspot: haunt(3, 'Disruption', [0, 3, 0, 0]),
-  blackhole: haunt(3, 'Disruption', [0, 3, 1, 0]),
-  illomen: haunt(3, 'Disruption', [0, 3, 0, 1]),
   astrophage: haunt(3, 'Vote control', [0, 1, 0, 3]),
-  necromancer: haunt(3, 'Disruption', [0, 0, 0, 3], true),
-  nightmare: haunt(2, 'Disruption', [0, 2, 0, 2], true),
-  redgiant: haunt(2, 'Disruption', [0, 2, 0, 0], true),
+  blackhole: haunt(3, 'Deception', [0, 0, 3, 0]),
+  phobos: haunt(4, 'Disruption', [0, 4, 0, 0]),
+  necromancer: haunt(2, 'Disruption', [0, 0, 0, 2], true),
+  dyingstar: haunt(3, 'Killing', [3, 1, 0, 0], true),
   // Horrors
   grimreaper: horror(4, 'Killing', [4, 0, 2, 0]),
-  miasma: horror(3, 'Killing', [3, 2, 1, 0]),
-  werewolf: horror(3, 'Killing', [4, 0, 1, 0], true),
-  dreameater: horror(3, 'Killing', [3, 1, 0, 0], true),
-  supernova: horror(4, 'Killing', [4, 0, 0, 0], true),
+  solareclipse: horror(4, 'Killing', [4, 2, 1, 0]),
+  dreameater: horror(4, 'Killing', [4, 1, 0, 0], true),
 };
 
 /** The rating table of a script's family. An unset script is Horrors. */
@@ -480,9 +481,9 @@ export function typicalAverages(
   script: string | undefined,
   players: number,
 ): TeamTotals | null {
-  const counts = DC_COUNTS[players];
+  const counts = TEAM_COUNTS[players];
   if (!counts) return null;
-  const [villagers, cursed, haunts, horrors] = counts;
+  const [villagers, cursed, , haunts, horrors] = counts;
   const curseAverage = average(
     Object.values(CELESTIALS_CURSE_RATINGS).map((c) => c.strength),
   );
@@ -708,12 +709,14 @@ export function teamStrength({
   const villagers = rated.filter((r) => r.group === 'villager');
   const evil = rated.filter((r) => r.team === 'evil');
   const travelers = rated.filter((r) => r.group === 'traveler');
-  const cursed = [...new Set(curses)].flatMap((id) => {
+  const celestials = isCelestialsScript(script);
+  // Only Divine Celestials can hold one curse twice, and each takes its toll.
+  const each = celestials ? curses : [...new Set(curses)];
+  const cursed = each.flatMap((id) => {
     const c = curseRating(id, script);
     return c ? [{ id, ...c }] : [];
   });
   const curseTotal = cursed.reduce((a, c) => a + c.strength, 0);
-  const celestials = isCelestialsScript(script);
   const {
     good: goodValue,
     evil: evilValue,

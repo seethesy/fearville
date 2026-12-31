@@ -1,5 +1,8 @@
 import { type Team, type Curse } from './roles.ts';
 import { type RoleScript } from './setup.ts';
+import type { Allegiance } from '../comet.ts';
+import type { DawnNews } from '../dawn-news.ts';
+import type { OracleQuestion } from '../oracle.ts';
 export type Phase =
   | 'lobby'
   | 'night'
@@ -61,10 +64,10 @@ export type Player = {
   executed?: boolean;
   revived?: boolean; // Priest self-revival spent
   misses?: number; // Dreameater wrong guesses
-  uses?: number; // Quasar checks used
+  uses?: number; // saved data only: Quasar checks used before it was once a game
   // A Gravedigger's adopted ability and the player it came from.
-  copy?: { role: string; from: string };
-  marked?: boolean; // Grim Reaper mark
+  copy?: Copy;
+  marked?: boolean; // the Shinigami's mark
   pref?: string; // Fateweaver's preferred redirect
   // Horrors of Fearville status.
   feared?: boolean; // ability malfunctions tonight (like poison)
@@ -119,6 +122,12 @@ export type CardPart =
       text: string;
       players?: CardPlayer[];
       roles?: string[];
+    }
+  /** Who visited whom in one night, by name, and who visited nobody. */
+  | {
+      kind: 'visits';
+      visits: { from: string; to: string[] }[];
+      nobody: string[];
     };
 /** How a message the game wrote is laid out. It holds nothing `text` doesn't
  * say: no player or role that isn't named there. */
@@ -152,11 +161,25 @@ export type NightChoice = {
   target2: string;
   target3?: string;
   text?: string;
+  // Rows of a player and their role; the player is '' where roles are named
+  // alone (the Prophet).
   guesses?: { player: string; role: string }[];
   pass?: boolean;
   flag?: boolean; // optional yes/no (Wraith: stay hidden)
   fearTarget?: string; // Saved data only. The Monster chooses only the victim.
   pick?: string; // value from the spec's pick list (Voodoo Doctor: the curse)
+  /** Players named beside the visit, any number of them (the Shinigami's free
+   * marks). */
+  also?: string[];
+  /** Where Vayu sends each visitor who is not to come. */
+  sends?: { visitor: string; to: string }[];
+  /** The held ability Wukong uses tonight, and what it asks for. With a visit
+   * as well it is used only if that visit leaves the night's action free. */
+  use?: HeldUse;
+};
+export type HeldUse = Pick<NightChoice, 'guesses' | 'pick' | 'also'> & {
+  role: string;
+  target?: string;
 };
 export type DeathItem = {
   id: string;
@@ -167,12 +190,14 @@ export type DeathItem = {
   night: boolean;
   impaired?: boolean; // the killing ability was drunk or poisoned
   redirected?: boolean; // already moved by a Fateweaver
+  quiet?: true; // the town hears who died and never why
   by?: string; // killing character (Horrors of Fearville)
   monsterFear?: string; // Saved data only. resolveDeath validates a fresh Storyteller pick.
   bodyguard?: { player: string; decision?: boolean }; // offer after a confirmed fatal outcome
   spare?: string; // suggested reason the death does not happen
   certain?: boolean; // nothing prevents it (the Dreameater's third miss)
   claim?: boolean; // a declaration's kill: its end is told in one public line
+  act?: string; // the same for every death of one act, such as a reap
 };
 /** A public declaration that waits for the Storyteller's ruling. The role is
  * the one the player says they are, never proof that they are. */
@@ -184,6 +209,19 @@ export type Claim = {
   // The claim was real when it was made, and spent the ability. Storyteller
   // only: it says whether the claim is true.
   spent?: boolean;
+  /** Wukong made it with an ability that a failed visit gave them. */
+  hollow?: true;
+};
+/** An ability somebody took on from another player. */
+export type Copy = {
+  role: string;
+  /** That player, who keeps count of its uses. */
+  from: string;
+  /** They were impaired as they gained it, so it never works. Only the
+   * Storyteller knows, and its uses are counted here. */
+  hollow?: true;
+  used?: boolean;
+  uses?: number;
 };
 export type DawnChange = {
   id: string;
@@ -191,7 +229,8 @@ export type DawnChange = {
   player: string;
   role: string;
   by: string;
-  from?: string; // the dead player a Gravedigger copies
+  from?: string; // whose ability a Gravedigger or a Star-crossed player takes on
+  hollow?: true; // as in `Copy`
 };
 export type Visit = {
   from: string;
@@ -200,7 +239,72 @@ export type Visit = {
   night?: number;
   hidden?: boolean; // a Wraith chose not to be detected
 };
+/** Three questions for one night. */
+export type OracleNight = { night: number; questions: OracleQuestion[] };
+/** A Red Tulip a Horror's ability killed. */
+export type Tulip = {
+  player: string;
+  /** `killed`: they hear of it at dawn. `asked`: they have a curse to choose.
+   * `chosen`: the Storyteller says whose curse that is. */
+  state: 'killed' | 'asked' | 'chosen' | 'done';
+  /** The curses their page lists. */
+  curses: string[];
+  /** Their ability fails: whatever they choose breaks nothing. */
+  fails?: true;
+  chosen?: string;
+};
+/** One night of a Vayu, from the moment every other choice is final. */
+export type VayuRound = {
+  night: number;
+  /** Who is visiting them, as the list on their page says. None yet while the
+   * Storyteller still has to pick it. */
+  visitors?: string[];
+  /** Their ability did not work when they acted: no visit is moved. */
+  fails?: true;
+  /** The visits that were moved, once their step is done. */
+  sent?: { visitor: string; to: string }[];
+};
+/** An ability Wukong gained from a player they visited. */
+export type Held = {
+  role: string;
+  /** The night of that visit. They can use it from the next day on. */
+  night: number;
+  used?: boolean;
+  uses?: number;
+  /** The visit failed, so this does too. Only the Storyteller knows. */
+  hollow?: true;
+};
+/** What a Wukong's own page says of what they hold. */
+export type WukongHoldings = {
+  lives: number;
+  abilities: {
+    role: string;
+    /** How many uses are left, or null for any number. */
+    left: number | null;
+  }[];
+};
+export type WukongState = {
+  held: Held[];
+  /** Lives that failed visits seemed to give. They prevent no death. */
+  hollowLives?: number;
+  /** The day they last used a held ability on. */
+  day?: number;
+  /** What tonight's step opened: the answer of the player they visited, false
+   * (`hollow`) where that visit failed, and the held ability they use. */
+  tonight?: { night: number; lesson?: string; hollow?: true; use?: string };
+  /** Players they marked with the Shinigami's ability, and since which night,
+   * as in `HmsState.sentMarks`: `player` is empty where no mark is left, and
+   * `as` whom they take that player for, where the two differ. */
+  marks?: { player: string; night: number; free?: true; as?: string }[];
+  /** The latest list of everybody's roles they sent in. */
+  list?: { roles: { player: string; role: string }[]; right: boolean };
+  /** Their page as the night began: the night changes it only at dawn. */
+  page?: WukongHoldings;
+};
 export type HmsState = {
+  /** How many played when the game began. Tables saved by an older version
+   * have none, and keep the rules they started with. */
+  startPlayers?: number;
   visits: Visit[];
   nightStartDead: string[];
   deathQueue: DeathItem[];
@@ -223,20 +327,82 @@ export type HmsState = {
   nightmare?: { player: string; bound: string; used: boolean; night?: number };
   nightmareRedirectTarget?: string;
   nightmareRedirectNight?: number;
-  pendingMarks?: string[]; // Grim Reaper marks that take effect at dawn
-  comet?: { player: string; evil: boolean }[]; // read publicly at dawn
+  pendingMarks?: string[]; // the Shinigami's marks that take effect at dawn
+  // Marks that took no visit: a revived player's, while they are marked.
+  freeMarks?: string[];
+  /** What the Comets found tonight, announced to everyone at dawn. */
+  comet?: { player: string; evil: boolean; alignment?: Allegiance }[];
   eclipse?: { target: string; night: number }; // tonight's Eclipse shield
+  /** Whom each Solar Eclipse visited that night: they die in the next
+   * Discovery. Only the Storyteller knows. */
+  eclipsed?: { player: string; night: number }[];
   nova?: { players: string[]; night: number }; // tonight's Nova saves
-  blackhole?: { target: string; night: number };
+  // Whom each Black Hole chose. The Villagers among them are Sinful while it
+  // works.
+  blackHoles?: { player: string; targets: string[] }[];
+  // Whom each Phobos sits on tonight: everyone else who visits them is feared.
+  phobos?: { player: string; target: string; night: number }[];
+  blackhole?: { target: string; night: number }; // old saved tables only
   // Ill Omen curses placed at the next dawn
   omens?: { player: string; curse: string; second: string }[];
   polestar?: { player: string; target: string; day: number };
-  prophetReveal?: string[]; // retired; old saved tables only
+  /** The Star-crossed players who have learned who their lover is. */
+  loversTold?: string[];
+  /** The Star-crossed players whose lover died or left, and when. */
+  loversLost?: Record<string, { night: number; day?: boolean }>;
+  /** The lover a Star-crossed player was told of, where that was not true. */
+  loversNamed?: Record<string, { player: string; role: string }>;
+  /** Who has learned that their lover is lost, or will at the next dawn.
+   * `nothing`: they still have to hear that they gain nothing. */
+  loversHeard?: Record<string, { nothing?: boolean }>;
+  /** Who died in a Dying Star's supernova that day, and the votes that had
+   * closed by then. */
+  supernova?: { day: number; dead: string[]; voted: string[] };
+  /** What each Red Tulip's ability came to. One who stands here has used it. */
+  tulips?: Tulip[];
+  /** Whose role each Loki takes on at the next dawn (`chosen`: they picked them
+   * at night), or that they wait for the first player to die. */
+  loki?: Record<
+    string,
+    'waits' | { from: string; role: string; chosen?: boolean }
+  >;
+  /** Who was dead when a Loki died: the last roles they know. */
+  lokiKnew?: Record<string, string[]>;
+  /** Players whose role is new this morning: tonight is their first night. */
+  lateStart?: string[];
+  /** What an Aurora's execution told everyone, and the day it did. */
+  aurora?: { player: string; day: number; evil: number };
+  /** The Amaterasu skips this night. Only they and the Storyteller know. */
+  skipNight?: number;
+  prophetReveal?: string[]; // old saved tables only
   // An invoked Prophet's cost, two death attempts on Night 2.
   prophecy?: { night: number; players: string[] };
-  // Fear that ends at the dawn after `night` (Black Hole, plague,
+  // Fear that ends at the dawn after `night` (Phobos, plague,
   // Red Giant), kept apart from `poisonUntil`, which ends at a dusk.
   fearUntilDawn?: { player: string; night: number }[];
+  // The Oracles' questions: every one shown (by `questionKey`), tonight's
+  // three, and those approved for the coming night.
+  oracle?: Record<
+    string,
+    { asked: string[]; tonight?: OracleNight; next?: OracleNight }
+  >;
+  // The night just finished: Villagers feared, the visits as they landed, and
+  // who was dead when it began.
+  lastNight?: { feared: string[]; visits: Visit[]; dead: string[] };
+  /** Everyone brought back to life this game, and by whom. */
+  revived?: { player: string; by: string }[];
+  /** The deaths each Isis undoes at the next dawn, oldest first. `act` is the
+   * same for players who died at the same time. */
+  isis?: Record<string, { player: string; act: string }[]>;
+  vayu?: Record<string, VayuRound>;
+  wukong?: Record<string, WukongState>;
+  /** The player each Stargazer takes the watched one for: the one they picked,
+   * where Vayu sent that visit on. */
+  watchedAs?: Record<string, string>;
+  /** Where the Shinigami's marks are not where they take them to be. `mark` is
+   * the player who bears it, empty where it failed or fell away, and `as` the
+   * player they believe marked, empty once that one has died. */
+  sentMarks?: { mark: string; as: string }[];
   // Which of a multi-target player's visits the Nightmare moves.
   nightmareRedirectSlot?: number;
   questions: Record<string, string>; // Diviner questions this night
@@ -278,11 +444,12 @@ export type HmsState = {
     string,
     { guesses: { player: string; role: string }[]; correct: boolean }
   >;
-  executed?: string[]; // everyone executed this game (Executioner)
+  executed?: string[]; // everyone executed this game, in order
   // the dead player the Medium woke on this night
   woken?: { medium: string; target: string; night: number };
   travelerWins?: string[]; // Travelers who have won, or have met their goal while the game runs
-  // Executioners whose target died, but not by execution, or left the table.
+  // Executioners whose target died, but not by execution, or left the table,
+  // and Star-crossed players who got the role during the game.
   targetsOwed?: string[];
   // The goals met before a Jester won alone: `travelerWins` holds only the Jester then.
   goalsMet?: string[];
@@ -527,6 +694,8 @@ export type RoleSet = {
   roles: string[];
   /** Curse ids to place on Villagers in the Setup step. */
   curses: string[];
+  /** The Storyteller plays with roles that are kept apart. */
+  together?: true;
 };
 /**
  * Marks a game the server runs without a human Storyteller. It pins the
@@ -672,7 +841,7 @@ export type Game = {
     night: number;
     names: string[];
     playerIds?: string[];
-  };
+  } & DawnNews;
   assignmentSeed?: string;
   code: string;
   hostName: string;
@@ -724,6 +893,8 @@ export type NightResult = {
   answer?: string;
   /** The player was told something that is not true. */
   untrue?: boolean;
+  /** Players it reached without a visit. */
+  also?: string[];
   passed?: boolean;
   skipped?: boolean;
   /** The app finished it: nothing about it was the Storyteller's to decide. */
@@ -858,4 +1029,5 @@ export type DeclarationKind =
   | 'pardon' // Magistrate
   | 'roles' // retired Researcher
   | 'death' // Vengeful, retired Hag
-  | 'shield'; // Polestar
+  | 'shield' // Sunlight
+  | 'supernova'; // Dying Star

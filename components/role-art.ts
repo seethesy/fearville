@@ -1,6 +1,8 @@
-// The drawn icons of the Horrors of Fearville roles and curses: one object
-// each, in the four steps of a single color. Original art made for Fearville.
-// components/role-icon.tsx draws them; app/styles/role-art.css colors them.
+// The drawn icons of the roles and curses: one object each, in the four steps
+// of a single color. Original art made for Fearville. The Divine Celestials
+// drawings are in ./celestials-art.ts. components/role-icon.tsx draws them;
+// app/styles/role-art.css colors them.
+import { CELESTIALS_ART } from './celestials-art.ts';
 
 /** A shape's fill, then its outline. `a` is the line color, `m` the middle
  * step, `f` the fill, `d` the deepest step and `-` is none. */
@@ -17,6 +19,7 @@ export type Shape = readonly [
 ];
 
 export const ROLE_ART: Record<string, readonly Shape[]> = {
+  ...CELESTIALS_ART,
   doctor: [
     [
       'ma',

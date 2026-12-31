@@ -12,7 +12,11 @@ import {
 } from '../lib/game/types.ts';
 import { tasks } from '../lib/game/engine.ts';
 import { hms } from '../lib/game/hms.ts';
-import { answerText, seatsKey } from '../lib/game/night-answers.ts';
+import {
+  answerText,
+  seatsKey,
+  type NightAnswer,
+} from '../lib/game/night-answers.ts';
 import { view, type GameView } from '../lib/game/view.ts';
 
 type HostView = {
@@ -20,6 +24,13 @@ type HostView = {
   players: { id: string; seat: number }[];
   controls: { action: string; fields: Field[] }[];
 };
+
+/** The true answer for these seats, or to what the form's own field picks. */
+export const truthFor = (
+  a: NightAnswer,
+  seats: number[],
+  c: Record<string, unknown>,
+) => a.truths[a.by ? String(c[a.by.field]) : seatsKey(seats)] ?? a.truths[''];
 
 /** `c` with the true answer filled in where the Storyteller must settle one. */
 export function settledIn<T extends Record<string, unknown>>(
@@ -32,9 +43,12 @@ export function settledIn<T extends Record<string, unknown>>(
   const seats = ['target', 'target2']
     .map((k) => state.players.find((p) => p.id === c[k])?.seat)
     .filter((s) => s !== undefined);
+  if (a.by && !a.by.values.includes(String(c[a.by.field]))) return c;
+  const truth = truthFor(a, seats, c);
+  // Where the rules leave an Oracle's answer to the Storyteller, any will do.
+  if (a.by && !truth && !c.info) return { ...c, info: 'No' };
   if (!a.fails && !seats.some((s) => a.fearedAt.includes(s))) return c;
   if (a.kind !== 'fields') {
-    const truth = a.truths[seatsKey(seats)] ?? a.truths[''];
     return c.info || !truth ? c : { ...c, info: answerText(a, truth) };
   }
   // The picks are the answer: the first choices that are still free.
@@ -67,13 +81,13 @@ const HORRORS = [
 ];
 const CELESTIALS = [
   'halo',
-  'eclipse',
+  'insomniac',
   'comet',
-  'sunspot',
-  'supernova',
+  'blackhole',
+  'grimreaper',
   'quasar',
   'oracle',
-  'celestial',
+  'aurora',
 ];
 
 /** Seat 1 holds `role`; its task is the only one left tonight. */
@@ -96,6 +110,7 @@ export function night(
   g.night = n;
   g.bluffs = ['hoflibrarian', 'mortician', 'exorcist'];
   const s = hms(g);
+  s.startPlayers = g.players.length;
   const dead = g.players.at(-1)!;
   dead.alive = dead.publicAlive = false;
   s.nightStartDead = [dead.id];
@@ -111,6 +126,18 @@ export function night(
   s.history = [
     { night: 1, from: a.id, to: dead.id, role: 'doctor' },
   ] as typeof s.history;
+  s.oracle = {
+    [me.id]: {
+      asked: [],
+      tonight: {
+        night: n,
+        questions: ['blackhole', 'prophet', 'halo'].map((r) => ({
+          id: 'inGame',
+          role: r,
+        })),
+      },
+    },
+  };
   s.stargazer[me.id] = a.id;
   if (state === 'feared')
     me[script === 'horrorsPlus' ? 'feared' : 'poisoned'] = true;

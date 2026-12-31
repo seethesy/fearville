@@ -4,6 +4,7 @@ import type { ActionAnswer, Body, Command, GameView, Reply } from './api.ts';
 import { randomBytes } from 'node:crypto';
 import { hostFixtureFetch } from './host-fixture.ts';
 import { claimSeats } from './claim-seats.ts';
+import { approvals } from '../lib/staging/oracle-questions.ts';
 import { dealRoles, nightPicks, startPicks } from './start-picks.ts';
 import { closeNightChoices } from './wait-for.ts';
 // Divine Celestials over HTTP: script selection, private night choices,
@@ -12,6 +13,7 @@ import { closeNightChoices } from './wait-for.ts';
 // Requires the development server (see README).
 import assert from 'node:assert/strict';
 import { settledIn } from './night-answer.ts';
+import { someGuesses, someSends } from './guesses.ts';
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 // `ip` gives a table's create and joins their own entry rate-limit bucket.
 type Table = {
@@ -113,6 +115,25 @@ function defaults(fields: GameView['controls'][number]['fields'], all = false) {
     ]),
   );
 }
+// Approves every Oracle's questions, which the coming night waits for.
+async function approve(t: Table) {
+  t.state = (await call('/api/game', t.host)).data;
+  for (const c of approvals(t.state.oracleSheets)) await t.action(c);
+}
+// A Vayu chooses once everybody else's time is over: each visitor goes on to the
+// first player on offer.
+async function sendVisitors(t: Table) {
+  const vayu = t.state.players.find((p) => p.role === 'vayu');
+  if (!vayu) return;
+  const token = t.tokens[vayu.seat - 1];
+  const choice = (await call('/api/game', token)).data.nightChoice;
+  const sends = someSends(choice);
+  if (!choice || !sends) return;
+  const { task, round } = choice;
+  const body = { action: 'nightChoice', task, round, sends };
+  const r = await call('/api/game', token, body);
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+}
 // The Storyteller confirms the next night task or death with the form's
 // values, filling empty lists only if the server asks for a pick. It waits
 // while a player's choice timer is still running.
@@ -129,11 +150,11 @@ async function confirmNext(t: Table, extra = {}) {
       command.poisonAcknowledged = true;
     }
     // The Constellation's three players are the Storyteller's
-    // pick. The form's note names who registers Evil: take one of them and
+    // pick. The form's note names who counts as Evil: take one of them and
     // two others.
     const stars = c.fields.find((f) => f.key === 'star1');
     if (stars) {
-      const evil = (c.description.match(/\(([^)]*) do\)/)?.[1] ?? '')
+      const evil = (c.description.match(/count as Evil: ([^.]*)\./)?.[1] ?? '')
         .split(', ')
         .filter(Boolean);
       // Option labels read "seat. Name (Role)".
@@ -154,6 +175,7 @@ async function confirmNext(t: Table, extra = {}) {
     let r = await t.try(answered({ ...defaults(c.fields), ...command }));
     if (r.status === 200) return true;
     if (/timer|Wait/i.test(r.data.error ?? '')) {
+      await sendVisitors(t);
       await wait(1000);
       continue;
     }
@@ -181,7 +203,7 @@ void test('An eight-player Divine Celestials table', async (context) => {
     const { t, ids, T } = await step(
       'the Storyteller sets up a fixed deal and starts',
       async () => {
-        // The Nightmare is Plus-only.
+        // The Dreameater is Plus-only.
         const t = await table(8, 'Star', 'celestialsPlus');
         t.state = (await call('/api/game', t.host)).data;
         assert.equal(t.state.scriptName, 'Divine Celestials Plus');
@@ -189,11 +211,11 @@ void test('An eight-player Divine Celestials table', async (context) => {
           'stargazer',
           'astrologist',
           'halo',
-          'medium',
+          'comet',
           'oracle',
           'insomniac',
-          'nightmare',
-          'miasma',
+          'phobos',
+          'dreameater',
         ];
         const seats = t.state.players.slice().sort((a, b) => a.seat - b.seat);
         for (let i = 0; i < 8; i++)
@@ -220,6 +242,7 @@ void test('An eight-player Divine Celestials table', async (context) => {
           bluff2: 'prophet',
           bluff3: 'priest',
         });
+        await approve(t);
         // A fixed deal need not match the count table, so the start overrides it.
         await t.action({
           action: 'start',
@@ -253,7 +276,7 @@ void test('An eight-player Divine Celestials table', async (context) => {
     await step("night 1 resolves the players' choices", async () => {
       await choose(1, { target: ids[5] });
       await choose(3, { target: ids[1] });
-      await choose(8, { target: ids[3] });
+      await choose(7, { target: ids[3] });
       await closeNightChoices(read);
       while (await confirmNext(t));
       const halo = (await call('/api/game', T[2])).data.messages.map(
@@ -269,8 +292,8 @@ void test('An eight-player Divine Celestials table', async (context) => {
       assert.equal(t.state.phase, 'discovery');
     });
 
-    await step('the Nightmare is executed', async () => {
-      // Day: execute the Nightmare through the death queue.
+    await step('the Astrologist is executed', async () => {
+      // Day: execute the Astrologist through the death queue.
       await t.action({
         action: 'overridePhase',
         phase: 'dayReview',
@@ -278,14 +301,15 @@ void test('An eight-player Divine Celestials table', async (context) => {
       });
       await t.action({
         action: 'execute',
-        target: ids[6],
+        target: ids[1],
         override: true,
         reason: 'integration',
       });
       t.state = (await call('/api/game', t.host)).data;
       assert.ok(t.state.controls.some((c) => c.action === 'resolveDeath'));
       await confirmNext(t);
-      assert.equal(t.state.players.find((p) => p.id === ids[6])!.alive, false);
+      assert.equal(t.state.players.find((p) => p.id === ids[1])!.alive, false);
+      await approve(t);
       await t.action({
         action: 'finishDay',
         ruling: 'continue',
@@ -295,56 +319,41 @@ void test('An eight-player Divine Celestials table', async (context) => {
       assert.equal(t.state.phase, 'night');
     });
 
+    await step('night 2 stops at the player whom Phobos feared', async () => {
+      // Phobos waits at the Comet, whom the Halo visits. The Dreameater names
+      // the Oracle's role.
+      await choose(7, { target: ids[3] });
+      await choose(3, { target: ids[3] });
+      await choose(4, { pass: true });
+      await choose(8, { guesses: [{ player: ids[4], role: 'oracle' }] });
+      t.state = await closeNightChoices(read);
+      // The app works through everything up to the Halo, whose answer is the
+      // Storyteller's now.
+      const waiting = t.state.tasks.findIndex((x) => !x.done);
+      assert.equal(t.state.tasks[waiting].key.split(':')[0], 'halo');
+      assert.ok(t.state.tasks.slice(0, waiting).every((x) => x.auto));
+      assert.equal(t.state.tasks[0].key.split(':')[0], 'phobos');
+      assert.deepEqual(t.state.nightConfirmation!.answer!.fearedAt, [4]);
+    });
+
     await step(
-      'night 2 resolves the plague, the Nightmare and the Medium',
+      "the Dreameater's victim dies at the end of the night",
       async () => {
-        // Night 2: the plague first, then the executed Nightmare, then the Medium.
-        assert.deepEqual(
-          t.state.tasks.slice(0, 3).map((x) => x.key.split(':')[0]),
-          ['plague', 'nightmare', 'medium'],
-        );
-        await choose(7, { target: ids[2] });
-        // The app works through both up to the Medium, who chose nobody.
-        t.state = await closeNightChoices(read);
-        assert.deepEqual(
-          t.state.tasks.slice(0, 3).map((x) => [x.done, !!x.auto]),
-          [
-            [true, true],
-            [true, true],
-            [false, false],
-          ],
-        );
-        // The plague death waits for the night's death queue.
+        // The rest of the night, then the death queue: the victim dies.
+        while (await confirmNext(t));
         assert.equal(
           (await call('/api/game', t.host)).data.players.find(
-            (p) => p.id === ids[3],
+            (p) => p.id === ids[4],
           )!.alive,
-          true,
+          false,
         );
-        // The plague fears the victim's Good neighbors.
-        const feared = t.state.players
-          .filter((p) => p.poisoned)
-          .map((p) => p.name)
-          .sort();
-        assert.deepEqual(feared, ['Star 3', 'Star 5']);
+        const other = (await call('/api/game', T[1])).data;
+        assert.ok(
+          other.players.find((p) => p.id === ids[4])!.alive,
+          'night deaths stay private',
+        );
       },
     );
-
-    await step("the plague's victim dies at the end of the night", async () => {
-      // The rest of the night, then the death queue: the victim dies.
-      while (await confirmNext(t));
-      assert.equal(
-        (await call('/api/game', t.host)).data.players.find(
-          (p) => p.id === ids[3],
-        )!.alive,
-        false,
-      );
-      const other = (await call('/api/game', T[1])).data;
-      assert.ok(
-        other.players.find((p) => p.id === ids[3])!.alive,
-        'night deaths stay private',
-      );
-    });
   }
 
   // Part 2: a placed role set plays to a game end in Standard
@@ -386,7 +395,11 @@ void test('An eight-player Divine Celestials table', async (context) => {
       [],
       `${size}: every seat has a role`,
     );
-    await t.action({ action: 'start', ...startPicks(t.state) });
+    // The page saves the picks as they are made, before the start.
+    const picks = startPicks(t.state);
+    await t.action({ action: 'saveSetup', ...picks });
+    await approve(t);
+    await t.action({ action: 'start', ...picks });
     assert.equal(t.state.phase, 'night', `${size}: the game starts`);
     for (let round = 0; round < 12 && t.state.phase !== 'ended'; round++) {
       // Night: open prompts first, then the Storyteller works through tasks.
@@ -411,7 +424,9 @@ void test('An eight-player Divine Celestials table', async (context) => {
         };
         if (c.pick) body.pick = c.pick.options[0]?.value;
         if (c.text) body.text = 'Who can I trust?';
-        if (c.guesses || short || (c.optional && pick() < 0.3))
+        const guesses = someGuesses(c, pick);
+        if (guesses) body.guesses = guesses;
+        if ((c.guesses && !guesses) || short || (c.optional && pick() < 0.3))
           body.pass = true;
         const r = await call('/api/game', token, body);
         assert.equal(r.status, 200, `${size}: ${JSON.stringify(r.data)}`);
@@ -435,7 +450,7 @@ void test('An eight-player Divine Celestials table', async (context) => {
       });
       const living = t.state.players.filter((p) => p.alive);
       const horror = living.find((p) =>
-        ['grimreaper', 'werewolf', 'dreameater', 'miasma'].includes(p.role!),
+        ['grimreaper', 'solareclipse', 'dreameater'].includes(p.role!),
       );
       const target =
         round >= 2 && horror
@@ -451,7 +466,8 @@ void test('An eight-player Divine Celestials table', async (context) => {
       t.state = (await call('/api/game', t.host)).data;
       // The Storyteller announces a side the rules name; the game never ends
       // by itself.
-      if (t.state.phase === 'dayReview')
+      if (t.state.phase === 'dayReview') {
+        if (!t.state.rulesWinner) await approve(t);
         await t.action(
           t.state.rulesWinner
             ? { action: 'end', winner: t.state.rulesWinner.toLowerCase() }
@@ -462,6 +478,7 @@ void test('An eight-player Divine Celestials table', async (context) => {
                 reason: 'integration',
               },
         );
+      }
     }
     assert.equal(t.state.phase, 'ended', `${size}: reaches a game end`);
     assert.match(t.state.winner, /^(Good|Evil)/, `${size}: has a winner`);

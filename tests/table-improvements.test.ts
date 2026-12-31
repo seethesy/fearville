@@ -119,9 +119,9 @@ void test('a custom Divine Celestials distribution sets the role set’s counts'
     1,
   );
   randomizeRoles(g, 2, 'custom');
-  // A random set may include the Guardian Angel, whose ward is a pick.
+  // A random set may include the Star-crossed, whose lover is a pick.
   assert.deepEqual(
-    setupIssues(g).filter((i) => !i.startsWith('Choose a ward for ')),
+    setupIssues(g).filter((i) => !/^Choose a (ward|lover) for /.test(i)),
     [],
   );
   assert.deepEqual(

@@ -8,15 +8,20 @@ import type { GameView } from '@/lib/game/view';
 type Options = NonNullable<GameView['nightChoice']>['options'];
 
 /** What this player already knows or guessed about a seat: a Haunt the
- * Horror sees, or their own note. Never another player's role or team. */
+ * Horror sees, the role a dead player had where Loki sees it, or their own
+ * note. Never the role or team of a player they know nothing of. */
 function useOwnNotes(game: GameView) {
   const guesses = useNotebook(game)?.players ?? {};
   return (option: Options[number]) => {
     const guess = guesses[option.id];
-    const name = option.knownRole ?? role(guess?.role ?? '')?.name;
+    const was = game.deadRoles?.find((d) => d.player === option.id)?.role;
+    const known = option.knownRole ?? role(was ?? '')?.name;
+    const name = known ?? role(guess?.role ?? '')?.name;
     if (!name) return null;
-    const sure = option.knownRole
-      ? 'known Haunt'
+    const sure = known
+      ? option.knownRole
+        ? 'known Haunt'
+        : 'their role'
       : guess?.confidence === 'confirmed'
         ? 'confirmed'
         : guess?.confidence === 'suspected'

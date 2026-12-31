@@ -184,6 +184,23 @@
   color: var(--gold);
   font-size: 1.125rem;
 }
+.role-reveal-dead {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.role-reveal-dead li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.role-reveal-dead strong {
+  overflow-wrap: anywhere;
+}
 .role-reveal .role-tips {
   width: 100%;
   text-align: left;

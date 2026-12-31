@@ -6,17 +6,25 @@
 // Sinful Villager.
 import {
   cursedCount,
+  curseKey,
+  curseKeys,
+  FIRST_NIGHTS,
+  ownCurses,
+  takeCurses,
   dealShortage,
   role,
   scriptRoles,
+  SECOND_ROLES,
   setupCounts,
   type Game,
 } from '../lib/game/types.ts';
 import { view } from '../lib/game/view.ts';
 import { execute } from '../lib/game/engine.ts';
 import { chargeVerdict } from '../lib/game/rules/picks.ts';
+import { isHms } from '../lib/game/rules/shared.ts';
 import { randomRoleSet } from '../lib/game/random-role-set.ts';
 import { dealCommands, placeCommands } from '../lib/staging/role-set.ts';
+import { approveQuestions } from './end-day.ts';
 
 // Curses in the order tests place them: the ones that change least first.
 const TEST_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
@@ -35,7 +43,7 @@ export function dealRoles(g: Game, now: number, offset = 0) {
       players: g.players,
       roleDistribution: g.roleDistribution ?? null,
       customRoleDistribution: !!g.roleDistribution,
-      cursedCount: cursedCount(g),
+      ownCurses: ownCurses(g),
     },
     offset,
   ))
@@ -80,7 +88,7 @@ export function randomizeRoles(g: Game, now: number, seed: number | string) {
       script: g.script,
       players: g.players.length,
       counts,
-      cursed: cursedCount(g),
+      cursed: ownCurses(g),
       random: seeded(seed),
     });
   if (!set) throw Error(dealShortage(g) ?? 'No role set fits this table.');
@@ -93,7 +101,7 @@ export function startForm(g: Game) {
   return view(g, host, 1, 1).controls.find((c) => c.action === 'start')!;
 }
 
-export function storytellerPicks(g: Game) {
+export function chosenPicks(g: Game) {
   const fields = startForm(g).fields;
   const values: Record<string, unknown> = Object.fromEntries(
     fields.map((f) => [f.key, f.value]),
@@ -127,28 +135,28 @@ export function storytellerPicks(g: Game) {
     const want = cursedCount(g);
     // A role set's curses are the only (required) curse fields.
     const planned = curses.every((f) => f.required)
-      ? curses.map((f) => f.key.slice('curse_'.length))
-      : TEST_CURSES.slice(0, want);
-    planned.forEach((id, i) => {
-      values['curse_' + id] = villagers[i];
+      ? curses.map((f) => f.key)
+      : curseKeys(takeCurses(TEST_CURSES, ownCurses(g), want));
+    planned.forEach((key, i) => {
+      values[key] = villagers[i];
     });
-    if (values.curse_fractured && !values.fracturedRole) {
+    SECOND_ROLES.forEach((key, copy) => {
+      const holder = values[curseKey('fractured', copy)];
+      if (!holder || values[key]) return;
       const second = fields.find((f) => f.key === 'fracturedRole');
       // Not one of the Horror masks just chosen.
-      values.fracturedRole = second?.options?.find(
+      values[key] = second?.options?.find(
         (o) =>
           o.value && !o.disabled && !Object.values(values).includes(o.value),
       )?.value;
-      values.fracturedNext = g.players.find(
-        (p) => p.id === values.curse_fractured,
-      )?.role;
-    }
+      values[FIRST_NIGHTS[copy]] = g.players.find((p) => p.id === holder)?.role;
+    });
     const sinful = fields.find((f) => f.key === 'redHerring');
     // One saved before the curses were dealt may carry one by now.
     if (
       sinful &&
       (!values.redHerring ||
-        planned.some((id) => values['curse_' + id] === values.redHerring))
+        planned.some((key) => values[key] === values.redHerring))
     )
       values.redHerring = villagers.find(
         (id) =>
@@ -162,6 +170,18 @@ export function storytellerPicks(g: Game) {
       values.redHerring = sinful.options?.find(
         (o) => o.value && !o.disabled,
       )?.value;
+  }
+  return values;
+}
+
+// The same picks, with what else a start waits for already done: the page
+// saves the picks as they are made, and an Oracle's questions are approved for
+// the table as saved.
+export function storytellerPicks(g: Game) {
+  const values = chosenPicks(g);
+  if (isHms(g)) {
+    execute(g, host, { ...values, action: 'saveSetup' }, 1);
+    approveQuestions(g, 1);
   }
   return values;
 }

@@ -2,7 +2,7 @@
 // balance verdict, for the Storyteller only. Self-contained (it takes ids,
 // not a game) so the lobby redesign can move it. Computed on the
 // client from static ratings, so it follows picks before they are submitted.
-import { curseDef, isCelestialsScript, role } from '@/lib/game/types';
+import { curseDef, role, teamsIn } from '@/lib/game/types';
 import {
   strengthText,
   teamStrength,
@@ -102,8 +102,7 @@ export function TeamStrength({
 }) {
   const r = teamStrength({ roles, curses, script, players });
   if (!r) return null;
-  // Divine Celestials has no Travelers.
-  const travelers = !isCelestialsScript(script);
+  const travelers = teamsIn(script).includes('traveler');
   return (
     <section
       className="team-strength"

@@ -32,7 +32,13 @@ export type ReferenceView = {
   riteGuides?: string[];
 };
 
-export type RuleArticle = { id: string; title: string; body: string };
+export type RuleArticle = {
+  id: string;
+  title: string;
+  body: string;
+  /** What one script adds to it. */
+  adds?: Partial<Record<ReferenceScript, string>>;
+};
 
 export const HOW_TO_PLAY: RuleArticle[] = [
   {
@@ -44,6 +50,10 @@ export const HOW_TO_PLAY: RuleArticle[] = [
     id: 'rule-day-night',
     title: 'Day and night',
     body: 'By day, talk, share information, and deceive. At night, follow the Storyteller’s private instructions, you may play an important role in the story.',
+    adds: {
+      holyMoonStars:
+        'With 7 or fewer players, the Horror’s first visit is on Night 2.',
+    },
   },
   {
     id: 'rule-nominations',
@@ -66,6 +76,13 @@ export const HOW_TO_PLAY: RuleArticle[] = [
     body: 'Lying about your role is welcome; peeking at private screens is not. Respect the other players and ask the neutral Storyteller for help if you need.',
   },
 ];
+
+/** The basics as they are in this script. */
+export const howToPlay = (script: ReferenceScript): RuleArticle[] =>
+  HOW_TO_PLAY.map(({ adds, ...rule }) => ({
+    ...rule,
+    body: [rule.body, adds?.[script]].filter(Boolean).join(' '),
+  }));
 
 export type ReferenceTeam = {
   id: RoleDef['team'];
@@ -177,6 +194,7 @@ const ruleItems = (articles: RuleArticle[]) =>
 
 /** The sections every script shares, in page order. */
 export function sharedSections(
+  script: ReferenceScript,
   riteGuides: string[] = [],
   text: TextLookup = bundled,
 ): ReferenceSection[] {
@@ -185,7 +203,7 @@ export function sharedSections(
     {
       id: SECTION_IDS.howToPlay,
       title: 'How to Play',
-      items: ruleItems(HOW_TO_PLAY),
+      items: ruleItems(howToPlay(script)),
     },
     {
       id: SECTION_IDS.glossary,
@@ -260,7 +278,7 @@ export const referenceSections = (
   view: ReferenceView,
   text: TextLookup = bundled,
 ): ReferenceSection[] => [
-  ...sharedSections(view.riteGuides, text),
+  ...sharedSections(view.script, view.riteGuides, text),
   ...scriptSections(view.script, text, view.includePlus),
 ];
 

@@ -16,7 +16,7 @@ import {
 } from '../lib/game/hof/strength.ts';
 import { randomRoleSet } from '../lib/game/random-role-set.ts';
 import {
-  HOF_COUNTS,
+  TEAM_COUNTS,
   MIN_PLAYERS,
   fitsTable,
   maxPlayers,
@@ -42,7 +42,7 @@ export function sampleTotals(
   sets: number,
   seed: number,
 ): TeamTotals {
-  const [townsfolk, cursed, traveler, minion, demon] = HOF_COUNTS[players];
+  const [townsfolk, cursed, traveler, minion, demon] = TEAM_COUNTS[players];
   const random = seeded(seed);
   const sum = { good: 0, evil: 0 };
   for (let i = 0; i < sets; i++) {
@@ -73,7 +73,7 @@ export function typicalInputs(): string {
     script,
     typicalPlayers(script).map((players) => [
       players,
-      HOF_COUNTS[players],
+      TEAM_COUNTS[players],
       scriptRoles(script)
         .filter((r) => r.team !== 'traveler' && fitsTable(r, players))
         .map((r) => r.id)

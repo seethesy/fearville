@@ -347,6 +347,7 @@ export function reviewOnStage(game: GameView) {
     : game.ballots.findLast((b) => b.target === ruling.leader);
   return {
     id,
+    news: ruling.ruled === 'execution' ? game.executionNews : '',
     votes: ballot && { yes: ballot.count ?? 0, needed: ballot.threshold },
   };
 }

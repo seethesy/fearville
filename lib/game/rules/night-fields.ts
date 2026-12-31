@@ -15,11 +15,12 @@ import {
   TARGETING,
   nightmareRedirect,
   ST,
-  isGood,
+  works,
   type Task,
 } from '../rules/shared.ts';
 import { withVerdict } from '../eligibility.ts';
 import { choiceSpec } from './choices.ts';
+import { fearedVisits } from './feared-visits.ts';
 import { pickVerdict } from './pick-verdict.ts';
 
 import { select, none } from './fields.ts';
@@ -89,7 +90,10 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
   // Where tonight's Nightmare redirect lands is never greyed out: the haunted
   // player didn't choose it.
   const judged = pickJudge(g, t, p);
-  const targets = ps.map(judged);
+  // What the player Wukong visited would learn is about that player alone.
+  const targets = (
+    t.lesson ? ps.filter((o) => o.value === choice?.target) : ps
+  ).map(judged);
   // Lines the Storyteller's page says in its own way.
   const known: string[] = [];
   const say = (line: string) => {
@@ -101,6 +105,12 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
       healthy(p)
         ? 'Acting player is healthy.'
         : 'Acting player is feared or drunk: their ability fails, but you may still give (false) information.',
+    );
+  if (p && healthy(p) && !works(g, t, p))
+    notes.push(
+      t.lesson
+        ? 'The visit failed, so you choose what they learn from it.'
+        : `They gained this ability ${t.from ? 'on a visit that failed' : 'while they were impaired'}, so it fails whenever they use it.`,
     );
   if (p && p.id !== ST) rulesFor(g).curseNotes?.(p, notes);
   if (p?.role === 'lostsoul')
@@ -118,6 +128,7 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
         'medium',
         'exorcist',
         'hexer',
+        'wukong',
       ].includes(r) ||
       r === 'werewolf' ||
       (r === 'nightmare' && !!s.nightmare?.bound);
@@ -132,26 +143,26 @@ export function hmsNightFields(g: Game, t: Task, ps: Option[]) {
           chosen[i],
         ),
       );
-    // A Good visitor to the Black Hole's player is feared first.
-    const hole = s.blackhole;
-    if (
-      hole?.night === g.night &&
-      TARGETING.includes(r) &&
-      p &&
-      p.id !== ST &&
-      isGood(p) &&
-      chosen.includes(hole.target)
-    )
-      notes.push(
-        `${nameOf(g, hole.target)} is the Black Hole’s player: ${p.name} is feared before this resolves, so their ability fails or gives false information.`,
-      );
     if (TARGETING.includes(r) && r !== 'nightmare') nightmareNotes(g, p, notes);
   }
+  // Whoever visits the player Phobos sits on is feared first.
+  const visited = [
+    ...chosen,
+    ...(choice?.guesses ?? []).map((x) => x.player),
+  ].map((id) => (p && rulesFor(g).redirect?.(g, p, r, id)?.id) || id);
+  const feared =
+    p &&
+    !t.lesson &&
+    fearedVisits(g, p, r).find((x) => visited.includes(x.target));
+  if (feared)
+    notes.push(
+      `${p.name} is feared by ${feared.by} for visiting ${nameOf(g, feared.target)}, so their ability fails or gives false information.`,
+    );
   if (choice?.pass) say('The player passed.');
   rulesFor(g).nightFields(g, t, ps, fields, notes, chosen);
-  // The Dreameater's guess names a player the way a pick does.
+  // A Dreameater's guess names a player the way a pick does.
   for (const f of fields)
-    if (r === 'dreameater' && f.key === 'g1player')
+    if (r === 'dreameater' && /^g\d+player$/.test(f.key))
       f.options = f.options?.map(judged);
   if (choice && count && !choice.pass)
     say(

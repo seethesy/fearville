@@ -203,6 +203,31 @@ Observed in code:
   enabled option may carry a `reason` as such a note. Renderers:
   `app/table/page/fields.tsx` (greyed items with the reason line) and
   `app/table/page/seats.tsx`.
+- **What a script may hold up or add.** Optional `ScriptRules` hooks
+  (`lib/game/engine/script.ts`) that Divine Celestials uses: `nightWaits` and
+  `dawnWaits` name what the Storyteller must settle before the night or the
+  dawn (approved Oracle questions, a new lover, whose curse breaks);
+  `dawnPicks` asks for it on the dawn screen; `endDiscovery` runs whatever has
+  to happen before Discovery is over, however it ends (the Solar Eclipse's
+  death); `lastChoice` gives one player a round of their own once every other
+  choice is final (Vayu), before any step is resolved; `redirect` says where a
+  visit lands and `redirectedBy` who moved it; `left` hears of a player who
+  leaves; `nightNote` says why a role is asked nothing tonight;
+  `curseWarnings` and `questionSheets` are for the Storyteller's view alone;
+  `settled` adds the script's own steps to those the app may finish.
+- **Several deaths by one act.** `judgeTogether` (`lib/game/hms/death.ts`)
+  judges the deaths of a reap or a supernova as things stood before the first,
+  and gives them one `DeathItem.act`. The winner is worked out once the queue
+  is empty.
+- **An ability somebody else uses.** A Gravedigger or Star-crossed player
+  carries it as `player.copy` and spends the uses of the player it came from
+  (`usageHolder`). What Wukong gained is a list of `Held` abilities in
+  `g.hms.wukong`; a visit opens steps of the same night (`wukongSteps`). A day
+  ability is looked up with `holdsClaim` and spent with `spendToday`, never by
+  the role alone.
+- **Tables dealt before.** `g.hms.startPlayers` is set when a game starts. A
+  running Divine Celestials table without it was dealt an older roster: it
+  keeps that roster's numbers, roles and first-night rules to its end.
 - **Curses (Horrors of Fearville).** `Player.curse` (with `fractured` and
   `fracturedTonight` for the Fractured curse, taken from the picks made with
   the command that begins the night: `takeNextRoles` in
@@ -278,8 +303,9 @@ Observed in code:
   `noExecution`. `dayLeader` names whom the votes execute, or why nobody. With
   `resolve: true`, `execute` settles the death with the picks sent along and
   every death that follows and asks for nothing, all in one snapshot; a
-  missing pick is refused. `finishDay` then starts the night. It never ends
-  the game: `rulesWinner` (Storyteller only) says that a side has won by the
+  missing pick is refused. `finishDay` then starts the night, or the
+  next day at once when an Amaterasu skipped it (`engine/skip-night.ts`,
+  inside `beginNight`). It never ends the game: `rulesWinner` (Storyteller only) says that a side has won by the
   rules, and `end` announces it. `Game.noExecution` holds the day and, for the
   Storyteller and the recap, whom they spared. Every view carries the optional
   `noExecution`, true from the ruling until the next dawn, whatever the

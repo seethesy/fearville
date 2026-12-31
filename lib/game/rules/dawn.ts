@@ -3,15 +3,29 @@ import type { Game } from '../types.ts';
 import { requireThat } from '../engine/shared.ts';
 import { hms, team, fearedToDawn, forgetClaims } from './shared.ts';
 
-export function hmsDawn(g: Game, now: number) {
+/** The morning's changes. Returns what else the town is told with the deaths.
+ * After a night nobody `played`, what the last night left stays as it was. */
+export function hmsDawn(g: Game, now: number, played = true) {
   const s = hms(g);
   requireThat(!s.deathQueue.length, 'Resolve every queued death before dawn.');
+  // What was true of the night, for questions asked on the next one.
+  if (played)
+    s.lastNight = {
+      feared: g.players
+        .filter((p) => team(p.role) === 'townsfolk' && (p.poisoned || p.feared))
+        .map((p) => p.id),
+      visits: s.visits,
+      dead: s.nightStartDead,
+    };
   // The role a Fractured player was given lasts through the day.
-  delete s.dayRoles;
+  if (played) {
+    delete s.dayRoles;
+    delete s.lateStart;
+  }
   forgetClaims(g);
   for (const p of g.players)
     if (p.fracturedTonight) (s.dayRoles ??= {})[p.id] = p.fracturedTonight;
-  rulesFor(g).dawn?.(g, now);
+  const news = rulesFor(g).dawn?.(g, now);
   // Fear that lasts until this dawn ends now.
   const ending = (s.fearUntilDawn ?? []).filter((e) => e.night <= g.night);
   s.fearUntilDawn = (s.fearUntilDawn ?? []).filter((e) => e.night > g.night);
@@ -25,6 +39,7 @@ export function hmsDawn(g: Game, now: number) {
   }
   // A Fractured player's role for tonight ends at dawn (both scripts).
   for (const p of g.players) delete p.fracturedTonight;
+  return news;
 }
 export function hmsWinHints(g: Game) {
   const alive = g.players.filter((p) => p.alive);

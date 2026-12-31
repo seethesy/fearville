@@ -82,6 +82,29 @@ test('a night result shows its players, the answer in large type and two hints',
   await expect.element(fear).toHaveFocus();
 });
 
+test('a full table’s visits read as one short line for each visitor, on the smallest phone', async () => {
+  const { seat, other } = inject('tables').celestials.quasar;
+  await open(seat, 'host', 320);
+  const card = scrap('Visited nobody');
+  const lines = card.getByRole('list').first().getByRole('listitem');
+  await expect.element(lines.first()).toHaveTextContent(/^Evangeline 2/);
+  expect(lines.elements()).toHaveLength(12);
+  await expect.element(card).toHaveTextContent('Bartholomew 18');
+  // Nothing is cut off, and every name and line stays inside the scrap.
+  const paper = card.element().getBoundingClientRect();
+  for (const line of lines.elements()) {
+    expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+    const box = line.getBoundingClientRect();
+    expect(box.left).toBeGreaterThanOrEqual(paper.left);
+    expect(box.right).toBeLessThanOrEqual(paper.right);
+  }
+  expect(
+    parseFloat(getComputedStyle(lines.first().element()).fontSize),
+  ).toBeGreaterThanOrEqual(14);
+  // Nobody else at the table has it.
+  expect(JSON.stringify(other)).not.toContain('Visited nobody');
+});
+
 test('the Horror’s introduction shows Haunts as players and masks as roles that open', async () => {
   await open(tables().monster);
   const card = scrap('Your team');

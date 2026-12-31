@@ -4,7 +4,7 @@
 // curses of the role set that nobody holds yet. A chip is a button: tap it
 // to hold it, then tap a player; or drag it there. The tray also takes a
 // role or a curse back from a player. Storyteller-only.
-import { useId, type ReactNode } from 'react';
+import { Fragment, useId, type ReactNode } from 'react';
 import type { useDragPlace } from '@/hooks/use-drag-place';
 import { curseDef, role } from '@/lib/game/types';
 import { inRoleOrder } from '@/lib/game/role-order';
@@ -130,7 +130,9 @@ export function ToPlace({
         {inRoleOrder(roles, (id) => id).map((id) =>
           chip({ kind: 'role', id, from: '' }),
         )}
-        {curses.map((id) => chip({ kind: 'curse', id, from: '' }))}
+        {curses.map((id, i) => (
+          <Fragment key={i}>{chip({ kind: 'curse', id, from: '' })}</Fragment>
+        ))}
       </div>
     </section>
   );

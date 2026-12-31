@@ -4,6 +4,11 @@
 // Nothing here fills a pick in: each value is the Storyteller's saved pick.
 import type { Field, Option } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
+import {
+  curseHolders,
+  FIRST_NIGHTS,
+  SECOND_ROLES,
+} from '../../../lib/game/types/curse-count.ts';
 import { role } from '../../../lib/game/types/roles.ts';
 
 export type DecisionKind =
@@ -11,7 +16,8 @@ export type DecisionKind =
   | 'fractured'
   | 'firstNight'
   | 'sinful'
-  | 'charge';
+  | 'charge'
+  | 'questions';
 
 export type SetupDecision = {
   kind: DecisionKind;
@@ -38,6 +44,7 @@ export type SetupDecision = {
 };
 
 type DecisionGame = Pick<GameView, 'controls' | 'players'> & {
+  oracleSheets?: GameView['oracleSheets'];
   roleSet?: { curses: readonly string[] } | null;
 };
 
@@ -45,6 +52,7 @@ const CHARGE_TITLES: Record<string, [string, string]> = {
   executioner: ['Executioner’s target', 'target'],
   guardian: ['Guardian’s ward', 'ward'],
   guardianangel: ['Guardian Angel’s ward', 'ward'],
+  starcrossed: ['Star-crossed’s lover', 'lover'],
 };
 
 export function setupDecisions(game: DecisionGame): SetupDecision[] {
@@ -60,10 +68,11 @@ export function setupDecisions(game: DecisionGame): SetupDecision[] {
   const result: SetupDecision[] = [];
 
   // A mask and the Fractured second role are both out-of-play roles, and
-  // never the same one: each greys the other.
-  const second = field('fracturedRole');
-  const fractured = players.find((p) => p.curse === 'fractured');
-  const secondRole = fractured ? value(second) : '';
+  // never the same one: each greys the others.
+  // A table with more curses than there are may have two Fractured players.
+  const seconds = SECOND_ROLES.map(field);
+  const holders = curseHolders(players, 'fractured');
+  const secondRoles = holders.map((_, i) => value(seconds[i])).filter(Boolean);
 
   // Horror masks: as many as the table requires (none below seven seats).
   const masks = ['bluff1', 'bluff2', 'bluff3']
@@ -71,7 +80,9 @@ export function setupDecisions(game: DecisionGame): SetupDecision[] {
     .filter((f): f is Field => !!f);
   const need = masks.filter((f) => f.required).length;
   const maskValues = [
-    ...new Set(masks.map(value).filter((id) => id && id !== secondRole)),
+    ...new Set(
+      masks.map(value).filter((id) => id && !secondRoles.includes(id)),
+    ),
   ];
   if (need) {
     const values = maskValues;
@@ -91,12 +102,18 @@ export function setupDecisions(game: DecisionGame): SetupDecision[] {
     });
   }
 
-  // The Fractured player's second role, once the curse is in play.
-  if (second && (fractured || game.roleSet?.curses.includes('fractured'))) {
-    const picked = secondRole;
+  // Each Fractured player's second role, once the curse is in play.
+  const planned = (game.roleSet?.curses ?? []).filter(
+    (id) => id === 'fractured',
+  ).length;
+  for (const [i, second] of seconds.entries()) {
+    const fractured = holders[i];
+    if (!second || (!fractured && i >= planned)) continue;
+    const picked = fractured ? value(second) : '';
+    const others = secondRoles.filter((id) => id !== picked);
     result.push({
       kind: 'fractured',
-      key: 'fracturedRole',
+      key: SECOND_ROLES[i],
       title: 'Fractured second role',
       ...(fractured
         ? {
@@ -111,7 +128,13 @@ export function setupDecisions(game: DecisionGame): SetupDecision[] {
               disabled: true,
               reason: `${o.label} is a Horror mask: take it off the masks first.`,
             }
-          : o,
+          : !o.disabled && others.includes(o.value)
+            ? {
+                ...o,
+                disabled: true,
+                reason: `${o.label} is the other Fractured player’s second role.`,
+              }
+            : o,
       ),
       values: picked ? [picked] : [],
       need: 1,
@@ -133,12 +156,13 @@ export function setupDecisions(game: DecisionGame): SetupDecision[] {
 
   // Which of the two roles the Fractured player has on the first night, once
   // both are known.
-  const first = field('fracturedNext');
-  if (first && fractured) {
+  for (const [i, fractured] of holders.entries()) {
+    const first = field(FIRST_NIGHTS[i]);
+    if (!first) continue;
     const picked = value(first);
     result.push({
       kind: 'firstNight',
-      key: 'fracturedNext',
+      key: FIRST_NIGHTS[i],
       title: 'Fractured role on night 1',
       holder: { id: fractured.id, name: fractured.name },
       note: `${fractured.name} learns this role and uses it on the first night.`,
@@ -189,6 +213,24 @@ export function setupDecisions(game: DecisionGame): SetupDecision[] {
       done: !!picked,
       chip: picked ? nameOf(picked) : 'Not chosen',
       missing: picked ? '' : `Choose ${holder.name}’s ${kind}.`,
+    });
+  }
+
+  // The three questions each Oracle is shown on the first night.
+  for (const sheet of game.oracleSheets ?? []) {
+    const name = nameOf(sheet.player);
+    result.push({
+      kind: 'questions',
+      key: 'questions_' + sheet.player,
+      title: 'Oracle’s questions',
+      holder: { id: sheet.player, name },
+      note: `${name} is shown these three on night 1 and has one answered. Change any of them, then approve them.`,
+      options: [],
+      values: [],
+      need: 1,
+      done: sheet.approved,
+      chip: sheet.approved ? 'Approved' : 'Not approved',
+      missing: sheet.approved ? '' : `Approve ${name}’s three questions.`,
     });
   }
   return result;

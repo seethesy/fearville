@@ -4,14 +4,22 @@ import {
   cursedCount,
   TEAM_ORDER,
   TEAM_NAMES,
-  CURSES,
+  CURSE_PICKS,
+  curseHolders,
+  curseKey,
+  curseSetIssue,
+  ownCurses,
+  SECOND_ROLES,
+  FIRST_NIGHTS,
   SCRIPTS,
   sizeText,
   scriptRoles,
+  teamsIn,
   dealShortage,
   isPlusScript,
   plusScript,
   fitsTable,
+  keptApart,
   role,
   curseDef,
   type CardPart,
@@ -25,13 +33,8 @@ import {
 import { nameOf, tell, requireThat, alignment } from '../engine/shared.ts';
 import { messageCard, playersPart, seated, words } from '../message-card.ts';
 import { hms, team } from './shared.ts';
-import {
-  isScriptRole,
-  clean,
-  detectiveInPlay,
-  CHARGED,
-  nextRole,
-} from './identity.ts';
+import { isScriptRole, clean, detectiveInPlay, nextRole } from './identity.ts';
+import { CHARGED, chargeKind, chargeName, needsVillager } from './charges.ts';
 import { checkPick } from '../eligibility.ts';
 import { tellTarget } from './target.ts';
 import {
@@ -86,7 +89,7 @@ export const HOF_TEAMS = TEAM_ORDER.filter((t) => t !== 'outsider');
 export const countText = (
   expected: Record<Team, number>,
   cursed = 0,
-  teams = HOF_TEAMS,
+  teams: readonly Team[] = HOF_TEAMS,
 ) =>
   'Expected ' +
   teams
@@ -129,7 +132,18 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
           'seats',
           `${p.name}’s ${role(p.role)!.name} is a ${SCRIPTS[plusScript(g.script)]} role. Choose a Standard character or switch to Plus.`,
         );
-  const fits = roleSetFits(g, expected);
+  const set = g.roleSet?.roles ?? [];
+  const gone = set.filter(
+    (id) => !scriptRoles(g.script).some((r) => r.id === id),
+  );
+  if (gone.length)
+    add(
+      'roles',
+      `${SCRIPTS[g.script ?? 'horrors']} has no ${gone.map((id) => role(id)?.name ?? id).join(', ')}. Choose other roles for the role set.`,
+    );
+  if (!g.roleSet?.together)
+    for (const text of keptApart(g.roleSet ? set : ids)) add('roles', text);
+  const fits = !gone.length && roleSetFits(g, expected);
   if (
     (g.roleSet && !fits) ||
     TEAM_ORDER.some(
@@ -139,14 +153,7 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
     add(
       // A role set with the right counts only needs placing on seats.
       fits ? 'seats' : 'roles',
-      countText(
-        expected,
-        cursedCount(g),
-        // Divine Celestials has no Travelers.
-        HOF_TEAMS.filter((t) =>
-          scriptRoles(g.script).some((r) => r.team === t),
-        ),
-      ),
+      countText(expected, cursedCount(g), teamsIn(g.script)),
     );
   if (new Set(ids).size !== ids.length)
     add('seats', 'Characters must be unique at setup.');
@@ -164,13 +171,13 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
       add('seats', `${p.name} should be shown their own character.`);
     // The Storyteller always chooses these; nothing fills them in.
     if (CHARGED.includes(p.role)) {
-      const kind = p.role === 'executioner' ? 'target' : 'ward';
+      const kind = chargeKind(p.role);
       const who = `${p.name} (${role(p.role)!.name})`;
       const charge = g.players.find((q) => q.id === p.charge);
       if (!charge) add('setup', `Choose a ${kind} for ${who}.`);
-      else if (p.role === 'guardianangel') {
+      else if (needsVillager(p.role)) {
         if (charge.id === p.id || team(charge.role) !== 'townsfolk')
-          add('setup', `${who} needs another Villager as their ward.`);
+          add('setup', `${who} needs another Villager as their ${kind}.`);
       } else if (chargeVerdict(p, charge))
         add(
           'setup',
@@ -191,6 +198,8 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
         ? `Choose ${cursed} curse${cursed === 1 ? '' : 's'} for the role set (${chosen} chosen).`
         : 'This setup has no cursed Villagers: take the curses out of the role set.',
     );
+  const mixed = curseSetIssue(g.roleSet?.curses ?? [], ownCurses(g), cursed);
+  if (mixed) add('roles', `${mixed} Change the curses of the role set.`);
   for (const check of curseChecks(g)) checks.push(check);
   const issue = bluffIssue(
     g,
@@ -203,6 +212,9 @@ export function hofSetupChecks(g: Game): SetupCheck[] {
       .map((r) => r.id),
   );
   if (issue) add('setup', issue);
+  for (const sheet of rulesFor(g).questionSheets?.(g) ?? [])
+    if (!sheet.approved)
+      add('setup', `Approve ${nameOf(g, sheet.player)}’s three questions.`);
   return checks;
 }
 export const hofSetupIssues = (g: Game) => hofSetupChecks(g).map((c) => c.text);
@@ -235,16 +247,24 @@ export function curseChecks(g: Game): SetupCheck[] {
         ? `Place exactly ${want} curse${want === 1 ? '' : 's'} on different Villagers (${cursed.length} placed).`
         : 'This setup has no cursed Villagers: remove the curses.',
     );
-  if (new Set(cursed.map((p) => p.curse)).size !== cursed.length)
-    add('seats', 'Each curse can be placed only once.');
-  for (const p of cursed.filter((p) => p.curse === 'fractured')) {
+  const mixed = curseSetIssue(
+    cursed.map((p) => p.curse!),
+    ownCurses(g),
+    want,
+  );
+  if (mixed) add('seats', mixed);
+  const fractured = curseHolders(g.players, 'fractured');
+  for (const p of fractured) {
     const second = p.fractured ?? '';
     if (
       team(second) !== 'townsfolk' ||
       !scriptRoles(g.script).some(
         (r) => r.id === second && fitsTable(r, g.players.length),
       ) ||
-      g.players.some((q) => q.role === second)
+      g.players.some((q) => q.role === second) ||
+      fractured.some(
+        (q) => q !== p && q.seat < p.seat && q.fractured === second,
+      )
     )
       add(
         'setup',
@@ -268,17 +288,27 @@ export function curseChecks(g: Game): SetupCheck[] {
 }
 // The start form names the Villager who carries each curse (curse_<id>) and
 // the Fractured player's second role (fracturedRole) and which of their two
-// roles they have on the first night (fracturedNext). The start command then
+// roles they have on the first night (fracturedNext). A curse used twice has a
+// second key of each, ending in _2. The start command then
 // refuses to deal roles while curseChecks (part of hofSetupIssues) remain,
 // unless the Storyteller uses a rules override, as for every setup issue.
+const namesCurses = (c: Command) => CURSE_PICKS.some(({ key }) => key in c);
+/** The Fractured players this command's second roles are for: the first and,
+ * where the curse is used twice, the second. */
+export const fracturedHolders = (g: Game, c: Command) =>
+  namesCurses(c)
+    ? SECOND_ROLES.map((_, copy) =>
+        g.players.find((p) => p.id === clean(c[curseKey('fractured', copy)])),
+      )
+    : curseHolders(g.players, 'fractured');
 export function hofApplyCurses(g: Game, c: Command) {
-  if (CURSES.some((k) => 'curse_' + k.id in c)) {
+  if (namesCurses(c)) {
     for (const p of g.players) {
       delete p.curse;
       delete p.fractured;
     }
-    for (const k of CURSES) {
-      const id = clean(c['curse_' + k.id]);
+    for (const { key, curse } of CURSE_PICKS) {
+      const id = clean(c[key]);
       if (!id) continue;
       const p = g.players.find((q) => q.id === id);
       requireThat(p, 'Choose a player for each curse.');
@@ -286,14 +316,15 @@ export function hofApplyCurses(g: Game, c: Command) {
         !p.curse,
         `${p.name} already carries a curse. Each Villager carries at most one.`,
       );
-      p.curse = k.id;
+      p.curse = curse.id;
     }
   }
-  const fractured = g.players.find((p) => p.curse === 'fractured');
-  const second = clean(c.fracturedRole);
-  if (fractured && second) fractured.fractured = second;
-  const first = clean(c.fracturedNext);
-  if (fractured && first) {
+  for (const [copy, fractured] of fracturedHolders(g, c).entries()) {
+    if (!fractured) continue;
+    const second = clean(c[SECOND_ROLES[copy]]);
+    if (second) fractured.fractured = second;
+    const first = clean(c[FIRST_NIGHTS[copy]]);
+    if (!first) continue;
     requireThat(
       [fractured.role, fractured.fractured].includes(first),
       'Choose one of the Fractured player’s two roles.',
@@ -365,6 +396,7 @@ export function hofStartState(g: Game, c: Command) {
   if (!detectiveInPlay(g)) g.redHerring = '';
   g.hms = undefined;
   const s = hms(g);
+  s.startPlayers = g.players.filter((p) => !p.departed).length;
   s.history = [];
   s.saves = [];
   s.hag = {};
@@ -388,7 +420,8 @@ export function hofAnnounceCharges(g: Game, now: number) {
         ]),
         now,
       );
-    // The Guardian Angel learns their ward's role in their night 1 slot.
+    // The Guardian Angel and the Star-crossed learn theirs in their own slot of
+    // the first night.
   }
 }
 // ---------------------------------------------------------------- picks
@@ -399,11 +432,11 @@ export function hofAnnounceCharges(g: Game, now: number) {
  */
 export function startPickValues(g: Game, c: Command) {
   const values: Record<string, string> = {};
-  const replace = CURSES.some((k) => 'curse_' + k.id in c);
-  for (const k of CURSES)
-    values['curse_' + k.id] = replace
-      ? clean(c['curse_' + k.id])
-      : (g.players.find((p) => p.curse === k.id)?.id ?? '');
+  const replace = namesCurses(c);
+  for (const { key, copy, curse } of CURSE_PICKS)
+    values[key] = replace
+      ? clean(c[key])
+      : (curseHolders(g.players, curse.id)[copy]?.id ?? '');
   values.redHerring = clean(c.redHerring) || g.redHerring;
   return values;
 }
@@ -422,15 +455,12 @@ export function hofCheckPicks(g: Game, c: Command) {
   // Two curses on one player: the later curse is the refused pick, so the
   // reason names the earlier one, as the dialog shows once one is chosen.
   const earlier: Record<string, string> = {};
-  for (const k of CURSES) {
-    const id = clean(c['curse_' + k.id]);
+  for (const { key } of CURSE_PICKS) {
+    const id = clean(c[key]);
     if (!id) continue;
     const p = named(id);
-    checkPick(
-      curseVerdict(p) ?? pickConflict('curse_' + k.id, id, p.name, earlier),
-      c,
-    );
-    earlier['curse_' + k.id] = id;
+    checkPick(curseVerdict(p) ?? pickConflict(key, id, p.name, earlier), c);
+    earlier[key] = id;
   }
   const sinful = clean(c.redHerring);
   if (sinful) {
@@ -440,8 +470,10 @@ export function hofCheckPicks(g: Game, c: Command) {
       c,
     );
   }
-  const second = clean(c.fracturedRole);
-  if (second) checkPick(fracturedRoleVerdict(g, second), c);
+  for (const key of SECOND_ROLES) {
+    const second = clean(c[key]);
+    if (second) checkPick(fracturedRoleVerdict(g, second), c);
+  }
   for (const holder of g.players.filter((p) => CHARGED.includes(p.role))) {
     const id = clean(c['charge_' + holder.id]);
     if (id) checkPick(chargeVerdict(holder, named(id)), c);
@@ -461,9 +493,7 @@ export function missingSetupPicks(g: Game) {
       const verdict = charge && chargeVerdict(p, charge);
       // A pick that no override allows is no pick.
       if (CHARGED.includes(p.role) && (!charge || (verdict && !verdict.soft)))
-        missing.push(
-          `${p.name}’s ${p.role === 'executioner' ? 'Executioner target' : p.role === 'guardian' ? 'Guardian ward' : 'Guardian Angel ward'}`,
-        );
+        missing.push(`${p.name}’s ${chargeName(p.role)}`);
       if (p.curse === 'fractured' && !p.fractured)
         missing.push(`${p.name}’s second role (Fractured)`);
       else if (p.curse === 'fractured' && !nextRole(p))
@@ -471,6 +501,11 @@ export function missingSetupPicks(g: Game) {
     }
     if (detectiveInPlay(g) && !g.players.some((p) => p.id === g.redHerring))
       missing.push('the Detective’s Sinful Villager');
+    for (const sheet of rulesFor(g).questionSheets?.(g) ?? [])
+      if (!sheet.approved)
+        missing.push(
+          `${nameOf(g, sheet.player)}’s questions for the first night`,
+        );
   }
   if (!g.players.some((p) => p.role === 'atheist')) {
     const need = bluffsNeeded(

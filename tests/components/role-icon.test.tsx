@@ -44,10 +44,11 @@ test('asked for the team, a drawing and a line icon take its color', async () =>
   const traveler = color(await icon(team('juror')));
   const curse = color(await icon(<CurseIcon curse="sinful" tone="team" />));
   expect(new Set([good, evil, traveler, curse, 'rgb(1, 2, 3)']).size).toBe(5);
-  // Divine Celestials keeps its line icons, in the same colors.
-  const oracle = await icon(team('oracle'));
-  expect(oracle).not.toHaveClass('role-art');
-  expect(color(oracle)).toBe(good);
+  expect(await icon(team('oracle'))).toHaveClass('role-art');
+  // A retired role keeps its line icon, in the same colors.
+  const medium = await icon(team('medium'));
+  expect(medium).not.toHaveClass('role-art');
+  expect(color(medium)).toBe(good);
   // The Nightstalker is a Haunt, whatever its id says.
   expect(color(await icon(team('sphinx')))).toBe(evil);
 });

@@ -1,6 +1,7 @@
 // The answer a Storyteller settles for an information task: what is true,
 // what may be said instead, and the words the command carries. Pure, so the
 // server builds the data and the page works with it.
+import { listed } from './listed.ts';
 import type { Option } from './types/state.ts';
 
 /** One answer: what is picked, and the Insomniac's second number. */
@@ -17,15 +18,20 @@ export type NightAnswer = {
   fails: boolean;
   /** Visiting one of these seats makes the player feared before the answer. */
   fearedAt: number[];
+  /** What fears them there, as it follows "feared by". */
+  fearedBy?: string;
   /**
    * choice: one of a few answers. number: a count. names: any of the players
-   * or roles in `options`. report: names and a count. fields: the picks in
+   * or roles in `options`. report: names and a count. visits: who visited
+   * whom, as `visitPair`s of the players in `options`. fields: the picks in
    * the task's own fields are the answer.
    */
-  kind: 'choice' | 'number' | 'names' | 'report' | 'fields';
+  kind: 'choice' | 'number' | 'names' | 'report' | 'visits' | 'fields';
   /** What the answer says, as a label over its choices. */
   label: string;
   options: Option[];
+  /** The names are sent as player ids, for a step that keeps them. */
+  byId?: true;
   /** The word sent for an empty list of names. */
   nothing: string;
   /** What `nothing` means here, as a choice of its own. */
@@ -40,6 +46,13 @@ export type NightAnswer = {
   truth: string;
   /** Asked only while this field has this value. */
   when: { field: string; value: string } | null;
+  /** The answer is to what this field picks, one of `values`: `truths` is
+   * keyed by it, and without one there is no answer. */
+  by?: { field: string; values: string[] };
+  /** False where no false answer is suggested: the Storyteller picks it. */
+  suggest?: false;
+  /** Asked only of a player whose ability fails: the truth needs no answer. */
+  failing?: true;
 };
 
 /** One key for a set of picked seats, whatever their order. */
@@ -56,19 +69,42 @@ const labelOf = (options: readonly Option[], value: string) =>
 export const namesOf = (a: NightAnswer, pick: AnswerPick) =>
   pick.values.map((v) => labelOf(a.options, v)).join(', ') || a.nothing;
 
+/** One visit as the page sends it: "from>to". */
+export const visitPair = (from: string, to: string) => `${from}>${to}`;
+/** An answer's visits by visitor, in the order the players are offered. */
+export const visitRows = (a: NightAnswer, pairs: readonly string[]) =>
+  a.options
+    .map((from) => ({
+      from,
+      to: a.options.filter((to) =>
+        pairs.includes(visitPair(from.value, to.value)),
+      ),
+    }))
+    .filter((row) => row.to.length);
+
 /** The words the command carries for this answer, or '' while unsettled. */
 export function answerText(a: NightAnswer, pick: AnswerPick | null): string {
   if (!pick) return '';
+  if (a.kind === 'visits' || a.byId) return pick.values.join(';') || a.nothing;
   if (a.kind === 'names') return namesOf(a, pick);
   if (a.kind === 'report')
     return pick.count === undefined
       ? ''
-      : `Visited by: ${namesOf(a, pick)}. Neighbors who visited someone: ${pick.count}.`;
+      : `Visited by: ${namesOf(a, pick)}. Living neighbors who visited someone: ${pick.count}.`;
   return pick.values[0] ?? '';
 }
 
 /** The answer as the page says it: "Player 3, Player 5" or "Yes". */
 export function answerLabel(a: NightAnswer, pick: AnswerPick): string {
+  if (a.kind === 'visits')
+    return (
+      visitRows(a, pick.values)
+        .map(
+          (row) =>
+            `${row.from.label} visited ${listed(row.to.map((o) => o.label))}`,
+        )
+        .join('; ') || 'Nobody visited anyone'
+    );
   const names =
     a.kind === 'names' || a.kind === 'report'
       ? pick.values.map((v) => labelOf(a.options, v)).join(', ') ||
@@ -105,6 +141,7 @@ export function suggestedAnswer(
   a: NightAnswer,
   truth: AnswerPick | undefined,
 ): AnswerPick | null {
+  if (a.suggest === false) return null;
   if (a.kind === 'choice' && a.options.length === 2 && truth) {
     const other = a.options.find((o) => o.value !== truth.values[0]);
     return other ? { values: [other.value] } : null;

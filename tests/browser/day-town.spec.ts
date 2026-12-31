@@ -253,8 +253,10 @@ test.describe('declarations', () => {
     const deeds: [string, string, string][] = [
       ['hagDeclare', 'Declare a player (Vengeful)', 'Declare Player 5'],
       ['magistrateDeclare', 'Magistrate', 'Declare the pardon'],
-      ['polestar', 'Polestar', 'Declare a shield for Player 5'],
+      ['polestar', 'Sunlight', 'Declare a shield for Player 5'],
+      ['dyingStar', 'Dying Star', 'Declare a supernova with Player 5'],
       ['astrophage', 'End the day early', 'End the day'],
+      ['amaterasu', 'Skip tonight', 'Skip tonight'],
       ['reap', 'Reap your marks', 'Reap your marks'],
       [
         'fateweaverPref',
@@ -262,7 +264,7 @@ test.describe('declarations', () => {
         'Redirect to Player 5',
       ],
     ];
-    const targeted = ['hagDeclare', 'polestar', 'fateweaverPref'];
+    const targeted = ['hagDeclare', 'polestar', 'dyingStar', 'fateweaverPref'];
     state.deeds = (view) => [
       ...deeds.map(([action, title]) => ({
         action,
@@ -275,7 +277,7 @@ test.describe('declarations', () => {
             : [confirm]),
         ],
         danger: action !== 'fateweaverPref',
-        ...(['magistrateDeclare', 'polestar'].includes(action) && {
+        ...(['magistrateDeclare', 'polestar', 'dyingStar'].includes(action) && {
           claim: { role: title, does: 'What it does' },
         }),
       })),

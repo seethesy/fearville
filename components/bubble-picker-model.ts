@@ -144,6 +144,9 @@ export function buildBubbles({
   storyteller: boolean;
   kind?: PickKind;
 }): { kind: PickKind; groups: BubbleGroup[] } {
+  // A curse may share its id with a role (Drunk). A list of nothing but curses
+  // means the curse.
+  const cursesOnly = options.every((o) => !o.value || isCurse(o.value));
   const bubble = (o: PickOption): Bubble => {
     const base = {
       value: o.value,
@@ -182,7 +185,7 @@ export function buildBubbles({
       };
     }
     if (kind === 'role') {
-      const r = role(o.value);
+      const r = cursesOnly ? undefined : role(o.value);
       if (r)
         return {
           ...base,
@@ -218,7 +221,11 @@ export function buildBubbles({
   }
   const curses = all.filter((b) => b.curseId);
   if (curses.length)
-    groups.push({ key: 'curses', title: 'Curses', bubbles: curses });
+    groups.push({
+      key: 'curses',
+      title: cursesOnly ? '' : 'Curses',
+      bubbles: curses,
+    });
   // A role or curse this device does not know still gets its bubble.
   const other = all.filter((b) => !b.none && !b.team && !b.curseId);
   if (other.length) groups.push({ key: 'other', title: '', bubbles: other });

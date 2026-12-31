@@ -24,7 +24,7 @@ import { randomRoleSet } from '../lib/game/random-role-set.ts';
 import { waitingClaims } from '../lib/game/rules/shared.ts';
 import { isOnlineAction } from '../lib/game/online.ts';
 import {
-  cursedCount,
+  ownCurses,
   maxPlayers,
   minPlayers,
   newGame,
@@ -45,6 +45,7 @@ import { fixedIds } from './fixed-ids.ts';
 import type { DawnChoices } from '../lib/game/dawn-plan.ts';
 import { dawnPlan } from '../lib/game/engine/announce.ts';
 import { executeAtTable, playNight } from '../lib/game/engine/night-run.ts';
+import { someGuesses } from './guesses.ts';
 import { settledIn } from './night-answer.ts';
 import {
   allowed,
@@ -57,7 +58,8 @@ import {
   TOKEN,
   type Secret,
 } from './leak-checks.ts';
-import { seeded, storytellerPicks } from './setup-picks.ts';
+import { chosenPicks, seeded } from './setup-picks.ts';
+import { oracleApprovals } from '../lib/staging/oracle-questions.ts';
 
 /** The engine as the model calls it; a test can plant a fault in it. */
 export type Engine = Pick<typeof engine, 'execute' | 'tick'> &
@@ -409,8 +411,13 @@ class Table {
         player: open.id,
         role: roles.find((id) => !g.players.some((p) => p.role === id)),
       });
+    const picks = chosenPicks(g);
+    if (oracleApprovals(g).length) {
+      this.send(HOST, { ...picks, action: 'saveSetup' });
+      if (this.questions()) return true;
+    }
     return (
-      this.send(HOST, { ...storytellerPicks(g), action: 'start' }) ||
+      this.send(HOST, { ...picks, action: 'start' }) ||
       // Changed counts or an edited seat no longer fit: draw again.
       (this.send(HOST, { action: 'resetRoleDistribution' }) && this.draw())
     );
@@ -444,7 +451,7 @@ class Table {
             script: this.g.script,
             players: this.g.players.length,
             counts: wanted,
-            cursed: cursedCount(this.g),
+            cursed: ownCurses(this.g),
             random: this.random,
           })
         );
@@ -558,12 +565,21 @@ class Table {
       this.use(HOST, ['ruleClaim']) ||
       (random() < 0.5 && this.use(HOST, ['newTarget'])) ||
       this.announceWinner() ||
+      this.questions() ||
       this.use(HOST, ['finishDay']) ||
       this.rule() ||
       this.use(HOST, ['advance']) ||
       // Vigils that no longer fit their settings have to be placed before the
       // Rite opens.
       (riteSetupIssues(g).length > 0 && this.vigils())
+    );
+  }
+
+  /** An Oracle's questions wait for the Storyteller before the night. */
+  private questions(): boolean {
+    const [next] = oracleApprovals(this.g);
+    return (
+      !!next && !!this.look(HOST).oracleSheets?.length && this.send(HOST, next)
     );
   }
 
@@ -638,6 +654,7 @@ class Table {
       .sort(() => random() - 0.5)
       .slice(0, choice.count);
     const least = choice.min ?? choice.count;
+    const guesses = someGuesses(choice, random);
     return this.send(actor, {
       action: 'nightChoice',
       task: choice.task,
@@ -647,7 +664,8 @@ class Table {
       target3: targets[2] ?? '',
       ...(choice.pick && { pick: one(random, choice.pick.options)?.value }),
       ...(choice.text && { text: token('nightChoice', actor.id) }),
-      ...((choice.guesses ||
+      ...(guesses && { guesses }),
+      ...(((choice.guesses && !guesses) ||
         targets.length < least ||
         (choice.optional && random() < 0.3)) && { pass: true }),
     });
@@ -727,7 +745,7 @@ function suggested(fields: Field[], random?: Random) {
 
 // Every command the engine knows, and the keys their arguments go by.
 const ACTIONS =
-  'addDummy removeDummy setScript setRoleDistribution resetRoleDistribution correctVote moveSeat assignRole setPlayerStatus randomAssign choosePreset setRoleSet shuffleRoles configure saveSetup edit start pause resume extend advance dawn announceDawn night nightSkip nightDefer finishDay noExecution withdrawNomination clearVote fillVotes undo rewind end overridePhase revoke resolveDeath soberFools execute claimSeat leaveSeat mvpVote saveNotebook setAvatar returnLobby nightChoice reopenChoice chat readMessages setRanked nominate vote newTarget automaticRite automaticListening directorRetry cancelRound startAutomatic configureRite riteForce riteRedeal ritePassTurn riteNotes riteGridSubmit riteRitualPerform riteRitualPick riteLabBallot ritePass riteBoardMove riteLabPour riteLabCall bodyguardAccept bodyguardDecline ruleClaim recordClaim vigilante vigilanteDeclare magistrate magistrateDeclare researcherDeclare hagDeclare astrophage reap polestar fateweaverPref toString'.split(
+  'addDummy removeDummy setScript setRoleDistribution resetRoleDistribution correctVote moveSeat assignRole setPlayerStatus randomAssign choosePreset setRoleSet shuffleRoles configure saveSetup edit start pause resume extend advance dawn announceDawn night nightSkip nightDefer finishDay noExecution withdrawNomination clearVote fillVotes undo rewind end overridePhase revoke resolveDeath soberFools execute claimSeat leaveSeat mvpVote saveNotebook setAvatar returnLobby nightChoice reopenChoice chat readMessages setRanked nominate vote newTarget automaticRite automaticListening directorRetry cancelRound startAutomatic configureRite riteForce riteRedeal ritePassTurn riteNotes riteGridSubmit riteRitualPerform riteRitualPick riteLabBallot ritePass riteBoardMove riteLabPour riteLabCall bodyguardAccept bodyguardDecline ruleClaim recordClaim eclipseFalls redTulip tulipHolder newLover isisRevives dyingStar vigilante vigilanteDeclare magistrate magistrateDeclare researcherDeclare hagDeclare astrophage amaterasu reap wukongGuess polestar fateweaverPref toString'.split(
     ' ',
   );
 const ONLINE =
@@ -776,6 +794,10 @@ const ARGUMENTS = {
   guesses: (g, random) => [
     { player: player(g, random), role: character(g, random) },
   ],
+  use: (g, random) => ({
+    role: character(g, random),
+    target: player(g, random),
+  }),
   pick: character,
   pass: coin,
   seconds: (_, random) => Math.floor(random() * 100),
@@ -790,6 +812,12 @@ const ARGUMENTS = {
   script: (_, random) => one(random, Object.keys(SCRIPTS)),
   roles: (g, random) => [character(g, random), character(g, random)],
   curses: () => ['drunk'],
+  curse: word('drunk vengeful sinful fractured amnesiac'),
+  holder: player,
+  lover: player,
+  revives1: player,
+  revives2: player,
+  revives3: player,
   config: (_, random) => ({ enabled: random() < 0.8, patterns: ['board'] }),
   redeal: coin,
   squad: (g, random) => one(random, g.rite?.squads ?? [])?.id,

@@ -61,7 +61,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     id: 'neighbor',
     term: 'Neighbor',
     definition:
-      'The two players sitting next to you. Neighbors include both living and dead players unless an ability says otherwise, for example “living neighbors”.',
+      'The two players sitting next to you, living or dead. Your living neighbors are the nearest living player on each side, past any dead players.',
   },
   {
     id: 'mask',

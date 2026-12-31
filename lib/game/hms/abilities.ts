@@ -1,17 +1,8 @@
-// Divine Celestials rules. Uses the shared queued night engine.
-//
-// Order of operations for any death (see resolveDeath):
-//   1. Targeting: the Nightmare's redirect is applied when the ability
-//      resolves, so a queued death already names the final target.
-//   2. Prevention: Extra Life, then the Celestial (day only).
-//   3. Death, then triggers: Priest self-revival, Celestial execution,
-//      Nightmare execution, the Vengeful curse.
-// Retired roles (Fateweaver, Constellation, Zealot, Moonshiner) keep their
-// death handling only for tables saved mid-game.
+// What each Divine Celestials ability does when the Storyteller settles its
+// night step. The shared night engine queues the steps and the deaths.
 import {
   curseDef,
   role,
-  scriptRoles,
   uuid,
   type Game,
   type Player,
@@ -39,33 +30,42 @@ import {
   team,
   TARGETING,
   astrologistOptions,
-  heldMarks,
   livingNeighbors,
-  seatNeighbors,
   registersEvil,
+  freeMarks,
 } from '../rules/shared.ts';
-import { enqueueDeath, visit } from '../rules/night.ts';
+import { enqueueDeath } from '../rules/night.ts';
 import { requireSettled, settledAnswer } from '../rules/answers.ts';
+import { listed } from '../listed.ts';
+import { ALLEGIANCES, type Allegiance } from '../comet.ts';
+import { resolveBlackHole } from './black-hole.ts';
 import { suggestions } from './suggestions.ts';
+import { resolveLoki } from './loki.ts';
+import { resolveOracle, showQuestions } from './oracle.ts';
+import { resolveProphet, teachRole } from './prophet.ts';
+import { resolveDreameater } from './dreameater.ts';
+import { resolveQuasar, spent } from './quasar.ts';
+import { resolveSolarEclipse } from './solar-eclipse.ts';
+import { resolveStarCrossed } from './star-crossed.ts';
+import { usedTonight } from './used.ts';
+import { resolveVayu } from './vayu.ts';
+import { leaveMarks, resolveWukong } from './wukong.ts';
 import {
   answerPart,
   messageCard,
   namesAnswer,
   playersPart,
   roleAnswer,
-  rolesAnswer,
   seated,
   words,
 } from '../message-card.ts';
 // Whether the Medium can give a dead Villager this role's ability tonight:
 // an active night ability whose limited uses are not spent.
-function grantableTonight(g: Game, target: Player, r: string) {
+function grantableTonight(target: Player, r: string) {
   return (
     GRANTABLE.includes(r) &&
-    !(r === 'comet' && target.used) &&
-    !(r === 'nova' && target.used) &&
-    !(r === 'quasar' && (target.uses ?? 0) >= 2) &&
-    !(r === 'astrologist' && g.night > 5)
+    !(['comet', 'nova', 'prophet'].includes(r) && target.used) &&
+    !(r === 'quasar' && spent(target))
   );
 }
 /** Tells the player whom they picked: "You fear Ana." */
@@ -94,18 +94,20 @@ function resolveStargazer(
   c: Command,
   context: ResolveAbilityContext,
 ): string {
-  const { hits, s, p, fine, send, H, count } = context;
+  const { hits, s, p, fine, send, told, count } = context;
   if (count) {
     s.stargazer[p.id] = hits[0];
+    // They go on naming the player they picked, wherever Vayu sent them.
+    if (told[0].id !== hits[0]) (s.watchedAs ??= {})[p.id] = told[0].id;
     send(
-      `You are watching ${H[0].name}. Each night from now on you learn who visits them.`,
+      `You are watching ${told[0].name}. Each night from now on you learn who visits them.`,
       [
-        playersPart([H[0]], 'You are watching'),
+        playersPart([told[0]], 'You are watching'),
         words('Each night from now on you learn who visits them.'),
       ],
-      [H[0].name, [playersPart([H[0]])]],
+      [told[0].name, [playersPart([told[0]])]],
     );
-    return `Stargazer watches ${H[0].name}.`;
+    return `Stargazer watches ${nameOf(g, hits[0])}.`;
   }
   const watched = s.stargazer[p.id];
   if (!watched) {
@@ -126,12 +128,13 @@ function resolveStargazer(
     answer: given === 'nobody' ? 'No visitors' : `Visited by ${given}`,
     untrue: given !== suggested,
   });
+  const known = s.watchedAs?.[p.id] ?? watched;
   send(
     given === 'nobody'
-      ? `Nobody visited ${nameOf(g, watched)} tonight.`
-      : `${nameOf(g, watched)} was visited tonight by: ${given}.`,
+      ? `Nobody visited ${nameOf(g, known)} tonight.`
+      : `${nameOf(g, known)} was visited tonight by: ${given}.`,
     [
-      playersPart(seated(g, watched)),
+      playersPart(seated(g, known)),
       namesAnswer(g, given, 'Visited tonight by'),
     ],
     [given, [namesAnswer(g, given)]],
@@ -207,11 +210,14 @@ function resolveSunspot(
   sendPick(context, 'You fear');
   return `Sunspot fears ${target.name} tonight and tomorrow.${fine ? '' : ' Impaired: no fear.'}`;
 }
-function resolveBlackHole(g: Game, context: ResolveAbilityContext): string {
-  const { s, fine, H } = context;
-  if (fine) s.blackhole = { target: H[0].id, night: g.night };
+// Everyone else who visits the player tonight is feared as their own visit
+// resolves (rules/feared-visits.ts). An impaired Phobos fears nobody.
+function resolvePhobos(g: Game, context: ResolveAbilityContext): string {
+  const { s, p, fine, H } = context;
+  if (fine)
+    (s.phobos ??= []).push({ player: p.id, target: H[0].id, night: g.night });
   sendPick(context, 'You sit on');
-  return `Black Hole sits on ${H[0].name}: Good visitors are feared tonight.${fine ? '' : ' Impaired: no effect.'}`;
+  return `Phobos sits on ${H[0].name}: everyone else who visits them tonight is feared.${fine ? '' : ' Impaired: no effect.'}`;
 }
 function resolveIllOmen(
   g: Game,
@@ -298,7 +304,7 @@ function resolveEclipse(g: Game, context: ResolveAbilityContext): string {
   );
   return `Eclipse shields ${H[0].name} tonight.${fine ? '' : ' Impaired: no shield.'}`;
 }
-// The Quasar, Oracle, Halo and Comet read the player they visit. The
+// The Halo and Comet read the player they visit. The
 // Storyteller may give false information only when the player is impaired.
 function resolveReading(
   g: Game,
@@ -306,25 +312,12 @@ function resolveReading(
   c: Command,
   context: ResolveAbilityContext,
 ): string {
-  const { r, s, p, fine, send, H, told, isST, pass, once } = context;
+  const { r, s, p, fine, send, H, told, pass, once } = context;
   if (pass) {
     sendWords(context, 'You save your ability for another night.');
     return `${role(r)?.name} passed.`;
   }
   const target = H[0];
-  // The pick must be dead; a Nightmare redirect may still land the
-  // visit on a living player, whose alignment the Oracle then reads.
-  if (r === 'oracle')
-    requireThat(!told[0].alive, 'The Oracle must visit a dead player.');
-  // A visit redirected where the ability can't work lands, and
-  // the effect fails: the Storyteller may give anything.
-  const works = fine && !(r === 'oracle' && target.alive);
-  if (r === 'quasar' && !isST) {
-    const u = context.holder;
-    requireThat((u.uses ?? 0) < 2, 'The Quasar has no checks left.');
-    u.uses = (u.uses ?? 0) + 1;
-  }
-  if (r === 'comet') once();
   const suggested = suggestions(g, t, {
     id: '',
     target: target.id,
@@ -333,104 +326,40 @@ function resolveReading(
   const given = settledAnswer(g, p, fine, c, {
     truth: suggested,
     differs: DIFFERS,
-    open: !works,
   });
   context.came?.({
     answer:
       r === 'halo'
         ? `${given} Evil neighbor${given === '1' ? '' : 's'}`
-        : given.replace(/^not/, 'Not'),
+        : given,
     untrue: given !== suggested,
   });
   const name = told[0].name;
   if (r === 'comet') {
-    (s.comet ??= []).push({ player: target.id, evil: given === 'Evil' });
+    requireThat(ALLEGIANCES.includes(given), 'Choose Good, Evil or Neutral.');
+    once();
+    (s.comet ??= []).push({
+      player: target.id,
+      evil: given === 'Evil',
+      alignment: given.toLowerCase() as Allegiance,
+    });
     send(
-      `At dawn everyone learns whether ${name} is Evil.`,
+      `At dawn everyone learns ${name}’s alignment.`,
       [
         playersPart([told[0]]),
-        words('At dawn everyone learns whether they are Evil.'),
+        words('At dawn everyone learns their alignment.'),
       ],
       [name, [playersPart([told[0]])]],
     );
     return `Comet reads ${target.name}: ${given}, announced at dawn.`;
   }
-  const text =
-    r === 'quasar'
-      ? `${name} is ${given === 'Villager' ? 'a Villager' : 'not a Villager'}.`
-      : r === 'oracle'
-        ? `${name} is ${given}.`
-        : `${given} of ${name}’s living neighbors ${given === '1' ? 'is' : 'are'} Evil.`;
-  const answer =
-    r === 'quasar'
-      ? answerPart(given === 'Villager' ? 'A Villager' : given)
-      : r === 'oracle'
-        ? answerPart(given)
-        : answerPart(given, 'Evil living neighbors');
+  const text = `${given} of ${name}’s living neighbors ${given === '1' ? 'is' : 'are'} Evil.`;
+  const answer = answerPart(given, 'Evil living neighbors');
   send(text, [playersPart([told[0]]), answer], [given, [answerPart(given)]]);
   return text;
 }
-// An optional Night 1 invocation. The player's own answer decides; the
-// Storyteller records it only when there is none.
-function resolveProphet(
-  g: Game,
-  t: Task,
-  c: Command,
-  context: ResolveAbilityContext,
-): string {
-  const { s, p, fine, send, isST, once } = context;
-  const answer = clean(c.invoke);
-  const chose = context.choice ? !context.choice.pass : undefined;
-  const invoked = answer ? answer === 'yes' : !!chose;
-  enforce(
-    chose === undefined || invoked === chose,
-    chose
-      ? 'The Prophet invoked the prophecy.'
-      : 'The Prophet chose not to invoke the prophecy.',
-    c,
-  );
-  if (!invoked) {
-    context.came?.({ answer: 'Not invoked' });
-    sendWords(context, 'You keep your prophecy to yourself.', 'Not invoked');
-    return 'The Prophet did not invoke the prophecy.';
-  }
-  once();
-  const suggested = suggestions(g, t);
-  const given = settledAnswer(g, p, fine, c, {
-    truth: suggested,
-    differs: DIFFERS,
-  });
-  context.came?.({
-    answer: given === 'none' ? 'No characters' : given,
-    untrue: given !== suggested,
-  });
-  let cost = ' Impaired: no cost is scheduled.';
-  if (fine && !isST) {
-    const near = clean(c.neighbor);
-    const neighbors = livingNeighbors(g, p);
-    requireThat(
-      near ? neighbors.some((q) => q.id === near) : !neighbors.length,
-      'Choose one of the Prophet’s living neighbors.',
-    );
-    s.prophecy = {
-      night: g.night + 1,
-      players: [p.id, near].filter(Boolean),
-    };
-    cost = ` On Night ${g.night + 1}, ${[p.id, near]
-      .filter(Boolean)
-      .map((id) => nameOf(g, id))
-      .join(' and ')} face death.`;
-  }
-  const roles = scriptRoles(g.script);
-  send(
-    `Haunt and Horror characters in play: ${given}.`,
-    [rolesAnswer(given, roles, 'Haunt and Horror characters in play')],
-    [given, [rolesAnswer(given, roles)]],
-  );
-  return `The Prophet invokes the prophecy: ${given}.${cost}`;
-}
 // The Plus Constellation. The Storyteller picks three other players; exactly
-// one registers as Evil unless the player is impaired.
+// one counts as Evil unless the player is impaired.
 function resolveAsterism(
   g: Game,
   c: Command,
@@ -447,7 +376,7 @@ function resolveAsterism(
   const evil = picks.filter((id) => registersEvil(g, person(g, id))).length;
   enforce(
     !fine || evil === 1,
-    'Exactly one of the three must register as Evil.',
+    'Exactly one of the three must count as Evil.',
     c,
   );
   const names = picks.map((id) => nameOf(g, id));
@@ -460,31 +389,23 @@ function resolveAsterism(
     ],
     [names.join(', '), [playersPart(picks.map((id) => person(g, id)))]],
   );
-  return `Constellation learns ${names.join(', ')} (${evil} registering Evil).`;
+  return `Constellation learns ${names.join(', ')} (${evil} of them ${evil === 1 ? 'counts' : 'count'} as Evil).`;
 }
-// Like the Prophet, the player's answer decides. The use is spent even when
-// impaired; the save covers the adjacent seats only.
+// The use is spent even when impaired.
 function resolveNova(
   g: Game,
   c: Command,
   context: ResolveAbilityContext,
 ): string {
   const { s, p, fine, once } = context;
-  const answer = clean(c.invoke);
-  const chose = context.choice ? !context.choice.pass : undefined;
-  const invoked = answer ? answer === 'yes' : !!chose;
-  enforce(
-    chose === undefined || invoked === chose,
-    chose ? 'The Nova used their light.' : 'The Nova passed.',
-    c,
-  );
+  const invoked = usedTonight(c, context, 'Nova');
   context.came?.({ answer: invoked ? 'Used' : 'Not used' });
   if (!invoked) {
     sendWords(context, 'You save your light for another night.');
     return 'Nova passed.';
   }
   once();
-  const near = seatNeighbors(g, p).filter((q) => q.alive && q.id !== p.id);
+  const near = livingNeighbors(g, p);
   if (fine) s.nova = { players: near.map((q) => q.id), night: g.night };
   sendWords(context, 'You shine on your neighbors tonight.', 'Used');
   return `Nova saves ${near.map((q) => q.name).join(' and ') || 'nobody'} tonight.${fine ? '' : ' Impaired: no save.'}`;
@@ -493,13 +414,16 @@ function resolveNova(
  * the usual report is shown as it stands. */
 function visitReport(g: Game, given: string, labels: boolean) {
   const found =
-    /^Visited by: (.*)\. Neighbors who visited someone: ([^.]*)\.?$/.exec(
+    /^Visited by: (.*)\. Living neighbors who visited someone: ([^.]*)\.?$/.exec(
       given,
     );
   if (!found) return [words(given)];
   return [
     namesAnswer(g, found[1], labels ? 'Visited by' : undefined),
-    answerPart(found[2], labels ? 'Neighbors who visited someone' : undefined),
+    answerPart(
+      found[2],
+      labels ? 'Living neighbors who visited someone' : undefined,
+    ),
   ];
 }
 // The Astronaut and Insomniac learn something without visiting anyone.
@@ -529,7 +453,7 @@ function resolveNightReport(
     r === 'insomniac'
       ? given
           .replace(/^Visited by: /, '')
-          .replace(/\. Neighbors who visited someone: /, '\n')
+          .replace(/\. Living neighbors who visited someone: /, '\n')
           .replace(/\.$/, '')
       : given;
   context.came?.({
@@ -583,7 +507,7 @@ export function reach(
   const fractured = target.curse === 'fractured' && !!target.fractured;
   // A Fractured Villager's roles both count.
   const roles = fractured ? [target.role, target.fractured!] : [actsAs(target)];
-  const can = roles.some((r) => grantableTonight(g, target, r));
+  const can = roles.some((r) => grantableTonight(target, r));
   delete s.medium;
   if (can) s.medium = { medium: medium.id, target: target.id, night: g.night };
   if (medium.id !== ST)
@@ -599,6 +523,7 @@ export function reach(
   if (!can) return;
   giveNextRole(g, target, now);
   const r = hofActs(target);
+  if (r === 'oracle') showQuestions(g, target);
   if (r) openRoleChoice(g, target, r, now, deadline);
 }
 // Once per game, a dead Villager. The use is spent on submission; anything
@@ -704,13 +629,47 @@ function resolveMiasma(g: Game, context: ResolveAbilityContext): string {
   send(`You infect ${told[0].name}.`, [playersPart([told[0]], 'You infect')]);
   return `Miasma infects ${H[0].name}.${fine ? '' : ' Impaired: no plague.'}`;
 }
-// At most 3 marks; tonight's mark takes effect at dawn.
-function resolveGrimReaper(g: Game, context: ResolveAbilityContext): string {
-  const { s, fine, send, H, told } = context;
-  requireThat(heldMarks(g) < 3, 'The Grim Reaper already holds 3 marks.');
-  if (fine) (s.pendingMarks ??= []).push(H[0].id);
-  send(`You mark ${told[0].name}.`, [playersPart([told[0]], 'You mark')]);
-  return `Grim Reaper marks ${H[0].name} from dawn.${fine ? '' : ' Impaired: no mark.'}`;
+// Tonight's marks take effect at dawn. Marking a revived player is no visit.
+function resolveShinigami(
+  g: Game,
+  c: Command,
+  context: ResolveAbilityContext,
+): string {
+  const { s, p, fine, send, pass } = context;
+  const [visited, told] = pass ? [[], []] : [context.H, context.told];
+  const free = freeMarks(g, p).filter(
+    (q) => c['also_' + q.id] === true && !visited.includes(q),
+  );
+  requireThat(
+    visited.length || free.length,
+    'Choose at least one player to mark.',
+  );
+  const picked = [...told, ...free];
+  if (p.role === 'wukong') leaveMarks(g, p, visited, picked, fine);
+  else {
+    const reached = fine ? [...visited, ...free] : [];
+    (s.pendingMarks ??= []).push(...reached.map((q) => q.id));
+    if (fine) (s.freeMarks ??= []).push(...free.map((q) => q.id));
+    picked.forEach((as, i) => {
+      const mark = reached[i];
+      const known = s.sentMarks?.some((x) => x.mark === mark?.id);
+      if (mark === as && !known) return;
+      s.sentMarks ??= [];
+      // A mark they left there themselves stays known by that player's name.
+      if (mark?.marked && !known)
+        s.sentMarks.push({ mark: mark.id, as: mark.id });
+      s.sentMarks.push({ mark: mark?.id ?? '', as: as.id });
+    });
+  }
+  if (free.length)
+    context.came?.({ also: free.map((q) => q.id), passed: undefined });
+  send(`You mark ${listed(picked.map((q) => q.name))}.`, [
+    playersPart(picked, 'You mark'),
+  ]);
+  return `${p.role === 'wukong' ? 'Wukong' : 'Shinigami'} marks ${[
+    ...visited.map((q) => q.name),
+    ...free.map((q) => `${q.name} (free)`),
+  ].join(', ')} from dawn.${fine ? '' : ' Impaired: no mark.'}`;
 }
 // One kill a night from Night 2; a second kill once per game, spent on
 // submission even when feared.
@@ -742,55 +701,6 @@ function resolveWerewolf(g: Game, context: ResolveAbilityContext): string {
     playersPart(told, 'You choose'),
   ]);
   return `Werewolf chooses ${H.map((q) => q.name).join(', ')}. Deaths resolve after the Insomniac.`;
-}
-// One guess per night, actual role only; misses count only when the ability
-// works and the third one kills the Dreameater.
-function resolveDreameater(
-  g: Game,
-  c: Command,
-  context: ResolveAbilityContext,
-): string {
-  const { p, fine, send, isST } = context;
-  const pl = clean(c.g1player);
-  const ro = clean(c.g1role);
-  requireThat(
-    (!pl && !ro) ||
-      (Boolean(pl && ro) &&
-        g.players.some((q) => q.id === pl) &&
-        Boolean(role(ro))),
-    'Each guess needs a player and a character.',
-  );
-  context.came?.(
-    pl && ro ? { to: [pl], answer: roleName(ro) } : { answer: 'No guess' },
-  );
-  if (!pl || !ro) {
-    send('You make no guess tonight.', [words('You make no guess tonight.')]);
-    return 'Dreameater made no guess.';
-  }
-  const right = person(g, pl).role === ro;
-  // The guess is a visit, impaired or not, like every visiting role's:
-  // the Insomniac and the Stargazer see it.
-  visit(g, p.id, pl, 'dreameater');
-  let summary: string;
-  if (fine) {
-    const holder = isST ? null : p;
-    if (right) {
-      enqueueDeath(g, pl, 'Dreameater');
-      summary = `Dreameater guesses ${nameOf(g, pl)} correctly.`;
-    } else {
-      const misses = (holder?.misses ?? 0) + 1;
-      if (holder) holder.misses = misses;
-      if (misses >= 3 && holder) {
-        enqueueDeath(g, holder.id, 'Dreameater’s third wrong guess', {
-          certain: true,
-        });
-        summary = `Dreameater reaches ${misses} wrong guesses and dies.`;
-      } else
-        summary = `Dreameater guesses ${nameOf(g, pl)} wrong (${misses} total).`;
-    }
-  } else summary = 'Dreameater is impaired: the guess has no effect.';
-  send('Your guess is recorded.', [words('Your guess is recorded.')]);
-  return summary;
 }
 // The executed Nightmare's own slot.
 function resolveNightmare(
@@ -885,6 +795,10 @@ export function resolveAbility(
     case 'fractured':
       context.came?.({ answer: roleName(clean(c.role)) });
       return resolveFractured(g, p, c, now, send);
+    case 'vayu':
+      return resolveVayu(g, t, c, now, context);
+    case 'wukong':
+      return resolveWukong(g, c, context);
     case 'stargazer':
       return resolveStargazer(g, t, c, context);
     case 'astrologist':
@@ -893,19 +807,27 @@ export function resolveAbility(
       return resolveSunspot(g, c, context);
     case 'blackhole':
       return resolveBlackHole(g, context);
+    case 'phobos':
+      return resolvePhobos(g, context);
     case 'illomen':
       return resolveIllOmen(g, c, context);
     case 'guardianangel':
       return resolveGuardianAngel(g, c, context);
+    case 'starcrossed':
+      return resolveStarCrossed(g, c, context);
     case 'eclipse':
       return resolveEclipse(g, context);
-    case 'quasar':
     case 'oracle':
+      return resolveOracle(g, t, c, context);
     case 'halo':
     case 'comet':
       return resolveReading(g, t, c, context);
     case 'prophet':
-      return resolveProphet(g, t, c, context);
+      return t.lesson
+        ? teachRole(g, c, context)
+        : resolveProphet(g, c, context);
+    case 'quasar':
+      return resolveQuasar(g, c, context);
     case 'asterism':
       return resolveAsterism(g, c, context);
     case 'nova':
@@ -919,10 +841,14 @@ export function resolveAbility(
     case 'priest':
     case 'necromancer':
       return resolveDeadVisit(c, context);
+    case 'loki':
+      return resolveLoki(g, c, context);
     case 'miasma':
       return resolveMiasma(g, context);
     case 'grimreaper':
-      return resolveGrimReaper(g, context);
+      return resolveShinigami(g, c, context);
+    case 'solareclipse':
+      return resolveSolarEclipse(g, context);
     case 'supernova':
       return resolveSupernova(g, context);
     case 'werewolf':

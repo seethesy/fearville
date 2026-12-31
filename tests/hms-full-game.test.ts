@@ -20,6 +20,7 @@ import { view } from '../lib/game/view.ts';
 import { pendingDeath, registersEvil } from '../lib/game/hms.ts';
 import { randomizeRoles, storytellerPicks } from './setup-picks.ts';
 import { settled } from './night-answer.ts';
+import { someGuesses, someSends } from './guesses.ts';
 import { nightOrWinner } from './end-day.ts';
 
 const host = { id: 'host', host: true };
@@ -27,7 +28,12 @@ const retired = HMS_RETIRED_ROLES.map((r) => r.id);
 let clock = 0;
 const later = () => (clock += 1000);
 const after = (g: Game) =>
-  (clock = Math.max(clock, g.nightChoiceDeadline ?? 0) + 1000);
+  (clock =
+    Math.max(
+      clock,
+      g.nightChoiceDeadline ?? 0,
+      ...Object.values(g.nightChoiceDeadlines ?? {}),
+    ) + 1000);
 
 // A small seeded generator, so each run plays the same game.
 function random(seed: string) {
@@ -80,17 +86,26 @@ function confirm(g: Game, fields: Field[], command: Record<string, unknown>) {
     const base = { ...defaults(fields, true), ...command };
     for (const o of (empty?.options ?? []).filter((x) => x.value))
       try {
+        const filled = { ...base, [empty!.key]: o.value } as Command;
         execute(
           g,
           host,
-          { ...base, [empty!.key]: o.value } as Command,
+          filled.action === 'night' ? settled(g, filled, clock) : filled,
           later(),
         );
         return;
       } catch {
         // try the next player
       }
-    throw error;
+    // A rule no pick can meet: a small table may have no three players of whom
+    // one counts as Evil.
+    if (!/Use a Storyteller override/.test(String(error))) throw error;
+    execute(
+      g,
+      host,
+      { ...base, action: 'night', override: true, reason: 'testing' },
+      later(),
+    );
   }
 }
 
@@ -127,7 +142,14 @@ function choose(g: Game, pick: () => number) {
     // With nobody to pick, the player leaves it to the Storyteller.
     if (ids.length < (choice.min ?? choice.count ?? 0) && !choice.optional)
       continue;
-    if (choice.guesses || ids.length < (choice.min ?? choice.count ?? 0))
+    const guesses = someGuesses(choice, pick);
+    if (guesses) command.guesses = guesses;
+    const sends = someSends(choice);
+    if (sends) command.sends = sends;
+    if (
+      (choice.guesses && !guesses) ||
+      ids.length < (choice.min ?? choice.count ?? 0)
+    )
       command.pass = true;
     if (choice.optional && pick() < 0.3) command.pass = true;
     execute(g, { id: p.id, host: false }, command as Command, later());
@@ -199,7 +221,8 @@ for (const [script, n] of [
         assert.ok(role(p.role), `${label}: ${p.role} is a known role`);
       }
       const phase = () => g.phase as string;
-      for (let round = 0; round < 25 && phase() !== 'ended'; round++) {
+      // While a Celestial lives, days pass in which nobody Good can die.
+      for (let round = 0; round < 60 && phase() !== 'ended'; round++) {
         if (phase() === 'night') night(g, pick);
         if (phase() !== 'ended') day(g, pick);
       }

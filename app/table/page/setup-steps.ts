@@ -130,13 +130,18 @@ export function roleSetLine(
     .join(' ');
 }
 
-/** The role set's roles and curses that no player holds. */
+/** The role set's roles and curses that no player holds. A curse the set names
+ * twice is left until two players carry it. */
 export function toPlace(game: Pick<GameView, 'players' | 'roleSet'>) {
   const roles = new Set<unknown>(game.players.map((p) => p.role));
-  const curses = new Set<unknown>(game.players.map((p) => p.curse));
+  const curses = [...(game.roleSet?.curses ?? [])];
+  for (const p of game.players) {
+    const at = curses.indexOf(p.curse ?? '');
+    if (at >= 0) curses.splice(at, 1);
+  }
   return {
     roles: (game.roleSet?.roles ?? []).filter((id) => !roles.has(id)),
-    curses: (game.roleSet?.curses ?? []).filter((id) => !curses.has(id)),
+    curses,
   };
 }
 

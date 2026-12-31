@@ -6,9 +6,13 @@
 // player. Pure, so it runs in the browser and in tests.
 import {
   CURSES,
+  cursesWith,
+  takeCurses,
   TEAM_ORDER,
   fitsTable,
+  role,
   scriptRoles,
+  takenApart,
   type Team,
 } from './types.ts';
 
@@ -19,7 +23,7 @@ export type RandomRoleSetInput = {
   players: number;
   /** Characters per team: the table's distribution, standard or custom. */
   counts: Record<Team, number>;
-  /** How many curses the Storyteller places (the Cursed count). */
+  /** The table's own number of curses. A Celestial in the set adds two. */
   cursed: number;
   /** A number in [0, 1); tests pass a seeded one. */
   random?: () => number;
@@ -29,11 +33,14 @@ export type RandomRoleSet = { roles: string[]; curses: string[] };
 
 /**
  * A random role set with exactly `counts` characters per team from the
- * script's roles that fit the table, and `cursed` different curses. Null
- * when the counts don't add up to the players or a team has too few roles.
- * The set always leaves the setup picks possible: Fractured only while an
- * out-of-play Villager remains for its second role, and the Detective only
+ * script's roles that fit the table, and the curses to place: the table's
+ * number, two more with a Celestial, all different while there are enough
+ * (`takeCurses`). Null when the counts don't add up to the players or a team
+ * has too few roles.
+ * The set always leaves the setup picks possible: a Fractured player only
+ * while an out-of-play Villager remains for their second role, and the Detective only
  * while an uncursed Villager remains for its Sinful Villager.
+ * Of two roles that are kept apart it holds one at most.
  */
 export function randomRoleSet({
   script,
@@ -56,23 +63,28 @@ export function randomRoleSet({
       .filter((r) => r.team === team && fitsTable(r, players))
       .map((r) => r.id);
   const villagers = counts.townsfolk;
-  const curseCount = Math.min(cursed, villagers, CURSES.length);
-  const roles: string[] = [];
+  const drawn: string[] = [];
   for (const team of TEAM_ORDER) {
     let ids = pool(team);
     // Every Villager cursed leaves no Sinful Villager for a Detective.
-    if (
-      team === 'townsfolk' &&
-      curseCount >= villagers &&
-      ids.length > villagers
-    )
+    if (team === 'townsfolk' && cursed >= villagers && ids.length > villagers)
       ids = ids.filter((id) => id !== 'detective');
     if (ids.length < counts[team]) return null;
-    roles.push(...shuffle(ids).slice(0, counts[team]));
+    drawn.push(...shuffle(ids).slice(0, counts[team]));
   }
-  const outOfPlay = pool('townsfolk').some((id) => !roles.includes(id));
-  const curses = shuffle(
-    CURSES.map((k) => k.id).filter((id) => id !== 'fractured' || outOfPlay),
-  ).slice(0, curseCount);
+  const roles = takenApart(
+    drawn,
+    shuffle,
+    (id) => shuffle(pool(role(id)!.team).filter((r) => !drawn.includes(r)))[0],
+  );
+  const spare = pool('townsfolk').filter((id) => !roles.includes(id)).length;
+  const curses = takeCurses(
+    shuffle(
+      CURSES.map((k) => k.id).filter((id) => id !== 'fractured' || spare > 0),
+    ),
+    cursed,
+    cursesWith(cursed, roles, villagers),
+    spare > 1 ? [] : ['fractured'],
+  );
   return { roles, curses };
 }

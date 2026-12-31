@@ -1,5 +1,6 @@
 import { rulesFor } from './script.ts';
 import { snapshot, setPhase } from './phase.ts';
+import { skipNight } from './skip-night.ts';
 export { snapshot, setPhase, UNSAVED } from './phase.ts';
 import {
   role,
@@ -12,6 +13,7 @@ import {
 } from '../types.ts';
 import { hmsTasks } from '../rules/tasks.ts';
 import {
+  type ChoiceSpec,
   choiceTasks,
   choiceSpec,
   choiceWindow,
@@ -23,6 +25,7 @@ import { heldInPause } from '../rules/choice-clock.ts';
 import { hmsSetupChecks } from '../rules/start.ts';
 import { hmsBeginNight } from '../rules/night.ts';
 import { hmsWinHints } from '../rules/dawn.ts';
+import { skipsNight } from '../rules/nightfall.ts';
 import { CHARGED } from '../rules/identity.ts';
 import { loseTarget } from '../rules/target.ts';
 import {
@@ -60,6 +63,15 @@ function chargeReminder(r: string, target: Player): Reminder {
   };
 }
 type Reminder = { text: string; card: MessageCard };
+/** The Star-crossed hears again what they were told, true or not. */
+function loverReminder(g: Game, p: Player): Reminder | null {
+  const said = g.startTold?.[p.id]?.find((t) => t.task.startsWith(p.role));
+  if (!said || g.hms?.loversHeard?.[p.id]) return null;
+  return {
+    text: said.text,
+    card: messageCard('Your lover', [words(said.text)]),
+  };
+}
 function constellationReminder(g: Game): Reminder {
   const { members, linked } = g.hms!.constellation!;
   const link = `Its link ${linked ? 'is active' : 'remains broken'}.`;
@@ -74,7 +86,9 @@ function constellationReminder(g: Game): Reminder {
     ]),
   };
 }
+/** The coming night begins, or passes at once when it is skipped. */
 export function beginNight(g: Game, at: number) {
+  const skipped = skipsNight(g);
   g.night++;
   g.nightChoices = {};
   g.nightResults = {};
@@ -89,11 +103,12 @@ export function beginNight(g: Game, at: number) {
     p.protected = false;
     p.master = '';
   });
+  if (skipped) return skipNight(g, at);
   setPhase(g, 'night', at);
   g.nightChoiceDeadline = g.sandbox
     ? Number.MAX_SAFE_INTEGER
     : at + (g.timers.nightChoice ?? 60) * 1000;
-  hmsBeginNight(g);
+  hmsBeginNight(g, at);
   // A Fractured player learns tonight's role with everybody else's nightfall,
   // so its choice opens beside theirs.
   for (const p of g.players) if (p.alive && !p.departed) giveNextRole(g, p, at);
@@ -104,7 +119,9 @@ export function beginNight(g: Game, at: number) {
       const target = g.players.find((q) => q.id === p.charge);
       const reminder =
         target && CHARGED.includes(p.role)
-          ? chargeReminder(p.role, target)
+          ? p.role === 'starcrossed'
+            ? loverReminder(g, p)
+            : chargeReminder(p.role, target)
           : g.hms?.constellation?.owner === p.id
             ? constellationReminder(g)
             : null;
@@ -120,6 +137,28 @@ export function tasks(g: Game) {
     );
   };
   return defer(hmsTasks(g));
+}
+/** The players a choice is made from, and any named beside the visit. */
+function asksFor(g: Game, { count, min, guesses, ...spec }: ChoiceSpec) {
+  const here = g.players.filter((p) => !p.departed);
+  return {
+    count,
+    min,
+    guesses,
+    guessRoles: spec.guessRoles,
+    also: spec.also && {
+      label: spec.also.label,
+      players: here.filter((p) => spec.also!.eligible(p)).map((p) => p.id),
+    },
+    options: here
+      .sort((a, b) => a.seat - b.seat)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        seat: p.seat,
+        eligible: spec.eligible(p),
+      })),
+  };
 }
 export function nightChoiceTask(g: Game, player?: string) {
   if (g.phase !== 'night') return null;
@@ -138,10 +177,8 @@ export function nightChoiceTask(g: Game, player?: string) {
     // the ordinary window, no longer fits.
     round:
       choiceWindow(g, task.key)?.id ?? (opened ? round + ':' + opened : round),
-    count: spec.count,
-    min: spec.min,
+    ...asksFor(g, spec),
     text: spec.text,
-    guesses: spec.guesses,
     members: spec.members,
     optional: spec.optional,
     label: spec.label,
@@ -149,15 +186,11 @@ export function nightChoiceTask(g: Game, player?: string) {
     pick: spec.pick,
     once: spec.once,
     barred: spec.barred,
-    options: g.players
-      .filter((p) => !p.departed)
-      .sort((a, b) => a.seat - b.seat)
-      .map((p) => ({
-        id: p.id,
-        name: p.name,
-        seat: p.seat,
-        eligible: spec.eligible(p),
-      })),
+    visitors: spec.visitors,
+    uses: spec.uses?.map(({ spec: own, ...use }) => ({
+      ...use,
+      asks: own && asksFor(g, own),
+    })),
   };
 }
 /**
@@ -197,6 +230,7 @@ export function death(g: Game, p: Player, at: number, reason: string) {
 function runOut(g: Game, at: number, now: number) {
   switch (g.phase) {
     case 'discovery':
+      rulesFor(g).endDiscovery?.(g, at);
       setPhase(g, 'discussion', at);
       break;
     case 'discussion':

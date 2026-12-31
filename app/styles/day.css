@@ -52,7 +52,9 @@
 .dead-row :is(h2, p) {
   margin: 0;
 }
-.dawn-row p {
+.dawn-row-words {
+  display: grid;
+  gap: 6px;
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -95,6 +97,17 @@
 }
 .day-side > button {
   width: 100%;
+}
+
+/* A dead Red Tulip's choice, by day and by night (break-curse.tsx). */
+.panel.break-curse {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+}
+.break-curse :is(h2, p, .bubble-field) {
+  margin: 0;
 }
 
 /* The sheets of the day: one player, and a declaration. */
@@ -266,6 +279,14 @@
 }
 .day-box p {
   color: var(--soft);
+}
+
+/* What the Aurora's execution tells everyone, under who was executed. */
+:is(.day-box, .teller-stage) .execution-news {
+  margin: 0;
+  color: var(--gold);
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 /* A player's vote. */
@@ -462,4 +483,20 @@
     border-radius: var(--shape-field);
     background: var(--well);
   }
+}
+
+/* What a Comet found out: on the dawn dialog, the Storyteller's dawn page and
+   the day's line about last night. */
+.comet-line {
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.comet-line strong {
+  color: var(--good);
+}
+.comet-line strong[data-side='evil'] {
+  color: var(--evil);
+}
+.comet-line strong[data-side='neutral'] {
+  color: var(--traveler);
 }

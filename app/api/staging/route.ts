@@ -12,7 +12,7 @@ import { createStatements, prepareWrite } from '@/lib/game/part-store';
 import { memberCookie, memberExpiry } from '@/lib/game/join';
 import { table } from '@/lib/game/table-client';
 import { checkOrigin, errorResponse, hash, json, limited } from '@/lib/http';
-import { uuid } from '@/lib/game/types';
+import { SCRIPTS, uuid } from '@/lib/game/types';
 import {
   FIXTURES,
   buildFixture,
@@ -79,7 +79,7 @@ export async function POST(r: Request) {
       const options: FixtureOptions = {};
       if (body.seats !== undefined) options.seats = Number(body.seats);
       if (body.script !== undefined) {
-        if (!['horrors', 'horrorsPlus', 'holyMoonStars'].includes(body.script))
+        if (!Object.hasOwn(SCRIPTS, String(body.script)))
           throw new UserError('Unknown script.');
         options.script = body.script as FixtureScript;
       }

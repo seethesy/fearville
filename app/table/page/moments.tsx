@@ -14,9 +14,11 @@ import {
   momentSeen,
   motionSwitchedOff,
 } from '@/lib/motion';
+import { CometAnnouncement } from './comet-announcement.tsx';
 import { DeathAnnouncement } from './death-announcement.tsx';
 import {
   bannerKey,
+  cometMoment,
   deathMoment,
   newestCorrection,
   titleMoment,
@@ -104,8 +106,8 @@ export function usePhaseSign(game: GameView, title: string) {
 
 /**
  * The table's phase-change moments, in order on each device: at dawn the
- * sunrise, then the death announcement, then the screen the phase shows
- * (the dawn dialog); after an execution (and the vote count, while it
+ * sunrise, then the death announcement, then what a Comet found out, then
+ * the screen the phase shows (the dawn dialog); after an execution (and the vote count, while it
  * still plays here) its announcement, then the
  * nightfall if the night has begun. Each plays once per event; a
  * device that loads into a phase, a reconnect and a rewind show the end
@@ -116,7 +118,11 @@ export function TableMoments({
   revealed,
   setRevealed,
   openOwnRules,
-}: Pick<TableContext, 'game' | 'revealed' | 'setRevealed' | 'openOwnRules'>) {
+  refresh,
+}: Pick<
+  TableContext,
+  'game' | 'revealed' | 'setRevealed' | 'openOwnRules' | 'refresh'
+>) {
   const rewound = useRewound(game);
   const reduced = useReducedMotion();
   const speaker = isTableSpeaker(game);
@@ -134,11 +140,13 @@ export function TableMoments({
     !!announcement.playing &&
     !(card.playing && !deathFirst) &&
     !(deathFirst && counting);
-  const busy =
-    !!card.playing ||
-    card.starting ||
-    !!announcement.playing ||
-    announcement.starting;
+  // What a Comet found out follows who died.
+  const comet = cometMoment(game);
+  const found = usePhaseMoment(comet?.key ?? null, rewound);
+  const showComet = !!found.playing && !card.playing && !announcement.playing;
+  const busy = [card, announcement, found].some(
+    (moment) => !!moment.playing || moment.starting,
+  );
   // Who died comes before a character card that changed in the same dawn.
   const dawn = useDawnNews(game);
   useNextSky(title?.kind);
@@ -163,9 +171,12 @@ export function TableMoments({
           onEnd={announcement.end}
         />
       )}
+      {showComet && comet && (
+        <CometAnnouncement moment={comet} reduced={reduced} onEnd={found.end} />
+      )}
       <TableDawn game={game} news={dawn} held={busy} />
       <OwnCard
-        {...{ game, revealed, setRevealed, openOwnRules }}
+        {...{ game, revealed, setRevealed, openOwnRules, refresh }}
         held={busy || dawn.unread}
       />
     </>

@@ -16,6 +16,7 @@ import {
   type ReferenceSection,
   type TextLookup,
 } from './rules-reference.ts';
+import { HMS_RULINGS } from './hms/rulings.ts';
 import { HOF_RULINGS } from './hof/rulings.ts';
 import { inRoleOrder } from './role-order.ts';
 import type { RoleRulings } from './rulings.ts';
@@ -28,7 +29,7 @@ export const ADVANCED_PATH = '/rules/advanced';
  * has no card. */
 const ROLE_RULINGS: Record<ReferenceScript, Record<string, RoleRulings>> = {
   horrors: HOF_RULINGS,
-  holyMoonStars: {},
+  holyMoonStars: HMS_RULINGS,
 };
 
 export const READ_ALOUD_TITLE = 'Read to new players';
@@ -54,11 +55,18 @@ type Ruling =
   | string
   | { text: string; script?: ReferenceScript; needs?: string[] };
 const horrors = (text: string): Ruling => ({ text, script: 'horrors' });
-/** Only these roles move a visit to somebody else. */
-const redirected = (text: string): Ruling => ({
+const celestials = (text: string): Ruling => ({
   text,
-  needs: ['bodydouble', 'nightmare'],
+  script: 'holyMoonStars',
 });
+/** Said without naming the role it depends on. */
+const where =
+  (...needs: string[]) =>
+  (text: string): Ruling => ({ text, needs });
+/** Only these roles move a visit to somebody else. */
+const redirected = where('bodydouble', 'vayu');
+/** Only this role skips a night. */
+const skipped = where('amaterasu');
 
 type Topic = { id: string; title: string; rulings: Ruling[] };
 const TOPICS: Topic[] = [
@@ -69,7 +77,15 @@ const TOPICS: Topic[] = [
       'A player who chooses somebody with an ability at night visits them.',
       'An ability that chooses nobody visits nobody. A declaration is not a visit.',
       'A feared or Drunk player still visits, even though their ability fails.',
-      'You are not told who visits you. You can only notice what the visit does.',
+      horrors(
+        'You are not told who visits you. You can only notice what the visit does.',
+      ),
+      celestials(
+        'You are not told who visits you, unless your ability tells you, as the Insomniac’s does. You can only notice what the visit does.',
+      ),
+      celestials(
+        'The Black Hole’s choice is not a visit. Neither is a mark the Shinigami places on a player who was brought back.',
+      ),
     ],
   },
   {
@@ -86,18 +102,41 @@ const TOPICS: Topic[] = [
       horrors(
         'If the player who caused the fear dies that night, the fear stays until dawn.',
       ),
+      celestials(
+        'Fear ends at dawn, except when it comes from the Solar Eclipse. That player is feared until they die in Discovery, so a declaration they make before that fails.',
+      ),
     ],
   },
   {
     id: 'saves',
     title: 'Saves',
     rulings: [
-      'A saved player cannot die that night, however many times they are attacked.',
-      'No player is told that a save stopped a death.',
+      horrors(
+        'A saved player cannot die that night, however many times they are attacked.',
+      ),
+      horrors('No player is told that a save stopped a death.'),
       horrors(
         'A save works at night only. It does not stop an execution or a declaration.',
       ),
       horrors('A saved player can still be feared or cursed.'),
+    ],
+  },
+  {
+    id: 'kept-alive',
+    title: 'Staying alive',
+    rulings: [
+      celestials(
+        'The Celestial keeps every other Good player alive by day, but nobody at night.',
+      ),
+      'The Star-crossed cannot die while their lover is alive, by day or by night.',
+      'An extra life that Wukong gained prevents one death of any kind.',
+      where('starcrossed')(
+        'If more than one of these could keep a player alive, only one is used: the lover first, then the Celestial, then an extra life.',
+      ),
+      celestials('Nobody is told why a player did not die.'),
+      celestials(
+        'A player who is brought back returns at dawn as the same role with the same curse. An ability they had used stays used.',
+      ),
     ],
   },
   {
@@ -112,6 +151,7 @@ const TOPICS: Topic[] = [
       ),
       redirected('Nobody is told, not even the player who visits.'),
       'Only the Body Double redirects visits, and only those of Evil players.',
+      'Only Vayu redirects visits, and only those made to Vayu.',
     ],
   },
   {
@@ -124,6 +164,37 @@ const TOPICS: Topic[] = [
         'If a player is saved, or a Pastor protects them, or their killer is feared, they do not die.',
       ),
       'If nothing else stops a death, the Guardian dies in their ward’s place.',
+      celestials(
+        'The Shinigami and the Solar Eclipse kill by day, not at night.',
+      ),
+    ],
+  },
+  {
+    id: 'first-visit',
+    title: 'The Horror’s first visit',
+    rulings: [
+      celestials(
+        'If 8 or more players started the game, the Horror visits from Night 1. With 7 or fewer, the first visit is on Night 2.',
+      ),
+      celestials(
+        'What counts is how many started. A player who dies or leaves changes nothing.',
+      ),
+      'The Dreameater always starts on Night 2.',
+    ],
+  },
+  {
+    id: 'skipped-night',
+    title: 'A skipped night',
+    rulings: [
+      'If the Amaterasu skips a night, nobody chooses, visits, learns or dies in it.',
+      skipped(
+        'What was due at its dawn still happens. A player who was to return does, and a gained ability is gained.',
+      ),
+      skipped(
+        'It counts as a night, so the number of the next day is one higher.',
+      ),
+      'A Loki’s choice, the Oracle’s questions and a Night Rite wait for the next night when the Amaterasu skips one.',
+      skipped('“Last night” then means the last night that was played.'),
     ],
   },
   {
@@ -133,6 +204,9 @@ const TOPICS: Topic[] = [
       'A player who is executed, or killed by a declaration, dies at once. Their role stays secret.',
       'At most one player is executed each day.',
       'A death by a declaration is not an execution. Somebody can still be executed that day.',
+      celestials(
+        'The same is true of a reap by the Shinigami and of the death the Solar Eclipse brings. Everybody hears who died, but not why.',
+      ),
     ],
   },
   {
@@ -157,7 +231,7 @@ const TOPICS: Topic[] = [
       'An execution needs yes votes from at least half of the living players, rounded up. With seven alive, that is four.',
       'The player with the most yes votes is executed, if they have enough. A tie for the most executes nobody.',
       'A dead player has one yes vote left for the rest of the game. A no does not spend it.',
-      horrors('Travelers count as living players.'),
+      'Travelers count as living players.',
     ],
   },
   {
@@ -170,9 +244,8 @@ const TOPICS: Topic[] = [
       horrors(
         'A Traveler who met their goal wins beside the winning team. A Jester wins alone.',
       ),
-      horrors(
-        'Travelers count as living players here too, so the Horror and a Traveler are the last two.',
-      ),
+      celestials('A Traveler who met their goal wins beside the winning team.'),
+      'Travelers count as living players here too, so the Horror and a Traveler are the last two.',
     ],
   },
 ];
@@ -187,6 +260,7 @@ const CURSE_RULINGS: Record<Curse, Ruling[]> = {
     'An ability you do nothing for fails too. A Drunk Pastor protects nobody.',
     'If the Hunter is Drunk, no Haunt dies with them.',
     'If the Exorcist breaks the curse, your ability works from then on. You are not told.',
+    'If the Red Tulip breaks the curse, your ability works from then on. You are not told.',
   ],
   vengeful: [
     'You must declare a player, whatever killed you. You declare once per game.',
@@ -196,6 +270,7 @@ const CURSE_RULINGS: Record<Curse, Ruling[]> = {
     'It works even if you are feared.',
     'It is a death by day, so neither the Doctor nor a Pastor stops it.',
     'If they are the Guardian’s ward, the Guardian dies in their place.',
+    'If the Celestial is alive, the Good player you declare lives.',
     'If the Exorcist breaks the curse before you die, you do not declare.',
   ],
   sinful: [
@@ -206,6 +281,8 @@ const CURSE_RULINGS: Record<Curse, Ruling[]> = {
     'The Judge learns that you are the same alignment as a Haunt or a Horror.',
     'The Carpenter counts you as an Evil player.',
     'The Body Double redirects your visits.',
+    'The Celestial still keeps you alive by day.',
+    'The Black Hole can make you Sinful even if you have another curse. You then have both.',
     'The Mayor can still learn your role as a Good player’s.',
   ],
   fractured: [

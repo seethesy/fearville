@@ -1,5 +1,5 @@
-import { rulesFor } from '../engine/script.ts';
 import {
+  MAX_PLAYERS,
   role,
   isCelestialsScript,
   type Game,
@@ -7,9 +7,10 @@ import {
   type Claim,
   type Command,
   type DeclarationKind,
+  type Held,
   type HmsState,
 } from '../types.ts';
-import { requireThat, person, healthy, evil } from '../engine/shared.ts';
+import { requireThat, person, healthy, alignment } from '../engine/shared.ts';
 import { checkedAlignment } from './identity.ts';
 import { hardRule, type Verdict } from '../eligibility.ts';
 // The queued engine: Divine Celestials and Horrors of Fearville share
@@ -64,6 +65,11 @@ export function forgetClaims(g: Game) {
   delete s.vigilante;
   delete s.magistrate;
 }
+/** Somebody has just gained this role's ability, so they may declare it again,
+ * whatever they claimed before they had it. */
+export function renewClaim(g: Game, player: string, role: string) {
+  delete g.hms?.claimed?.[player]?.[role];
+}
 export const WAITING_CLAIM = 'Rule on the waiting declaration first.';
 // The Werewolf kills up to 2 at 8-10 players and up to 3 at 11 or
 // more, by the starting player count.
@@ -87,13 +93,17 @@ export type Task = {
   player: string;
   name: string;
   done: boolean;
+  /** The Wukong step that opened this one (hms/wukong.ts). */
+  from?: string;
+  /** It is what the player Wukong visited would learn, and no visit. */
+  lesson?: true;
 };
 // The character whose night slot a player takes. A Lost Soul acts as a
 // hidden Villager; the Drunk, Dazed and Moonshiner Fools act as their shown
 // Villager.
 export const actsAs = (p: Player) => p.acts || p.shown || p.role;
 export const team = (id: string) => role(id)?.team ?? '';
-export const isGood = (p: Player) => !evil(p);
+export const isGood = (p: Player) => alignment(p) === 'good';
 // Every alignment check: a Sinful Villager registers as Evil. Their team and
 // win condition don't change.
 export const registersEvil = (g: Game, p: Player) =>
@@ -110,20 +120,22 @@ export const TARGET_LIFE: Record<string, 'living' | 'dead'> = {
   nova: 'living',
   sunspot: 'living',
   blackhole: 'living',
+  phobos: 'living',
   illomen: 'living',
-  quasar: 'living',
-  oracle: 'dead',
   halo: 'living',
   comet: 'living',
   supernova: 'living',
   miasma: 'living',
   grimreaper: 'living',
+  solareclipse: 'living',
   werewolf: 'living',
   nightmare: 'living',
   nightmareRedirect: 'living',
   nightmareRuling: 'living',
   medium: 'dead',
   gravedigger: 'dead',
+  loki: 'dead',
+  wukong: 'living',
   priest: 'dead',
   necromancer: 'dead',
   // Horrors of Fearville
@@ -155,8 +167,9 @@ export function targetLifeVerdict(ability: string, p: Player): Verdict {
   return null;
 }
 /** Whether a night task may choose nobody: its player keeps the ability. */
-export const mayPass = (g: Game, r: string) =>
+export const mayPass = (g: Game, r: string, p?: Player | null) =>
   (r === 'nightmare' && !!hms(g).nightmare?.bound) ||
+  (r === 'grimreaper' && freeMarks(g, p).length > 0) ||
   [
     'gravedigger',
     'priest',
@@ -164,10 +177,10 @@ export const mayPass = (g: Game, r: string) =>
     'medium',
     'exorcist',
     'hexer',
-    'quasar',
     'comet',
     'illomen',
     'mortician',
+    'wukong',
   ].includes(r);
 // Abilities that choose players. These are "visits" and can be redirected by
 // the Dazed or the Nightmare.
@@ -177,16 +190,17 @@ export const TARGETING = [
   'gravedigger',
   'priest',
   'necromancer',
+  'loki',
+  'wukong',
   'miasma',
   'grimreaper',
+  'solareclipse',
   'werewolf',
   'nightmare',
   'eclipse',
   'sunspot',
-  'blackhole',
+  'phobos',
   'illomen',
-  'quasar',
-  'oracle',
   'halo',
   'comet',
   'supernova',
@@ -217,6 +231,7 @@ export const TARGETING = [
 export const GRANTABLE = [
   'astrologist',
   'insomniac',
+  'prophet',
   'quasar',
   'oracle',
   'halo',
@@ -226,21 +241,56 @@ export const GRANTABLE = [
 ];
 // Abilities a Gravedigger can adopt: the Medium's list plus active
 // day abilities.
-export const COPYABLE = [...GRANTABLE, 'polestar'];
+export const COPYABLE = [...GRANTABLE, 'polestar', 'amaterasu'];
 export const ONCE = ['gravedigger', 'priest', 'necromancer', 'medium'];
-// A Gravedigger's adopted ability shares the source player's
-// limited uses, so that player holds the ledger for it.
-export function usageHolder(g: Game, p: Player, r: string): Player {
+/** Where the limited uses of an ability are kept. */
+export type Ledger = { used?: boolean; uses?: number };
+/** The ability of this role that Wukong may use now, a working one before one
+ * that a failed visit seemed to give. At night only those they gained on an
+ * earlier night. */
+export function heldBy(g: Game, p: Player, r: string): Held | undefined {
+  if (p.role !== 'wukong') return;
+  const all = (g.hms?.wukong?.[p.id]?.held ?? []).filter(
+    (h) => h.role === r && (g.phase !== 'night' || h.night < g.night),
+  );
+  const left = all.filter((h) => !h.used);
+  return left.find((h) => !h.hollow) ?? left[0] ?? all.at(-1);
+}
+/** Whether this ability came to them while they were impaired. They have it as
+ * far as they know, and it never works. */
+export const hollowCopy = (p: Player, r: string) =>
+  !!p.copy?.hollow && p.copy.role === r && actsAs(p) !== r;
+// A Gravedigger's adopted ability shares the source player's limited uses, so
+// that player holds the ledger for it. Wukong has one for each time they
+// gained the ability.
+export function usageHolder(g: Game, p: Player, r: string): Ledger {
+  if (p.role === 'wukong') return heldBy(g, p, r) ?? {};
   if (p.copy?.role !== r || actsAs(p) === r) return p;
+  if (p.copy.hollow) return p.copy;
   return g.players.find((q) => q.id === p.copy!.from) ?? p;
 }
+/** Whether a Wukong has used the one ability they may use by day. */
+export const dayIsUsed = (g: Game, p: Player) =>
+  p.role === 'wukong' && g.hms?.wukong?.[p.id]?.day === g.day;
+export function takeDay(g: Game, p: Player) {
+  const mine = g.hms?.wukong?.[p.id];
+  if (p.role === 'wukong' && mine) mine.day = g.day;
+}
+/** Spends an ability with limited uses that a player uses by day. */
+export function spendToday(g: Game, p: Player, r: string) {
+  usageHolder(g, p, r).used = true;
+  takeDay(g, p);
+}
+/** The first night, or the first with a role somebody got during the game. */
+export const startsTonight = (g: Game, p?: Player | null) =>
+  g.night === 1 || (!!p && !!g.hms?.lateStart?.includes(p.id));
 /** Abilities that may choose fewer players than their most. */
 export const mayPickFewer = (r: string) =>
   ['werewolf', 'supernova'].includes(r);
 // The Revenant kills a second player after a day with no execution
 // (a tie or a Magistrate's pardon included). g.execution holds the day's
 // execution until dawn.
-// The Stargazer visits only on night 1; after that they learn who visits the
+// The Stargazer visits only on their first night; after that they learn who visits the
 // watched player. The Astrologist is shown a role, no choice.
 // A Supernova whose second kill is spent (`p.used`) picks one.
 export const targetCount = (r: string, g: Game, p?: Player | null) =>
@@ -248,25 +298,36 @@ export const targetCount = (r: string, g: Game, p?: Player | null) =>
     ? p?.used
       ? 1
       : 2
-    : r === 'stargazer'
-      ? g.night === 1
-        ? 1
-        : 0
-      : r === 'detective' || r === 'judge'
+    : r === 'blackhole'
+      ? g.script === 'celestialsPlus'
         ? 2
-        : r === 'werewolf'
-          ? g.night % 3 === 0
-            ? rulesFor(g).adjacentOnly
-              ? werewolfCap(g)
-              : 3
-            : 0
-          : ['insomniac', 'astronaut', 'prophet', 'dreameater'].includes(r)
-            ? 0
-            : TARGETING.includes(r) || r === 'nightmareRedirect'
-              ? r === 'ghoul' && !g.execution
-                ? 2
-                : 1
-              : 0;
+        : 1
+      : r === 'stargazer'
+        ? startsTonight(g, p) && p?.role !== 'wukong'
+          ? 1
+          : 0
+        : r === 'detective' || r === 'judge'
+          ? 2
+          : r === 'werewolf'
+            ? g.night % 3 === 0
+              ? isMoon(g)
+                ? werewolfCap(g)
+                : 3
+              : 0
+            : [
+                  'insomniac',
+                  'astronaut',
+                  'prophet',
+                  'quasar',
+                  'oracle',
+                  'dreameater',
+                ].includes(r)
+              ? 0
+              : TARGETING.includes(r) || r === 'nightmareRedirect'
+                ? r === 'ghoul' && !g.execution
+                  ? 2
+                  : 1
+                : 0;
 // The Storyteller's own seat once a Zealot grants them an ability. It cannot
 // be targeted and never appears in the player list.
 export function stActor(g: Game): Player | null {
@@ -292,6 +353,17 @@ export function stActor(g: Game): Player | null {
 export const actorOf = (g: Game, id: string) =>
   id === ST ? stActor(g)! : person(g, id);
 export const ok = (p: Player) => p.id === ST || healthy(p);
+/** Whether the ability of this task works: what a failed visit seemed to give
+ * Wukong never does, nor what somebody gained while impaired. */
+export const works = (g: Game, t: Task, p: Player) =>
+  ok(p) &&
+  !hollowCopy(p, t.role) &&
+  !(
+    t.from &&
+    (t.lesson
+      ? g.hms?.wukong?.[p.id]?.tonight?.hollow
+      : heldBy(g, p, t.role)?.hollow)
+  );
 export function seats(g: Game) {
   return g.players.filter((p) => !p.departed).sort((a, b) => a.seat - b.seat);
 }
@@ -310,12 +382,9 @@ export function carpenterGap(g: Game): number | null {
       if (a < b) best = Math.min(best, b - a, s.length - (b - a));
   return Number.isFinite(best) ? best : null;
 }
-// Nearest living neighbors in seat order (one each way).
-export function livingNeighbors(g: Game, p: Player) {
-  // Divine Celestials: a living neighbor is an immediately
-  // adjacent seat held by a living player; dead seats are not skipped.
-  if (rulesFor(g).adjacentOnly)
-    return seatNeighbors(g, p).filter((q) => q.alive);
+// The nearest player each way that `counts`, past the seats of the others. A
+// player nearest on both sides is there once.
+function nearest(g: Game, p: Player, counts: (q: Player) => boolean) {
   const s = seats(g);
   const at = s.findIndex((q) => q.id === p.id);
   if (at < 0) return [];
@@ -324,13 +393,27 @@ export function livingNeighbors(g: Game, p: Player) {
     for (let i = 1; i < s.length; i++) {
       const q = s[(at + dir * i + s.length * i) % s.length];
       if (q.id === p.id) break;
-      if (q.alive) {
+      if (counts(q)) {
         if (!found.includes(q)) found.push(q);
         break;
       }
     }
   }
   return found;
+}
+/** The nearest living player on each side, past any dead seats. */
+export const livingNeighbors = (g: Game, p: Player) =>
+  nearest(g, p, (q) => q.alive);
+/**
+ * The nearest player on each side who was alive when the night began, so a
+ * death earlier tonight never moves a count or a protection to someone else.
+ */
+export function duskNeighbors(
+  g: Game,
+  p: Player,
+  dead = g.hms?.nightStartDead ?? [],
+) {
+  return nearest(g, p, (q) => !dead.includes(q.id));
 }
 export function seatNeighbors(g: Game, p: Player) {
   const s = seats(g);
@@ -363,7 +446,13 @@ export function astrologistOptions(g: Game, p: Player) {
         .filter((q) => !q.departed && team(q.role) === 'townsfolk')
         .map((q) => q.role),
     ),
-  ].filter((r) => r !== p.role && !shown.includes(r));
+  ].filter(
+    (r) =>
+      r !== p.role &&
+      !shown.includes(r) &&
+      // Wukong knows that one: they are visiting them.
+      !(p.role === 'wukong' && r === 'astrologist'),
+  );
 }
 // The names of tonight's visitors to the player a Stargazer
 // watches. Hidden visits stay hidden.
@@ -374,7 +463,13 @@ export function stargazerVisitorIds(g: Game, p: Player) {
   return [
     ...new Set(
       s.visits
-        .filter((v) => v.to === watched && v.from !== watched && !v.hidden)
+        .filter(
+          (v) =>
+            v.to === watched &&
+            v.from !== watched &&
+            v.from !== p.id &&
+            !v.hidden,
+        )
         .map((v) => v.from),
     ),
   ];
@@ -383,13 +478,61 @@ export const stargazerVisitors = (g: Game, p: Player) =>
   stargazerVisitorIds(g, p)?.map((id) =>
     id === ST ? 'an unseen visitor' : person(g, id).name,
   ) ?? null;
-// Grim Reaper marks held: living marked players plus tonight's
-// marks, which take effect at dawn.
-export function heldMarks(g: Game) {
-  const pending = hms(g).pendingMarks ?? [];
+/** Whether this player has come back to life during this game. */
+export const wasRevived = (g: Game, id: string) =>
+  !!g.hms?.revived?.some((r) => r.player === id);
+/** The marks somebody left: `player` bears one, and `as` is whom they take
+ * that player for, where the two differ. Either is empty where there is none.
+ * Wukong's marks are their own; every other one is the Shinigami's. */
+function marksLeft(
+  g: Game,
+  p?: Player | null,
+): { player: string; as?: string; free?: boolean }[] {
+  if (p?.role === 'wukong') return g.hms?.wukong?.[p.id]?.marks ?? [];
+  const sent = g.hms?.sentMarks ?? [];
+  return [
+    ...g.players
+      .filter((q) => q.marked)
+      .map((q) => ({
+        player: q.id,
+        free: !!g.hms?.freeMarks?.includes(q.id),
+        ...(sent.some((x) => x.mark === q.id) && { as: '' }),
+      })),
+    ...sent.map((x) => ({ player: '', as: x.as })),
+  ];
+}
+/** The living players who bear a mark of theirs. */
+export const marksOf = (g: Game, p?: Player | null) =>
+  marksLeft(g, p).flatMap((m) => {
+    const player = g.players.find(
+      (q) => q.id === m.player && q.alive && !q.departed,
+    );
+    return player ? [{ player, free: !!m.free }] : [];
+  });
+/** The players they believe marked. A visit that failed, or that Vayu sent on,
+ * marks whom they picked as far as they know, and nothing they are shown says
+ * otherwise. */
+export function knownMarks(g: Game, p?: Player | null) {
+  const known = marksLeft(g, p).map((m) => m.as ?? m.player);
   return g.players.filter(
-    (p) => p.alive && !p.departed && (p.marked || pending.includes(p.id)),
-  ).length;
+    (q) => q.publicAlive && !q.departed && known.includes(q.id),
+  );
+}
+/** Whether somebody takes this player for marked. */
+export const knownMark = (g: Game, p: Player, id: string) =>
+  knownMarks(g, p).some((q) => q.id === id);
+/** Whom somebody may mark without a visit: everyone else living who came back
+ * to life during this game and is not marked, as far as they know. */
+export function freeMarks(g: Game, p?: Player | null) {
+  const marked = knownMarks(g, p);
+  return g.players.filter(
+    (q) =>
+      q.alive &&
+      !q.departed &&
+      !marked.includes(q) &&
+      (p?.role === 'wukong' ? q.id !== p.id : q.role !== 'grimreaper') &&
+      wasRevived(g, q.id),
+  );
 }
 // Where the Nightmare sends the haunted player's visit tonight.
 export function nightmareRedirect(g: Game) {
@@ -399,12 +542,10 @@ export function nightmareRedirect(g: Game) {
     ? s.nightmareRedirectTarget
     : '';
 }
-// A Quasar reads a Villager unless they register as Evil (Sinful).
-// The Quasar checks the actual role type, so a Sinful Villager is
-// still a Villager.
-export const readsVillager = (_g: Game, p: Player) =>
-  team(p.role) === 'townsfolk';
-// The player the Polestar shielded from execution today.
+/** The most extra lives a Storyteller can give. Wukong gains one with nearly
+ * every visit, so theirs has room for as many. */
+export const maxLives = (p: Player) => (p.role === 'wukong' ? MAX_PLAYERS : 3);
+// The player the Sunlight shielded from execution today.
 export const polestarShielded = (g: Game) =>
   g.hms?.polestar?.day === g.day ? g.hms.polestar.target : '';
 export function clean(x: unknown, max = 500) {

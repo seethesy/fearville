@@ -1,4 +1,10 @@
-import type { Game, Player, DeathItem, Command } from '../types.ts';
+import {
+  isHorrorsScript,
+  type Command,
+  type DeathItem,
+  type Game,
+  type Player,
+} from '../types.ts';
 import { log, message, requireThat, person, tell } from '../engine/shared.ts';
 import { messageCard, words } from '../message-card.ts';
 import { hms, noteDeclaration } from './shared.ts';
@@ -38,12 +44,12 @@ export function vengefulDied(g: Game, v: Player, d: DeathItem, now: number) {
   );
 }
 /** Why this player outlives a Vengeful declaration, or ''. The Storyteller's
- * alone. A Sinful Villager registers as Evil. */
+ * alone. A Sinful Villager counts as Evil. */
 function outlives(g: Game, target: Player) {
   const side = checkedAlignment(g, target);
   if (side === 'good') return '';
   return isSinful(g, target)
-    ? 'they are Sinful and register as Evil'
+    ? `they are Sinful and ${isHorrorsScript(g.script) ? 'register' : 'count'} as Evil`
     : `they are ${side === 'evil' ? 'Evil' : 'Neutral'}`;
 }
 /**

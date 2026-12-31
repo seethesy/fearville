@@ -67,6 +67,8 @@ const walls = {
 };
 
 type Fitted = { name: string; size: number; problems: string[] };
+/** What a line never breaks inside: a word, or its part up to a hyphen. */
+const WORD = /[^\s-]+-?/g;
 /** Each name on a tile or a button: its font size, and the words that do not fit. */
 const fitted = (): Fitted[] =>
   [...document.querySelectorAll<HTMLElement>('button .fit-name')].map((el) => {
@@ -74,7 +76,7 @@ const fitted = (): Fitted[] =>
     const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const problems: string[] = [];
     for (let text = words.nextNode(); text; text = words.nextNode())
-      for (const { 0: word, index } of text.textContent!.matchAll(/\S+/g)) {
+      for (const { 0: word, index } of text.textContent!.matchAll(WORD)) {
         const range = document.createRange();
         range.setStart(text, index);
         range.setEnd(text, index + word.length);
@@ -118,15 +120,16 @@ test('the letters’ widths are those of the font', async () => {
   for (const el of document.querySelectorAll<HTMLElement>('.fit-name')) {
     const name = el.textContent!;
     const word = name
-      .split(' ')
+      .match(WORD)!
       .sort((a, b) => longestWord(b) - longestWord(a))[0];
     el.textContent = word;
     el.style.cssText =
       'display:inline-block;max-width:none;font-size:100px;font-weight:700';
     const width = el.getBoundingClientRect().width / 100;
-    // Never too narrow, and hardly too wide.
+    // Never too narrow, and hardly too wide: the font moves some pairs of
+    // letters closer together, as in “Va”, which the sum leaves out.
     expect(longestWord(name), name).toBeGreaterThanOrEqual(width - 0.002);
-    expect(longestWord(name), name).toBeLessThan(width * 1.03);
+    expect(longestWord(name), name).toBeLessThan(width * 1.04);
   }
 });
 

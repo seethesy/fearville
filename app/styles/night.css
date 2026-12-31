@@ -197,6 +197,17 @@
   margin: 0;
   font-size: 1.125rem;
 }
+.night-extra > p,
+.every-role-says {
+  margin: 0;
+}
+.every-role-says {
+  display: block;
+  padding: 10px 14px;
+  border-radius: var(--shape-field);
+  background: var(--well);
+  text-align: center;
+}
 .night-flag {
   display: flex;
   align-items: center;

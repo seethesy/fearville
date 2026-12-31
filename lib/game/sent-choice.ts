@@ -11,7 +11,16 @@ export type SentChoice = {
   text?: string;
   flag?: boolean;
   pick?: string;
+  also?: string[];
   guesses?: { player: string; role: string }[];
+  sends?: { visitor: string; to: string }[];
+  /** An ability Wukong uses, beside the visit or in place of it. */
+  use?: {
+    role: string;
+    target?: string;
+    guesses?: { player: string; role: string }[];
+    also?: string[];
+  };
 };
 
 /** The players a sent choice names, in the order picked. */
@@ -19,6 +28,7 @@ export function chosenPlayers(choice: SentChoice): string[] {
   if (choice.pass) return [];
   const picked = [choice.target, choice.target2, choice.target3];
   for (const g of choice.guesses ?? []) picked.push(g.player);
+  picked.push(...(choice.also ?? []));
   return [...new Set(picked.filter((id): id is string => !!id))];
 }
 
@@ -32,5 +42,7 @@ export function choiceSignature(choice: SentChoice) {
     !!choice.flag,
     choice.pick ?? '',
     choice.guesses ?? [],
+    ...(choice.sends?.length ? [choice.sends] : []),
+    ...(choice.use ? [choice.use] : []),
   ]);
 }

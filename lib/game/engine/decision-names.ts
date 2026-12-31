@@ -24,6 +24,11 @@ const NAMES: Record<string, string> = {
   extend: 'Change the time left',
   dawn: 'Announce dawn',
   announceDawn: 'Announce dawn',
+  eclipseFalls: 'Solar Eclipse',
+  redTulip: 'Choose a curse to break',
+  tulipHolder: 'Choose whose curse breaks',
+  newLover: 'Choose a lover',
+  isisRevives: 'Choose who Isis revives',
   finishDay: 'End the day',
   noExecution: 'No execution',
   resolveDeath: 'Resolve a death',
@@ -36,6 +41,9 @@ const NAMES: Record<string, string> = {
   vigilante: 'Record a declared kill',
   vigilanteDeclare: 'A player declares a kill',
   polestar: 'A player declares a shield',
+  dyingStar: 'A player declares a supernova',
+  amaterasu: 'A player skips the night',
+  wukongGuess: 'A player names every role',
   hagDeclare: 'A Vengeful player declares',
   researcherDeclare: 'The Researcher declares',
   configureRite: RITE_RUN,
@@ -82,8 +90,7 @@ export function decisionName(g: Game, actor: Actor, c: Command): string {
       return `Execute ${named(c.target)}`;
     case 'correctVote':
       return `Correct ${named(c.player)}’s vote`;
-    // Undoing a decision tells the table its name, so this one is called what
-    // the player's own is.
+    // Called what the player's own declaration is.
     case 'recordClaim':
       return NAMES[claimRule(g, clean(c.role))?.action ?? 'vigilanteDeclare'];
     case 'end':

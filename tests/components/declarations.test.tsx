@@ -83,6 +83,7 @@ async function teller(game: View) {
       setActiveTab={() => {}}
       submit={submit as never}
       controlPending={() => 'idle'}
+      refresh={async () => {}}
       socket={{ connected: true } as never}
     />,
   );
@@ -240,6 +241,7 @@ test('a form that is open when a death comes first stays open and says so', asyn
     submit: vi.fn() as never,
     controlPending: () => 'idle' as const,
     socket: { connected: true } as never,
+    refresh: vi.fn() as never,
   });
   const screen = await render(<DayNeeds {...props()} />);
   await button('Declare for a player').click();

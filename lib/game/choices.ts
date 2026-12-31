@@ -1,3 +1,4 @@
+import { NAMED } from './types/night.ts';
 import type { Control, Field } from './types.ts';
 import type { GameView } from './view.ts';
 import { withVerdict } from './eligibility.ts';
@@ -18,13 +19,28 @@ export function eligibleField(
       const other = values[field.key === 'target' ? 'target2' : 'target'];
       options = options.filter((o) => !o.value || o.value !== other);
     }
-    // The Mayor's three roles are different.
-    const mayor = ['good1', 'good2', 'mask'];
-    if (mayor.includes(field.key))
+    // The Mayor's three roles are different, and so are the Prophet's.
+    for (const apart of [['good1', 'good2', 'mask'], NAMED])
+      if (
+        apart.includes(field.key) &&
+        apart.every((key) => control.fields.some((f) => f.key === key))
+      )
+        options = options.filter(
+          (o) =>
+            !o.value ||
+            !apart.some((key) => key !== field.key && values[key] === o.value),
+        );
+    // The Prophet learns of a role they named, or that there is none. Wukong
+    // names none when they visit a Prophet, and may learn of any role in play.
+    if (
+      field.key === 'learn' &&
+      control.fields.some((f) => NAMED.includes(f.key))
+    )
       options = options.filter(
         (o) =>
           !o.value ||
-          !mayor.some((key) => key !== field.key && values[key] === o.value),
+          o.value === 'none' ||
+          NAMED.some((key) => values[key] === o.value.split(':')[0]),
       );
   }
   if (

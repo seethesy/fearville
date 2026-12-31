@@ -9,11 +9,8 @@ import { ALL_ROLES, CURSES, HOF_ROLES } from '../lib/game/types.ts';
 const root = new URL('../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
 
-void test('every Horrors of Fearville role and every curse has a drawing', () => {
-  assert.deepEqual(
-    Object.keys(ROLE_ART).sort(),
-    HOF_ROLES.map((r) => r.id).sort(),
-  );
+void test('every role of both scripts and every curse has a drawing', () => {
+  for (const { id } of HOF_ROLES) assert.ok(ROLE_ART[id], id);
   assert.deepEqual(
     Object.keys(CURSE_ART).sort(),
     CURSES.map((c) => c.id).sort(),
@@ -27,7 +24,7 @@ void test('every Horrors of Fearville role and every curse has a drawing', () =>
   }
 });
 
-void test('every other role, retired ones included, has a line icon', () => {
+void test('every retired role has a line icon', () => {
   const icons = read('components/role-icon.tsx');
   for (const { id } of ALL_ROLES)
     if (!ROLE_ART[id])
@@ -47,6 +44,8 @@ void test('only screens where the viewer knows the team color an icon by it', ()
       )
       .sort(),
     [
+      // The Storyteller's sheet of a seat: the roles Wukong named.
+      'app/table/page/seat-sheet.tsx',
       // AI games, in the Admin console: nobody is dealt a role in one.
       'components/admin/ai-games/controls.tsx',
       // Every role of the script, in Notes: no player is named beside one.
@@ -61,6 +60,8 @@ void test('only screens where the viewer knows the team color an icon by it', ()
       'components/rules-roles.tsx',
       // A finished game, where every player's role is known.
       'components/session-recap/ending-parts.tsx',
+      // The abilities Wukong holds, on their own card: no player is named.
+      'components/wukong-card.tsx',
     ],
   );
 });

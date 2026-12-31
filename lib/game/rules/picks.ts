@@ -14,8 +14,15 @@
 //
 // This module stays light (types and pure helpers only) because the table
 // dialog imports pickConflict; the start command's checks are in setup.ts.
-import { CURSES, scriptRoles, role, type Game, type Player } from '../types.ts';
+import {
+  CURSE_PICKS,
+  scriptRoles,
+  role,
+  type Game,
+  type Player,
+} from '../types.ts';
 import { clean } from '../engine/shared.ts';
+import { chargeKind, needsVillager } from './charges.ts';
 import { hardRule, softRule, type Verdict } from '../eligibility.ts';
 
 const team = (id: string) => role(id)?.team ?? '';
@@ -46,18 +53,20 @@ export const sinfulVerdict = (p: Player): Verdict =>
     : hardRule(`Only Villagers can be the Sinful Villager. ${teamText(p)}`);
 
 /**
- * The player an Executioner (target), Guardian (ward) or Guardian Angel
- * (ward: another Villager) is given.
+ * The player an Executioner (target), Guardian (ward), Guardian Angel (ward:
+ * another Villager) or Star-crossed (lover: another Villager) is given.
  */
 export function chargeVerdict(holder: Player, p: Player): Verdict {
-  if (holder.role === 'guardianangel') {
+  if (needsVillager(holder.role)) {
+    const kind = chargeKind(holder.role);
+    const name = role(holder.role)!.name;
     if (p.id === holder.id)
       return hardRule(
-        `${holder.name} is the Guardian Angel and can’t be their own ward.`,
+        `${holder.name} is the ${name} and can’t be their own ${kind}.`,
       );
     return team(p.role) === 'townsfolk'
       ? null
-      : hardRule(`The Guardian Angel’s ward is a Villager. ${teamText(p)}`);
+      : hardRule(`The ${name}’s ${kind} is a Villager. ${teamText(p)}`);
   }
   const executioner = holder.role === 'executioner';
   const kind = executioner ? 'target' : 'ward';
@@ -105,9 +114,9 @@ export function pickConflict(
   values: Record<string, unknown>,
 ): Verdict {
   if (!value) return null;
-  const curseOn = CURSES.find(
-    (k) => key !== 'curse_' + k.id && clean(values['curse_' + k.id]) === value,
-  );
+  const curseOn = CURSE_PICKS.find(
+    (k) => key !== k.key && clean(values[k.key]) === value,
+  )?.curse;
   if (key.startsWith('curse_')) {
     if (curseOn)
       return hardRule(

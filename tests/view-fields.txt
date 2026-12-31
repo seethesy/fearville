@@ -56,6 +56,7 @@ character.tips: array
 character.tips[]: string
 character.told: array
 character.told[]: string
+choosesLast: boolean
 code: string
 controls: array
 controls[]: object
@@ -81,14 +82,25 @@ controls[].title: string
 cursedCount: number
 customRoleDistribution: boolean
 dawnAnnouncement: null | object
+dawnAnnouncement.comets: array
+dawnAnnouncement.comets[]: object
+dawnAnnouncement.comets[].alignment: string
+dawnAnnouncement.comets[].name: string
+dawnAnnouncement.comets[].player: string
 dawnAnnouncement.id: string
 dawnAnnouncement.names: array
 dawnAnnouncement.names[]: string
 dawnAnnouncement.night: number
 dawnAnnouncement.playerIds: array
 dawnAnnouncement.playerIds[]: string
+dawnAnnouncement.skipped: boolean
 dawnPlan: null
 day: number
+deadRoles: array | null
+deadRoles[]: object
+deadRoles[].name: string
+deadRoles[].player: string
+deadRoles[].role: string
 deadline: null | number
 declaredDeath: null | object
 declaredDeath.by: string
@@ -97,10 +109,13 @@ declaredDeath.player: string
 declaredDeath.role: null | string
 declaredDeath.target: string
 execution: string
+executionNews: string
 feeds: object
 feeds.history: null
 feeds.log: null | string
 feeds.messages: null | string
+formerRoles: array
+formerRoles[]: string
 gameStartedAt: number
 glimpse: null | object
 glimpse.deadline: null | number
@@ -185,6 +200,10 @@ nightChoice.fearOptions: null
 nightChoice.final: boolean
 nightChoice.flag: null | string
 nightChoice.guessLimit: null
+nightChoice.guessRoles: object
+nightChoice.guessRoles.count: number
+nightChoice.guessRoles.roles: array
+nightChoice.guessRoles.roles[]: string
 nightChoice.guesses: null | string
 nightChoice.kind: null | string
 nightChoice.label: string
@@ -203,6 +222,7 @@ nightChoice.options[].name: string
 nightChoice.options[].seat: number
 nightChoice.pick: null | object
 nightChoice.pick.label: string
+nightChoice.pick.open: boolean
 nightChoice.pick.options: array
 nightChoice.pick.options[]: object
 nightChoice.pick.options[].label: string
@@ -210,12 +230,31 @@ nightChoice.pick.options[].value: string
 nightChoice.round: string
 nightChoice.task: string
 nightChoice.text: boolean
+nightChoice.uses: array
+nightChoice.uses[]: object
+nightChoice.uses[].asks: object
+nightChoice.uses[].asks.count: number
+nightChoice.uses[].asks.guesses: null | string
+nightChoice.uses[].asks.min: null
+nightChoice.uses[].asks.options: array
+nightChoice.uses[].asks.options[]: object
+nightChoice.uses[].asks.options[].eligible: boolean
+nightChoice.uses[].asks.options[].id: string
+nightChoice.uses[].asks.options[].name: string
+nightChoice.uses[].asks.options[].seat: number
+nightChoice.uses[].label: string
+nightChoice.uses[].name: string
+nightChoice.uses[].once: object
+nightChoice.uses[].once.ask: string
+nightChoice.uses[].once.note: string
+nightChoice.uses[].role: string
 nightChoiceDeadline: null | number
 nightChoicePaused: null
 nightConfirmation: null
 nightIntroduction: null | object
 nightIntroduction.id: string
 nightIntroduction.text: string
+nightNote: null | string
 nightRite: boolean
 noExecution: boolean
 notebook: null | object
@@ -296,6 +335,7 @@ online.visit.house: string
 online.visit.id: string
 online.visit.session: string
 online.warning: boolean
+ownCurses: number
 ownDeclaration: null | object
 ownDeclaration.target: string
 ownDeclaration.what: string
@@ -566,6 +606,20 @@ tasks: array
 timerLength: number
 version: number
 winner: string
+wukong: null | object
+wukong.abilities: array
+wukong.abilities[]: object
+wukong.abilities[].left: null | number
+wukong.abilities[].role: string
+wukong.canGuess: boolean
+wukong.dayUsed: boolean
+wukong.list: null | object
+wukong.list.right: boolean
+wukong.list.roles: array
+wukong.list.roles[]: object
+wukong.list.roles[].player: string
+wukong.list.roles[].role: string
+wukong.lives: number
 
 [storyteller]
 active: null | object
@@ -603,6 +657,7 @@ ballots[].votes: object
 ballots[].votes{}: boolean | null
 channel: null
 character: null
+choosesLast: boolean
 claimDesk: array | null
 claimDesk[]: object
 claimDesk[].action: string
@@ -651,15 +706,26 @@ controls[].notes[]: string
 controls[].reason: string
 controls[].title: string
 controls[].waiting: boolean
+curseWarnings: array
+curseWarnings[]: object
+curseWarnings[].curse: string
+curseWarnings[].role: string
+curseWarnings[].text: string
 cursedCount: number
 customRoleDistribution: boolean
 dawnAnnouncement: null | object
+dawnAnnouncement.comets: array
+dawnAnnouncement.comets[]: object
+dawnAnnouncement.comets[].alignment: string
+dawnAnnouncement.comets[].name: string
+dawnAnnouncement.comets[].player: string
 dawnAnnouncement.id: string
 dawnAnnouncement.names: array
 dawnAnnouncement.names[]: string
 dawnAnnouncement.night: number
 dawnAnnouncement.playerIds: array
 dawnAnnouncement.playerIds[]: string
+dawnAnnouncement.skipped: boolean
 dawnPlan: null | object
 dawnPlan.announced: array
 dawnPlan.announced[]: string
@@ -690,6 +756,7 @@ dawnPlan.shields: object
 dawnPlan.shields{}: string
 dawnPlan.winner: string
 day: number
+deadRoles: null
 deadline: null | number
 declaredDeath: null | object
 declaredDeath.by: string
@@ -698,10 +765,13 @@ declaredDeath.player: string
 declaredDeath.role: null | string
 declaredDeath.target: string
 execution: string
+executionNews: string
 feeds: object
 feeds.history: null | string
 feeds.log: null | string
 feeds.messages: null | string
+formerRoles: array
+formerRoles[]: string
 gameStartedAt: number
 glimpse: null
 hints: array
@@ -763,12 +833,17 @@ nightChoicePaused: null
 nightConfirmation: null | object
 nightConfirmation.ability: string
 nightConfirmation.answer: null | object
+nightConfirmation.answer.by: object
+nightConfirmation.answer.by.field: string
+nightConfirmation.answer.by.values: array
+nightConfirmation.answer.by.values[]: string
 nightConfirmation.answer.counts: null | object
 nightConfirmation.answer.counts.label: string
 nightConfirmation.answer.counts.options: array
 nightConfirmation.answer.counts.options[]: object
 nightConfirmation.answer.counts.options[].label: string
 nightConfirmation.answer.counts.options[].value: string
+nightConfirmation.answer.failing: boolean
 nightConfirmation.answer.fails: boolean
 nightConfirmation.answer.fearedAt: array
 nightConfirmation.answer.fields: array
@@ -781,6 +856,7 @@ nightConfirmation.answer.options: array
 nightConfirmation.answer.options[]: object
 nightConfirmation.answer.options[].label: string
 nightConfirmation.answer.options[].value: string
+nightConfirmation.answer.suggest: boolean
 nightConfirmation.answer.truth: string
 nightConfirmation.answer.truths: object
 nightConfirmation.answer.truths{}: object
@@ -816,6 +892,7 @@ nightConfirmation.statuses[].locked: boolean
 nightConfirmation.statuses[].name: string
 nightConfirmation.task: string
 nightIntroduction: null
+nightNote: null
 nightRite: boolean
 noExecution: boolean
 notebook: null
@@ -857,6 +934,31 @@ online.square.send: boolean
 online.transcript: string
 online.visit: null
 online.warning: boolean
+oracleSheets: array
+oracleSheets[]: object
+oracleSheets[].approved: boolean
+oracleSheets[].asked: array
+oracleSheets[].kinds: array
+oracleSheets[].kinds[]: object
+oracleSheets[].kinds[].id: string
+oracleSheets[].kinds[].role: string
+oracleSheets[].need: object
+oracleSheets[].need.count: number
+oracleSheets[].need.from: number
+oracleSheets[].night: number
+oracleSheets[].player: string
+oracleSheets[].players: array
+oracleSheets[].players[]: string
+oracleSheets[].questions: array
+oracleSheets[].questions[]: object
+oracleSheets[].questions[].id: string
+oracleSheets[].questions[].role: string
+oracleSheets[].roles: array
+oracleSheets[].roles[]: object
+oracleSheets[].roles[].id: string
+oracleSheets[].roles[].inPlay: boolean
+oracleSheets[].roles[].side: string
+ownCurses: number
 ownDeclaration: null
 pendingBodyguard: null | string
 pendingDeaths: number
@@ -878,6 +980,14 @@ players[].dummy: boolean
 players[].feared: boolean
 players[].fractured: null | string
 players[].ghost: boolean
+players[].guessed: null | object
+players[].guessed.right: boolean
+players[].guessed.roles: array
+players[].guessed.roles[]: object
+players[].guessed.roles[].name: string
+players[].guessed.roles[].player: string
+players[].guessed.roles[].right: boolean
+players[].guessed.roles[].role: string
 players[].hasNominated: boolean
 players[].id: string
 players[].name: string
@@ -1194,8 +1304,19 @@ ruling.about: string
 ruling.executions: array
 ruling.executions[]: object
 ruling.executions[].fields: array
+ruling.executions[].fields[]: object
+ruling.executions[].fields[].key: string
+ruling.executions[].fields[].label: string
+ruling.executions[].fields[].options: array
+ruling.executions[].fields[].options[]: object
+ruling.executions[].fields[].options[].label: string
+ruling.executions[].fields[].options[].value: string
+ruling.executions[].fields[].required: boolean
+ruling.executions[].fields[].type: string
+ruling.executions[].fields[].value: string
 ruling.executions[].guardian: string
 ruling.executions[].notes: array
+ruling.executions[].notes[]: string
 ruling.executions[].player: string
 ruling.executions[].saved: string
 ruling.leader: string
@@ -1252,3 +1373,4 @@ waitingClaim.said: string
 waitingClaim.text: string
 waitingClaim.verdict: string
 winner: string
+wukong: null

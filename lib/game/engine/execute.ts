@@ -7,16 +7,16 @@ import {
   type Command,
   type Player,
 } from '../types.ts';
-import { nightChoicesReady } from '../rules/choices.ts';
+import { nightChoicesReady, openLastChoice } from '../rules/choices.ts';
 import { hmsAction } from '../rules/actions.ts';
 import { claimCommand, recordClaim } from '../rules/claims.ts';
 import { recapOfDeath } from '../rules/death.ts';
 import { pendingDeath } from '../rules/night.ts';
 import { riteAction } from '../../rite/engine.ts';
-import { requireThat, nameOf, clean } from './shared.ts';
-import { missingNextRoles } from '../rules/curses.ts';
+import { requireThat, guessLine, nameOf, clean, usedLine } from './shared.ts';
+import { rulesFor } from './script.ts';
 import { INTRODUCTIONS } from '../rules/waking.ts';
-import { snapshot, setPhase, beginNight, tasks } from './lifecycle.ts';
+import { snapshot, setPhase, tasks } from './lifecycle.ts';
 import { executeSeatCommand } from './seats.ts';
 import {
   CANCEL_STALE,
@@ -177,6 +177,10 @@ export function executeCommand(
     'revoke',
     'resolveDeath',
     'newTarget',
+    'tulipHolder',
+    'newLover',
+    'isisRevives',
+    'approveQuestions',
     'soberFools',
     'execute',
     'withdrawNomination',
@@ -195,6 +199,7 @@ export function executeCommand(
     // Evil meets before anybody chooses.
     !(c.action === 'night' && INTRODUCTIONS.includes(String(c.task)))
   ) {
+    openLastChoice(g, now);
     requireThat(
       nightChoicesReady(g, now),
       'Wait for the night choice timer to finish.',
@@ -213,15 +218,13 @@ export function executeCommand(
     );
   const result = hmsAction(g, actor, c, now);
   if (result === 'END_DAY') {
-    // The night waits for the roles the Storyteller still has to pick. The
-    // day is over all the same: nothing is left to rule on in its review.
-    if (missingNextRoles(g)) {
-      setPhase(g, 'dayReview', now);
-      if (!g.execution) g.noExecution = { day: g.day };
-      return 'The day ends early. Pick tonight’s roles to begin the night.';
-    }
-    beginNight(g, now);
-    return 'The day ends early. Night begins.';
+    if (g.phase === 'discovery') rulesFor(g).endDiscovery?.(g, now);
+    // The day's review always comes in between. A night that began at once
+    // on some days only would tell everybody whether the Storyteller had
+    // something left to settle.
+    setPhase(g, 'dayReview', now);
+    if (!g.execution) g.noExecution = { day: g.day };
+    return 'The day ends early.';
   }
   if (result !== null) return result;
   const setupCommandResult = setupCommand(g, actor, c, now);
@@ -247,6 +250,34 @@ export function execute(
   // nobody keeps a conversation the new state does not allow.
   settleOnline(g, now);
   return summary;
+}
+/** Every player a command names, whichever field they stand in. */
+function playersNamed(g: Game, c: Command): string[] {
+  const guesses = (Array.isArray(c.guesses) ? c.guesses : []).map(
+    (guess) => guess?.player,
+  );
+  const fields = [
+    'player',
+    'by',
+    'target',
+    'target2',
+    'target3',
+    'redirect',
+    'successor',
+  ].map((key) => c[key]);
+  const numbered = Object.entries(c).map(([key, value]) =>
+    /^g\d+player$/.test(key)
+      ? value
+      : key.startsWith('also_') && value === true
+        ? key.slice('also_'.length)
+        : '',
+  );
+  return [
+    ...fields,
+    ...guesses,
+    ...(Array.isArray(c.also) ? c.also : []),
+    ...numbered,
+  ].filter((id): id is string => g.players.some((p) => p.id === id));
 }
 /** What a command changed about the players, in words. Adds each of them to the
  * players it involved. */
@@ -330,28 +361,16 @@ function executeLogged(
     return summary;
   const involved = new Set<string>(actor.host ? [] : [actor.id]);
   if (task?.player) involved.add(task.player);
-  for (const key of [
-    'player',
-    'by',
-    'target',
-    'target2',
-    'target3',
-    'redirect',
-    'successor',
-  ]) {
-    if (typeof c[key] === 'string' && g.players.some((p) => p.id === c[key]))
-      involved.add(c[key] as string);
-  }
-  for (const guess of Array.isArray(c.guesses) ? c.guesses : []) {
-    if (typeof guess?.player === 'string') involved.add(guess.player);
-  }
+  for (const id of playersNamed(g, c)) involved.add(id);
   const changes = playerChanges(g, before, involved);
   let text = summary;
   if (c.action === 'nightChoice') {
     const choice = g.nightChoices?.[clean(c.task)];
     if (choice?.text) text += `\nQuestion: ${choice.text}`;
     if (choice?.guesses?.length)
-      text += `\nGuesses: ${choice.guesses.map((guess) => `${nameOf(g, guess.player)}: ${role(guess.role)?.name ?? guess.role}`).join('; ')}.`;
+      text += `\nGuesses: ${choice.guesses.map((guess) => guessLine(g, guess)).join('; ')}.`;
+    if (choice?.use)
+      text += `\n${nameOf(g, actor.id)} ${usedLine(g, choice.use)}.`;
   }
   if (
     ballot &&

@@ -27,7 +27,12 @@ export function RoleGuessDialog({
   const [shown, setShown] = useState(player);
   if (player && player !== shown) setShown(player);
   const current = shown ? (notes.players[shown.id]?.role ?? '') : '';
-  const { listed, hidden } = guessableRoles(game.script, notes, current);
+  const { listed, hidden } = guessableRoles(
+    game.script,
+    notes,
+    current,
+    game.formerRoles,
+  );
   return (
     <RoleSheet
       open={!!player}

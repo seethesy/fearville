@@ -74,9 +74,9 @@ const HOF_TABLE = [
   'monster',
 ];
 const BELIEVED: Record<string, string> = {};
-// The Teacher (Horrors) and the Medium (Divine Celestials) carry
+// The Teacher (Horrors) and the Halo (Divine Celestials) carry
 // the hidden Drunk curse.
-const CURSED: Record<string, 'drunk'> = { teacher: 'drunk', medium: 'drunk' };
+const CURSED: Record<string, 'drunk'> = { teacher: 'drunk', halo: 'drunk' };
 
 function started(
   roles: string[],
@@ -346,10 +346,10 @@ void test('payloads never leak in Divine Celestials, and a Drunk Villager sees o
       'prophet',
       'insomniac',
       'priest',
-      'medium',
-      'nightmare',
+      'halo',
+      'phobos',
       'necromancer',
-      'werewolf',
+      'dreameater',
     ],
     ['grid', 'ritual'],
     'celestialsPlus',
@@ -359,7 +359,7 @@ void test('payloads never leak in Divine Celestials, and a Drunk Villager sees o
   const wire = JSON.stringify(playerView(g, drunk.id));
   assert.deepEqual(
     playerView(g, drunk.id).character?.tips,
-    roleTips('holyMoonStars', 'medium'),
+    roleTips('holyMoonStars', 'halo'),
   );
   assert.ok(!wire.includes(curseDef('drunk')!.description));
 });

@@ -3,7 +3,7 @@
 import { masksTaskKey, shownTaskKey } from '../engine/shared.ts';
 import { cardKind } from '../ability-kinds.ts';
 import { role, type Game, type Actor, type Player } from '../types.ts';
-import { tasks, nameOf, healthy, type nightChoiceTask } from '../engine.ts';
+import { tasks, nameOf, type nightChoiceTask } from '../engine.ts';
 import { ST, nightChoiceDeadlineFor, pendingDeath } from '../hms.ts';
 import { rulesFor } from '../engine/script.ts';
 import { dawnPlan } from '../engine/announce.ts';
@@ -11,7 +11,7 @@ import { NO_CHOICES } from '../dawn-plan.ts';
 import { nightAnswer } from '../rules/night-answer.ts';
 import { isAmnesiac } from '../rules/identity.ts';
 import { finalChoice } from '../rules/curses.ts';
-import { mayPass, mayPickFewer } from '../rules/shared.ts';
+import { mayPass, mayPickFewer, works } from '../rules/shared.ts';
 /** The night choice open for a viewer (`nightChoiceTask`). */
 export type ChoiceTask = ReturnType<typeof nightChoiceTask>;
 /** The night's cards: a player's own, or the Storyteller's current step. */
@@ -32,6 +32,14 @@ export function nightFields(
         : null,
     nightChoice: ownNightChoice(g, a, me, choiceTask, now),
     nightConfirmation: nightConfirmation(g, a),
+    // Why the night asks nothing of this player, or what the Storyteller is
+    // told about it.
+    nightNote:
+      (a.host || me) && !me?.departed
+        ? rulesFor(g).nightNote?.(g, a.host ? null : me!) || null
+        : null,
+    // Whether this player chooses only once everybody else has.
+    choosesLast: !a.host && !!me && !!rulesFor(g).lastChoice?.waits(g, me),
     dawnPlan: a.host ? openingDawn(g, now) : null,
   };
 }
@@ -82,11 +90,11 @@ function ownNightChoice(
     min: 'min' in choiceTask ? (choiceTask.min ?? null) : null,
     text: 'text' in choiceTask ? !!choiceTask.text : false,
     guesses: 'guesses' in choiceTask ? (choiceTask.guesses ?? null) : null,
-    // How many guess rows a free guesser may add (Dreameater: 1).
-    guessLimit:
-      'guessLimit' in choiceTask && typeof choiceTask.guessLimit === 'number'
-        ? choiceTask.guessLimit
-        : null,
+    // Kept for open pages that still read it: no choice limits its guesses
+    // on the player's own form.
+    guessLimit: null as number | null,
+    // For roles named alone: how many, and out of which.
+    ...(choiceTask.guessRoles && { guessRoles: choiceTask.guessRoles }),
     members:
       'members' in choiceTask
         ? (choiceTask.members ?? []).map((id) => ({
@@ -101,9 +109,36 @@ function ownNightChoice(
     // An ability this choice spends for the rest of the game. An Amnesiac is
     // never told that theirs is one.
     ...(choiceTask.once && knowsAbility(me) && { once: choiceTask.once }),
+    // Players to name beside the visit, without visiting them.
+    ...(choiceTask.also && { also: choiceTask.also }),
     // The one reason shown for everybody who can't be chosen, where the player
     // must not learn which reason it is.
     ...(choiceTask.barred && { barred: choiceTask.barred }),
+    // Vayu's visitors tonight, and where each may be sent instead. Only their
+    // names: neither a role nor what they are doing.
+    ...(choiceTask.visitors && {
+      visitors: choiceTask.visitors.map((v) => ({
+        ...v,
+        name: nameOf(g, v.id),
+      })),
+    }),
+    // The abilities Wukong may use tonight, each with what it asks for.
+    ...(choiceTask.uses && {
+      uses: choiceTask.uses.map(({ role: r, label, once, asks }) => ({
+        role: r,
+        name: role(r)?.name ?? r,
+        label,
+        ...(once && { once }),
+        asks: asks && {
+          count: asks.count,
+          min: asks.min ?? null,
+          guesses: asks.guesses,
+          ...(asks.guessRoles && { guessRoles: asks.guessRoles }),
+          ...(asks.also && { also: asks.also }),
+          options: asks.options,
+        },
+      })),
+    }),
     label: 'label' in choiceTask ? (choiceTask.label ?? '') : '',
     options: choiceTask.options.map((p) => ({
       ...p,
@@ -141,7 +176,7 @@ function nightConfirmation(g: Game, a: Actor) {
     impaired:
       !!actingPlayer &&
       ((!actingPlayer.alive && !rulesFor(g).woken?.(g, actingPlayer)) ||
-        !healthy(actingPlayer)),
+        !works(g, currentTask, actingPlayer)),
     ability: role(currentTask.role)?.description ?? '',
     statuses:
       actingPlayer && actingPlayer.id !== ST
@@ -152,7 +187,7 @@ function nightConfirmation(g: Game, a: Actor) {
     // what may be said instead.
     answer: nightAnswer(g, currentTask),
     // Nobody need be chosen: the player keeps the ability.
-    mayPass: mayPass(g, currentTask.role),
+    mayPass: mayPass(g, currentTask.role, actingPlayer),
     // One player is enough where the ability may choose several.
     mayPickFewer: mayPickFewer(currentTask.role),
   };

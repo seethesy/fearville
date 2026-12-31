@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, newPlayer } from '../lib/game/types.ts';
+import { cursedCount, newGame, newPlayer } from '../lib/game/types.ts';
 import { execute } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
 import {
@@ -205,12 +205,13 @@ void test('a 7-player Divine Celestials game needs the Storyteller’s curse and
   const g = lobby(7);
   g.script = 'holyMoonStars';
   randomizeRoles(g, 100, 'seven');
-  // A random set may include the Guardian Angel, whose ward is also a pick.
+  const curses = cursedCount(g);
+  // A random set may include the Star-crossed, whose lover is also a pick.
   const issues = view(g, host, 1, 1).issues.filter(
-    (i) => !i.startsWith('Choose a ward for '),
+    (i) => !/^Choose a (ward|lover) for /.test(i),
   );
   assert.deepEqual(issues, [
-    'Place exactly 1 curse on different Villagers (0 placed).',
+    `Place exactly ${curses} curse${curses === 1 ? '' : 's'} on different Villagers (0 placed).`,
     'Choose three distinct, out-of-play good characters as Horror masks.',
   ]);
   assert.throws(

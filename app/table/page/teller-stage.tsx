@@ -16,6 +16,7 @@ export function TellerStage({
   by,
   doomed,
   votes,
+  news,
 }: {
   game: Pick<GameView, 'players'>;
   id: string;
@@ -24,6 +25,8 @@ export function TellerStage({
   by?: string;
   doomed: string;
   votes?: { yes: number; needed: number };
+  /** What everyone was told as they died. */
+  news?: string;
 }) {
   return (
     <section className="teller-stage" aria-label={name(id)}>
@@ -39,6 +42,7 @@ export function TellerStage({
           {by && <small>by {name(by)}</small>}
         </p>
       )}
+      {news && <p className="execution-news">{news}</p>}
     </section>
   );
 }

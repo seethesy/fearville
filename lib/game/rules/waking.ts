@@ -11,9 +11,12 @@ export const WAKE_SECONDS = 30;
 export const INTRODUCTIONS = ['minioninfo', 'demoninfo'];
 /** Steps told as the night begins: none of them waits for a choice. */
 export const OPENING_STEPS = [...INTRODUCTIONS, 'fractured'];
-/** Whether a step of tonight's order after the choices is finished. */
+/** Whether a step of tonight's order after the choices is finished. What an
+ * impaired Vayu's list shows is picked before their choice. */
 export const nightUnderWay = (g: Game) =>
-  g.done.some((key) => !OPENING_STEPS.includes(key.split(':')[0]));
+  g.done.some(
+    (key) => ![...OPENING_STEPS, 'vayulist'].includes(key.split(':')[0]),
+  );
 
 /**
  * Wakes whoever a sent Medium's choice reaches. They choose until the shared
@@ -39,14 +42,15 @@ export function wakeChosen(g: Game, now: number, closed = false): boolean {
       (x) => closed || now >= nightChoiceDeadlineFor(g, x),
     );
     if (!target) continue;
-    medium.wake(g, p, target, now, wokenDeadline(g, now));
+    medium.wake(g, p, target, now, ownDeadline(g, now, WAKE_SECONDS));
     woke = true;
   }
   return woke;
 }
-/** When a player woken now has to have chosen. */
-function wokenDeadline(g: Game, now: number) {
+/** When a player whose choice opens now has to have chosen: as the shared time
+ * ends, and never in less than `seconds`. */
+export function ownDeadline(g: Game, now: number, seconds: number) {
   // A paused clock has stood still since the pause began.
   const from = g.nightChoicePausedAt ?? now;
-  return Math.max(sharedDeadline(g), from + WAKE_SECONDS * 1000);
+  return Math.max(sharedDeadline(g), from + seconds * 1000);
 }

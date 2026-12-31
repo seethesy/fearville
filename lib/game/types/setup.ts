@@ -1,49 +1,29 @@
-import { type Team, type RoleDef, HMS_ROLES, HOF_ROLES } from './roles.ts';
+import {
+  type Curse,
+  type Team,
+  type RoleDef,
+  HMS_LEFT_ROLES,
+  HMS_ROLES,
+  HOF_ROLES,
+} from './roles.ts';
+import { cursesWith } from './curse-count.ts';
 import { type Game } from './state.ts';
 // Tables seat 5 players or more. The cap depends on the script: each Standard
 // version seats 10, each Plus version 20.
 // MAX_PLAYERS is the largest cap of any script.
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 20;
-// Divine Celestials role breakdown: Villagers, of which Cursed,
-// Haunts, Horrors. Cursed Villagers are counted inside the Villagers column.
-// There are no Fools and no Travelers.
-export const DC_COUNTS: Record<
-  number,
-  [villagers: number, cursed: number, haunts: number, horrors: number]
-> = {
-  5: [3, 0, 1, 1],
-  6: [4, 0, 1, 1],
-  7: [5, 1, 1, 1],
-  8: [6, 1, 1, 1],
-  9: [7, 1, 1, 1],
-  10: [7, 2, 2, 1],
-  11: [8, 2, 2, 1],
-  12: [9, 2, 2, 1],
-  13: [9, 2, 3, 1],
-  14: [10, 2, 3, 1],
-  15: [11, 3, 3, 1],
-  16: [12, 3, 3, 1],
-  17: [12, 3, 4, 1],
-  18: [13, 3, 4, 1],
-  // Plus only.
-  19: [14, 3, 4, 1],
-  20: [14, 4, 5, 1],
-};
-// Horrors of Fearville role breakdown: Villagers, of which Cursed,
-// Travelers, Haunts, Horrors. Cursed Villagers are counted inside the
-// Villagers column. There is no Fools team. Rows 19 and 20 are Plus only
-//; their fourth Haunt is the Succubus.
-export const HOF_COUNTS: Record<
-  number,
-  [
-    villagers: number,
-    cursed: number,
-    travelers: number,
-    haunts: number,
-    horrors: number,
-  ]
-> = {
+// Both scripts' role breakdown: Villagers, of which Cursed, Travelers, Haunts,
+// Horrors. Cursed Villagers are counted inside the Villagers column. There is no
+// Fools team. Rows 19 and 20 are Plus only.
+type Row = [
+  villagers: number,
+  cursed: number,
+  travelers: number,
+  haunts: number,
+  horrors: number,
+];
+export const TEAM_COUNTS: Record<number, Row> = {
   5: [3, 0, 0, 1, 1],
   6: [4, 0, 0, 1, 1],
   7: [5, 1, 0, 1, 1],
@@ -61,6 +41,26 @@ export const HOF_COUNTS: Record<
   19: [11, 2, 3, 4, 1],
   20: [12, 4, 3, 4, 1],
 };
+// What Divine Celestials dealt with the roles that left it: a table dealt so
+// keeps these numbers to the end of its game.
+const FORMER_COUNTS: Record<number, Row> = {
+  5: [3, 0, 0, 1, 1],
+  6: [4, 0, 0, 1, 1],
+  7: [5, 1, 0, 1, 1],
+  8: [6, 1, 0, 1, 1],
+  9: [7, 1, 0, 1, 1],
+  10: [7, 2, 0, 2, 1],
+  11: [8, 2, 0, 2, 1],
+  12: [9, 2, 0, 2, 1],
+  13: [9, 2, 0, 3, 1],
+  14: [10, 2, 0, 3, 1],
+  15: [11, 3, 0, 3, 1],
+  16: [12, 3, 0, 3, 1],
+  17: [12, 3, 0, 4, 1],
+  18: [13, 3, 0, 4, 1],
+  19: [14, 3, 0, 4, 1],
+  20: [14, 4, 0, 5, 1],
+};
 export const TEAM_ORDER: Team[] = [
   'townsfolk',
   'outsider',
@@ -75,43 +75,61 @@ export const TEAM_NAMES: Record<Team, string> = {
   minion: 'Haunts',
   demon: 'Horrors',
 };
+const teamSizes = ([v, , t, m, d]: Row): Record<Team, number> => ({
+  townsfolk: v,
+  outsider: 0,
+  traveler: t,
+  minion: m,
+  demon: d,
+});
 // Standard team sizes for a table, keyed by team. No script has Fools any
-// more; Divine Celestials has no Travelers either.
+// more.
 export function standardCounts(
   script: string | undefined,
   players: number,
 ): Record<Team, number> | null {
   const fits = players >= minPlayers(script) && players <= maxPlayers(script);
-  if (isCelestialsScript(script)) {
-    const c = fits ? DC_COUNTS[players] : undefined;
-    return c
-      ? { townsfolk: c[0], outsider: 0, traveler: 0, minion: c[2], demon: c[3] }
-      : null;
-  }
-  const c = fits ? HOF_COUNTS[players] : undefined;
-  return c
-    ? {
-        townsfolk: c[0],
-        outsider: 0,
-        traveler: c[2],
-        minion: c[3],
-        demon: c[4],
-      }
+  return fits ? teamSizes(TEAM_COUNTS[players]) : null;
+}
+/** Whether this game was dealt while the roles that left Divine Celestials were
+ * still in it. Such a game doesn't say how many players it started with. */
+export const dealtBefore = (g: Pick<Game, 'script' | 'phase' | 'hms'>) =>
+  isCelestialsScript(g.script) &&
+  g.phase !== 'lobby' &&
+  g.hms?.startPlayers === undefined;
+const rowOf = (g: Game): Row | undefined =>
+  g.players.length > maxPlayers(g.script)
+    ? undefined
+    : (dealtBefore(g) ? FORMER_COUNTS : TEAM_COUNTS)[g.players.length];
+export function setupCounts(g: Game): Record<Team, number> | null {
+  if (g.roleDistribution) return g.roleDistribution;
+  const row = rowOf(g);
+  return row && g.players.length >= minPlayers(g.script)
+    ? teamSizes(row)
     : null;
 }
-export function setupCounts(g: Game): Record<Team, number> | null {
-  return g.roleDistribution ?? standardCounts(g.script, g.players.length);
-}
-// How many Villagers the Storyteller must curse (Horrors of Fearville,
-// Divine Celestials). A custom distribution may set its own
-// number (Game.cursed).
-export function cursedCount(g: Game): number {
-  const table = isCelestialsScript(g.script) ? DC_COUNTS : HOF_COUNTS;
-  const standard =
-    g.players.length <= maxPlayers(g.script) ? table[g.players.length]?.[1] : 0;
+/**
+ * How many curses the table has of its own, which everybody may know. A custom
+ * distribution may set its own number (Game.cursed).
+ */
+export function ownCurses(g: Game): number {
   const villagers = setupCounts(g)?.townsfolk ?? 0;
-  return Math.min(g.cursed ?? standard ?? 0, villagers);
+  return Math.min(g.cursed ?? rowOf(g)?.[1] ?? 0, villagers);
 }
+/**
+ * How many Villagers the Storyteller must curse: the table's own number, and
+ * two more with a Celestial in the role set or on a seat, except at a table
+ * dealt while a Celestial added none. It would tell that a Celestial is in the
+ * game, so only the Storyteller sees it.
+ */
+export const cursedCount = (g: Game): number =>
+  dealtBefore(g)
+    ? ownCurses(g)
+    : cursesWith(
+        ownCurses(g),
+        [...(g.roleSet?.roles ?? []), ...g.players.map((p) => p.role)],
+        setupCounts(g)?.townsfolk ?? 0,
+      );
 /**
  * The Storyteller's setup steps, in order: the role set, roles on seats, the
  * setup picks (curses, masks, targets) and the Night Rite.
@@ -120,6 +138,9 @@ export const SETUP_STEPS = ['roles', 'seats', 'setup', 'rite'] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 /** One unmet setup requirement and the step where it is fixed. */
 export type SetupCheck = { step: SetupStep; text: string };
+/** A curse that suits a role badly, and why. Without a `role` it is any
+ * Villager. It only warns the Storyteller and blocks nothing. */
+export type CurseWarning = { curse: Curse; role?: string; text: string };
 // Listed in the order the lobby offers them. Each script has a Standard
 // version and a Plus version: all of Standard plus the Plus-only roles.
 export const SCRIPTS = {
@@ -202,27 +223,50 @@ export const scriptRoles = (script?: string) => {
   return isPlusScript(script) ? all : all.filter((r) => !r.plus);
 };
 /**
- * The script's roles and any Plus-only role among `known`. A role may move to
- * Plus while a Standard table plays with it, and that table keeps it to its
- * end. Never pass a player another seat's role: a listed one is in play.
+ * The script's roles and, of those it doesn't deal, the ones among `known`: a
+ * role may move to Plus or leave the script while a table plays with it, and
+ * that table keeps it to its end. Never pass a player another seat's role: a
+ * listed one is in play.
  */
 export const rolesWith = (
   script: string | undefined,
   known: readonly (string | undefined)[],
 ) => {
-  const standard = !isPlusScript(script);
-  return scriptRoles(plusScript(script)).filter(
-    (r) => !(standard && r.plus) || known.includes(r.id),
-  );
+  const dealt = scriptRoles(script);
+  return [
+    ...scriptRoles(plusScript(script)),
+    ...(isCelestialsScript(script) ? HMS_LEFT_ROLES : []),
+  ].filter((r) => dealt.includes(r) || known.includes(r.id));
 };
+/**
+ * The roles beyond the script's own that somebody at this table may have,
+ * because it was dealt while they were in it. The same for every seat, so a
+ * list with them tells nobody who has what.
+ */
+export const formerRoles = (
+  g: Pick<Game, 'script' | 'phase' | 'hms'>,
+): string[] =>
+  !dealtBefore(g)
+    ? []
+    : isPlusScript(g.script)
+      ? HMS_LEFT_ROLES.map((r) => r.id)
+      : ['quasar', ...HMS_LEFT_ROLES.filter((r) => !r.plus).map((r) => r.id)];
+/** Every role that somebody at this table may have. */
+export const tableRoles = (g: Pick<Game, 'script' | 'phase' | 'hms'>) =>
+  rolesWith(g.script, formerRoles(g));
 /** The script's roles and every role this table was dealt. Not for players. */
-export const dealtRoles = (g: Pick<Game, 'script' | 'phase' | 'players'>) =>
+export const dealtRoles = (
+  g: Pick<Game, 'script' | 'phase' | 'players' | 'hms'>,
+) =>
   g.phase === 'lobby'
     ? scriptRoles(g.script)
-    : rolesWith(
-        g.script,
-        g.players.flatMap((p) => [p.role, p.fractured]),
-      );
+    : rolesWith(g.script, [
+        ...formerRoles(g),
+        ...g.players.flatMap((p) => [p.role, p.fractured]),
+      ]);
+/** The teams this version of a script has roles for, in order. */
+export const teamsIn = (script?: string) =>
+  TEAM_ORDER.filter((t) => scriptRoles(script).some((r) => r.team === t));
 // A role with a minimum player count is not dealt, used as
 // a Horror mask or given as a Fractured second role below that count.
 export const fitsTable = (r: RoleDef | undefined, players: number) =>

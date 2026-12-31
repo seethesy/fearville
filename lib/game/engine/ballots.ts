@@ -10,14 +10,19 @@ import {
 import { hmsAction } from '../rules/actions.ts';
 import { pendingDeath, requireNoPendingDeath } from '../rules/night.ts';
 import { dropClaims } from '../rules/claims.ts';
-import { missingNextRoles, takeNextRoles } from '../rules/curses.ts';
+import { takeNextRoles } from '../rules/curses.ts';
+import { missingForNight } from '../rules/nightfall.ts';
 import { polestarShielded, requireNoWaitingClaim } from '../rules/shared.ts';
 import { requireThat, person, enforce, nameOf, log } from './shared.ts';
 import { setPhase, automaticWinner, beginNight } from './lifecycle.ts';
 import { finishVotingIfReady, candidate, voteThreshold } from './voting.ts';
 import { noExecution, settleDay } from './ruling.ts';
 import { announceWinner } from './ending.ts';
+import { endDiscovery } from './phases.ts';
 import { winnerSentence } from '../winner.ts';
+import { NIGHT_SKIPPED } from '../dawn-news.ts';
+const nightBegun = (g: Game) =>
+  g.phase === 'night' ? 'Begin the next night.' : NIGHT_SKIPPED;
 /**
  * Ends the day. At a Storyteller's table it begins the next night, once they
  * have ruled on the execution; it never ends the game, which is theirs to
@@ -37,13 +42,13 @@ export function finishDay(
   if (!g.director) {
     settleDay(g, now);
     takeNextRoles(g, c);
-    const missing = missingNextRoles(g);
+    const missing = missingForNight(g);
     requireThat(!missing, missing);
     beginNight(g, now);
-    return 'Begin the next night.';
+    return nightBegun(g);
   }
   // A Magistrate's pardon stops every execution today; so does
-  // the Polestar's shield when its player leads the vote.
+  // the Sunlight's shield when its player leads the vote.
   const top = candidate(g).target;
   const shielded = !!top && top === polestarShielded(g);
   const leader = rulesFor(g).pardoned?.(g) || shielded ? '' : top;
@@ -76,8 +81,8 @@ export function finishDay(
       : rulesFor(g).pardoned?.(g)
         ? 'Pardoned: no execution today. '
         : shielded
-          ? 'The Polestar’s shield holds: no execution today. '
-          : 'No execution today. ') + 'Begin the next night.'
+          ? 'The Sunlight’s shield holds: no execution today. '
+          : 'No execution today. ') + nightBegun(g)
   );
 }
 export function voteCommand(
@@ -174,6 +179,8 @@ export function voteCommand(
         phases.includes(c.phase as Phase),
         'Choose a supported phase.',
       );
+      if (g.phase === 'discovery' && c.phase !== 'discovery')
+        endDiscovery(g, now);
       if (g.active) g.active = null;
       // Back into the day: whether there is an execution is open again.
       if (c.phase !== 'night') delete g.noExecution;

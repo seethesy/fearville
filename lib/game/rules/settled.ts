@@ -1,16 +1,17 @@
 import { rulesFor } from '../engine/script.ts';
-import { healthy } from '../engine/shared.ts';
 import type { Game, Player } from '../types.ts';
 import { choiceSpec } from './choices.ts';
 import { hexable } from './curses.ts';
 import { sinfulDecides } from './identity.ts';
 import { chosenTargets } from './night-fields.ts';
+import { NO_QUESTION } from '../oracle.ts';
 import {
   astrologistOptions,
   carpenterGap,
   hms,
   ST,
   targetCount,
+  works,
   type Task,
 } from './shared.ts';
 // What a night task comes to when nobody has anything left to decide about it:
@@ -38,8 +39,10 @@ const EFFECTS = [
   'succubus',
   'hexer',
   // Divine Celestials
+  'vayu',
   'sunspot',
   'blackhole',
+  'phobos',
   'illomen',
   'eclipse',
   'nova',
@@ -47,8 +50,11 @@ const EFFECTS = [
   'gravedigger',
   'priest',
   'necromancer',
+  'loki',
+  'wukong',
   'miasma',
   'grimreaper',
+  'solareclipse',
   'supernova',
   'werewolf',
   'dreameater',
@@ -69,6 +75,7 @@ const ANSWERS = [
   'stargazer',
   'astrologist',
   'guardianangel',
+  'starcrossed',
   'astronaut',
   'insomniac',
   'quasar',
@@ -78,13 +85,19 @@ const ANSWERS = [
   'prophet',
 ];
 
+/** The field a role's pick from a list is sent in: which visit a Nightmare
+ * moves, an Oracle's question. Any other names a curse. */
+const PICKED: Record<string, string> = {
+  nightmare: 'pick',
+  oracle: 'question',
+};
+
 /** A player's submitted choice, field for field, as the engine reads it. */
 export function choiceFields(g: Game, t: Task): NightFields {
   const c = g.nightChoices?.[t.key];
   if (!c) return {};
   const p = g.players.find((q) => q.id === t.player);
   const [target = '', target2 = '', target3 = ''] = chosenTargets(g, t);
-  const guess = c.guesses?.[0];
   return {
     choiceId: c.id,
     // An ability that picks nobody reads its answer from the choice itself.
@@ -94,11 +107,18 @@ export function choiceFields(g: Game, t: Task): NightFields {
         ? { pass: true }
         : { target, target2, ...(target3 && { target3 }) }),
     ...(c.flag !== undefined && { hidden: c.flag }),
-    // Which visit a Nightmare moves, or the curse a player places.
-    ...(c.pick !== undefined && {
-      [t.role === 'nightmare' ? 'pick' : 'curse']: c.pick,
-    }),
-    ...(guess && { g1player: guess.player, g1role: guess.role }),
+    ...(c.use && { use: c.use.role }),
+    ...(c.pick !== undefined && { [PICKED[t.role] ?? 'curse']: c.pick }),
+    ...Object.fromEntries((c.also ?? []).map((id) => ['also_' + id, true])),
+    ...Object.fromEntries(
+      (c.guesses ?? []).flatMap((x, i) => [
+        ...(x.player ? [[`g${i + 1}player`, x.player]] : []),
+        [`g${i + 1}role`, x.role],
+      ]),
+    ),
+    ...Object.fromEntries(
+      (c.sends ?? []).map((x) => ['send_' + x.visitor, x.to]),
+    ),
   };
 }
 
@@ -125,7 +145,12 @@ export function settledFields(g: Game, t: Task): NightFields | null {
   if (!answers && !EFFECTS.includes(t.role)) return null;
   const choice = g.nightChoices?.[t.key];
   const count = targetCount(t.role, g, p);
-  if (!choice && (count || choiceSpec(g, t))) return null;
+  // An Oracle who submits nothing learns nothing. Wukong is never asked: the
+  // Storyteller picks the question.
+  if (t.role === 'oracle' && t.from) return null;
+  if (t.role === 'oracle' && !choice) return { question: NO_QUESTION };
+  // Whoever Vayu says nothing about comes.
+  if (!choice && t.role !== 'vayu' && (count || choiceSpec(g, t))) return null;
   const fields = choiceFields(g, t);
   if (choice?.pass) return fields;
   const target = g.players.find((q) => q.id === fields.target);
@@ -138,34 +163,31 @@ export function settledFields(g: Game, t: Task): NightFields | null {
     [fields.target, fields.target2].includes(wanderer.target)
   )
     return null;
+  const well = works(g, t, p);
+  const own = rulesFor(g).settled?.(g, t, p, fields);
+  if (own !== undefined) return own ? fields : null;
   switch (t.role) {
     // Picking whom to watch tells them nothing yet.
     case 'stargazer':
-      return count || !hms(g).stargazer[p.id] || healthy(p) ? fields : null;
+      return count || !hms(g).stargazer[p.id] || well ? fields : null;
+    case 'starcrossed':
+      return well ? fields : null;
     case 'guardianangel':
-      return healthy(p) || !g.players.some((q) => q.id === p.charge)
-        ? fields
-        : null;
+      return well || !g.players.some((q) => q.id === p.charge) ? fields : null;
     // With several roles left, which one they see tonight is a decision.
     case 'astrologist': {
       const options = astrologistOptions(g, p);
-      return healthy(p) && options.length < 2
+      return well && options.length < 2
         ? { ...fields, reveal1: options[0] ?? 'none' }
         : null;
     }
-    // Invoked, a neighbor of the Storyteller's choice faces death with them.
-    case 'prophet':
-      return null;
-    // Sent to a living player, the Oracle has nothing to read.
-    case 'oracle':
-      return healthy(p) && !target?.alive ? fields : null;
     // With fewer than two Evil players no number is the true one.
     case 'carpenter':
-      return healthy(p) && carpenterGap(g) !== null ? fields : null;
+      return well && carpenterGap(g) !== null ? fields : null;
     // With a Sinful curse in the pair and no Horror, Yes or No is theirs to
     // decide. A table the server runs always says Yes.
     case 'detective':
-      return healthy(p) && (g.director || !sinfulDecides(g, landed(g, t, p)))
+      return well && (g.director || !sinfulDecides(g, landed(g, t, p)))
         ? fields
         : null;
     // A new Fractured player's second role is the Storyteller's.
@@ -173,13 +195,10 @@ export function settledFields(g: Game, t: Task): NightFields | null {
     case 'illomen': {
       const lands =
         (target && rulesFor(g).redirect?.(g, p, t.role, target.id)) ?? target;
-      return healthy(p) &&
-        fields.curse === 'fractured' &&
-        lands &&
-        hexable(g, lands)
+      return well && fields.curse === 'fractured' && lands && hexable(g, lands)
         ? null
         : fields;
     }
   }
-  return !answers || healthy(p) ? fields : null;
+  return !answers || well ? fields : null;
 }

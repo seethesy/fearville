@@ -12,6 +12,7 @@ import type {
 import { nameOf } from '../engine.ts';
 import { dayLeader, noExecutionToday, ruledToday } from '../engine/ruling.ts';
 import { rulesFor } from '../engine/script.ts';
+import { auroraNews } from '../hms/aurora.ts';
 import { preventedBy } from '../rules/death.ts';
 import { pendingDeath } from '../rules/night.ts';
 import {
@@ -20,7 +21,8 @@ import {
   WAITING_CLAIM,
 } from '../rules/shared.ts';
 import { fracturedPlayers, missingNextRoles } from '../rules/curses.ts';
-import { nextRole } from '../rules/identity.ts';
+import { isDay, nextRole } from '../rules/identity.ts';
+import { dawnWaits, nightWaits, skipsNight } from '../rules/nightfall.ts';
 import { fracturedRoles } from '../rules/setup.ts';
 import { NOBODY, select, type AddControl } from './fields.ts';
 
@@ -75,6 +77,8 @@ export function rulingFields(g: Game, a: Actor) {
     // True from the Storyteller's ruling until the next dawn. It says nothing
     // about why: a tie, too few votes and a spared leader all look the same.
     noExecution: noExecutionToday(g),
+    // What the Aurora's execution told everyone, for the rest of its day.
+    executionNews: auroraNews(g),
     ...(a.host && {
       ruling:
         g.phase === 'dayReview' && !g.director
@@ -105,9 +109,27 @@ function nextRoleFields(g: Game): Field[] {
     ),
   );
 }
+/** Tells the Storyteller by day that nobody plays the coming night. */
+export const skipHint = (g: Game) =>
+  isDay(g) && skipsNight(g)
+    ? [
+        `Night ${g.night + 1} will be skipped, so you need not pick anything for it.`,
+      ]
+    : [];
 /** The day review's steps: execute the leader or not, then the night. */
 export function rulingControls(g: Game, result: Control[], add: AddControl) {
   if (g.phase !== 'dayReview') return;
+  // A supernova, a reap or an Astrophage's day can leave a death to settle.
+  const waits = pendingDeath(g) ? 'Resolve the waiting death first.' : '';
+  if (ruledToday(g) && skipsNight(g)) {
+    add(
+      'finishDay',
+      `Start day ${g.night + 1}`,
+      `Night ${g.night + 1} is skipped, so dawn comes at once.`,
+    );
+    result.at(-1)!.reason = waits || dawnWaits(g);
+    return;
+  }
   if (ruledToday(g)) {
     add(
       'finishDay',
@@ -115,6 +137,7 @@ export function rulingControls(g: Game, result: Control[], add: AddControl) {
       missingNextRoles(g) || 'The next night begins.',
       nextRoleFields(g),
     );
+    result.at(-1)!.reason = waits || nightWaits(g);
     return;
   }
   const { leader } = dayLeader(g);
@@ -132,10 +155,6 @@ export function rulingControls(g: Game, result: Control[], add: AddControl) {
     'No execution',
     'Nobody dies. The table is told that no one was executed.',
   );
-  const reason = pendingDeath(g)
-    ? 'Resolve the waiting death first.'
-    : waitingClaims(g).length
-      ? WAITING_CLAIM
-      : '';
+  const reason = waits || (waitingClaims(g).length ? WAITING_CLAIM : '');
   if (reason) for (const c of result.slice(before)) c.reason = reason;
 }

@@ -20,10 +20,12 @@ import {
 import { healthy } from '../lib/game/engine/shared.ts';
 import { pendingDeath, registersEvil } from '../lib/game/hms.ts';
 import { view } from '../lib/game/view.ts';
+import { openLastChoice } from '../lib/game/rules/choices.ts';
 import { awaitingTarget, newTargets } from '../lib/game/rules/target.ts';
 import { nightOrWinner } from './end-day.ts';
 import { removeMember } from '../lib/game/membership.ts';
 import { settled } from './night-answer.ts';
+import { someGuesses, someSends } from './guesses.ts';
 import {
   fillRequiredPicks,
   randomizeRoles,
@@ -130,12 +132,22 @@ function choices(g: Game, pick: () => number, now: number) {
       .slice(0, choice.count ?? 0);
     const short = ids.length < (choice.min ?? choice.count ?? 0);
     if (short && !choice.optional) continue;
+    const guesses = someGuesses(choice, pick);
+    // Of the abilities a Wukong holds, sometimes one instead of the visit.
+    const held = choice.uses?.[Math.floor(pick() * choice.uses.length * 2)];
+    const guess = held?.asks && someGuesses(held.asks, pick);
+    const use = held && {
+      role: held.role,
+      ...(held.asks?.count && { target: ids[0] ?? '' }),
+      ...(guess && { guesses: guess }),
+    };
     const command: Command = {
       action: 'nightChoice',
       task: choice.task,
       round: choice.round,
-      target: ids[0] ?? '',
+      target: use ? '' : (ids[0] ?? ''),
       target2: ids[1] ?? '',
+      ...(use && { use }),
       target3: ids[2] ?? '',
       ...(choice.pick && {
         pick: choice.pick.options[
@@ -143,7 +155,10 @@ function choices(g: Game, pick: () => number, now: number) {
         ]?.value,
       }),
       ...(choice.text && { text: 'Who can I trust?' }),
-      ...((choice.guesses || short || (choice.optional && pick() < 0.3)) && {
+      ...(guesses && { guesses }),
+      ...(((choice.guesses && !guesses) ||
+        short ||
+        (choice.optional && pick() < 0.3)) && {
         pass: true,
       }),
     };
@@ -155,6 +170,20 @@ function choices(g: Game, pick: () => number, now: number) {
     } catch {
       // A pair the rules refuse: this player sends nothing.
     }
+  }
+}
+
+/** A Vayu chooses once every other choice is in, the same at both tables: each
+ * visitor goes on to the first player on offer. */
+function chooseLast(g: Game, now: number) {
+  openLastChoice(g, now);
+  for (const { id } of g.players.filter((p) => p.role === 'vayu')) {
+    const actor = { id, host: false };
+    const choice = view(g, actor, 1, now).nightChoice;
+    const sends = someSends(choice);
+    if (!choice || !sends || g.nightChoices?.[choice.task]) continue;
+    const { task, round } = choice;
+    execute(g, actor, { action: 'nightChoice', task, round, sends }, now);
   }
 }
 
@@ -246,13 +275,18 @@ function night(g: Game, pick: () => number, tally: Tally, label: string) {
     execute(manual, { id: seat, host: false }, command, start);
 
   // By hand, one task after another.
+  chooseLast(manual, later);
   for (let i = 0; !tasksFinished(manual); i++) {
     assert.ok(i < 60, `${label}: by hand the night ends`);
     byHand(manual, later);
+    chooseLast(manual, later);
   }
 
   // By the app, which stops where the Storyteller has to decide.
+  chooseLast(g, later);
   const before = views(g, later);
+  let reached = g.hms?.channel?.night === g.night;
+  let visited = false;
   const told = g.messages.length;
   for (let i = 0; ; i++) {
     assert.ok(i < 60, `${label}: the app's night ends`);
@@ -262,17 +296,33 @@ function night(g: Game, pick: () => number, tally: Tally, label: string) {
     assert.equal(JSON.stringify(g), saved);
     if (tasksFinished(g)) break;
     // Nobody can tell that a task was finished, or by whom, or who is next.
-    assert.deepEqual(views(g, later), before, label);
+    // Only a Medium who had to wait for another player's visit reaches somebody
+    // this late, which the two of them see.
+    const { channel } = g.hms ?? {};
+    const now = views(g, later);
+    if (channel?.night === g.night && !reached) {
+      reached = true;
+      for (const [i, p] of g.players.entries())
+        if ([channel.a, channel.b].includes(p.id)) before[i] = now[i];
+    }
+    // A Vayu whose ability fails reads who visits them once the Storyteller
+    // has made the list, and chooses then.
+    const vayu = g.players.findIndex((p) => p.role === 'vayu');
+    if (vayu >= 0 && !visited && now[vayu] !== before[vayu]) {
+      visited = true;
+      before[vayu] = now[vayu];
+    }
+    assert.deepEqual(now, before, label);
     const task = tasks(g).find((t) => !t.done)!;
     const me = g.players.find((p) => p.id === task.player);
     const open = !THEIRS.includes(task.role) && me && healthy(me);
     // A working player who chose leaves something open only where a new
     // Fractured player gets a second role, for a Prophet's neighbor, when a
-    // Detective asks about a Sinful player, or when the visit itself brings the
-    // fear of a Black Hole.
+    // Detective asks about a Sinful player, when an Oracle's question depends on
+    // one, or when the visit itself brings the fear of Phobos.
     if (open && g.nightChoices?.[task.key])
       assert.ok(
-        ['hexer', 'illomen', 'prophet', 'astrologist'].includes(task.role) ||
+        ['hexer', 'prophet', 'astrologist'].includes(task.role) ||
           (task.role === 'detective' &&
             [
               g.nightChoices[task.key].target,
@@ -280,10 +330,13 @@ function night(g: Game, pick: () => number, tally: Tally, label: string) {
             ].some(
               (id) => g.players.find((p) => p.id === id)?.curse === 'sinful',
             )) ||
-          g.players.some((p) => p.role === 'blackhole'),
+          (task.role === 'oracle' &&
+            g.players.some((p) => p.curse === 'sinful')) ||
+          g.players.some((p) => p.role === 'phobos'),
         `${label}: ${task.key}`,
       );
     byHand(g, later, executeAtTable);
+    chooseLast(g, later);
   }
   assert.equal(g.nightHold, undefined, label);
   assert.ok(
@@ -320,6 +373,10 @@ function night(g: Game, pick: () => number, tally: Tally, label: string) {
 
 /** A day on which the town may execute somebody. */
 function day(g: Game, pick: () => number, now: number) {
+  // Whoever dies in Discovery goes first, with what their death asks for.
+  if (view(g, host, 1, now).controls.some((c) => c.action === 'eclipseFalls'))
+    execute(g, host, { action: 'eclipseFalls', confirm: true }, now);
+  settleDeaths(g, now);
   execute(g, host, { action: 'overridePhase', phase: 'dayReview' }, now);
   const living = g.players.filter((p) => p.alive);
   if (pick() < 0.7)

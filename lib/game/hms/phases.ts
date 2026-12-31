@@ -1,7 +1,15 @@
 import { hexable, placeCurse } from '../rules/curses.ts';
 import { characterParts, hofCharacterText } from '../rules/setup.ts';
+import { cometLine, type CometNews } from '../comet.ts';
 import { messageCard, playersPart, words } from '../message-card.ts';
-import { role, type Game, type MessageCard, type Player } from '../types.ts';
+import {
+  role,
+  type Copy,
+  type DawnChange,
+  type Game,
+  type MessageCard,
+  type Player,
+} from '../types.ts';
 import {
   person,
   nameOf,
@@ -10,11 +18,30 @@ import {
   tell,
   alignment,
 } from '../engine/shared.ts';
-import { hms, roleName, team } from '../rules/shared.ts';
+import { hms, renewClaim, roleName, team } from '../rules/shared.ts';
+import { closeBlackHoles } from './black-hole.ts';
+import { tellEvilOfCelestial } from './celestial.ts';
+import { isisAtDawn, isisNews } from './isis.ts';
+import { lokiAtDawn, lokiWaits } from './loki.ts';
+import { openQuestions } from './oracle.ts';
+import { askAtDawn, lapseTulips } from './red-tulip.ts';
+import { forgetEclipsed } from './solar-eclipse.ts';
+import { lossesAtDawn } from './star-crossed.ts';
+import { vayuAtDawn } from './vayu.ts';
+import {
+  dropMarks,
+  stateOf,
+  wukongAtDawn,
+  wukongAtNightfall,
+} from './wukong.ts';
 import { enqueueDeath } from '../rules/night.ts';
 
-export function celestialNight(g: Game) {
+export function celestialNight(g: Game, now: number) {
   const s = hms(g);
+  openQuestions(g);
+  wukongAtNightfall(g);
+  tellEvilOfCelestial(g, now);
+  lokiWaits(g, now);
   // An infection on a player who has since died expires.
   if (
     s.infected &&
@@ -33,16 +60,40 @@ export function celestialNight(g: Game) {
 
 export function celestialDawn(g: Game, now: number) {
   const s = hms(g);
+  // Nothing comes to a player who left before the dawn.
+  s.dawnChanges = s.dawnChanges.filter((c) => !person(g, c.player).departed);
+  closeBlackHoles(g);
+  lapseTulips(g, now);
+  forgetEclipsed(g);
+  wukongAtDawn(g);
+  for (const { kind, player, by } of s.dawnChanges)
+    if (kind === 'revive') (s.revived ??= []).push({ player, by });
+  const returned = isisAtDawn(g);
+  // Whoever has died bears no mark, before anybody returns.
+  for (const p of g.players) if (!p.alive) dropMarks(g, p.id);
   for (const ch of s.dawnChanges) {
     const p = person(g, ch.player);
-    // The Gravedigger adopts the ability, keeping their own role,
-    // alignment and curse. Its uses stay the source player's.
+    // A Gravedigger, or a Star-crossed player who lost their lover, takes on
+    // the ability and keeps their own role, alignment and curse. Its uses stay
+    // the source player's.
     if (ch.kind === 'copy') {
-      p.copy = { role: ch.role, from: ch.from ?? '' };
+      // Wukong holds it like any other they gained, spent if it is.
+      if (p.role === 'wukong')
+        stateOf(g, p).held.push({
+          role: ch.role,
+          night: g.night,
+          ...usesOf(g.players.find((q) => q.id === ch.from)),
+        });
+      else p.copy = copied(g, ch);
+      renewClaim(g, p.id, ch.role);
       tell(g, p.id, copyText(p, ch.role), copyCard(p, ch.role), now);
       log(
         g,
-        `${p.name} (${roleName(p.role)}) adopts the ${roleName(ch.role)} ability of ${nameOf(g, ch.from ?? '')}.`,
+        `${p.name} (${roleName(p.role)}) ${
+          ch.hollow
+            ? `believes they have the ${roleName(ch.role)} ability. It never works`
+            : `adopts the ${roleName(ch.role)} ability of ${nameOf(g, ch.from ?? '')}`
+        }.`,
         now,
       );
       continue;
@@ -62,7 +113,7 @@ export function celestialDawn(g: Game, now: number) {
     delete p.acts;
     p.drunk = false;
     p.used = used;
-    p.misses = 0;
+    if (ch.role !== old) p.misses = 0;
     if (ch.kind === 'revive') {
       p.alive = true;
       p.ghost = true;
@@ -98,12 +149,12 @@ export function celestialDawn(g: Game, now: number) {
       p.curse === 'amnesiac' || p.curse === 'fractured'
         ? hofCharacterText(g, p)
         : null;
-    const returned = ch.kind === 'revive';
+    const revived = ch.kind === 'revive';
     tell(
       g,
       p.id,
       `${ch.kind === 'revive' ? 'You have returned to life. ' : ''}${masked ?? `Your character is now ${roleName(ch.role)}. Your alignment is ${alignment(p)}.\n${role(ch.role)?.description}`}${evilTeam}`,
-      messageCard(returned ? 'You have returned to life' : 'Your new role', [
+      messageCard(revived ? 'You have returned to life' : 'Your new role', [
         ...characterParts(p),
         ...(others.length ? [playersPart(others, 'The Evil team', true)] : []),
         ...(converted && !others.length
@@ -119,19 +170,21 @@ export function celestialDawn(g: Game, now: number) {
     );
   }
   s.dawnChanges = [];
-  // Grim Reaper marks take effect at dawn; marks on the dead fall away.
+  isisNews(g, returned, now);
+  lossesAtDawn(g, now);
+  // The Shinigami's marks take effect at dawn; marks on the dead fall away.
   for (const id of s.pendingMarks ?? []) {
     const q = g.players.find((x) => x.id === id);
     if (q?.alive) q.marked = true;
   }
   delete s.pendingMarks;
-  // The Comet's reading is public, even if the Comet died tonight.
-  for (const read of s.comet ?? []) {
-    const text = `The Comet’s light falls on ${nameOf(g, read.player)}: ${read.evil ? 'Evil' : 'not Evil'}.`;
-    message(g, 'all', text, now);
-    log(g, text, now, true);
-  }
-  delete s.comet;
+  s.freeMarks = s.freeMarks?.filter(
+    (id) => g.players.find((p) => p.id === id)?.marked,
+  );
+  if (!s.freeMarks?.length) delete s.freeMarks;
+  const news = cometNews(g, now);
+  lokiAtDawn(g, now);
+  vayuAtDawn(g, now);
   // An Ill Omen's curse takes hold at dawn, if the Villager is
   // still uncursed.
   for (const omen of s.omens ?? []) {
@@ -151,28 +204,69 @@ export function celestialDawn(g: Game, now: number) {
     );
     delete s.channel;
   }
+  askAtDawn(g, now);
+  return news.length ? { comets: news } : undefined;
 }
+/**
+ * What each Comet found out, told to everyone, even if the Comet or the player
+ * they visited died tonight. Nobody is told who the Comet is.
+ */
+function cometNews(g: Game, now: number): CometNews[] {
+  const s = hms(g);
+  const news = (s.comet ?? []).map((read) => {
+    const q = person(g, read.player);
+    return {
+      player: q.id,
+      name: q.name,
+      // A table saved before the alignment was kept says only Evil or not.
+      alignment:
+        read.alignment ??
+        (read.evil
+          ? 'evil'
+          : alignment(q) === 'neutral'
+            ? 'neutral'
+            : ('good' as const)),
+    };
+  });
+  delete s.comet;
+  for (const found of news) {
+    message(g, 'all', cometLine(found), now);
+    log(g, cometLine(found), now, true);
+  }
+  return news;
+}
+/** The ability somebody takes on. One that never works keeps its own count, and
+ * is as spent as it would be. */
+function copied(g: Game, { role, from = '', hollow }: DawnChange): Copy {
+  const source = g.players.find((q) => q.id === from);
+  return {
+    role,
+    from,
+    ...(hollow && { hollow, ...(source?.role === role && usesOf(source)) }),
+  };
+}
+/** Whether a player has used up their own ability. */
+const usesOf = (p: Player | undefined) => ({
+  ...(p?.used && { used: true }),
+  ...(p?.uses && { uses: p.uses }),
+});
 /** The same as a card, which hides as much. */
 function copyCard(p: Player, adopted: string): MessageCard {
-  const title = 'You adopt an ability';
+  const title = 'You gain an ability';
   if (p.curse === 'amnesiac')
     return messageCard(title, [words(copyText(p, adopted))]);
   return messageCard(title, [
+    ...(inherits(p) ? [words('Your lover has died.')] : []),
     { kind: 'role', role: adopted },
     words('You have this ability for the rest of the game.'),
-    ...(p.curse === 'fractured'
-      ? []
-      : [words(`You are still the ${roleName(p.role)}.`)]),
   ]);
 }
-// The Gravedigger's private message on adopting an ability. An Amnesiac
-// never learns a role's name, so neither the adopted ability nor their own is
-// named; a Fractured player is never told which of their two roles is theirs.
+/** Their own Star-crossed ability brings them another's. */
+const inherits = (p: Player) => p.role === 'starcrossed';
+// The private message on gaining an ability. It never names their own role,
+// which a Fractured player isn't told, and an Amnesiac hears no role's name.
 function copyText(p: Player, adopted: string) {
   if (p.curse === 'amnesiac')
-    return 'You adopt another player’s ability for the rest of the game. You keep your own character, alignment and curse.';
-  const ability = `You adopt the ${roleName(adopted)} ability for the rest of the game.`;
-  const own =
-    p.curse === 'fractured' ? '' : ` You are still the ${roleName(p.role)}.`;
-  return `${ability}${own}\n${role(adopted)?.description}`;
+    return 'You have another player’s ability for the rest of the game.';
+  return `${inherits(p) ? 'Your lover has died. ' : ''}You have the ${roleName(adopted)} ability for the rest of the game.\n${role(adopted)?.description}`;
 }

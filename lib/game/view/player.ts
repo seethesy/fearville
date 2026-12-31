@@ -10,6 +10,8 @@ import {
   standardCounts,
   setupCounts,
   cursedCount,
+  formerRoles,
+  ownCurses,
   role,
   curseDef,
   phaseName,
@@ -35,6 +37,7 @@ import {
   ownWindowDeadline,
 } from '../hms.ts';
 import { isRated } from '../../social/progression.ts';
+import { rulesFor } from '../engine/script.ts';
 import { fracturedRoles } from '../rules/setup.ts';
 import { shownFace, shownTold } from '../rules/night-results.ts';
 import { roleTips } from '../role-tips.ts';
@@ -46,7 +49,9 @@ import { declaredBy, seatStatuses } from './seats.ts';
 import { nightOrder } from './host.ts';
 import { aftermathFields, nightFields, type ChoiceTask } from './night.ts';
 import { recapFields } from './recaps.ts';
-import { rulingFields } from './ruling.ts';
+import { rulingFields, skipHint } from './ruling.ts';
+import { deadRoles } from '../hms/loki.ts';
+import { wukongList, wukongPage } from '../hms/wukong.ts';
 import { executedJester } from '../hof/jester.ts';
 import { voteFields } from './votes.ts';
 import { onlineView } from '../online.ts';
@@ -108,9 +113,12 @@ function setupFields(g: Game, a: Actor) {
   return {
     standardCounts: standardCounts(g.script, g.players.length),
     roleDistribution: setupCounts(g),
+    formerRoles: formerRoles(g),
     customRoleDistribution: !!g.roleDistribution,
-    // How many Villagers are cursed (public count; every script).
-    cursedCount: cursedCount(g),
+    // How many Villagers are cursed. Only the Storyteller sees the number with
+    // a Celestial's curses in it: everybody else is told the table's own.
+    cursedCount: a.host ? cursedCount(g) : ownCurses(g),
+    ownCurses: ownCurses(g),
     // The Storyteller's role set (from a preset, Randomize or edited; every
     // script) and the curses to place. Storyteller only: it names roles not
     // yet on seats.
@@ -120,6 +128,7 @@ function setupFields(g: Game, a: Actor) {
             preset: g.roleSet.preset ?? null,
             roles: [...g.roleSet.roles],
             curses: [...g.roleSet.curses],
+            ...(g.roleSet.together && { together: true }),
           }
         : null,
   };
@@ -180,6 +189,8 @@ function seatFields(g: Game, a: Actor) {
             statuses: seatStatuses(g, p),
             // What they last declared to the whole table, and on which day.
             declared: declaredBy(g, p),
+            // The roles Wukong last named for everybody, right or wrong.
+            guessed: wukongList(g, p),
           }
         : {}),
       nominated: g.nominees.includes(p.id),
@@ -200,13 +211,19 @@ function storytellerFields(g: Game, a: Actor) {
     // Storyteller's Setup tab can mark its steps. Storyteller only.
     setupChecks: a.host && g.phase === 'lobby' ? setupChecks(g) : [],
     // Win conditions mean nothing before the deal.
-    hints: a.host && g.phase !== 'lobby' ? winHints(g) : [],
+    hints:
+      a.host && g.phase !== 'lobby' ? [...winHints(g), ...skipHint(g)] : [],
     // The side that has won by the rules, also beside another one that was
     // announced. While the game runs the first of `hints` says why. Nobody
     // but the Storyteller is ever sent it.
     ...(a.host && {
       rulesWinner: g.phase === 'lobby' ? null : rulesWinner(g),
       waitingClaim: waitingClaimView(g),
+      // Shown beside a seat until its curse or its role changes.
+      curseWarnings: rulesFor(g).curseWarnings?.(g),
+      // Questions to approve before the coming night: with the setup picks, and
+      // once the day is ruled on. Storyteller only.
+      oracleSheets: rulesFor(g).questionSheets?.(g) ?? [],
       claimDesk: claimDesk(g),
     }),
   };
@@ -300,6 +317,10 @@ export function view(
     recaps: recapFields(g, a, now, compactRecaps),
     players: seatFields(g, a),
     character: characterView(g, a, me),
+    // Loki's own list of who the dead were.
+    deadRoles: deadRoles(g, me),
+    // What Wukong holds, and the list of roles they sent in. Theirs alone.
+    wukong: wukongPage(g, me),
     ...storytellerFields(g, a),
     ...voteFields(g, a),
     ...feedFields(g, a),

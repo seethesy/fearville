@@ -4,11 +4,14 @@
 import { UserError } from '../http/response.ts';
 import { presetsFor } from '../game/hof/presets.ts';
 import {
-  CURSES,
+  cursesWith,
+  takeCurses,
   TEAM_ORDER,
   fitsTable,
+  role,
   scriptRoles,
   standardCounts,
+  takenApart,
   type Team,
 } from '../game/types.ts';
 
@@ -21,7 +24,8 @@ const ROSTER_CURSES = ['amnesiac', 'vengeful', 'sinful', 'drunk', 'fractured'];
 /**
  * The first roles of each team in roster order that fit the table (its size
  * is the counts' total), rotated by `offset` so tests can walk the whole
- * roster, and the first `cursed` curses of ROSTER_CURSES.
+ * roster, and the curses to place in the order of ROSTER_CURSES: `cursed` is
+ * the table's own number, and a Celestial adds to it.
  */
 export function rosterRoleSet(
   script: string | undefined,
@@ -30,18 +34,26 @@ export function rosterRoleSet(
   cursed = 0,
 ): FixedRoleSet {
   const n = TEAM_ORDER.reduce((total, team) => total + counts[team], 0);
-  const roles = TEAM_ORDER.flatMap((team) => {
-    const ids = scriptRoles(script)
+  const pool = (team: Team) =>
+    scriptRoles(script)
       .filter((r) => r.team === team && r.id !== 'atheist' && fitsTable(r, n))
       .map((r) => r.id);
+  const first = TEAM_ORDER.flatMap((team) => {
+    const ids = pool(team);
     const k = ids.length ? offset % ids.length : 0;
     return [...ids.slice(k), ...ids.slice(0, k)].slice(0, counts[team]);
   });
+  const roles = takenApart(
+    first,
+    (pair) => pair,
+    (id) => pool(role(id)!.team).find((r) => !first.includes(r)),
+  );
   return {
     roles,
-    curses: ROSTER_CURSES.filter((id) => CURSES.some((k) => k.id === id)).slice(
-      0,
+    curses: takeCurses(
+      ROSTER_CURSES,
       cursed,
+      cursesWith(cursed, roles, counts.townsfolk),
     ),
   };
 }
@@ -58,8 +70,8 @@ export function dealCommands(
     players: readonly { id: string; seat: number }[];
     roleDistribution?: Record<Team, number> | null;
     customRoleDistribution?: boolean;
-    /** Curses to place (the view's `cursedCount`). */
-    cursedCount?: number | null;
+    /** The table's own number of curses (the view's `ownCurses`). */
+    ownCurses?: number | null;
   },
   offset = 0,
 ): { action: string; [key: string]: unknown }[] {
@@ -73,7 +85,7 @@ export function dealCommands(
   if (!preset && !counts) throw new UserError(`No role set fits ${n} players.`);
   const set =
     preset ??
-    rosterRoleSet(table.script, counts!, offset, table.cursedCount ?? 0);
+    rosterRoleSet(table.script, counts!, offset, table.ownCurses ?? 0);
   return [
     preset
       ? { action: 'choosePreset', preset: preset.id }

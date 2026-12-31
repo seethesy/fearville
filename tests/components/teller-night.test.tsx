@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-react';
 import { tableDisplay } from '@/app/table/page/display';
 import { StorytellerNight } from '@/app/table/page/night-tasks';
 import { Tabs } from '@/components/ui/tabs';
+import { role } from '@/lib/game/types';
 
 const nights = () => inject('tables').nights;
 const dawns = () => inject('tables').dawns;
@@ -121,6 +122,67 @@ test('a list of names is the Storyteller’s to choose, and the button waits for
   expect(sent()[1]).toMatchObject({ info: 'P5, P4' });
 });
 
+test('each of a Dreameater’s guesses says whether it is right, and any can be changed', async () => {
+  const game = inject('tables').celestials.dreameater.teller;
+  const { sent } = await show(game, { width: 320 });
+  const verdicts = () =>
+    [...document.querySelectorAll('.guess-verdict')].map((v) => v.textContent);
+  await expect
+    .poll(verdicts)
+    .toEqual([
+      ...Array.from({ length: 4 }, () => 'Right'),
+      ...Array.from({ length: 6 }, () => 'Wrong'),
+    ]);
+  await expect
+    .element(page.getByText('Wrong guesses so far: 0 of 3.', { exact: false }))
+    .toBeVisible();
+  const { guesses } = game.nightConfirmation!.choice!;
+  const real = game.players.find((p) => p.id === guesses![4].player)!;
+  await page.getByRole('button', { name: /^Guess 5, role/ }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: new RegExp('^' + role(real.role!)!.name) })
+    .click();
+  await expect.poll(() => verdicts()[4]).toBe('Right');
+  await page.getByRole('button', { name: 'Remove guess 10' }).click();
+  await page.getByRole('button', { name: 'Resolve' }).click();
+  const command = sent()[1];
+  expect(command).toMatchObject({
+    g1player: guesses![0].player,
+    g1role: guesses![0].role,
+    g5role: real.role,
+    // Taken out, so nothing of it is sent.
+    g10player: '',
+    g10role: '',
+    choiceId: 'sent',
+  });
+});
+
+test('an impaired Quasar’s visits start as they happened, and each line can be changed', async () => {
+  const { sent } = await show(inject('tables').celestials.quasar.teller, {
+    width: 320,
+  });
+  const name = 'Tell Maximilian of the Northern Gate 1';
+  const button = page.getByRole('button', { name });
+  const lines = page.getByRole('list', { name: 'Who visited whom' });
+  const line = lines.getByRole('button', { name: /^Evangeline 2 visited/ });
+  await line.click();
+  const whom = tiles('Whom Evangeline 2 visited');
+  const chosen = () => whom.element().querySelectorAll('[aria-pressed="true"]');
+  expect(chosen()).toHaveLength(2);
+  await page.getByRole('button', { name: 'Nobody', exact: true }).click();
+  await expect.element(line).not.toBeInTheDocument();
+  // Someone who stayed in can be sent out.
+  await page.getByRole('button', { name: 'P15', exact: true }).click();
+  await tiles('Whom P15 visited').getByRole('button', { name: /^P19/ }).click();
+  await expect
+    .element(lines.getByRole('button', { name: 'P15 visited P19' }))
+    .toBeVisible();
+  await button.click();
+  const { info } = sent()[1] as { info: string };
+  expect(info.split(';')).toHaveLength(12);
+});
+
 test('three picks and an answer finish on the smallest phone with the button on screen', async () => {
   const { game, sent } = await open('constellation', {
     width: 320,
@@ -148,14 +210,14 @@ test('three picks and an answer finish on the smallest phone with the button on 
 });
 
 test('a refused answer says why beside the field and keeps the button gray', async () => {
-  await open('constellation', { refuse: 'Exactly one must register as Evil.' });
+  await open('constellation', { refuse: 'Exactly one must count as Evil.' });
   for (const name of ['P2', 'P3', 'P4'])
     await tiles('3 players')
       .getByRole('button', { name: new RegExp(`^${name}`) })
       .click();
   await expect
     .element(page.getByRole('alert'))
-    .toHaveTextContent('Exactly one must register as Evil.');
+    .toHaveTextContent('Exactly one must count as Evil.');
   await expect.element(tell).toBeDisabled();
 });
 

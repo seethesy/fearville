@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { PlayerAvatar } from '@/components/player-avatar';
+import { MOTION } from '@/lib/motion';
 import { deathLength, strokeAt, type DeathMoment } from './moment-keys.ts';
 import { useMomentSound, useSkipKey } from './moment-parts.ts';
 import { deathSounds } from './sound-keys.ts';
@@ -56,7 +57,7 @@ export function DeathAnnouncement({
   onEnd: () => void;
 }) {
   const count = moment.players.length;
-  const length = deathLength(count);
+  const length = deathLength(count) + (moment.news ? MOTION.deathNews : 0);
   const slots = useRef<(HTMLSpanElement | null)[]>([]);
   const stopSound = useMomentSound(speaker, () =>
     deathSounds(moment, strokeAt),
@@ -116,6 +117,7 @@ export function DeathAnnouncement({
           : by
             ? `${byLine(by)}: ${list} is struck down.`
             : `${list} was executed.`}
+        {moment.news && ` ${moment.news}`}
       </output>
       <span className="moment-death-line" aria-hidden="true">
         {dawn
@@ -173,6 +175,9 @@ export function DeathAnnouncement({
       </span>
       <span className="moment-death-caption" aria-hidden="true">
         {dawn ? 'Died during the night.' : by ? 'is struck down.' : 'Executed.'}
+        {moment.news && (
+          <span className="moment-death-news">{moment.news}</span>
+        )}
       </span>
       <span className="moment-death-skip" aria-hidden="true">
         Tap to continue

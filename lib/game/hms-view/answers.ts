@@ -1,6 +1,7 @@
 // The answers of the Divine Celestials information roles, for the
 // Storyteller's page.
 import { type Game, type Option, type Player } from '../types.ts';
+import { ALLEGIANCES } from '../comet.ts';
 import { nameOf } from '../engine/shared.ts';
 import {
   astrologistOptions,
@@ -9,16 +10,21 @@ import {
   roleName,
   ST,
   stargazerVisitorIds,
-  team,
+  targetCount,
   type Task,
 } from '../rules/shared.ts';
+import { loverOf } from '../hms/star-crossed.ts';
 import {
   numberOptions,
   seatedOptions,
   type AnswerParts,
 } from '../rules/night-answer.ts';
 import { insomniacReport, suggestions } from '../hms/suggestions.ts';
-import { roleList } from './fields.ts';
+import { NO_VISITS, visitsTonight } from '../hms/quasar.ts';
+import { listAnswer, listTask } from '../hms/vayu.ts';
+import { oracleAnswer } from './oracle.ts';
+import { prophetAnswer } from './prophet.ts';
+import { taughtAnswer, WUKONG_ANSWER } from './wukong.ts';
 
 const choice = (value: string, label = value): Option => ({ value, label });
 // A visit the Storyteller's own ability made is told as an unseen visitor.
@@ -32,7 +38,7 @@ export function celestialAnswer(
   t: Task,
   p: Player,
 ): AnswerParts | null {
-  // The Quasar, Oracle, Halo and Comet read the player they visit.
+  // The Halo and Comet read the player they visit.
   const reads = {
     picks: 1 as const,
     tell: ([q]: Player[]) => ({
@@ -40,28 +46,25 @@ export function celestialAnswer(
     }),
   };
   switch (t.role) {
+    case 'vayu':
+      return t.key === listTask(p) ? listAnswer(g, p) : null;
     case 'quasar':
       return {
-        kind: 'choice',
-        label: 'Are they a Villager?',
-        options: [
-          choice('Villager'),
-          choice('not a Villager', 'Not a Villager'),
-        ],
-        ...reads,
+        kind: 'visits',
+        label: 'Who visited whom',
+        options: visitors(g),
+        nothing: NO_VISITS,
+        nothingLabel: 'Nobody',
+        ...(!t.lesson && { when: { field: 'invoke', value: 'yes' } }),
+        tell: () => ({ values: visitsTonight(g) }),
       };
     case 'oracle':
-      return {
-        kind: 'choice',
-        label: 'Their alignment',
-        options: [choice('Good'), choice('Evil')],
-        ...reads,
-      };
+      return oracleAnswer(g, t, p);
     case 'comet':
       return {
         kind: 'choice',
         label: 'Announced at dawn',
-        options: [choice('Evil'), choice('not Evil', 'Not Evil')],
+        options: ALLEGIANCES.map((a) => choice(a)),
         ...reads,
       };
     case 'halo':
@@ -84,23 +87,13 @@ export function celestialAnswer(
         tell: () => ({ values: [suggestions(g, t)] }),
       };
     case 'prophet':
-      return {
-        kind: 'names',
-        label: 'Haunts and Horror in play',
-        options: roleList((id) => ['minion', 'demon'].includes(team(id))),
-        nothing: 'none',
-        nothingLabel: 'No role',
-        when: { field: 'invoke', value: 'yes' },
-        tell: () => ({
-          values: g.players
-            .filter((q) => ['minion', 'demon'].includes(team(q.role)))
-            .map((q) => q.role),
-        }),
-      };
+      return t.lesson ? taughtAnswer(g) : prophetAnswer(g, t, p);
+    case 'wukong':
+      return WUKONG_ANSWER;
     case 'stargazer': {
       const watched = hms(g).stargazer[p.id];
       // The first night picks the player; nothing is told yet.
-      if (g.night === 1 || !watched) return null;
+      if (targetCount('stargazer', g, p) || !watched) return null;
       return {
         kind: 'names',
         label: `Players who visited ${nameOf(g, watched)}`,
@@ -119,12 +112,12 @@ export function celestialAnswer(
         nothing: 'nobody',
         nothingLabel: 'Nobody',
         counts: {
-          label: 'Neighbors who visited someone',
+          label: 'Living neighbors who visited someone',
           options: numberOptions(2, 0),
         },
         tell: () => ({
           values: report.visitors,
-          count: String(report.neighbors),
+          count: String(report.out.length),
         }),
       };
     }
@@ -150,6 +143,17 @@ export function celestialAnswer(
           }
         : null;
     }
+    case 'starcrossed': {
+      const lover = loverOf(g, p);
+      return {
+        kind: 'fields',
+        label: 'What they learn',
+        fields: ['lover', 'reveal'],
+        truth: lover
+          ? `Their lover is ${lover.name}, the ${roleName(lover.role)}.`
+          : 'They have no lover.',
+      };
+    }
     case 'asterism': {
       const evil = g.players.filter(
         (q) => q.id !== p.id && registersEvil(g, q),
@@ -158,7 +162,7 @@ export function celestialAnswer(
         kind: 'fields',
         label: 'What they learn',
         fields: ['star1', 'star2', 'star3'],
-        truth: `Registering as Evil: ${evil.map((q) => q.name).join(', ') || 'nobody'}. The true answer has exactly one of them.`,
+        truth: `Players who count as Evil: ${evil.map((q) => q.name).join(', ') || 'nobody'}. The true answer has exactly one of them.`,
       };
     }
   }

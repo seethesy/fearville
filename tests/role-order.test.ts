@@ -98,12 +98,21 @@ void test('a Standard list is the Plus list without its Plus roles', () => {
     );
 });
 
-void test('every role has its place, its team together and its strength rising', () => {
-  const order = rankedRoles();
+void test('Divine Celestials lists its roles in the order of its roster', () => {
   assert.deepEqual(
-    order.map(([id]) => id).sort(),
+    inRoleOrder(scriptRoles('celestialsPlus'), idOf).map(idOf),
+    HMS_ROLES.map(idOf),
+  );
+});
+
+void test('every role has its place, and the Horrors teams their strength rising', () => {
+  const ranked = rankedRoles();
+  assert.deepEqual(
+    ranked.map(([id]) => id).sort(),
     [...HOF_ROLES, ...HMS_ROLES].map(idOf).sort(),
   );
+  const horrors = new Set(HOF_ROLES.map(idOf));
+  const order = ranked.filter(([id]) => horrors.has(id));
   for (const [i, [id, category]] of order.slice(1).entries()) {
     const [before, categoryBefore] = order[i];
     const [team, teamBefore] = [id, before].map((r) =>

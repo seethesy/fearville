@@ -2,14 +2,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
+import { CometLine } from '@/components/comet-line';
 import { PlayerTile, PlayerTiles } from '@/components/table-marks/player-tile';
 import type { DawnChoices, DawnEvent, DawnPlan } from '@/lib/game/dawn-plan';
+import { listed } from '@/lib/game/listed';
 import { role, type Control, type Field } from '@/lib/game/types';
 import {
   announceLabel,
   answered,
   dies,
-  listed,
   pressed,
   untouched,
 } from './dawn-form.ts';
@@ -147,16 +148,16 @@ export function DawnScreen({
           ];
         })}
       </PlayerTiles>
-      {plan.targets?.map(({ player, ask }) => (
+      {plan.targets?.map(({ player, ask, title, text }) => (
         <section
-          key={player}
+          key={player + ask.key}
           className="dawn-note"
           data-open={!ask.value || undefined}
-          aria-label={`New target for ${name(player)}`}
+          aria-label={title ?? `New target for ${name(player)}`}
         >
           <p>
-            <strong>{name(player)}</strong> is the Executioner and their target
-            is gone.
+            <strong>{name(player)}</strong>{' '}
+            {text ?? 'is the Executioner and their target is gone.'}
           </p>
           <TargetTiles
             ask={ask}
@@ -166,6 +167,12 @@ export function DawnScreen({
               setChoices(answered(choices, player, ask.key, id))
             }
           />
+        </section>
+      ))}
+      {plan.comets?.map((found) => (
+        <section className="dawn-note" key={found.player} aria-label="Comet">
+          <p>Read this out after the deaths:</p>
+          <CometLine found={found} />
         </section>
       ))}
       {plan.returns.length > 0 && (

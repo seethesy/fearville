@@ -39,7 +39,9 @@ const at = (g: Game, step: SetupStep) =>
 const picks = (g: Game) =>
   Object.fromEntries(
     Object.entries(storytellerPicks(g)).filter(([key]) =>
-      /^(bluff\d|curse_|fractured(Role|Next)$|redHerring$|charge_)/.test(key),
+      /^(bluff\d|curse_|fractured(Role|Next)(_2)?$|redHerring$|charge_)/.test(
+        key,
+      ),
     ),
   );
 

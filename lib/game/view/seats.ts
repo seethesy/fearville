@@ -13,6 +13,11 @@ import {
 } from '../types.ts';
 import { formatTimer } from '../timer-format.ts';
 import { withVerdict } from '../eligibility.ts';
+import { eclipsedToday } from '../hms/solar-eclipse.ts';
+import { wukongNotes } from '../hms/wukong.ts';
+import { maxLives, marksOf } from '../rules/shared.ts';
+import { chargeKind } from '../rules/charges.ts';
+import { sinfulByBlackHole } from '../rules/identity.ts';
 import { chargeVerdict } from '../rules/picks.ts';
 import { travelerKey } from '../engine/ending.ts';
 import { winnerOf } from '../../social/derive.ts';
@@ -49,18 +54,26 @@ export function seatStatuses(g: Game, p: Player): SeatStatus[] {
   const add = (on: unknown, label: string) => {
     if (on) out.push({ label });
   };
+  if (sinfulByBlackHole(g, p))
+    out.push({ label: 'Sinful (Black Hole)', curse: true });
   // Divine Celestials keeps its fear in the poisoned flag.
   add(p.feared || p.poisoned, 'Feared');
   add(p.protected, 'Protected');
   add(p.drunk && p.role !== 'drunk' && p.curse !== 'drunk', 'Drunk');
-  add(p.marked, 'Marked');
+  add(p.marked, g.hms?.freeMarks?.includes(p.id) ? 'Marked (free)' : 'Marked');
+  for (const w of g.players)
+    if (w.role === 'wukong' && marksOf(g, w).some((m) => m.player.id === p.id))
+      add(true, `Wukong’s mark (${w.name})`);
+  // By day only: at night the death can still come from elsewhere.
+  add(eclipsedToday(g).includes(p), 'Dies in Discovery');
   add(g.hms?.nightmare?.bound === p.id, 'Haunted');
   if (p.extraLife)
     add(true, p.extraLife === 1 ? 'Extra life' : `${p.extraLife} extra lives`);
+  for (const note of wukongNotes(g, p)) add(true, note);
   add(p.used, 'Ability used');
   add(
     p.charge,
-    `${p.role === 'executioner' ? 'Target' : 'Ward'}: ${name(p.charge ?? '')}`,
+    `${{ target: 'Target', ward: 'Ward', lover: 'Lover' }[chargeKind(p.role)]}: ${name(p.charge ?? '')}`,
   );
   add(
     rulesFor(g).hiddenRoles && p.acts,
@@ -231,8 +244,14 @@ export function hostSeatControls(
                   'Drunk for the rest of the game (set automatically at start)',
                   !!p.drunk,
                 ),
-                check('marked', 'Marked by the Grim Reaper', !!p.marked),
-                num('extraLife', 'Extra lives', p.extraLife ?? 0, 0, 3),
+                check('marked', 'Marked by the Shinigami', !!p.marked),
+                num(
+                  'extraLife',
+                  'Extra lives',
+                  p.extraLife ?? 0,
+                  0,
+                  maxLives(p),
+                ),
               ]
             : []),
           check('alive', 'Alive', p.alive),

@@ -6,7 +6,16 @@ import { Hourglass } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
 import { BubblePicker } from '@/components/bubble-picker';
 import type { ChoiceClock } from '@/components/night-choice/fuse';
-import { NightGuesses, type Guess } from '@/components/night-choice/guesses';
+import {
+  filledGuesses as filled,
+  guessesOf,
+  guessesReady,
+  NightGuesses,
+  type Guess,
+} from '@/components/night-choice/guesses';
+import { BesideTiles, useBeside } from '@/components/night-choice/beside';
+import { useVisitors, VisitorRows } from '@/components/night-choice/visitors';
+import { HeldUses, useHeld } from '@/components/night-choice/held-uses';
 import { ChoiceHead } from '@/components/night-choice/head';
 import { ChoiceTiles } from '@/components/night-choice/tiles';
 import {
@@ -14,6 +23,9 @@ import {
   spendsOnce,
 } from '@/components/night-choice/once-question';
 import { useSetting } from '@/components/hub/setting-switch';
+import { useRoleName } from '@/components/role-text';
+import { role } from '@/lib/game/types';
+import { listed } from '@/lib/game/listed';
 import type { GameView } from '@/lib/game/view';
 import type { SentChoice } from '@/lib/game/sent-choice';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -87,6 +99,59 @@ export function ReopenNightChoice({
   );
 }
 
+/** Whether what stands on the page is the choice that was sent. */
+function isSent(
+  prompt: NonNullable<GameView['nightChoice']>,
+  made: {
+    picked: string[];
+    fearTarget: string;
+    question: string;
+    flag: boolean;
+    pick: string;
+    guesses: Guess[];
+  },
+) {
+  const { choice } = prompt;
+  if (!choice || choice.pass) return false;
+  return (
+    made.picked[0] === (choice.target || undefined) &&
+    (made.picked[1] ?? '') === choice.target2 &&
+    (made.picked[2] ?? '') === (choice.target3 ?? '') &&
+    (!prompt.fearOptions || made.fearTarget === (choice.fearTarget ?? '')) &&
+    (!prompt.text || made.question === choice.text) &&
+    (!prompt.flag || made.flag === !!choice.flag) &&
+    (!prompt.pick || made.pick === (choice.pick ?? '')) &&
+    (!prompt.guesses ||
+      JSON.stringify(made.guesses) === JSON.stringify(choice.guesses))
+  );
+}
+
+/** The first thing a choice still asks for, as its button says it. */
+function whatIsMissing(
+  prompt: NonNullable<GameView['nightChoice']>,
+  made: {
+    /** How many players are still to be chosen. */
+    more: number;
+    picked: number;
+    question: string;
+    pick: string;
+    use: string;
+  },
+) {
+  const { more } = made;
+  if (more > 0) {
+    if (prompt.uses?.length) return 'Choose a player or an ability';
+    if (more > 1) return `Choose ${more} players`;
+    return made.picked ? 'Choose one more player' : 'Choose a player';
+  }
+  if (prompt.text && !made.question.trim()) return 'Write your question';
+  if (prompt.pick && !made.pick) return prompt.pick.label;
+  if (made.use) return made.use;
+  if (prompt.guesses === 'roles')
+    return `Choose ${prompt.guessRoles?.count} roles`;
+  return prompt.guesses ? 'Complete your guess' : 'Choose a player to fear';
+}
+
 /** A player's night choice, inside the Tonight card on their Game tab. */
 export function TableNightChoice({
   prompt,
@@ -129,39 +194,32 @@ export function TableNightChoice({
   // A list to pick one value from (Voodoo Doctor: the curse).
   const pickList = prompt.pick ?? null;
   const [pick, setPick] = useState(prompt.choice?.pick ?? '');
-  const [guessRows, setGuessRows] = useState<Guess[]>(() =>
-    prompt.guesses === 'members'
-      ? prompt.members.map((m) => ({
-          player: m.id,
-          role:
-            prompt.choice?.guesses?.find((g) => g.player === m.id)?.role ?? '',
-        }))
-      : (prompt.choice?.guesses ?? [{ player: '', role: '' }]),
-  );
-  const filledGuesses = guessRows.filter((g) => g.player && g.role);
+  const beside = useBeside(prompt, picked);
+  const visitors = useVisitors(prompt);
+  const held = useHeld(prompt);
+  const [guessRows, setGuessRows] = useState<Guess[]>(() => guessesOf(prompt));
+  const filledGuesses = filled(prompt, guessRows);
+  const roleName = useRoleName();
   // The Werewolf may pick fewer than `count`.
-  const fewest = prompt.min ?? prompt.count;
+  const fewest = held.use ? 0 : prompt.uses ? 1 : (prompt.min ?? prompt.count);
   const ready =
     picked.length >= fewest &&
     picked.length <= prompt.count &&
+    !beside.empty &&
+    !held.missing &&
     (!prompt.fearOptions ||
       !fearChoices.length ||
       fearChoices.includes(fearTarget)) &&
     (!prompt.text || question.trim().length > 0) &&
     (!pickList || !!pick) &&
-    (!prompt.guesses ||
-      (prompt.guesses === 'members'
-        ? filledGuesses.length === prompt.members.length
-        : filledGuesses.length > 0 &&
-          new Set(filledGuesses.map((g) => g.player)).size ===
-            filledGuesses.length));
+    (!prompt.guesses || guessesReady(prompt, guessRows));
   const what =
     prompt.label ||
     `Choose ${prompt.count === 2 ? 'two different players' : 'a player'}.`;
   const [pendingAction, setBusy] = useState(false);
   // Asking once more before an ability is spent for the whole game.
-  const asks =
-    useSetting('askOnce').on && spendsOnce(prompt.once, picked.length);
+  const once = held.use?.once ?? prompt.once;
+  const asks = useSetting('askOnce').on && spendsOnce(once, picked.length);
   const [asking, setAsking] = useState(false);
   const busy = pendingAction || !online;
   const [error, setError] = useState('');
@@ -179,6 +237,9 @@ export function TableNightChoice({
           ...(prompt.text ? { text: question.trim() } : {}),
           ...(prompt.flag ? { flag } : {}),
           ...(pickList ? { pick } : {}),
+          ...beside.fields,
+          ...visitors.fields,
+          ...held.fields,
           ...(prompt.guesses ? { guesses: filledGuesses } : {}),
         };
     try {
@@ -190,18 +251,8 @@ export function TableNightChoice({
           ...(game.sandboxHost ? { pov: game.me } : {}),
           task: prompt.task,
           round: prompt.round,
-          ...(pass
-            ? { pass: true }
-            : {
-                target: ids[0],
-                target2: ids[1],
-                target3: ids[2],
-                ...(prompt.fearOptions ? { fearTarget } : {}),
-                ...(prompt.text ? { text: question.trim() } : {}),
-                ...(prompt.flag ? { flag } : {}),
-                ...(pickList ? { pick } : {}),
-                ...(prompt.guesses ? { guesses: filledGuesses } : {}),
-              }),
+          ...choice,
+          ...(prompt.fearOptions && !pass ? { fearTarget } : {}),
         }),
       });
       const d = (await r.json()) as { error?: string };
@@ -215,41 +266,43 @@ export function TableNightChoice({
     }
   }
   const sent =
-    !!prompt.choice &&
-    !prompt.choice.pass &&
-    picked[0] === (prompt.choice.target || undefined) &&
-    (picked[1] ?? '') === prompt.choice.target2 &&
-    (picked[2] ?? '') === (prompt.choice.target3 ?? '') &&
-    (!prompt.fearOptions || fearTarget === (prompt.choice.fearTarget ?? '')) &&
-    (!prompt.text || question.trim() === prompt.choice.text) &&
-    (!prompt.flag || flag === !!prompt.choice.flag) &&
-    (!pickList || pick === (prompt.choice.pick ?? '')) &&
-    (!prompt.guesses ||
-      JSON.stringify(filledGuesses) === JSON.stringify(prompt.choice.guesses));
+    isSent(prompt, {
+      picked,
+      fearTarget,
+      question: question.trim(),
+      flag,
+      pick,
+      guesses: filledGuesses,
+    }) &&
+    beside.sent &&
+    visitors.sent &&
+    held.sent;
   if (expired) return null;
   const nameFor = (id: string) =>
     prompt.options.find((p) => p.id === id)?.name ?? '';
   // What the button says: the choice itself once it is made, and until then
   // what is still missing.
-  const more = fewest - picked.length;
-  const missing =
-    more > 0
-      ? `Choose ${more === 1 ? (picked.length ? 'one more player' : 'a player') : `${more} players`}`
-      : prompt.text && !question.trim()
-        ? 'Write your question'
-        : pickList && !pick
-          ? pickList.label
-          : prompt.guesses
-            ? 'Complete your guess'
-            : 'Choose a player to fear';
-  const named =
-    picked.length > 2
-      ? `${picked.length} players`
-      : picked.map(nameFor).filter(Boolean).join(' and ');
+  const missing = whatIsMissing(prompt, {
+    more: (beside.empty ? 1 : fewest) - picked.length,
+    picked: picked.length,
+    question,
+    pick,
+    use: held.missing,
+  });
+  const chosen = [...picked, ...beside.chosen];
+  const who =
+    chosen.length > 2
+      ? `${chosen.length} players`
+      : chosen.map(nameFor).filter(Boolean).join(' and ');
   const chosenPick = pickList?.options.find((o) => o.value === pick)?.label;
-  const confirm = ['Confirm', [named, chosenPick].filter(Boolean).join(', ')]
-    .filter(Boolean)
-    .join(' ');
+  const confirm = pickList?.open
+    ? 'Confirm'
+    : [
+        'Confirm',
+        held.words(who) || [who, chosenPick].filter(Boolean).join(', '),
+      ]
+        .filter(Boolean)
+        .join(' ');
   const passed = !!prompt.choice?.pass && !picked.length;
   // The Medium wakes a player at once, so their choice is sent only once. A
   // player who has not been told the role reads only what the button does.
@@ -319,6 +372,23 @@ export function TableNightChoice({
           }}
         />
       )}
+      <VisitorRows
+        {...{ game, prompt, visitors, busy }}
+        onChange={() => setError('')}
+      />
+      <HeldUses
+        {...{ game, prompt, held, busy }}
+        visiting={picked.length > 0}
+        onChange={() => setError('')}
+      />
+      <BesideTiles
+        {...{ game, prompt, beside }}
+        onChoose={(id) => {
+          if (busy) return;
+          beside.toggle(id);
+          setError('');
+        }}
+      />
       {prompt.fearOptions && picked[0] && fearChoices.length > 0 && (
         <section className="night-extra">
           <h3>
@@ -338,17 +408,19 @@ export function TableNightChoice({
         </section>
       )}
       {pickList && (
-        <BubblePicker
-          label={pickList.label}
-          options={pickList.options}
-          value={pick}
-          kind="plain"
-          disabled={busy}
-          onChange={(v) => {
-            setPick(v);
-            setError('');
-          }}
-        />
+        <div className={pickList.open && 'night-rows'}>
+          <BubblePicker
+            label={pickList.label}
+            options={pickList.options}
+            value={pick}
+            kind="plain"
+            disabled={busy}
+            onChange={(v) => {
+              setPick(v);
+              setError('');
+            }}
+          />
+        </div>
       )}
       {prompt.flag && (
         <label className="panel check-field night-flag">
@@ -405,12 +477,19 @@ export function TableNightChoice({
           </ActionLabel>
         </button>
       </div>
-      {prompt.once && (
+      {once && (
         <OnceQuestion
           open={asking}
-          once={prompt.once}
-          who={named}
-          pick={chosenPick ?? ''}
+          once={once}
+          who={who}
+          pick={
+            chosenPick ??
+            listed(
+              filledGuesses.map((g) =>
+                roleName(g.role, role(g.role)?.name ?? g.role),
+              ),
+            )
+          }
           {...{ clock, online }}
           onClose={() => setAsking(false)}
           onConfirm={() => void send(picked)}

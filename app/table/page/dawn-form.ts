@@ -2,6 +2,7 @@
 // press changes and what the button says. Pure; the deaths themselves are
 // worked out by the server (lib/game/engine/announce.ts).
 import type { DawnChoices, DawnPlan } from '../../../lib/game/dawn-plan.ts';
+import { listed } from '../../../lib/game/listed.ts';
 
 /** The players who die at dawn with this plan. */
 export const dying = (plan: DawnPlan) =>
@@ -75,12 +76,6 @@ export const announceLabel = (deaths: number) =>
   deaths
     ? `Announce ${deaths} death${deaths === 1 ? '' : 's'}`
     : 'Announce no deaths';
-
-/** "Sam", "Sam and Ana", "Sam, Ana and Jo". */
-export const listed = (names: string[]) =>
-  names.length < 2
-    ? names.join('')
-    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 /** Who dies at dawn, in a sentence. */
 export const dawnLine = (names: string[]) =>

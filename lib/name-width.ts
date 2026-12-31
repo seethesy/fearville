@@ -58,6 +58,7 @@ const WIDTHS: Record<string, number> = {
   Y: 612,
   Z: 664,
   '’': 284,
+  '-': 420,
   "'": 261,
 };
 /** Any other character counts as a wide one. */
@@ -65,9 +66,10 @@ const OTHER = 1000;
 /** `.fit-name` sets its letters this much closer. */
 const TIGHTER = 20;
 
-/** The width of a name's longest word, in ems of its own font size. */
+/** The width of a name's longest word, in ems of its own font size. A line can
+ * break after a hyphen, so each side of one is a word. */
 export function longestWord(name: string): number {
-  const widths = name.split(/\s+/).map((word) => {
+  const widths = name.split(/\s+|(?<=-)/).map((word) => {
     let width = 0;
     for (const c of word) width += (WIDTHS[c] ?? OTHER) - TIGHTER;
     return width;

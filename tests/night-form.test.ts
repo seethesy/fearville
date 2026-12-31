@@ -140,10 +140,10 @@ for (const [script, order, n] of NIGHTS)
 
 /** A Constellation's three players: exactly one registers as Evil. */
 function oneEvil(g: Game, payload: Record<string, unknown>) {
-  const [, eclipse, comet] = g.players;
-  const evil = g.players.find((p) => p.role === 'supernova')!;
+  const [, insomniac, comet] = g.players;
+  const evil = g.players.find((p) => p.role === 'grimreaper')!;
   Object.assign(payload, {
-    star1: eclipse.id,
+    star1: insomniac.id,
     star2: comet.id,
     star3: evil.id,
   });
@@ -323,4 +323,91 @@ void test('the fields that only offer players are tiles', () => {
   const state = view(g, host, 1, 1);
   assert.equal(form.told.length, 3);
   assert.ok(form.told.every((f) => playerOptions(f, state)));
+});
+
+void test('a Prophet’s three roles come from the phone, and only a lone right guess fills in', () => {
+  const seat1 = night('celestialsPlus', 'prophet', 2);
+  const { g } = seat1;
+  const names = (...roles: string[]) =>
+    send(seat1, { guesses: roles.map((role) => ({ player: '', role })) });
+  const keys = (form: NightForm) => form.fields.map((f) => f.key);
+  // Not used: neither the roles nor an answer are asked for.
+  assert.deepEqual(keys(formOf(g).form), ['invoke']);
+  assert.equal(formOf(g).form.answer, null);
+  names('halo', 'priest', 'astronaut');
+  const one = formOf(g).form;
+  assert.deepEqual(keys(one), ['invoke', 'g1role', 'g2role', 'g3role']);
+  assert.equal(one.missing, null);
+  assert.deepEqual(
+    one.told.map((f) => f.key),
+    ['learn'],
+  );
+  names('halo', 'priest', 'comet');
+  const two = formOf(g).form;
+  assert.match(two.missing!.text, /what to tell P1/);
+  const learn = two.told[0].options!.filter((o) => o.value);
+  assert.equal(learn.length, 2);
+  const picked = formOf(g, { values: { learn: learn[1].value } }).form;
+  assert.equal(picked.missing, null);
+  assert.match(
+    run(g, picked.payload as Command).messages.at(-1)!.text,
+    /^P\d is the (Halo|Comet)\.$/,
+  );
+});
+
+void test('an impaired Prophet is told a role and then a player', () => {
+  const seat1 = night('celestialsPlus', 'prophet', 2, 'feared');
+  const { g } = seat1;
+  send(seat1, {
+    guesses: ['halo', 'priest', 'comet'].map((role) => ({ player: '', role })),
+  });
+  const told = (values: NightDraft['values']) =>
+    formOf(g, { values }).form.told.map((f) => f.key);
+  assert.deepEqual(told({}), ['learn']);
+  assert.deepEqual(told({ learn: 'none' }), ['learn']);
+  assert.equal(formOf(g, { values: { learn: 'none' } }).form.missing, null);
+  assert.deepEqual(told({ learn: 'priest' }), ['learn', 'learnplayer']);
+  const { missing } = formOf(g, { values: { learn: 'priest' } }).form;
+  assert.equal(missing!.at, 'answer');
+});
+
+void test('Wukong’s visit and the ability they hold both come from the phone, and the ability stays without a visit', () => {
+  const seat1 = night('celestialsPlus', 'wukong', 2);
+  const { g } = seat1;
+  g.hms!.wukong = {
+    [id(g, 1)]: { held: [{ role: 'grimreaper', night: 1 }] },
+  };
+  send(seat1, {
+    target: id(g, 4),
+    use: { role: 'grimreaper', target: id(g, 5) },
+  });
+  const both = formOf(g).form;
+  assert.deepEqual(both.picked, [id(g, 4)]);
+  assert.equal(both.missing, null);
+  assert.match(String(both.payload.use), /^grimreaper/);
+  // No visit: only the ability, and nothing to tell them about a visit.
+  send(seat1, { use: { role: 'grimreaper', target: id(g, 5) } });
+  const alone = formOf(g).form;
+  assert.deepEqual(alone.picked, []);
+  assert.equal(alone.missing, null);
+  assert.match(String(alone.payload.use), /^grimreaper/);
+  assert.equal(alone.answer, null);
+});
+
+void test('a feared Wukong is told what the Storyteller picks for the visit', () => {
+  const seat1 = night('celestialsPlus', 'wukong', 2, 'feared');
+  const { g } = seat1;
+  send(seat1, { target: id(g, 4) });
+  const { form } = formOf(g);
+  assert.equal(form.missing!.at, 'answer');
+  const picked = formOf(g, { values: { gain: 'halo' } }).form;
+  assert.equal(picked.missing, null);
+  assert.match(
+    run(g, picked.payload as Command).messages.at(-1)!.text,
+    /You gain the Halo’s ability/,
+  );
+  // Whose ability works is asked for nothing.
+  const well = night('celestialsPlus', 'wukong', 2);
+  send(well, { target: id(well.g, 4) });
+  assert.equal(formOf(well.g).form.missing, null);
 });

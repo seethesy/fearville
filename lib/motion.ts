@@ -39,6 +39,10 @@ export const MOTION = {
   deathStroke: 1800,
   /** Added for each further death in the same announcement. */
   deathExtra: 520,
+  /** Added when everyone is told something as they die. */
+  deathNews: 2600,
+  /** What one Comet found out, from the dark to the morning. */
+  comet: 4200,
   /** First open of a session, and every later open. */
   ember: 2300,
   reopenFade: 200,

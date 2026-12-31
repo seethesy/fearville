@@ -1,4 +1,4 @@
-// Public declarations by day (a kill, a pardon, a shield). Anybody may declare
+// Public declarations by day (a kill, a pardon, a shield, a supernova). Anybody may declare
 // any of them, so a declaration is only what a player says they are. The
 // Storyteller alone learns whether it is true: nothing a player, a public
 // message, a public log line or a refusal carries may say so, neither before
@@ -26,10 +26,14 @@ import { isDay, roleName } from './identity.ts';
 import { requireNoPendingDeath } from './night.ts';
 import {
   clean,
+  dayIsUsed,
   enforce,
   forgetClaims,
+  heldBy,
+  hollowCopy,
   hms,
   noteDeclaration,
+  spendToday,
   usageHolder,
   waitingClaims,
 } from './shared.ts';
@@ -46,10 +50,17 @@ export const claimableRoles = (g: Game): string[] =>
     .filter((id) => claimRule(g, id));
 /** How often a player may declare the same role: as often as it may act. */
 const CLAIMS_EACH = 1;
-/** Whether a player has made every declaration of this role they have. */
+/** Whether a player has made every declaration of this role they have. Wukong
+ * may gain the ability more than once, and declares it as often. */
 export const hasClaimed = (g: Game, player: string, role: string) =>
-  (g.hms?.claimed?.[player]?.[role] ?? 0) >= CLAIMS_EACH ||
+  ((g.hms?.claimed?.[player]?.[role] ?? 0) >= CLAIMS_EACH &&
+    !g.players.some((p) => p.id === player && isReady(g, p, role))) ||
   waitingClaims(g).some((c) => c.player === player && c.role === role);
+/** Whether Wukong holds this role's ability with a use left. */
+function isReady(g: Game, p: Player, role: string) {
+  const held = heldBy(g, p, role);
+  return !!held && !held.used;
+}
 /** Why this player cannot declare this role now, as their own page says it; ''
  * when they can. It is made of what the whole table knows. */
 export const claimReason = (g: Game, player: string, role: string) =>
@@ -74,15 +85,38 @@ function roleToday(g: Game, p: Player) {
   return (p.curse === 'fractured' && g.hms?.dayRoles?.[p.id]) || p.role;
 }
 const isTrue = (g: Game, p: Player, role: string) =>
-  roleToday(g, p) === role || p.copy?.role === role;
+  roleToday(g, p) === role || p.copy?.role === role || !!heldBy(g, p, role);
 const canUse = (g: Game, p: Player, role: string) =>
   (p.alive || !!rulesFor(g).woken?.(g, p)) &&
   !p.departed &&
+  !dayIsUsed(g, p) &&
   !usageHolder(g, p, role).used;
-/** A player who could use this role's declared ability now. */
+/** A player who could use this role's day ability now. */
 export const holdsClaim = (g: Game, p: Player, role: string) =>
   isTrue(g, p, role) && canUse(g, p, role);
 
+/** Why an ability a player uses by day does nothing, as it follows the role's
+ * name; '' when it works. */
+export function failsToday(g: Game, p: Player, role: string): string {
+  if (roleToday(g, p) !== p.role && p.copy?.role !== role)
+    return ' today, but that is not their real role';
+  if (hollowCopy(p, role)) return ', gained while they were impaired';
+  return heldBy(g, p, role)?.hollow ? HOLLOW : impaired(p);
+}
+/** How a held ability fails that Wukong gained on a visit that failed. */
+const HOLLOW = ', from a visit that failed';
+const impaired = (p: Player) =>
+  healthy(p)
+    ? ''
+    : p.drunk || p.curse === 'drunk' || p.role === 'drunk'
+      ? ' but is Drunk'
+      : ' but is feared';
+/** "Wren is the Judge", or for an ability of somebody else's "Wren has the
+ * Judge’s ability". */
+export const holding = (g: Game, p: Player, role: string) =>
+  p.copy?.role === role || heldBy(g, p, role)
+    ? `${p.name} has the ${roleName(role)}’s ability`
+    : `${p.name} is the ${roleName(role)}`;
 // Why a true declaration fails, as it follows the role's name; '' when it
 // works.
 function failure(g: Game, p: Player, claim: Claim): string {
@@ -90,14 +124,18 @@ function failure(g: Game, p: Player, claim: Claim): string {
     if (p.departed) return ' but has left the table';
     return usageHolder(g, p, claim.role).used
       ? ' but has already used this ability'
-      : ' but is dead';
+      : dayIsUsed(g, p)
+        ? ' but has already used an ability today'
+        : ' but is dead';
   }
-  if (roleToday(g, p) !== p.role && p.copy?.role !== claim.role)
-    return ' today, but that is not their real role';
-  if (!healthy(p))
-    return p.drunk || p.curse === 'drunk' || p.role === 'drunk'
-      ? ' but is Drunk'
-      : ' but is feared';
+  // Wukong may hold it again: what counts is the one this declaration spent.
+  const why =
+    claim.spent && heldBy(g, p, claim.role)
+      ? claim.hollow
+        ? HOLLOW
+        : impaired(p)
+      : failsToday(g, p, claim.role);
+  if (why) return why;
   const target = person(g, claim.target);
   return claimRule(g, claim.role)!.lost?.(target)
     ? `, but ${target.name} is already dead`
@@ -114,10 +152,7 @@ export type ClaimVerdict = {
 };
 export function judgeClaim(g: Game, claim: Claim): ClaimVerdict {
   const p = person(g, claim.player);
-  const what =
-    p.copy?.role === claim.role
-      ? `${p.name} has the ${roleName(claim.role)}’s ability`
-      : `${p.name} is the ${roleName(claim.role)}`;
+  const what = holding(g, p, claim.role);
   if (!isTrue(g, p, claim.role)) {
     const real = roleToday(g, p);
     return {
@@ -134,7 +169,7 @@ export function judgeClaim(g: Game, claim: Claim): ClaimVerdict {
     : {
         verdict: 'true',
         text: `${what}.`,
-        result: claimRule(g, claim.role)!.result(g, claim.target),
+        result: claimRule(g, claim.role)!.result(g, claim.target, claim.player),
       };
 }
 
@@ -160,7 +195,8 @@ function announce(
   const claim: Claim = { id: uuid(), player: p.id, role, target };
   // A real ability is spent by its declaration, whatever comes of it.
   if (holdsClaim(g, p, role)) {
-    usageHolder(g, p, role).used = true;
+    if (heldBy(g, p, role)?.hollow) claim.hollow = true;
+    spendToday(g, p, role);
     claim.spent = true;
   }
   countClaim(g, claim);
@@ -251,7 +287,9 @@ export function ruleClaim(g: Game, c: Command, now: number): string {
       countClaim(g, claim);
     }
   const p = person(g, claim.player);
-  if (isTrue(g, p, claim.role)) usageHolder(g, p, claim.role).used = true;
+  // Wukong's was spent as they declared, or stays theirs for another day.
+  if (isTrue(g, p, claim.role) && !heldBy(g, p, claim.role))
+    usageHolder(g, p, claim.role).used = true;
   // Why is the Storyteller's alone.
   log(g, `${nameOf(g, claim.player)}’s declaration: ${text}`, now);
   if (outcome === 'nothing') {
@@ -262,7 +300,7 @@ export function ruleClaim(g: Game, c: Command, now: number): string {
   return [
     text,
     rule.works(g, claim, c, now) ||
-      (works ? result : rule.result(g, target.id)),
+      (works ? result : rule.result(g, target.id, claim.player)),
   ].join(' ');
 }
 /** Keeps one step of a command the way the recap keeps a command of its own. */

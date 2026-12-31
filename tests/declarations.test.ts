@@ -466,7 +466,7 @@ void test('a table saved with a declaration of its earlier form opens, waits for
   }
 });
 
-void test('a Polestar’s shield is anybody’s to declare in Divine Celestials', () => {
+void test('a Sunlight’s shield is anybody’s to declare in Divine Celestials', () => {
   const g = table(
     ['polestar', 'halo', 'comet', 'eclipse', 'prophet', 'werewolf'],
     'discussion',
@@ -475,7 +475,7 @@ void test('a Polestar’s shield is anybody’s to declare in Divine Celestials'
   declare(g, 2, 'polestar', 4);
   assert.equal(
     told(g).at(-1),
-    'P2 declares: I am the Polestar, and P4 can’t be executed today.',
+    'P2 declares: I am the Sunlight, and P4 can’t be executed today.',
   );
   assert.equal(asked(g), 'P2 is the Halo. Nothing happens.');
   rule(g);
@@ -599,7 +599,7 @@ const POLESTAR = [
   'eclipse',
   'prophet',
   'werewolf',
-  'insomniac',
+  'dyingstar',
   'astrophage',
 ];
 const VERSIONS: [Game['script'], string[]][] = [
@@ -714,7 +714,10 @@ void test('every role that is declared in a version can be entered, with the lis
         enter(t, by, role, target);
         assert.deepEqual(
           told(t),
-          [`P${by} declares: ${words}`, holder ? result : 'Nothing happens.'],
+          [
+            `P${by} declares: ${words}`,
+            holder ? result.replace('{who}', `P${by}`) : 'Nothing happens.',
+          ],
           `${script} ${role}`,
         );
         assert.equal(!!P(t, by).used, holder);
@@ -724,7 +727,7 @@ void test('every role that is declared in a version can be entered, with the lis
     horrors: ['vigilante'],
     horrorsPlus: ['vigilante', 'magistrate'],
     holyMoonStars: ['polestar'],
-    celestialsPlus: ['polestar'],
+    celestialsPlus: ['polestar', 'dyingstar'],
   });
 });
 

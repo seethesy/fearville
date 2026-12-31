@@ -7,6 +7,7 @@ import type { Control } from '@/lib/game/types';
 import { DeclareSheet } from './declare-for.tsx';
 import { type TableContext } from './display.tsx';
 import { NewTarget } from './new-target.tsx';
+import { NightQuestions } from './oracle-questions.tsx';
 import { controlValues } from './pending.ts';
 
 /**
@@ -25,9 +26,11 @@ export function DayNeeds({
   submit,
   controlPending,
   socket,
+  refresh,
 }: Pick<
   TableContext,
   | 'game'
+  | 'refresh'
   | 'open'
   | 'setChatPlayer'
   | 'setActiveTab'
@@ -70,7 +73,8 @@ export function DayNeeds({
     !offered &&
     !controls.some((c) => c !== declare) &&
     !unread.length &&
-    !hints.length;
+    !hints.length &&
+    !game.oracleSheets?.length;
   if (nothing) return form || null;
   return (
     <>
@@ -90,6 +94,7 @@ export function DayNeeds({
             {...{ game, submit, controlPending, socket }}
           />
         ))}
+        <NightQuestions {...{ game, refresh, socket }} />
         {(waiting.length > 0 || unread.length > 0) && (
           <ul className="need-rows">
             {waiting.map((c) => (

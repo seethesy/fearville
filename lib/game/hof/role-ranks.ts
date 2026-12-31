@@ -14,9 +14,10 @@ import {
 /** A role's id and its main category's word, '' for a Traveler. */
 export type RankedRole = readonly [id: string, category: string];
 
-/** Teams in table order; in each, the Standard roles before the Plus roles,
- * then by main category, then from the lowest to the highest strength, then by
- * name. */
+/** Teams in table order; in each, the Standard roles before the Plus roles.
+ * Horrors of Fearville then goes by main category, from the lowest to the
+ * highest strength and by name. Divine Celestials keeps the order of its
+ * roster, which is written so. */
 export function rankedRoles(): RankedRole[] {
   const key = (r: RoleDef) => {
     const rating = roleRating(r.id);
@@ -31,15 +32,15 @@ export function rankedRoles(): RankedRole[] {
       strength: rating?.strength ?? 0,
     };
   };
-  return [...HOF_ROLES, ...HMS_ROLES]
-    .map(key)
-    .sort(
-      (a, b) =>
-        a.team - b.team ||
-        a.plus - b.plus ||
-        a.category - b.category ||
-        a.strength - b.strength ||
-        a.name.localeCompare(b.name, 'en'),
-    )
-    .map(({ id, label }) => [id, label] as const);
+  const horrors = HOF_ROLES.map(key).sort(
+    (a, b) =>
+      a.team - b.team ||
+      a.plus - b.plus ||
+      a.category - b.category ||
+      a.strength - b.strength ||
+      a.name.localeCompare(b.name, 'en'),
+  );
+  return [...horrors, ...HMS_ROLES.map(key)].map(
+    ({ id, label }) => [id, label] as const,
+  );
 }

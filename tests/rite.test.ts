@@ -731,6 +731,8 @@ void test('reward refreshes all alignments once, respects death restrictions and
     p.charge = 'p0';
     p.revived = true;
   });
+  // Saved games count some uses; those are given back too.
+  g.players[2].uses = 1;
   g.players[0].alive = false;
   g.hms!.nightmare = { player: 'p1', bound: 'p0', used: true };
   g.hms!.constellation = {
@@ -746,6 +748,7 @@ void test('reward refreshes all alignments once, respects death restrictions and
     );
   resolveRite(g, 300);
   assert.ok(g.players.every((p) => !p.used && p.charge === 'p0' && p.revived));
+  assert.ok(g.players.every((p) => !p.uses));
   assert.equal(g.players[0].alive, false);
   assert.equal(g.hms!.nightmare.used, false);
   assert.equal(g.hms!.nightmare.bound, 'p0');
@@ -759,8 +762,8 @@ void test('reward refreshes all alignments once, respects death restrictions and
   );
 });
 void test('both scripts queue refreshed first-night information only on the next night, with usual actor eligibility', () => {
-  // Divine Celestials refreshes only the Astronaut and Prophet: the
-  // Astrologist and Stargazer learn every night anyway.
+  // Divine Celestials refreshes only the Astronaut: the Astrologist and
+  // Stargazer learn every night anyway.
   for (const [script, roles, refreshed] of [
     [
       'horrors',
@@ -771,13 +774,13 @@ void test('both scripts queue refreshed first-night information only on the next
       'holyMoonStars',
       [
         'astronaut',
-        'prophet',
         'insomniac',
         'gravedigger',
         'priest',
         'necromancer',
+        'polestar',
       ],
-      2,
+      1,
     ],
   ] as const) {
     const g = game(),

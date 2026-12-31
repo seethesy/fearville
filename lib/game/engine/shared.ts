@@ -2,6 +2,7 @@ import {
   role,
   uuid,
   type Game,
+  type HeldUse,
   type Command,
   type MessageCard,
   type Player,
@@ -17,6 +18,21 @@ export const nameOf = (g: Game, id: string) =>
   id === 'storyteller'
     ? 'the Storyteller'
     : g.players.find((p) => p.id === id)?.name || 'Nobody';
+/** A guess in words: "Player 3 as Halo", or the role alone. */
+export const guessLine = (g: Game, x: { player: string; role: string }) =>
+  (x.player ? `${nameOf(g, x.player)} as ` : '') +
+  (role(x.role)?.name ?? x.role);
+/** "uses Priest: Wren": the ability Wukong uses, and on whom. */
+export function usedLine(g: Game, use: HeldUse) {
+  const on = [
+    use.target && nameOf(g, use.target),
+    use.also?.length &&
+      `free: ${use.also.map((id) => nameOf(g, id)).join(', ')}`,
+    ...(use.guesses ?? []).map((x) => guessLine(g, x)),
+  ].filter(Boolean);
+  const name = role(use.role)?.name ?? use.role;
+  return `uses ${name}${on.length ? `: ${on.join(', ')}` : ''}`;
+}
 // A Drunk curse impairs for the whole game; a Fractured player is impaired on
 // nights they use the role they were not dealt (Horrors of Fearville).
 export const healthy = (p: Player) =>
@@ -106,15 +122,26 @@ export function eligibleVoters(g: Game) {
     (p) => p.id !== g.active?.target && !p.departed && (p.alive || p.ghost),
   );
 }
-export function candidate(g: Game) {
-  const eligible = g.ballots.filter(
+/** The most votes among these ballots, with enough to count. */
+function leading(ballots: Game['ballots']) {
+  const eligible = ballots.filter(
     (b) => b.count !== undefined && b.count >= b.threshold,
   );
   const max = Math.max(0, ...eligible.map((b) => b.count!));
-  const top = eligible.filter((b) => b.count === max);
+  return eligible.filter((b) => b.count === max);
+}
+export function candidate(g: Game) {
+  let top = leading(g.ballots);
+  // A leader who died in a supernova leaves the day to whoever is voted on
+  // after it, never to somebody who had fewer votes than they did.
+  const nova = g.hms?.supernova;
+  if (nova?.day === g.day && top.some((b) => nova.dead.includes(b.target))) {
+    const later = leading(g.ballots.filter((b) => !nova.voted.includes(b.id)));
+    if (later.length) top = later;
+  }
   return {
     target: top.length === 1 ? top[0].target : '',
-    count: max,
+    count: top[0]?.count ?? 0,
     tied: top.length > 1,
   };
 }

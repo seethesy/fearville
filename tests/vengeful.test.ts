@@ -77,7 +77,7 @@ function table(
   hms(g);
   setPhase(g, 'dayReview', NOW);
   // The Celestial and the Guardian of the list do nothing unless asked.
-  P(g, 6).used = true;
+  P(g, 6).used = P(g, 6).poisoned = true;
   P(g, 1).curse = 'vengeful';
   Object.assign(P(g, 2), target, target.role && { shown: target.role });
   act(g, 0, { action: 'execute', target: P(g, 1).id, override: true });
@@ -136,7 +136,7 @@ const OUTLIVES: Case[] = [
   {
     name: 'a Good target the Celestial shields',
     script: 'holyMoonStars',
-    prepare: (g) => (P(g, 6).used = false),
+    prepare: (g) => (P(g, 6).poisoned = false),
     why: 'the Celestial',
   },
 ];
@@ -343,7 +343,7 @@ void test('a Vengeful player who returns and dies again declares nothing more', 
 
 void test('a Guardian who takes the target’s place dies, and the table hears only who', () => {
   const g = table('horrorsPlus', {}, (h) => {
-    P(h, 6).used = false;
+    P(h, 6).used = P(h, 6).poisoned = false;
     P(h, 6).charge = P(h, 2).id;
   });
   declare(g);

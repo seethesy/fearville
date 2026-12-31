@@ -192,6 +192,7 @@ export function StorytellerNight({
             {open}
             {upcoming.map(row)}
           </ol>
+          {game.nightNote && <p className="hint">{game.nightNote}</p>}
           {resultsWait(tasks) && (
             <p className="hint">
               Players get tonight’s results together, once every task is done.

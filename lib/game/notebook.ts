@@ -159,15 +159,21 @@ export function lastMarkedNight(book: Notebook | undefined) {
 }
 
 /**
- * The roles a guess may name: the script's roles less those ruled out, with
- * the current guess kept so it shows as chosen; and how many were left out.
+ * The roles a guess may name: the script's roles, and the table's `former`
+ * ones, less those ruled out, with the current guess kept so it shows as
+ * chosen; and how many were left out.
  */
 export function guessableRoles(
   script: string,
   notes: Pick<Notebook, 'roles'>,
   current: string,
+  former: readonly string[] = [],
 ) {
-  const roles = rolesWith(script, [...Object.keys(notes.roles), current]);
+  const roles = rolesWith(script, [
+    ...former,
+    ...Object.keys(notes.roles),
+    current,
+  ]);
   const listed = roles.filter(
     (r) => notes.roles[r.id] !== 0 || r.id === current,
   );

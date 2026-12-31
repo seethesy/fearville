@@ -19,11 +19,11 @@ import { commandPreview } from '../lib/game/view/command-preview.ts';
 import {
   answerText,
   sameAnswer,
-  seatsKey,
   suggestedAnswer,
   suggestedCount,
+  visitPair,
 } from '../lib/game/night-answers.ts';
-import { night } from './night-answer.ts';
+import { night, truthFor } from './night-answer.ts';
 
 const host = { id: 'host', host: true };
 /** Every information task of both scripts, on each night it comes up. */
@@ -53,19 +53,25 @@ const INFORMATION: [RoleScript, string, number][] = [
     'astronaut',
     'prophet',
     'guardianangel',
+    'starcrossed',
     'asterism',
     'quasar',
     'comet',
+    'wukong',
+    'oracle',
     'halo',
     'insomniac',
   ].map((r): [RoleScript, string, number] => ['celestialsPlus', r, 1]),
   ...[
+    'prophet',
     'quasar',
     'comet',
     'oracle',
     'halo',
     'astrologist',
+    'starcrossed',
     'stargazer',
+    'wukong',
     'insomniac',
   ].map((r): [RoleScript, string, number] => ['celestialsPlus', r, 2]),
 ];
@@ -95,7 +101,13 @@ function form(g: Game) {
   }
   delete c.override;
   if ('invoke' in c) c.invoke = 'yes';
-  if ('neighbor' in c) c.neighbor = g.players[1].id;
+  if ('question' in c)
+    c.question = control.fields.find(
+      (f) => f.key === 'question',
+    )!.options![0].value;
+  // The three roles a Prophet names: none of them is in play.
+  for (const [i, r] of ['astronaut', 'gravedigger', 'priest'].entries())
+    if (`g${i + 1}role` in c) c[`g${i + 1}role`] = r;
   return { c, answer, fields: control.fields };
 }
 const seatsOf = (g: Game, c: Command) =>
@@ -188,7 +200,7 @@ for (const [script, role, n] of INFORMATION) {
       assert.ok(!run(g, picked).nightResults![String(c.task)].untrue);
       return;
     }
-    const truth = answer.truths[seatsKey(seatsOf(g, c))];
+    const truth = truthFor(answer, seatsOf(g, c), c);
     assert.ok(truth, 'the true answer is ready');
     const text = answerText(answer, truth);
     assert.ok(text);
@@ -223,7 +235,7 @@ for (const [script, role, n] of INFORMATION) {
         assert.ok(told(run(g, pickAll(g, c))));
         return;
       }
-      const truth = answer.truths[seatsKey(seatsOf(g, c))];
+      const truth = truthFor(answer, seatsOf(g, c), c);
       assert.ok(truth, 'the true answer is shown');
       assert.throws(() => run(g, { ...c, info: '' }), refused);
       assert.throws(() => run(g, { ...c, info: ' ', override: true }), refused);
@@ -232,10 +244,12 @@ for (const [script, role, n] of INFORMATION) {
       assert.ok(told(honest));
       assert.equal(honest.nightResults![String(c.task)].untrue, undefined);
       // A false answer is suggested for one of two and for a number, and
-      // never for one that names a player, a role or a curse.
+      // never for one that names a player, a role or a curse, nor for the
+      // Oracle: the Storyteller picks theirs.
       const lie = suggestedAnswer(answer, truth);
       const count = suggestedCount(answer, truth);
-      if (answer.kind === 'number') assert.ok(lie);
+      if (role === 'oracle') assert.equal(lie, null);
+      else if (answer.kind === 'number') assert.ok(lie);
       else if (answer.kind === 'choice')
         assert.equal(!!lie, answer.options.length === 2);
       else assert.equal(lie, null);
@@ -275,18 +289,29 @@ for (const [script, role, n] of INFORMATION) {
       if (state === 'drunk') g.players[0].curse = 'drunk';
       else g.players[0][state] = true;
       if (answer!.kind === 'fields') {
-        const said = run(g, { ...pickAll(g, form(g).c), ...picks });
+        // A visit that failed reads as one that gave the same ability.
+        const seen = g.players.find((p) => p.id === c.target)?.role;
+        const gain = role === 'wukong' ? { gain: seen } : {};
+        const said = run(g, { ...pickAll(g, form(g).c), ...picks, ...gain });
         assert.deepEqual(layout(said), layout(truthful));
         continue;
       }
-      const truth = answer!.truths[seatsKey(seatsOf(g, c))];
+      const truth = truthFor(answer!, seatsOf(g, c), c);
       const honest = run(g, { ...c, info: answerText(answer!, truth) });
       assert.deepEqual(cardOf(honest), cardOf(truthful));
       const { options } = answer!;
       const lies = [
         suggestedAnswer(answer!, truth),
         { values: [], count: truth.count },
-        ...options.map((o) => ({ values: [o.value], count: truth.count })),
+        ...options.map((o) => ({
+          // A visit names two players.
+          values: [
+            answer!.kind === 'visits'
+              ? visitPair(g.players[7].id, options[0].value)
+              : o.value,
+          ],
+          count: truth.count,
+        })),
       ].filter((lie) => lie && answerText(answer!, lie));
       assert.ok(lies.length);
       for (const lie of lies)
@@ -300,7 +325,11 @@ for (const [script, role, n] of INFORMATION) {
   void test(`${at}: the server’s own Storyteller may leave the truth unsaid`, () => {
     const { g, me } = night(script, role, n, 'feared');
     const { c, answer } = form(g);
-    if (answer!.kind === 'fields' && role !== 'guardianangel') return;
+    if (
+      answer!.kind === 'fields' &&
+      !['guardianangel', 'starcrossed'].includes(role)
+    )
+      return;
     g.director = {} as Game['director'];
     const by = structuredClone(g);
     hmsResolve(
@@ -309,7 +338,7 @@ for (const [script, role, n] of INFORMATION) {
       { ...c, info: '' },
       2,
     );
-    const truth = answer!.truths[seatsKey(seatsOf(g, c))];
+    const truth = truthFor(answer!, seatsOf(g, c), c);
     const same = structuredClone(g);
     hmsResolve(
       same,
@@ -324,9 +353,9 @@ for (const [script, role, n] of INFORMATION) {
 
 // Exactly one of the three registers as Evil.
 function trio(g: Game, c: Command): Command {
-  const evil = g.players.find((p) => p.role === 'sunspot')!;
+  const evil = g.players.find((p) => p.role === 'blackhole')!;
   const good = g.players.filter((p) =>
-    ['halo', 'eclipse', 'comet'].includes(p.role),
+    ['halo', 'insomniac', 'comet'].includes(p.role),
   );
   return { ...c, star1: evil.id, star2: good[0].id, star3: good[1].id };
 }
@@ -334,7 +363,7 @@ function trio(g: Game, c: Command): Command {
 void test('a feared Lamplighter is suggested the opposite answer, and hears the one that was settled', () => {
   const { g } = night('horrorsPlus', 'apothecary', 2, 'feared');
   const { c, answer } = form(g);
-  const truth = answer!.truths[seatsKey(seatsOf(g, c))];
+  const truth = truthFor(answer!, seatsOf(g, c), c);
   assert.deepEqual(truth, { values: ['No'] });
   assert.deepEqual(suggestedAnswer(answer!, truth), { values: ['Yes'] });
   const g2 = run(g, { ...c, info: 'Yes' });
@@ -344,7 +373,7 @@ void test('a feared Lamplighter is suggested the opposite answer, and hears the 
 void test('a feared Tracker’s true visits are shown and no name is suggested', () => {
   const { g } = night('horrorsPlus', 'tracker', 2, 'feared');
   const { c, answer } = form(g);
-  const truth = answer!.truths[seatsKey(seatsOf(g, c))];
+  const truth = truthFor(answer!, seatsOf(g, c), c);
   assert.deepEqual(truth.values, [g.players[2].id, g.players[0].id]);
   assert.equal(suggestedAnswer(answer!, truth), null);
   assert.equal(answerText(answer!, null), '');
@@ -354,9 +383,11 @@ void test('a feared Tracker’s true visits are shown and no name is suggested',
   );
 });
 
-void test('a Good player who visits the Black Hole’s player must have their answer settled', () => {
+void test('a player who visits the one Phobos sits on must have their answer settled', () => {
   const { g } = night('celestialsPlus', 'halo', 2);
-  hms(g).blackhole = { target: g.players[2].id, night: 2 };
+  hms(g).phobos = [
+    { player: g.players[7].id, target: g.players[2].id, night: 2 },
+  ];
   const { c, answer } = form(g);
   assert.equal(answer!.fails, false);
   assert.deepEqual(answer!.fearedAt, [3]);

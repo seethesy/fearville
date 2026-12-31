@@ -1,7 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { CrossedPicture } from './table-marks/crossed-picture';
+import { CometLine } from './comet-line';
 import type { GameView } from '@/lib/game/view';
+import { useTutorialBlocker } from '@/components/tutorials/provider';
 import {
   Dialog,
   DialogContent,
@@ -55,6 +57,8 @@ export function TableDawn({
   held?: boolean;
 }) {
   const announcement = game.dawnAnnouncement;
+  // A tutorial over this dialog would be hidden from a screen reader.
+  useTutorialBlocker('dawn-dialog', unread);
   return (
     <Dialog
       open={!held && unread}
@@ -92,6 +96,9 @@ export function TableDawn({
           })}
         </div>
         <p>Died during the night.</p>
+        {announcement?.comets?.map((found) => (
+          <CometLine found={found} key={found.player} />
+        ))}
         <button className="primary full" onClick={dismiss}>
           Continue to the town
         </button>

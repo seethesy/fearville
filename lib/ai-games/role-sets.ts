@@ -6,7 +6,7 @@ import { setupsFor, type AutomaticSetup } from '../game/storyteller/setups.ts';
 import {
   CURSES,
   fitsTable,
-  HOF_COUNTS,
+  TEAM_COUNTS,
   HOF_RETIRED_ROLES,
   role,
   scriptRoles,
@@ -35,7 +35,7 @@ export function countsFor(script: AiScript, players: number) {
   const [least, most] = PLAYERS[script];
   if (players < least || players > most) return null;
   const teams = standardCounts(script, players);
-  return teams && { teams, curses: HOF_COUNTS[players][1] };
+  return teams && { teams, curses: TEAM_COUNTS[players][1] };
 }
 export type Counted = {
   /** The team's id, or `curses`. */

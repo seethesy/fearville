@@ -18,9 +18,9 @@ export {
   seats,
   livingNeighbors,
   seatNeighbors,
+  duskNeighbors,
   evilDistance,
   nightmareRedirect,
-  heldMarks,
   polestarShielded,
   usageHolder,
   werewolfCap,
@@ -57,6 +57,7 @@ export {
 export { suggestions, astrologistSuggestion } from './hms/suggestions.ts';
 export { hmsResolve } from './rules/resolve.ts';
 export { fateweaverFor, preventedBy, resolveDeath } from './rules/death.ts';
-export { celestialDrunkOptions, redGiantOptions } from './hms/death.ts';
+export { celestialDrunkOptions } from './hms/celestial.ts';
+export { redGiantOptions } from './hms/death.ts';
 export { hmsDawn, hmsWinHints } from './rules/dawn.ts';
 export { hmsAction, scriptRoleOptions } from './rules/actions.ts';

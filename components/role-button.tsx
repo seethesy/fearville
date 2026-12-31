@@ -38,6 +38,8 @@ export type RoleButtonProps = {
   script?: string;
   /** Chosen: filled with its colour, and `aria-pressed` (or `aria-checked`). */
   selected: boolean;
+  /** How often it is chosen: more than once shows as "×2" beside the name. */
+  times?: number;
   onSelect: () => void;
   disabled?: boolean;
   /** Can't be chosen here: dashed and greyed, with `reason` on its card. */
@@ -56,6 +58,7 @@ export function RoleButton({
   curse = false,
   script,
   selected,
+  times = 1,
   onSelect,
   disabled = false,
   blocked = false,
@@ -161,7 +164,10 @@ export function RoleButton({
         className="role-button fit-box notched"
         data-team={team}
         data-blocked={blocked || undefined}
-        aria-label={k ? curseLabel(k) : name}
+        aria-label={
+          (k ? curseLabel(k) : name) +
+          (times > 1 ? `, chosen ${times} times` : '')
+        }
         aria-describedby={
           [meta && metaId, open && cardId].filter(Boolean).join(' ') ||
           undefined
@@ -196,6 +202,11 @@ export function RoleButton({
           <CurseIcon curse={id} tone="team" />
         )}
         <FitName name={name} className="role-button-name" hidden />
+        {times > 1 && (
+          <span className="role-button-times figure" aria-hidden="true">
+            ×{times}
+          </span>
+        )}
         {/* The button's own name says it to a screen reader; the space keeps
             the two words apart in what is shown. */}
         {k && ' '}

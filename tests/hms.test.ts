@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import {
   newGame,
   newPlayer,
   cursedCount,
+  curseKeys,
+  ownCurses,
   standardCounts,
   scriptRoles,
   HMS_RETIRED_ROLES,
   type Game,
-  type Curse,
 } from '../lib/game/types.ts';
 import { execute, tasks, nightChoiceTask } from '../lib/game/engine.ts';
 import { view } from '../lib/game/view.ts';
@@ -18,230 +18,24 @@ import { pendingDeath, livingNeighbors } from '../lib/game/hms.ts';
 import { roleTips } from '../lib/game/role-tips.ts';
 import { savedGame } from '../lib/game/saved-state.ts';
 import { HMS_ROLES, HMS_FIRST, HMS_OTHER, role } from '../lib/game/types.ts';
-import { settled } from './night-answer.ts';
 import { nightOrWinner } from './end-day.ts';
-import { tonightPicks } from '../lib/staging/fixtures.ts';
-
-const host = { id: 'host', host: true };
-let clock = 0;
-const later = () => (clock += 1000);
-// Storyteller night actions wait for the night-choice window to close,
-// including a choice that opened mid-night on its own timer.
-const after = (g: Game) =>
-  (clock =
-    Math.max(
-      clock,
-      g.nightChoiceDeadline ?? 0,
-      ...Object.values(g.nightChoiceDeadlines ?? {}),
-    ) + 1000);
-
-// Seat order follows the role list. Curses: [seat index, curse]; a Fractured
-// player's second role is `fractured`, and each night starts with the dealt
-// one unless `prepare` picks the other. Fixtures start with a rules override,
-// so a table need not match the standard counts.
-const FILLERS = ['polestar', 'eclipse', 'halo', 'quasar', 'comet', 'oracle'];
-function game(
-  roles: string[],
-  curses: Record<number, Curse> = {},
-  fractured = '',
-  prepare?: (g: Game) => void,
-) {
-  clock = 0;
-  const g = newGame('HMS', 'Host');
-  // Standard seats 5-10 with no Plus-only roles; Plus seats 8-20.
-  g.script =
-    roles.length > 10 || roles.some((r) => role(r)?.plus)
-      ? 'celestialsPlus'
-      : 'holyMoonStars';
-  g.players = roles.map((r, i) => ({
-    ...newPlayer('P' + (i + 1), i + 1),
-    role: r,
-    shown: r,
-  }));
-  // A Plus fixture below 8 gets dead Villagers after the list, so the
-  // listed seats keep their numbers and the extras never act.
-  for (const extra of FILLERS)
-    if (
-      g.script === 'celestialsPlus' &&
-      g.players.length < 8 &&
-      !roles.includes(extra)
-    )
-      g.players.push({
-        ...newPlayer('X' + (g.players.length + 1), g.players.length + 1),
-        role: extra,
-        shown: extra,
-        alive: false,
-      });
-  for (const [i, k] of Object.entries(curses)) {
-    const p = g.players[Number(i)];
-    p.curse = k;
-    if (k === 'fractured')
-      Object.assign(p, { fractured, fracturedNext: p.role });
-  }
-  const used = g.players.flatMap((p) => [p.role, p.fractured ?? '']);
-  g.bluffs =
-    g.players.length >= 7
-      ? HMS_ROLES.filter((r) => r.team === 'townsfolk' && !used.includes(r.id))
-          .slice(0, 3)
-          .map((r) => r.id)
-      : [];
-  prepare?.(g);
-  execute(
-    g,
-    host,
-    { action: 'start', override: true, reason: 'testing' },
-    later(),
-  );
-  return g;
-}
-const P = (g: Game, n: number) => g.players[n - 1];
-const order = (g: Game) =>
-  tasks(g).map(
-    (t) =>
-      t.key.split(':')[0] +
-      (t.player && t.player !== 'storyteller'
-        ? ':' + g.players.find((p) => p.id === t.player)!.seat
-        : t.player
-          ? ':ST'
-          : ''),
-  );
-function choose(g: Game, seat: number, c: Record<string, unknown>) {
-  const p = P(g, seat);
-  const t = nightChoiceTask(g, p.id);
-  assert.ok(t, `seat ${seat} has a night choice`);
-  const deadline = view(g, { id: p.id, host: false }, 1, clock).nightChoice
-    ?.deadline;
-  assert.ok(deadline, `seat ${seat} has an active deadline`);
-  return execute(
-    g,
-    { id: p.id, host: false },
-    { action: 'nightChoice', task: t.key, round: t.round, ...c },
-    deadline - 1,
-  );
-}
-// Confirms the current task with the form's defaults, as a Storyteller would,
-// filling in targets for players who did not choose.
-function resolve(g: Game, c: Record<string, unknown> = {}) {
-  const t = tasks(g).find((t) => !t.done)!;
-  assert.ok(t, 'a night task remains');
-  const choice = g.nightChoices?.[t.key];
-  const control = view(g, host, 1, clock).controls.find(
-    (x) => x.action === 'night',
-  )!;
-  const base: Record<string, unknown> = Object.fromEntries(
-    control.fields.map((f) => [f.key, f.value ?? '']),
-  );
-  Object.assign(base, {
-    action: 'night',
-    task: t.key,
-    choiceId: choice?.id ?? '',
-    poisonAcknowledged: true,
-  });
-  const keys = ['target', 'target2', 'target3'].filter((k) => k in base);
-  const others = g.players.filter((p) => p.alive && p.id !== t.player);
-  if (
-    ![
-      'gravedigger',
-      'priest',
-      'necromancer',
-      'werewolf',
-      'illomen',
-      'quasar',
-      'comet',
-      'medium',
-    ].includes(t.role)
-  )
-    keys.forEach((k, i) => {
-      if (!base[k])
-        base[k] = t.role === 'medium' ? g.hms!.nightStartDead[0] : others[i].id;
-    });
-  return execute(
-    g,
-    host,
-    settled(g, { ...base, ...c, action: 'night' }, clock),
-    after(g),
-  );
-}
-// Tasks that would kill or infect are skipped unless a player chose.
-const HARMFUL = ['miasma', 'grimreaper', 'werewolf', 'nightmare'];
-function step(g: Game) {
-  const t = tasks(g).find((t) => !t.done)!;
-  const control = view(g, host, 1, clock).controls.find(
-    (x) => x.action === 'night',
-  )!;
-  // A Fractured player is told their dealt role.
-  if (t.role === 'fractured')
-    return resolve(g, {
-      role: g.players.find((p) => p.id === t.player)!.role,
-    });
-  if (
-    HARMFUL.includes(t.role) &&
-    !g.nightChoices?.[t.key] &&
-    control.fields.some((f) => f.key === 'target')
-  )
-    return execute(
-      g,
-      host,
-      { action: 'nightSkip', reason: 'no choice in test' },
-      after(g),
-    );
-  return resolve(g);
-}
-function deaths(g: Game, c: Record<string, unknown> = {}) {
-  const d = pendingDeath(g)!;
-  assert.ok(d, 'a death is pending');
-  return execute(
-    g,
-    host,
-    { action: 'resolveDeath', death: d.id, ...c },
-    later(),
-  );
-}
-function finishNight(g: Game) {
-  while (tasks(g).some((t) => !t.done)) {
-    if (pendingDeath(g)) deaths(g);
-    else step(g);
-  }
-  while (pendingDeath(g)) deaths(g);
-  execute(g, host, { action: 'dawn' }, after(g));
-}
-function toNight(g: Game, execution?: number) {
-  execute(
-    g,
-    host,
-    { action: 'overridePhase', phase: 'dayReview', reason: 'testing' },
-    later(),
-  );
-  if (execution) {
-    execute(
-      g,
-      host,
-      {
-        action: 'execute',
-        target: P(g, execution).id,
-        override: true,
-        reason: 'testing',
-      },
-      later(),
-    );
-    while (pendingDeath(g)) deaths(g);
-  }
-  execute(
-    g,
-    host,
-    {
-      action: 'finishDay',
-      ...tonightPicks(g),
-      override: true,
-      reason: 'testing',
-      ruling: 'continue',
-    },
-    later(),
-  );
-  assert.equal(g.phase, 'night');
-}
-const lastMessage = (g: Game, seat: number) =>
-  g.messages.filter((m) => m.to === P(g, seat).id).at(-1)?.text ?? '';
+import {
+  host,
+  clock,
+  later,
+  after,
+  game,
+  P,
+  order,
+  choose,
+  resolve,
+  step,
+  deaths,
+  finishNight,
+  toNight,
+  lastMessage,
+  upTo,
+} from './celestials.ts';
 
 const EIGHT = [
   'stargazer',
@@ -329,19 +123,21 @@ void test('Night 1 information and visits feed the Insomniac', () => {
   assert.match(lastMessage(g, 2), /The stars show you the Stargazer/);
   resolve(g);
   assert.match(lastMessage(g, 4), /nearest Evil player is 3 seats/);
-  // With no phone answer the Storyteller records the invocation.
-  resolve(g, { invoke: 'yes', neighbor: P(g, 4).id });
-  assert.match(lastMessage(g, 5), /Nightmare, Miasma/);
-  assert.deepEqual(g.hms!.prophecy, {
-    night: 2,
-    players: [P(g, 5).id, P(g, 4).id],
+  // With no phone answer the Storyteller records the names.
+  resolve(g, {
+    invoke: 'yes',
+    g1role: 'halo',
+    g2role: 'comet',
+    g3role: 'gravedigger',
+    learn: 'gravedigger:' + P(g, 3).id,
   });
+  assert.equal(lastMessage(g, 5), 'P3 is the Gravedigger.');
   resolve(g);
   assert.equal(g.hms!.infected!.target, P(g, 6).id);
   resolve(g);
   assert.match(
     lastMessage(g, 6),
-    /Visited by: P1, P8\. Neighbors who visited someone: 0/,
+    /Visited by: P1, P8\. Living neighbors who visited someone: 0/,
   );
   execute(g, host, { action: 'dawn' }, after(g));
   assert.equal(g.phase, 'discovery');
@@ -388,7 +184,13 @@ void test('Werewolf deaths wait until after the Insomniac, then pass through pre
     target: P(g, 2).id,
     target2: P(g, 4).id,
   });
-  assert.deepEqual(order(g), ['werewolf:8', 'stargazer:2', 'insomniac:3']);
+  assert.deepEqual(order(g), [
+    'prophet:6',
+    'werewolf:8',
+    'stargazer:2',
+    'insomniac:3',
+  ]);
+  resolve(g);
   resolve(g);
   assert.equal(g.hms!.deathQueue.length, 2);
   assert.equal(pendingDeath(g), null);
@@ -407,78 +209,6 @@ void test('Werewolf deaths wait until after the Insomniac, then pass through pre
   assert.deepEqual(g.dawnAnnouncement!.names, ['P4']);
 });
 
-function dayExecute(g: Game, seat: number, c: Record<string, unknown> = {}) {
-  execute(
-    g,
-    host,
-    { action: 'overridePhase', phase: 'dayReview', reason: 'testing' },
-    later(),
-  );
-  execute(
-    g,
-    host,
-    {
-      action: 'execute',
-      target: P(g, seat).id,
-      override: true,
-      reason: 'testing',
-    },
-    later(),
-  );
-  while (pendingDeath(g)) deaths(g, c);
-  execute(
-    g,
-    host,
-    { action: 'finishDay', override: true, reason: 'testing' },
-    later(),
-  );
-}
-void test('the Celestial saves only the first Good player who would die by day', () => {
-  const g = game([
-    'celestial',
-    'astronaut',
-    'insomniac',
-    'prophet',
-    'medium',
-    'astrophage',
-    'grimreaper',
-  ]);
-  finishNight(g);
-  execute(
-    g,
-    host,
-    { action: 'overridePhase', phase: 'dayReview', reason: 'testing' },
-    later(),
-  );
-  execute(
-    g,
-    host,
-    {
-      action: 'execute',
-      target: P(g, 2).id,
-      override: true,
-      reason: 'testing',
-    },
-    later(),
-  );
-  assert.match(
-    view(g, host, 1, clock).controls.find((c) => c.action === 'resolveDeath')!
-      .description,
-    /Celestial/,
-  );
-  deaths(g);
-  assert.equal(P(g, 2).alive, true);
-  assert.equal(P(g, 1).used, true, 'the shield is spent');
-  execute(
-    g,
-    host,
-    { action: 'finishDay', override: true, reason: 'testing' },
-    later(),
-  );
-  finishNight(g);
-  dayExecute(g, 3);
-  assert.equal(P(g, 3).alive, false, 'the second Good player dies');
-});
 void test('an executed Celestial makes a picked Villager Drunk and fears nobody', () => {
   const g = game([
     'celestial',
@@ -539,26 +269,66 @@ void test('an executed Celestial makes a picked Villager Drunk and fears nobody'
   toNight(g);
   assert.equal(P(g, 4).curse, 'drunk', 'the Drunk curse stays');
 });
-void test('the Astrologist sees 5 different in-play Villager roles over nights 1 to 5', () => {
-  const g = game(EIGHT);
-  for (let night = 1; night <= 5; night++) {
-    assert.ok(
-      tasks(g).some((t) => t.role === 'astrologist'),
-      `night ${night}`,
-    );
+void test('the Astrologist learns a new in-play Villager role every night until none is left', () => {
+  const g = game([
+    'stargazer',
+    'astrologist',
+    'gravedigger',
+    'astronaut',
+    'prophet',
+    'insomniac',
+    'halo',
+    'eclipse',
+    'nightmare',
+    'miasma',
+  ]);
+  const others = g.players
+    .map((p) => p.role)
+    .filter((r) => r !== 'astrologist' && role(r)?.team === 'townsfolk');
+  // A dead player's role still counts, a departed player's does not.
+  P(g, 7).alive = P(g, 7).publicAlive = false;
+  P(g, 8).departed = true;
+  const learnable = others.filter((r) => r !== 'eclipse');
+  const answers: string[] = [];
+  for (let night = 1; night <= learnable.length + 1; night++) {
+    assert.equal(g.night, night);
     finishNight(g);
+    answers.push(
+      g.messages
+        .filter((m) => m.to === P(g, 2).id && /The stars show/.test(m.text))
+        .at(-1)!.text,
+    );
     toNight(g);
   }
   const seen = g.hms!.astrologist[P(g, 2).id];
-  assert.equal(seen.length, 5);
-  assert.equal(new Set(seen).size, 5);
-  assert.ok(!seen.includes('astrologist'));
-  const inPlay = g.players.map((p) => p.role);
-  assert.ok(
-    seen.every((r) => inPlay.includes(r) && role(r)?.team === 'townsfolk'),
+  assert.ok(seen.length > 5, 'learns past Night 5');
+  assert.deepEqual([...seen].sort(), [...learnable].sort());
+  assert.equal(answers.at(-1), 'The stars show you nothing tonight.');
+  assert.equal(answers.filter((a) => /nothing/.test(a)).length, 1);
+  // The Storyteller's step says that nothing is left.
+  upTo(g, 'astrologist');
+  assert.match(
+    view(g, host, 1, clock).controls.find((c) => c.action === 'night')!
+      .description!,
+    /no villager role is left to show/i,
   );
-  assert.equal(g.night, 6);
-  assert.ok(!tasks(g).some((t) => t.role === 'astrologist'));
+  // A Villager role that comes into play later can still be learned.
+  P(g, 9).role = P(g, 9).shown = 'polestar';
+  resolve(g);
+  assert.match(lastMessage(g, 2), /The stars show you the Sunlight\./);
+});
+void test('a Gravedigger who took the Astrologist’s ability keeps their own list', () => {
+  const g = game(AFTERLIFE.map((r) => (r === 'halo' ? 'astrologist' : r)));
+  finishNight(g);
+  const source = g.hms!.astrologist[P(g, 4).id];
+  assert.equal(source.length, 1);
+  toNight(g, 4);
+  choose(g, 1, { target: P(g, 4).id });
+  finishNight(g);
+  toNight(g);
+  finishNight(g);
+  assert.equal(g.hms!.astrologist[P(g, 1).id].length, 1);
+  assert.deepEqual(g.hms!.astrologist[P(g, 4).id], source);
 });
 void test('the Stargazer learns every non-hidden visitor to the watched player from night 2', () => {
   const g = game([
@@ -593,7 +363,7 @@ void test('the Stargazer learns every non-hidden visitor to the watched player f
   resolve(g);
   assert.match(lastMessage(g, 1), /P3 was visited tonight by: P7, P8\./);
 });
-void test('Grim Reaper marks and reaps on confirmation; the Astrophage ends the day', () => {
+void test('Shinigami marks and reaps on confirmation; the Astrophage ends the day', () => {
   const g = game([
     'astronaut',
     'insomniac',
@@ -621,7 +391,7 @@ void test('Grim Reaper marks and reaps on confirmation; the Astrophage ends the 
   assert.equal(P(g, 2).publicAlive, false);
   const astro = { id: P(g, 7).id, host: false };
   execute(g, astro, { action: 'astrophage', confirm: true }, later());
-  assert.equal(g.phase, 'night');
+  assert.equal(g.phase, 'dayReview');
   assert.ok(
     g.messages.some((m) => m.to === 'all' && /day ends early/.test(m.text)),
   );
@@ -631,7 +401,7 @@ void test('Grim Reaper marks and reaps on confirmation; the Astrophage ends the 
   );
 });
 
-void test('the Dreameater guesses once a night from Night 2; a saved player survives; the third miss kills it', () => {
+void test('the Dreameater guesses from Night 2; a saved player survives; the third miss kills it', () => {
   const g = game([
     'astronaut',
     'insomniac',
@@ -646,16 +416,6 @@ void test('the Dreameater guesses once a night from Night 2; a saved player surv
   finishNight(g);
   toNight(g);
   assert.equal(g.night, 2);
-  assert.throws(
-    () =>
-      choose(g, 8, {
-        guesses: [
-          { player: P(g, 1).id, role: 'astronaut' },
-          { player: P(g, 2).id, role: 'insomniac' },
-        ],
-      }),
-    /at most 1 guess/,
-  );
   // A correct guess on the Eclipse's player kills nobody.
   choose(g, 5, { target: P(g, 1).id });
   choose(g, 8, { guesses: [{ player: P(g, 1).id, role: 'astronaut' }] });
@@ -748,102 +508,22 @@ void test('Medium opens a private channel, grants a dead player their ability, a
   );
 });
 
-// The Prophet's optional Night 1 invocation and its Night 2 cost.
-const PROPHECY = [
-  'eclipse',
-  'astronaut',
-  'insomniac',
-  'prophet',
-  'halo',
-  'polestar',
-  'nightmare',
-  'miasma',
-];
-const prophetTask = (g: Game) => {
-  while (tasks(g).find((t) => !t.done)!.role !== 'prophet') step(g);
-};
-void test('an invoked Prophet learns the Evil roles; on Night 2 they and the chosen neighbor face deaths the Eclipse can stop', () => {
-  const g = game(PROPHECY);
-  choose(g, 4, {});
-  prophetTask(g);
-  // The Storyteller must pick the neighbor.
-  assert.throws(() => resolve(g), /living neighbors/);
-  assert.throws(() => resolve(g, { neighbor: P(g, 7).id }), /living neighbors/);
-  // The player's answer stands.
-  assert.throws(
-    () => resolve(g, { invoke: 'no', neighbor: P(g, 3).id }),
-    /invoked the prophecy/,
-  );
-  resolve(g, { neighbor: P(g, 5).id });
-  assert.match(
-    lastMessage(g, 4),
-    /Haunt and Horror characters in play: Nightmare, Miasma/,
-  );
-  // Undo restores the script state.
-  execute(g, host, { action: 'undo' }, later());
-  assert.equal(g.hms!.prophecy, undefined);
-  resolve(g, { neighbor: P(g, 3).id });
-  assert.deepEqual(g.hms!.prophecy, {
-    night: 2,
-    players: [P(g, 4).id, P(g, 3).id],
-  });
-  finishNight(g);
-  assert.ok(P(g, 4).alive && P(g, 3).alive, 'nobody dies on Night 1');
-  toNight(g);
-  assert.deepEqual(
-    g.hms!.deathQueue.map((d) => [d.player, d.cause, d.night]),
-    [
-      [P(g, 4).id, 'the prophecy', true],
-      [P(g, 3).id, 'the prophecy', true],
-    ],
-  );
-  choose(g, 1, { target: P(g, 3).id });
-  finishNight(g);
-  assert.equal(P(g, 4).alive, false);
-  assert.equal(P(g, 3).alive, true, 'the Eclipse saves the neighbor');
-  assert.equal(g.hms!.prophecy, undefined);
-});
-void test('an un-invoked or impaired Prophet schedules no cost', () => {
-  const g = game(PROPHECY);
-  choose(g, 4, { pass: true });
-  prophetTask(g);
-  resolve(g);
-  assert.equal(lastMessage(g, 4), 'You keep your prophecy to yourself.');
-  assert.equal(g.hms!.prophecy, undefined);
-  finishNight(g);
-  toNight(g);
-  assert.ok(!g.hms!.deathQueue.some((d) => d.cause === 'the prophecy'));
-  // A Drunk Prophet may be told anything, and nothing is scheduled.
-  const drunk = game(PROPHECY, { 3: 'drunk' });
-  choose(drunk, 4, {});
-  prophetTask(drunk);
-  resolve(drunk, { info: 'Sunspot, Grim Reaper' });
-  assert.match(lastMessage(drunk, 4), /Sunspot, Grim Reaper/);
-  assert.equal(drunk.hms!.prophecy, undefined);
-  // The Storyteller has no Prophet reveal control any more.
-  assert.ok(
-    !view(drunk, host, 1, clock).controls.some(
-      (c) => (c.action as string) === 'prophetReveal',
-    ),
-  );
-});
-
 // ---------------------------------------------- setup, curses and retired
 // roles
 
-// The standard rows: Villagers (incl. Cursed), Cursed, Haunts, Horrors.
+// The standard rows: Villagers (incl. Cursed), Cursed, Travelers, Haunts,
+// Horrors.
 const ROWS: Record<number, number[]> = {
-  5: [3, 0, 1, 1],
-  7: [5, 1, 1, 1],
-  10: [7, 2, 2, 1],
-  15: [11, 3, 3, 1],
-  18: [13, 3, 4, 1],
-  20: [14, 4, 5, 1],
+  5: [3, 0, 0, 1, 1],
+  7: [5, 1, 0, 1, 1],
+  10: [7, 2, 1, 1, 1],
+  15: [9, 1, 2, 3, 1],
+  18: [11, 3, 3, 3, 1],
+  20: [12, 4, 3, 4, 1],
 };
 void test('each table size needs its curses, Haunts and Horrors before dealing', () => {
-  for (const [n, [villagers, cursed, haunts, horrors]] of Object.entries(
-    ROWS,
-  )) {
+  for (const [n, row] of Object.entries(ROWS)) {
+    const [villagers, cursed, travelers, haunts, horrors] = row;
     const g = newGame('HMS', 'Host');
     g.script = Number(n) > 10 ? 'celestialsPlus' : 'holyMoonStars';
     g.players = Array.from({ length: Number(n) }, (_, i) =>
@@ -852,23 +532,25 @@ void test('each table size needs its curses, Haunts and Horrors before dealing',
     assert.deepEqual(standardCounts(g.script, Number(n)), {
       townsfolk: villagers,
       outsider: 0,
-      traveler: 0,
+      traveler: travelers,
       minion: haunts,
       demon: horrors,
     });
-    assert.equal(cursedCount(g), cursed);
+    assert.equal(ownCurses(g), cursed);
     const issues = view(g, host, 1, 1).issues.join(' ');
     assert.match(
       issues,
       new RegExp(
-        `Expected ${villagers} Villagers${cursed ? ` \\(${cursed} Cursed\\)` : ''}, ${haunts} Haunts?`,
+        `Expected ${villagers} Villagers${cursed ? ` \\(${cursed} Cursed\\)` : ''}, ${travelers} Travelers?, ${haunts} Haunts?`,
       ),
     );
     randomizeRoles(g, 1, n);
-    if (cursed) {
+    // A Celestial in the set adds two.
+    const placed = cursed + (g.roleSet!.roles.includes('celestial') ? 2 : 0);
+    if (placed) {
       assert.throws(
         () => execute(g, host, { action: 'start' }, 2),
-        new RegExp(`Place exactly ${cursed} curses?`),
+        new RegExp(`Place exactly ${placed} curses?`),
       );
       // The start form has one field per curse of the role set.
       const form = view(g, host, 1, 1).controls.find(
@@ -877,15 +559,15 @@ void test('each table size needs its curses, Haunts and Horrors before dealing',
       assert.deepEqual(
         form.fields
           .filter((f) => f.key.startsWith('curse_'))
-          .map((f) => f.key.slice('curse_'.length))
+          .map((f) => f.key)
           .sort(),
-        [...g.roleSet!.curses].sort(),
+        curseKeys(g.roleSet!.curses).sort(),
       );
-      assert.equal(g.roleSet!.curses.length, cursed);
+      assert.equal(g.roleSet!.curses.length, placed);
     }
     execute(g, host, { ...storytellerPicks(g), action: 'start' }, 2);
     assert.equal(g.phase, 'night');
-    assert.equal(g.players.filter((p) => p.curse).length, cursed);
+    assert.equal(g.players.filter((p) => p.curse).length, placed);
   }
 });
 
@@ -1054,7 +736,7 @@ void test('a dead Vengeful player declares; a Good target dies, and of an Evil o
   assert.equal(P(g, 3).alive, false);
 });
 
-void test('a Sinful Villager registers as Evil to Divine Celestials checks', () => {
+void test('a Sinful Villager counts as Evil to Divine Celestials checks', () => {
   const g = game(
     ['astronaut', 'insomniac', 'stargazer', 'prophet', 'astrophage', 'miasma'],
     { 1: 'sinful' },
@@ -1143,30 +825,29 @@ void test('an Amnesiac gets generic prompts and raw results', () => {
 // The Villagers' text is the Standard and Plus script's, verbatim.
 const VILLAGER_TEXT: Record<string, string> = {
   astrologist:
-    'Each of the first five nights, learn a different Villager role in play, other than your own.',
+    'Every night, learn another Villager role in play, until you know them all.',
   astronaut:
-    'At the start of the game, learn how many seats away the nearest player who registers as Evil sits.',
+    'At the start of the game, learn how many seats away the nearest Evil player sits.',
   stargazer:
-    'At the start of the game, visit a player. Each night after, learn the names of players who visit them.',
+    'At the start of the game, visit a player. Every night after, learn the names of the players who visit them.',
   prophet:
-    'At the start of the game, you may invoke a prophecy. Learn which Haunts and Horror are in play. If you invoke it successfully, you and one of your neighbors will face death on Night 2.',
-  quasar:
-    'Twice per game, at night, visit a player. Learn whether they are a Villager.',
+    'Once per game, at night, name 3 Villager roles you think are in play. If you are right about any, learn who has one of them.',
+  quasar: 'Once per game, at night, learn who every player visited tonight.',
   insomniac:
-    'Each night, learn which players visited you and how many of your neighbors visited another player.',
+    'Every night, learn which players visited you and how many of your living neighbors visited someone else.',
   oracle:
-    'Every night after the first, visit a dead player. Learn their registered alignment.',
-  halo: 'Every night, visit a player. Learn how many of their living neighbors register as Evil.',
+    'Every night, choose 1 of 3 yes or no questions and learn the answer. You never see the same question twice.',
+  halo: 'Every night, visit a player. Learn how many of their living neighbors are Evil.',
   comet:
-    'Once per game, at night, visit a player. At dawn, everyone learns whether that player registers as Evil.',
+    'Once per game, at night, visit a player. At dawn, the Storyteller announces that player’s alignment to everyone.',
   eclipse:
     'Every night after the first, visit another player. Save them tonight.',
   guardianangel:
     'At the start of the game, the Storyteller chooses another Villager and tells you their role. The first time they die while you are alive, they return at the next dawn.',
   celestial:
-    'While you are alive, the first time another Good player would die during the day, they survive instead. If you are executed, the Storyteller makes one eligible uncursed Villager Drunk. Evil knows whether a Celestial is in play.',
+    'While you are alive, other Good players can’t die during the day. If you are executed, the Storyteller makes one Villager Drunk. Evil knows if a Celestial is in play, and 2 more Villagers start the game cursed.',
   polestar:
-    'Once per game, during the day, declare another player. They cannot be executed today.',
+    'Once per game, during the day, declare another player that cannot be executed today.',
 };
 void test('the Villagers use the script’s text', () => {
   for (const [id, want] of Object.entries(VILLAGER_TEXT)) {
@@ -1191,7 +872,7 @@ void test('the kept Haunts and Horrors have their own tips', () => {
       /Review your character/,
     );
 });
-void test('the Grim Reaper holds at most 3 marks; a reap kills them all, clears marks and names nobody', () => {
+void test('a reap kills every marked player, clears the marks and names nobody', () => {
   const g = game([
     'astronaut',
     'insomniac',
@@ -1211,13 +892,13 @@ void test('the Grim Reaper holds at most 3 marks; a reap kills them all, clears 
     assert.equal(P(g, seat).marked, true);
     toNight(g);
   }
-  assert.ok(!tasks(g).some((t) => t.role === 'grimreaper'), 'no 4th mark');
+  choose(g, 8, { target: P(g, 4).id });
   finishNight(g);
   const reaper = { id: P(g, 8).id, host: false };
   const before = g.log.length;
   execute(g, reaper, { action: 'reap', confirm: true }, later());
   while (pendingDeath(g)) deaths(g);
-  for (const seat of [1, 2, 3]) assert.equal(P(g, seat).alive, false);
+  for (const seat of [1, 2, 3, 4]) assert.equal(P(g, seat).alive, false);
   assert.ok(g.players.every((p) => !p.marked));
   const announced = [
     ...g.log.slice(before).filter((l) => l.public),
@@ -1225,7 +906,8 @@ void test('the Grim Reaper holds at most 3 marks; a reap kills them all, clears 
   ]
     .map((x) => x.text)
     .join(' ');
-  assert.doesNotMatch(announced, /P8|Grim Reaper/);
+  assert.doesNotMatch(announced, /P8|Shinigami|reap/);
+  assert.match(announced, /P4 died\. .*P1 dies\./);
   // Reaping is a day action.
   toNight(g);
   assert.throws(
@@ -1266,7 +948,7 @@ void test('the Astrophage’s day end names nobody, keeps a decided execution an
   const before = g.log.length;
   const astro = { id: P(g, 7).id, host: false };
   execute(g, astro, { action: 'astrophage', confirm: true }, later());
-  assert.equal(g.phase, 'night');
+  assert.equal(g.phase, 'dayReview');
   assert.equal(P(g, 1).alive, false, 'the decided execution happened');
   const announced = [
     ...g.log.slice(before).filter((l) => l.public),
@@ -1276,7 +958,7 @@ void test('the Astrophage’s day end names nobody, keeps a decided execution an
     .join(' ');
   assert.match(announced, /day ends early/);
   assert.doesNotMatch(announced, /P7|Astrophage/);
-  // With 4 living players it is refused.
+  // With 4 living players it is refused, whoever else has left the table.
   const h = game([
     'astronaut',
     'insomniac',
@@ -1288,7 +970,8 @@ void test('the Astrophage’s day end names nobody, keeps a decided execution an
     'grimreaper',
   ]);
   finishNight(h);
-  for (const seat of [1, 2, 3, 4]) P(h, seat).alive = false;
+  for (const seat of [1, 2]) P(h, seat).alive = false;
+  for (const seat of [3, 4]) P(h, seat).departed = true;
   assert.throws(
     () =>
       execute(
@@ -1410,45 +1093,6 @@ const SEEKERS = [
   'astrophage',
   'dreameater',
 ];
-void test('the Quasar checks on two nights only; a Sinful Villager is still a Villager', () => {
-  const g = game(SEEKERS);
-  P(g, 5).curse = 'sinful';
-  choose(g, 1, { target: P(g, 5).id });
-  finishNight(g);
-  assert.ok(
-    g.messages.some(
-      (m) => m.to === P(g, 1).id && m.text === 'P5 is a Villager.',
-    ),
-  );
-  toNight(g);
-  choose(g, 1, { target: P(g, 6).id });
-  finishNight(g);
-  assert.match(lastMessage(g, 1), /P6 is a Villager\./);
-  assert.equal(P(g, 1).uses, 2);
-  toNight(g);
-  assert.ok(!tasks(g).some((t) => t.role === 'quasar'), 'no third check');
-});
-void test('the Oracle visits only the dead and reads a dead Sinful Villager as Evil', () => {
-  const g = game(SEEKERS);
-  P(g, 6).curse = 'sinful';
-  assert.ok(!tasks(g).some((t) => t.role === 'oracle'), 'not on night 1');
-  finishNight(g);
-  toNight(g, 6);
-  assert.throws(
-    () => choose(g, 2, { target: P(g, 5).id }),
-    /eligible player/,
-    'a living player',
-  );
-  choose(g, 2, { target: P(g, 6).id });
-  finishNight(g);
-  assert.ok(
-    g.messages.some((m) => m.to === P(g, 2).id && m.text === 'P6 is Evil.'),
-  );
-  // A revived player is no longer dead.
-  P(g, 6).alive = P(g, 6).publicAlive = true;
-  toNight(g, 5);
-  assert.throws(() => choose(g, 2, { target: P(g, 6).id }), /eligible/);
-});
 void test('the Halo counts the visited player’s Evil living neighbors', () => {
   const g = game(SEEKERS);
   // P7 (Astrophage) and P5 (Astronaut) sit beside P6.
@@ -1470,13 +1114,10 @@ void test('the Comet’s reading is public at dawn, even when the Comet dies tha
   choose(g, 8, { guesses: [{ player: P(g, 4).id, role: 'comet' }] });
   finishNight(g);
   assert.equal(P(g, 4).alive, false);
-  assert.ok(
-    g.messages.some((m) => m.to === 'all' && /P7: Evil\./.test(m.text)),
-  );
   for (const p of g.players)
     assert.ok(
       view(g, { id: p.id, host: false }, 1, clock).messages.some((m) =>
-        /Comet’s light falls on P7: Evil/.test(m.text),
+        /^The Comet has identified P7 as Evil\.$/.test(m.text),
       ),
       p.name,
     );
@@ -1589,7 +1230,7 @@ void test('the Eclipse’s player survives a Horror kill; no self-visit, not on 
   assert.equal(P(g, 4).alive, true, 'the Eclipse saves them');
   assert.equal(P(g, 6).alive, false);
 });
-void test('the Polestar’s declaration is public, and its player leading the vote means no execution', () => {
+void test('the Sunlight’s declaration is public, and its player leading the vote means no execution', () => {
   const g = warded(2);
   finishNight(g);
   const star = { id: P(g, 4).id, host: false };
@@ -1604,7 +1245,7 @@ void test('the Polestar’s declaration is public, and its player leading the vo
       view(g, { id: p.id, host: false }, 1, clock).messages.some(
         (m) =>
           m.text ===
-          'P4 declares: I am the Polestar, and P5 can’t be executed today.',
+          'P4 declares: I am the Sunlight, and P5 can’t be executed today.',
       ),
       p.name,
     );
@@ -1623,7 +1264,7 @@ void test('the Polestar’s declaration is public, and its player leading the vo
   ];
   assert.throws(
     () => execute(g, host, { action: 'execute', target: P(g, 5).id }, later()),
-    /Polestar/,
+    /Sunlight/,
   );
   execute(g, host, { action: 'finishDay' }, later());
   assert.equal(g.phase, 'night');
@@ -1656,11 +1297,6 @@ const OMENS = [
 void test('the Sunspot, Black Hole and Ill Omen are Haunts', () => {
   for (const id of ['sunspot', 'blackhole', 'illomen'])
     assert.equal(role(id)?.team, 'minion');
-  assert.equal(
-    HMS_ROLES.filter((r) => r.team === 'minion').length,
-    7,
-    'seven Haunts, the Red Giant included',
-  );
 });
 void test('the Sunspot fears a living neighbor tonight and tomorrow', () => {
   const g = game(OMENS);
@@ -1673,26 +1309,6 @@ void test('the Sunspot fears a living neighbor tonight and tomorrow', () => {
   assert.equal(P(g, 3).poisoned, true, 'and tomorrow');
   toNight(g);
   assert.equal(P(g, 3).poisoned, false, 'until the next dusk');
-});
-void test('a Good visitor to the Black Hole’s player is feared before resolving; an Evil one is not', () => {
-  const g = game(OMENS);
-  choose(g, 7, { target: P(g, 5).id });
-  choose(g, 1, { target: P(g, 5).id });
-  choose(g, 8, { target: P(g, 5).id });
-  while (tasks(g).find((t) => !t.done)!.role !== 'halo') step(g);
-  assert.match(
-    view(g, host, 1, clock).controls.find((c) => c.action === 'night')!
-      .description!,
-    /Black Hole’s player/,
-  );
-  // Feared: the Storyteller may give any number.
-  resolve(g, { info: '2' });
-  assert.equal(P(g, 1).poisoned, true);
-  assert.match(lastMessage(g, 1), /^2 of P5/);
-  while (tasks(g).find((t) => !t.done)!.role !== 'miasma') step(g);
-  resolve(g);
-  assert.ok(!P(g, 8).poisoned, 'the Evil visitor is not feared');
-  assert.equal(g.hms!.infected!.target, P(g, 5).id);
 });
 void test('the Ill Omen curses an uncursed Villager from the next dawn, once per game', () => {
   const g = game(OMENS);
@@ -1719,19 +1335,19 @@ const EVIL_TEXT: Record<string, string> = {
   sunspot:
     'Every night, visit one of your living neighbors. They are feared tonight and tomorrow.',
   blackhole:
-    'Every night, visit a player. Every actual Good player who visits them tonight is feared that night.',
+    'At the start of the game, choose 1 Villager, or 2 in Plus. They are Sinful while you are alive.',
   illomen:
     'Once per game, at night, visit a player and choose a Curse. If they are an eligible uncursed Villager, they carry it for the rest of the game.',
   nightmare:
     'If you are executed, visit a player the next night. If they have an active night ability that selects players, learn their role and your Horror learns their identity and role. Once, on a later night, you may redirect one of their submitted visits to a player you choose. They are not told.',
   astrophage:
-    'Once per game, during the day, you may secretly end the day. Nominations stop at once. You cannot do this with four or fewer living players.',
+    'Once per game, during the day, you may secretly end the day at once. You can’t do this with 4 or fewer living players.',
   grimreaper:
-    'Each night, visit a player to mark them. Marks take effect at dawn. During the day, you may secretly reap: every marked player dies and all marks clear. You can hold at most three marks.',
+    'Every night, visit a player to mark them. During the day, you may secretly reap: every marked player dies. You may also mark any revived player without using your visit.',
   werewolf:
     'Every full moon night, visit up to two players to kill them in games of 8–10 players, or up to three in games of 11 or more. Full moons occur on Nights 3, 6, 9 and so on.',
   dreameater:
-    'Every night after the first, you may visit a player and guess their role. If correct, they die. If you reach three wrong guesses throughout the game, you die and Evil loses.',
+    'Every night after the first, visit any number of players and guess each one’s role. Everyone you guess correctly dies. After 3 wrong guesses in the game, you die and Evil loses.',
   miasma:
     'Each night, visit a player to infect them with plague. The next night, they face death and their actual Good neighbors are feared that night.',
 };
@@ -1806,7 +1422,7 @@ void test('an Eclipse-saved plague victim survives and their Good neighbors are 
   assert.equal(P(g, 2).alive, true);
   assert.ok(!g.dawnAnnouncement!.names.includes('P2'));
 });
-void test('a feared Grim Reaper’s reap kills nobody and still clears the marks', () => {
+void test('a feared Shinigami’s reap kills nobody and still clears the marks', () => {
   const g = game([
     'astronaut',
     'insomniac',
@@ -1864,20 +1480,6 @@ void test('the Horror learns the haunted role; the Nightmare moves the Werewolf 
     [P(g, 1).id, P(g, 2).id].sort(),
   );
 });
-void test('the Black Hole’s fear ends at dawn', () => {
-  const g = game(OMENS);
-  finishNight(g);
-  toNight(g);
-  choose(g, 7, { target: P(g, 3).id });
-  choose(g, 1, { target: P(g, 3).id });
-  // The Sunspot fears its other neighbor, not the Halo.
-  choose(g, 2, { target: P(g, 3).id });
-  while (tasks(g).find((t) => !t.done)!.role !== 'halo') step(g);
-  resolve(g);
-  assert.equal(P(g, 1).poisoned, true, 'feared tonight');
-  finishNight(g);
-  assert.equal(P(g, 1).poisoned, false, 'not tomorrow');
-});
 // ------------------------------------------------------------------- Plus
 // roles
 
@@ -1885,7 +1487,7 @@ const PLUS_NEW: Record<string, [string, string, string]> = {
   asterism: [
     'Constellation',
     'townsfolk',
-    'At the start of the game, learn three other players. Exactly one of them registers as Evil.',
+    'At the start of the game, learn 3 players. Exactly 1 of them is Evil.',
   ],
   nova: [
     'Nova',
@@ -1903,24 +1505,16 @@ const PLUS_NEW: Record<string, [string, string, string]> = {
     'Every night after the first, visit a player to kill them. Once per game, you may visit a second player to kill them that same night.',
   ],
 };
-void test('the four Plus roles have their text, an icon and a tip, in Plus only', () => {
-  const icons = readFileSync(
-    new URL('../components/role-icon.tsx', import.meta.url),
-    'utf8',
-  );
+void test('the Constellation, and three roles of older tables, have their text and a tip', () => {
   for (const [id, [name, team, text]] of Object.entries(PLUS_NEW)) {
     const r = role(id)!;
-    assert.deepEqual(
-      [r.name, r.team, r.description, r.plus],
-      [name, team, text, true],
-    );
-    assert.match(icons, new RegExp(`\\n  ${id}:`), `${id} icon`);
+    assert.deepEqual([r.name, r.team, r.description], [name, team, text]);
     assert.ok(roleTips('celestialsPlus', id).length, `${id} tip`);
   }
   // The retired Holy Moon and Stars Constellation still loads.
   assert.equal(role('constellation')?.team, 'outsider');
 });
-void test('the Constellation learns three other players, exactly one registering Evil (Sinful counts)', () => {
+void test('the Constellation learns three other players, exactly one counting as Evil (Sinful counts)', () => {
   const g = game(
     [
       'asterism',
@@ -1929,7 +1523,7 @@ void test('the Constellation learns three other players, exactly one registering
       'astronaut',
       'medium',
       'halo',
-      'blackhole',
+      'astrophage',
       'miasma',
     ],
     { 2: 'sinful' },
@@ -1949,7 +1543,7 @@ void test('the Constellation learns three other players, exactly one registering
   resolve(g, pick(3, 4, 5));
   assert.match(lastMessage(g, 1), /Exactly one of P3, P4 and P5 is Evil\./);
 });
-void test('the Nova saves both adjacent living seats; the Supernova kills from Night 2, twice once', () => {
+void test('the Nova saves the nearest living player on each side; the Supernova kills from Night 2, twice once', () => {
   const g = game([
     'insomniac',
     'astronaut',
@@ -1963,7 +1557,7 @@ void test('the Nova saves both adjacent living seats; the Supernova kills from N
   assert.ok(!tasks(g).some((t) => t.role === 'supernova'), 'no Night 1 kill');
   assert.ok(!tasks(g).some((t) => t.role === 'nova'), 'not on Night 1');
   finishNight(g);
-  // P4, the Nova's right-hand seat, is executed: the dead seat isn't skipped.
+  // P4, the Nova's right-hand seat, is executed: P5 is their neighbor now.
   toNight(g, 4);
   const supernova = { id: P(g, 8).id, host: false };
   assert.equal(view(g, supernova, 1, clock).nightChoice!.count, 2);
@@ -1971,7 +1565,7 @@ void test('the Nova saves both adjacent living seats; the Supernova kills from N
   choose(g, 8, { target: P(g, 2).id, target2: P(g, 5).id });
   finishNight(g);
   assert.equal(P(g, 2).alive, true, 'saved by the Nova');
-  assert.equal(P(g, 5).alive, false, 'beyond the dead seat: not saved');
+  assert.equal(P(g, 5).alive, true, 'saved past the dead seat');
   assert.equal(P(g, 8).used, true, 'the second kill is spent');
   toNight(g);
   assert.ok(!tasks(g).some((t) => t.role === 'nova'), 'once per game');
@@ -2030,28 +1624,38 @@ void test('the night orders match the Standard and Plus script', () => {
   assert.deepEqual(HMS_FIRST, [
     'minioninfo',
     'demoninfo',
+    'vayu',
+    'phobos',
+    'solareclipse',
     'sunspot',
     'blackhole',
+    'wukong',
     'illomen',
     'stargazer',
     'astrologist',
     'astronaut',
-    'prophet',
     'guardianangel',
+    'starcrossed',
     'asterism',
-    'quasar',
+    'prophet',
     'comet',
+    'oracle',
     'halo',
     'miasma',
     'grimreaper',
     'insomniac',
+    'quasar',
     'deaths',
   ]);
   assert.deepEqual(HMS_OTHER, [
     'plague',
     'nightmare',
+    'vayu',
+    'phobos',
+    'solareclipse',
     'sunspot',
     'blackhole',
+    'wukong',
     'illomen',
     'nightmarediscovery',
     'medium',
@@ -2060,11 +1664,13 @@ void test('the night orders match the Standard and Plus script', () => {
     'gravedigger',
     'priest',
     'necromancer',
-    'quasar',
+    'loki',
+    'prophet',
     'comet',
     'oracle',
     'halo',
     'astrologist',
+    'starcrossed',
     'miasma',
     'grimreaper',
     'werewolf',
@@ -2072,20 +1678,30 @@ void test('the night orders match the Standard and Plus script', () => {
     'supernova',
     'stargazer',
     'insomniac',
+    'quasar',
     'deaths',
   ]);
   // Only the day and passive roles have no night slot.
   const slotted = new Set([...HMS_FIRST, ...HMS_OTHER]);
   assert.deepEqual(
     HMS_ROLES.filter((r) => !slotted.has(r.id)).map((r) => r.id),
-    ['celestial', 'polestar', 'redgiant', 'astrophage'],
+    [
+      'polestar',
+      'celestial',
+      'amaterasu',
+      'redtulip',
+      'aurora',
+      'isis',
+      'astrophage',
+      'dyingstar',
+    ],
   );
   // A Fractured player is still told tonight's role first.
   const g = game(EIGHT, { 0: 'fractured' }, 'medium');
   assert.equal(order(g)[0], 'fractured:1');
 });
 // Edge cases the full-game runs found.
-void test('the Grim Reaper gets no task when every other living player is marked', () => {
+void test('the Shinigami gets no task when every other living player is marked', () => {
   const g = game([
     'astronaut',
     'insomniac',
@@ -2096,10 +1712,10 @@ void test('the Grim Reaper gets no task when every other living player is marked
   for (const p of g.players) p.marked = p.role !== 'grimreaper';
   assert.ok(!tasks(g).some((t) => t.role === 'grimreaper'));
 });
-void test('a Nightmare redirect onto a living player makes the Medium or Oracle visit harmless', () => {
+void test('a Nightmare redirect onto a living player makes the Medium’s visit harmless', () => {
   const g = game([
     'medium',
-    'oracle',
+    'halo',
     'stargazer',
     'insomniac',
     'astronaut',
@@ -2113,16 +1729,10 @@ void test('a Nightmare redirect onto a living player makes the Medium or Oracle 
   s.nightmareRedirectTarget = P(g, 4).id;
   s.nightmareRedirectNight = g.night;
   choose(g, 1, { target: P(g, 3).id });
-  choose(g, 2, { target: P(g, 3).id });
   while (tasks(g).find((t) => !t.done)!.role !== 'medium') step(g);
   resolve(g);
   assert.ok(!s.channel || s.channel.night !== g.night, 'no channel opens');
   assert.match(lastMessage(g, 1), /P3/, 'the Medium is told their own pick');
-  // The Oracle reads where the visit lands but is told their own pick.
-  s.nightmare.bound = P(g, 2).id;
-  while (tasks(g).find((t) => !t.done)!.role !== 'oracle') step(g);
-  resolve(g);
-  assert.match(lastMessage(g, 2), /^P3 is (Good|Evil)\./);
 });
 
 // --------------------------------------------------------------- Villager
@@ -2137,7 +1747,7 @@ void test('a Drunk or feared Guardian Angel’s ward stays dead', () => {
   assert.equal(P(g, 2).alive, false);
   assert.ok(!P(g, 1).used, 'the return is not spent');
 });
-void test('the Polestar declares another player; a Drunk Polestar’s declaration fails', () => {
+void test('the Sunlight declares another player; a Drunk Sunlight’s declaration fails', () => {
   const g = warded(2);
   finishNight(g);
   const star = { id: P(g, 4).id, host: false };
@@ -2163,20 +1773,134 @@ void test('the Polestar declares another player; a Drunk Polestar’s declaratio
   assert.equal(g.messages.at(-1)!.text, 'Nothing happens.');
   assert.equal(g.hms!.polestar, undefined, 'no shield');
 });
-void test('a living neighbor is an adjacent seat; dead seats are not skipped', () => {
+void test('a living neighbor is the nearest living player on each side, past dead seats', () => {
   const g = warded(2);
-  P(g, 3).alive = false;
-  assert.deepEqual(
-    livingNeighbors(g, P(g, 4)).map((p) => p.seat),
-    [5],
-  );
-  P(g, 3).alive = true;
-  assert.deepEqual(
-    livingNeighbors(g, P(g, 4))
+  const near = (n: number) =>
+    livingNeighbors(g, P(g, n))
       .map((p) => p.seat)
-      .sort((a, b) => a - b),
-    [3, 5],
+      .sort((a, b) => a - b);
+  assert.deepEqual(near(4), [3, 5]);
+  P(g, 3).alive = false;
+  assert.deepEqual(near(4), [2, 5], 'one dead seat');
+  P(g, 5).alive = P(g, 6).alive = false;
+  assert.deepEqual(near(4), [2, 7], 'dead seats on both sides');
+  // Two living players: the same one is nearest on both sides, once.
+  for (const n of [1, 2, 7]) P(g, n).alive = false;
+  assert.deepEqual(near(4), [8]);
+});
+
+// The Insomniac in seat 1 of a table where the seats in `dead` died before
+// tonight, and who went out tonight.
+function restless(dead: number[], went: [number, number, boolean?][]) {
+  const g = game([
+    'insomniac',
+    'halo',
+    'astronaut',
+    'eclipse',
+    'medium',
+    'gravedigger',
+    'astrophage',
+    'miasma',
+  ]);
+  finishNight(g);
+  for (const n of dead) P(g, n).alive = P(g, n).publicAlive = false;
+  toNight(g);
+  upTo(g, 'insomniac');
+  g.hms!.visits = went.map(([from, to, hidden]) => ({
+    from: P(g, from).id,
+    to: P(g, to).id,
+    role: 'x',
+    night: g.night,
+    ...(hidden && { hidden }),
+  }));
+  return g;
+}
+const insomniacHears = (g: Game) => {
+  resolve(g);
+  return lastMessage(g, 1);
+};
+void test('the Insomniac counts the nearest living player on each side who visited someone else', () => {
+  // Seat 8 is dead: seat 7 is the neighbor on that side, and seat 8 is not.
+  const g = restless(
+    [8],
+    [
+      [7, 3],
+      [8, 3],
+      [2, 1],
+    ],
   );
+  const form = view(g, host, 1, clock).controls.find(
+    (c) => c.action === 'night',
+  )!;
+  assert.match(
+    form.description!,
+    /Living neighbors: P2, P7\. Visited someone: P2, P7\./,
+    'the form names who was counted',
+  );
+  assert.equal(
+    insomniacHears(g),
+    'Visited by: P2. Living neighbors who visited someone: 2.',
+  );
+  // Dead seats on both sides.
+  assert.match(insomniacHears(restless([2, 3, 8], [[4, 5]])), /someone: 1\./);
+  // A visit to themselves and a hidden visit don't count.
+  assert.match(
+    insomniacHears(
+      restless(
+        [],
+        [
+          [2, 2],
+          [8, 3, true],
+        ],
+      ),
+    ),
+    /Visited by: nobody\. Living neighbors who visited someone: 0\./,
+  );
+  // Three living players, then two: the same player on both sides is one.
+  assert.match(
+    insomniacHears(
+      restless(
+        [2, 3, 5, 6, 7],
+        [
+          [4, 8],
+          [8, 4],
+        ],
+      ),
+    ),
+    /someone: 2\./,
+  );
+  assert.match(
+    insomniacHears(restless([2, 3, 4, 5, 6, 7], [[8, 3]])),
+    /someone: 1\./,
+  );
+});
+void test('the Halo looks past dead seats and counts who was alive when the night began', () => {
+  const g = game(
+    SEEKERS.map((r) => (r === 'oracle' ? 'eclipse' : r)),
+    { 0: 'sinful' },
+  );
+  finishNight(g);
+  // Seat 8 died before tonight, so seat 1's other neighbor is seat 7.
+  P(g, 8).alive = P(g, 8).publicAlive = false;
+  toNight(g);
+  choose(g, 3, { target: P(g, 1).id });
+  upTo(g, 'halo');
+  const form = () =>
+    view(g, host, 1, clock).controls.find((c) => c.action === 'night')!
+      .description!;
+  assert.match(form(), /Living neighbors of P1: P2, P7\. Evil: P7\./);
+  // Someone who dies earlier tonight still counts as living.
+  P(g, 7).alive = false;
+  resolve(g);
+  assert.match(lastMessage(g, 3), /^1 of P1’s living neighbors is Evil\./);
+  P(g, 7).alive = true;
+  finishNight(g);
+  // A Sinful Villager counts as Evil.
+  toNight(g);
+  choose(g, 3, { target: P(g, 2).id });
+  upTo(g, 'halo');
+  resolve(g);
+  assert.match(lastMessage(g, 3), /^1 of P2’s living neighbors is Evil\./);
 });
 
 // -------------------------------------------------------------- afterlife
@@ -2194,9 +1918,6 @@ const AFTERLIFE = [
   'astrophage',
   'miasma',
 ];
-const upTo = (g: Game, r: string) => {
-  while (tasks(g).find((t) => !t.done)!.role !== r) step(g);
-};
 // Night 1, then the day executes `seat`, then Night 2 begins.
 function afterlife(seat: number) {
   const g = game(AFTERLIFE);
@@ -2208,7 +1929,7 @@ function afterlife(seat: number) {
 void test('the afterlife roles use the script’s text', () => {
   const text: Record<string, string> = {
     gravedigger:
-      'Once per game, at night, visit a dead Villager. At dawn, you may adopt their eligible ability for the rest of the game, retaining your own role and alignment.',
+      'Once per game, at night, visit a dead Villager. From tomorrow, you have their ability for the rest of the game.',
     medium:
       'Once per game, at night after the first, visit a dead Villager. Tonight they may use an eligible night ability as if alive. You share a private chat with them until dawn.',
     priest:
@@ -2232,7 +1953,10 @@ void test('a Gravedigger adopts a dead Halo’s ability from the next night and 
   assert.deepEqual(P(g, 1).copy, { role: 'halo', from: P(g, 4).id });
   assert.equal(P(g, 1).role, 'gravedigger');
   assert.equal(P(g, 1).used, true);
-  assert.match(lastMessage(g, 1), /You adopt the Halo ability/);
+  assert.match(
+    lastMessage(g, 1),
+    /^You have the Halo ability for the rest of the game\.\n/,
+  );
   assert.equal(
     view(g, { id: P(g, 1).id, host: false }, 1, clock).character?.name,
     'Gravedigger',
@@ -2242,10 +1966,7 @@ void test('a Gravedigger adopts a dead Halo’s ability from the next night and 
   choose(g, 1, { target: P(g, 6).id });
   upTo(g, 'halo');
   resolve(g);
-  assert.match(
-    lastMessage(g, 1),
-    /living neighbors register as Evil|of P6’s living neighbors/,
-  );
+  assert.match(lastMessage(g, 1), /of P6’s living neighbors/);
 });
 void test('a Gravedigger can’t adopt a Medium, Priest, starting ability or a Haunt’s', () => {
   for (const seat of [3, 2, 6, 9]) {
@@ -2257,22 +1978,17 @@ void test('a Gravedigger can’t adopt a Medium, Priest, starting ability or a H
     assert.equal(P(g, 1).role, 'gravedigger');
   }
 });
-void test('an adopted Quasar shares the source’s checks', () => {
-  const g = game(AFTERLIFE);
-  choose(g, 5, { target: P(g, 4).id });
-  finishNight(g);
-  assert.equal(P(g, 5).uses, 1);
-  toNight(g, 5);
+void test('an adopted Quasar spends the source’s one use', () => {
+  const g = afterlife(5);
   choose(g, 1, { target: P(g, 5).id });
   finishNight(g);
   assert.equal(P(g, 1).copy?.role, 'quasar');
   toNight(g);
-  choose(g, 1, { target: P(g, 6).id });
+  choose(g, 1, {});
   finishNight(g);
-  assert.equal(P(g, 5).uses, 2, 'the source’s ledger');
-  assert.equal(P(g, 1).uses, undefined);
+  assert.equal(P(g, 5).used, true, 'the source’s ledger');
   toNight(g);
-  assert.ok(!order(g).includes('quasar:1'), 'no checks left');
+  assert.ok(!order(g).includes('quasar:1'), 'spent');
 });
 void test('the Medium reaches a dead Villager once; a dead Haunt gets nothing', () => {
   const g = afterlife(4);
@@ -2305,6 +2021,15 @@ void test('the Priest returns a dead Villager as themselves; a dead Haunt stays 
   finishNight(h);
   assert.equal(P(h, 9).alive, false);
   assert.equal(P(h, 2).used, true);
+  // One who leaves the table before the dawn does not come back.
+  const k = afterlife(4);
+  choose(k, 2, { target: P(k, 4).id });
+  while (tasks(k).find((t) => !t.done)!.role !== 'priest') step(k);
+  resolve(k);
+  P(k, 4).departed = true;
+  finishNight(k);
+  assert.equal(P(k, 4).alive, false);
+  assert.equal(k.hms!.revived, undefined);
 });
 void test('the Necromancer returns a dead Haunt as themselves; a dead Villager stays dead', () => {
   const g = afterlife(9);
@@ -2348,12 +2073,15 @@ void test('an Amnesiac Gravedigger adopts an ability without learning a role’s
   finishNight(g);
   assert.deepEqual(P(g, 1).copy, { role: 'halo', from: P(g, 4).id });
   const text = lastMessage(g, 1);
-  assert.match(text, /You adopt another player’s ability/);
+  assert.match(
+    text,
+    /^You have another player’s ability for the rest of the game\.$/,
+  );
   assert.doesNotMatch(text, /Gravedigger|Halo/);
   assert.ok(!text.includes(role('halo')!.description));
 });
 
-void test('an Amnesiac who declares that they are the Polestar uses the ability, and their control says no more than anybody’s', () => {
+void test('an Amnesiac who declares that they are the Sunlight uses the ability, and their control says no more than anybody’s', () => {
   const g = game(KEEPERS, { 3: 'amnesiac' }, '', (g) => {
     P(g, 1).charge = P(g, 2).id;
   });

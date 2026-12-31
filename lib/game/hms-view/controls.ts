@@ -1,8 +1,24 @@
 // Storyteller and player controls for Divine Celestials.
 import { type Game, type Actor, type Field, type Option } from '../types.ts';
-import { actsAs, stActor, team } from '../rules/shared.ts';
+import { actsAs, knownMarks, stActor, team } from '../rules/shared.ts';
+import { mayReap } from '../hms/actions.ts';
+import { holdsClaim } from '../rules/claims.ts';
 import { declarationControls } from '../rules/fields.ts';
+import { eclipsedToday } from '../hms/solar-eclipse.ts';
+import { choosing, undecided } from '../hms/red-tulip.ts';
+import { isisFields, overLimit } from '../hms/isis.ts';
+import { awaitingLover } from '../hms/star-crossed.ts';
+import { curseLabel } from '../rules/curses.ts';
+import { nameOf } from '../engine/shared.ts';
 import { check, select, none } from './fields.ts';
+const curseField = (curses: string[]) =>
+  select(
+    'curse',
+    'Curse to break',
+    curses.map((id) => ({ value: id, label: curseLabel(id) })),
+    '',
+    true,
+  );
 export function hmsControls(
   g: Game,
   a: Actor,
@@ -27,12 +43,71 @@ export function hmsControls(
     'voting',
     'dayReview',
   ].includes(g.phase);
-  const living = g.players.filter((p) => p.alive).length;
+  const living = g.players.filter((p) => p.alive && !p.departed).length;
   const confirm = (label: string) => [
     { ...check('confirm', label), required: true },
   ];
   if (a.host) {
     if (running) {
+      const tulip = choosing(g);
+      if (tulip)
+        add(
+          'redTulip',
+          `Break a curse for ${nameOf(g, tulip.player)}`,
+          `The Horror killed ${nameOf(g, tulip.player)} (Red Tulip). Their page asks which curse to break, until the next dawn. Enter it here if they tell you.${tulip.fails ? ' They are impaired: nothing breaks.' : ''}`,
+          [
+            { key: 'player', label: '', type: 'hidden', value: tulip.player },
+            curseField(tulip.curses),
+          ],
+        );
+      const waits = undecided(g);
+      if (waits?.among.length)
+        add(
+          'tulipHolder',
+          `Choose whose ${curseLabel(waits.curse)} breaks`,
+          `The Red Tulip chose ${curseLabel(waits.curse)}. Whoever you pick is no longer cursed with it. Nobody is told.`,
+          [
+            select(
+              'holder',
+              `Living Villager who is ${curseLabel(waits.curse)}`,
+              ps.filter((o) => waits.among.some((p) => p.id === o.value)),
+              '',
+              true,
+            ),
+          ],
+        );
+      const lovers = awaitingLover(g);
+      if (lovers && g.phase !== 'night')
+        add(
+          'newLover',
+          `Choose a lover for ${lovers.p.name}`,
+          `${lovers.p.name} is the Star-crossed now. Pick another Villager as their lover: they can’t die while that player lives. They learn it tonight, and the lover is not told.`,
+          [
+            select(
+              'lover',
+              `${lovers.p.name}’s lover`,
+              ps.filter((o) => lovers.among.some((p) => p.id === o.value)),
+              '',
+              true,
+            ),
+          ],
+        );
+      const over = overLimit(g);
+      if (over)
+        add(
+          'isisRevives',
+          `Choose who ${over.p.name} revives`,
+          `More players died at the same time than ${over.p.name} (Isis) can bring back. Those you pick are alive again at the next dawn. The others stay dead.`,
+          isisFields(g, over),
+        );
+      for (const eclipsed of eclipsedToday(g))
+        add(
+          'eclipseFalls',
+          `${eclipsed.name} dies now`,
+          `The Solar Eclipse visited ${eclipsed.name} last night, and they die during this Discovery. Choose the moment. Everyone hears who died, not why. If you start Discussion first, they die before it opens.`,
+          [{ key: 'player', label: '', type: 'hidden', value: eclipsed.id }],
+          true,
+        );
       if (
         g.players.some(
           (p) =>
@@ -54,7 +129,7 @@ export function hmsControls(
         add(
           'astrophage',
           'End the day early (Storyteller’s Astrophage)',
-          'Nominations stop at once and the night begins.',
+          'Nominations stop at once.',
           confirm('End the day now'),
           true,
         );
@@ -65,7 +140,7 @@ export function hmsControls(
       )
         add(
           'reap',
-          'Reap marked players (Storyteller’s Grim Reaper)',
+          'Reap marked players (Storyteller’s Shinigami)',
           'Every marked player dies now.',
           confirm('Kill every marked player'),
           true,
@@ -75,29 +150,37 @@ export function hmsControls(
   }
   const me = g.players.find((p) => p.id === a.id);
   if (!me || !running) return;
-  if (me.role === 'astrophage' && me.alive && !me.used && day && living > 4)
+  const tulip = choosing(g, me.id);
+  if (tulip)
+    add(
+      'redTulip',
+      'Break a curse',
+      'The Horror killed you. These curses are in play. Choose one to break before the next dawn.',
+      [curseField(tulip.curses)],
+    );
+  if (day && living > 4 && holdsClaim(g, me, 'astrophage'))
     add(
       'astrophage',
       'End the day early',
-      'Once per game. Nominations stop at once and the night begins. Everyone hears that the day ended, but not who ended it.',
+      'Once per game. Nominations and votes stop at once. Everyone hears that the day ended, but not who ended it.',
       confirm('End the day now'),
       true,
     );
-  if (
-    me.role === 'grimreaper' &&
-    me.alive &&
-    day &&
-    g.players.some((p) => p.marked && p.alive)
-  )
+  if (day && holdsClaim(g, me, 'amaterasu'))
+    add(
+      'amaterasu',
+      'Skip tonight',
+      'Once per game. Nobody acts tonight and dawn comes at once. Everyone sees that the night was skipped, but not who did it. You can’t take it back.',
+      confirm('Skip tonight'),
+      true,
+    );
+  // Whom they chose, not where the visit went or whether it failed.
+  const marked = day && mayReap(g, me) ? knownMarks(g, me) : [];
+  if (marked.length)
     add(
       'reap',
       'Reap your marks',
-      `Marked: ${g.players
-        .filter((p) => p.marked && p.alive)
-        .map((p) => p.name)
-        .join(
-          ', ',
-        )}. Every marked player dies now and all marks clear. Nobody learns it was you.`,
+      `Marked: ${marked.map((q) => q.name).join(', ')}. Every marked player dies now and all marks clear. Nobody learns it was you.${me.role === 'wukong' ? ' It is the one ability you may use today.' : ''}`,
       confirm('Kill every marked player'),
       true,
     );

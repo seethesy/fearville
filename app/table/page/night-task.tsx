@@ -1,7 +1,10 @@
 'use client';
 import { useState } from 'react';
+import { Check, X } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
 import { GlossaryText } from '@/components/glossary-text';
+import { NightGuesses, type Guess } from '@/components/night-choice/guesses';
+import { choosable } from '@/lib/game/eligibility';
 import type { Control, Field } from '@/lib/game/types';
 import { Confirm } from './confirm.tsx';
 import { type TableContext } from './display.tsx';
@@ -116,6 +119,7 @@ export function OpenTask(props: OpenTaskProps) {
         </p>
       ))}
       <Picks form={form} {...{ game, step, draft, setDraft, name }} />
+      <Guesses form={form} {...{ game, step, draft, setDraft }} />
       {!form.answer && failure}
       <Fields
         {...{ form, game, change, draft, setDraft }}
@@ -190,7 +194,7 @@ export function OpenTask(props: OpenTaskProps) {
       <Confirm
         open={asking === 'truth'}
         title={`Tell ${step.playerName} the truth?`}
-        text={`Their ability fails tonight, and this is the true answer${form.answer && form.answer.spec.kind !== 'fields' ? `: ${form.answer.truth}` : ''}.`}
+        text={`Their ability fails tonight, and this is the true answer${form.answer && !['fields', 'visits'].includes(form.answer.spec.kind) ? `: ${form.answer.truth}` : ''}.`}
         action="Send the truth"
         connected={socket.connected}
         onClose={() => setAsking(null)}
@@ -214,7 +218,7 @@ export function OpenTask(props: OpenTaskProps) {
 
 // The switch changes nothing on a task with nothing to choose.
 const hasRules = (form: NightForm) =>
-  !!form.picks || !!form.answer || form.fields.length > 0;
+  !!form.picks || !!form.guesses || !!form.answer || form.fields.length > 0;
 
 /** Put the task off, once, or leave it out for tonight. */
 function Aside({
@@ -327,6 +331,50 @@ function Picks({
         </div>
       )}
     </>
+  );
+}
+
+/** What the player guessed, each line with whether it is right. The roles are
+ * the ones the Storyteller's own page shows. */
+function Guesses({
+  form,
+  game,
+  step,
+  draft,
+  setDraft,
+}: Pick<OpenTaskProps, 'game' | 'step' | 'draft' | 'setDraft'> & {
+  form: NightForm;
+}) {
+  if (!form.guesses) return null;
+  const { rows, options } = form.guesses;
+  const seatOf = (id: string) => game.players.find((p) => p.id === id);
+  const all = options.map((o) => ({
+    id: o.value,
+    name: seatOf(o.value)?.name ?? o.label,
+    seat: seatOf(o.value)?.seat ?? 0,
+    eligible: choosable(o, form.override),
+    knownRole: undefined,
+  }));
+  const right = ({ player, role }: Guess) => seatOf(player)?.role === role;
+  return (
+    <section className="night-field">
+      <h4 className="night-label">{step.playerName}’s guesses</h4>
+      <NightGuesses
+        {...{ game, rows }}
+        prompt={{ guesses: 'free', members: [], options: all }}
+        busy={false}
+        verdict={(row) =>
+          row.player &&
+          row.role && (
+            <p className="guess-verdict" data-right={right(row) || undefined}>
+              {right(row) ? <Check aria-hidden /> : <X aria-hidden />}
+              {right(row) ? 'Right' : 'Wrong'}
+            </p>
+          )
+        }
+        onChange={(guesses) => setDraft({ ...draft, guesses })}
+      />
+    </section>
   );
 }
 

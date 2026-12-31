@@ -41,7 +41,7 @@ void test('a script on its way adds nothing to the scripts, the curses or the se
   // Its page keeps what every script shares: the rules and the curses.
   const page = referenceSections({ script: 'horrors', riteGuides: GUIDES });
   assert.deepEqual(ids(everyScripts(page)), [
-    ...ids(sharedSections(GUIDES)),
+    ...ids(sharedSections('horrors', GUIDES)),
     'hof-curses',
   ]);
   const names = [
@@ -62,18 +62,18 @@ void test('the reference holds the shared rules, then one script', () => {
     REFERENCE_SCRIPTS.map((s) => s.label),
     ['Horrors of Fearville', 'Divine Celestials'],
   );
-  assert.deepEqual(ids(sharedSections(GUIDES)), [
+  assert.deepEqual(ids(sharedSections('horrors', GUIDES)), [
     'how-to-play',
     'glossary',
     'night-rite',
     'advanced-rules',
   ]);
   // The guides' card appears only with guides to show.
-  assert.ok(!ids(sharedSections()).includes('night-rite'));
+  assert.ok(!ids(sharedSections('horrors')).includes('night-rite'));
   for (const script of ['horrors', 'holyMoonStars'] as const)
     assert.deepEqual(
       ids(referenceSections({ script, riteGuides: GUIDES })),
-      ids([...sharedSections(GUIDES), ...scriptSections(script)]),
+      ids([...sharedSections(script, GUIDES), ...scriptSections(script)]),
     );
 });
 
@@ -87,6 +87,7 @@ void test('each script holds its own sections, in page order', () => {
   ]);
   assert.deepEqual(ids(scriptSections('holyMoonStars')), [
     'roles-holyMoonStars-townsfolk',
+    'roles-holyMoonStars-traveler',
     'roles-holyMoonStars-minion',
     'roles-holyMoonStars-demon',
     'dc-curses',
@@ -132,7 +133,7 @@ void test('the script of an anchor is found from its id', () => {
 
 void test('every role, curse and glossary term has its anchor in a section', () => {
   const all = [
-    ...sharedSections(GUIDES),
+    ...sharedSections('horrors', GUIDES),
     ...REFERENCE_SCRIPTS.flatMap((s) => scriptSections(s.id)),
   ].flatMap((s) => s.items.map((i) => i.id));
   for (const r of [...HOF_ROLES, ...HMS_ROLES])
@@ -148,21 +149,15 @@ void test('every role, curse and glossary term has its anchor in a section', () 
 void test('the sides of each script add up to all of its roles and curses', () => {
   const names = (script: 'horrors' | 'holyMoonStars') =>
     referenceSides(scriptSections(script)).map((s) => s.name);
-  assert.deepEqual(names('horrors'), [
-    'All',
-    'Villagers',
-    'Travelers',
-    'Haunts',
-    'Horrors',
-    'Curses',
-  ]);
-  assert.deepEqual(names('holyMoonStars'), [
-    'All',
-    'Villagers',
-    'Haunts',
-    'Horrors',
-    'Curses',
-  ]);
+  for (const script of ['horrors', 'holyMoonStars'] as const)
+    assert.deepEqual(names(script), [
+      'All',
+      'Villagers',
+      'Travelers',
+      'Haunts',
+      'Horrors',
+      'Curses',
+    ]);
   for (const [script, roles] of [
     ['horrors', HOF_ROLES],
     ['holyMoonStars', HMS_ROLES],
