@@ -63,6 +63,9 @@ const DISCOVERY_ONLY = 'Houses are open only during Discovery.';
 /** Why a player's chat cannot be restricted before the game starts. */
 export const RESTRICT_IN_GAME =
   'Chat can be restricted once the game has started. In the lobby, remove the player from the table instead.';
+/** Why one player's voice cannot be muted before the game starts. */
+export const MUTE_IN_GAME =
+  'A player can be muted once the game has started. In the lobby, mute everyone or remove the player from the table.';
 const RECALLED =
   'The Storyteller has called everyone to the Village Square. Houses stay closed until the Storyteller opens them again.';
 const STORYTELLER_ONLY = 'Only the Storyteller can do that.';
@@ -426,6 +429,39 @@ const CONTROLS: Record<string, Handler> = {
     if (left.length) online.restricted = left;
     else delete online.restricted;
     return `${nameOf(g, c.player)} can write again.`;
+  },
+  // One player stays in voice and cannot be heard, in any conversation and on
+  // any connection, for the rest of the game. As with chat, a player in the
+  // lobby who leaves and joins again is a new seat.
+  muteVoice(g, _actor, c) {
+    need(g.phase !== 'lobby', MUTE_IN_GAME);
+    need(
+      typeof c.player === 'string' && seated(g, c.player),
+      'Choose a player at the table.',
+    );
+    const voice = (g.online!.voice ??= { grants: [] });
+    voice.muted = [...new Set([...(voice.muted ?? []), c.player])];
+    return `${nameOf(g, c.player)} can listen and cannot speak until you lift the mute.`;
+  },
+  // Lifting a mute turns nobody's microphone on: each player does that.
+  unmuteVoice(g, _actor, c) {
+    need(typeof c.player === 'string', 'Choose a player.');
+    const voice = g.online!.voice;
+    if (voice?.muted)
+      voice.muted = voice.muted.filter((seat) => seat !== c.player);
+    return voice?.quiet
+      ? `${nameOf(g, c.player)} stays muted with everyone until you lift that.`
+      : `${nameOf(g, c.player)} can turn their microphone on again.`;
+  },
+  // Every player at once, those who join later too. Mutes set one by one are
+  // apart from it and stay when it is lifted.
+  muteEveryone(g) {
+    (g.online!.voice ??= { grants: [] }).quiet = true;
+    return 'Every player is muted until you lift it.';
+  },
+  unmuteEveryone(g) {
+    delete g.online!.voice?.quiet;
+    return 'Players can turn their microphones on again.';
   },
 };
 

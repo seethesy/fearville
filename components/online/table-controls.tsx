@@ -21,14 +21,16 @@ import type { GameView } from '@/lib/game/view';
 import { useHouseAction } from './house-actions.ts';
 import { ActionButton } from './houses.tsx';
 import { ANNOUNCEMENT_LIMIT, chatRows } from './status.ts';
+import { VoiceControls } from './voice-controls.tsx';
 
 /**
  * The Storyteller's controls over an Online Play table's conversations, at
  * the top of the Village Square pane: an announcement to the whole table,
  * calling everyone back to the Square during Discovery and opening the
- * houses again, and each player's chat restriction with its Lift. Each one
- * acts in view of the table and none shows the Storyteller what is said in
- * a house. Closing one house is on the house's own row.
+ * houses again, each player's chat restriction with its Lift, and, where
+ * there is voice, speaking to everyone and muting (./voice-controls.tsx). Each
+ * one acts in view of the table and none shows the Storyteller what is said
+ * in a house. Closing one house is on the house's own row.
  */
 export function TableControls({
   game,
@@ -178,6 +180,7 @@ export function TableControls({
           ))}
         </ul>
       )}
+      <VoiceControls game={game} connected={connected} />
       <Dialog
         open={dialog === 'announce'}
         onOpenChange={(next) => {
