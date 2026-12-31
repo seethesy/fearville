@@ -59,13 +59,22 @@ export function VoiceProvider({
   open?: OpenRoom;
   children: ReactNode;
 }) {
-  const offered = useSwitch('online.voice') && !!game.online?.voice;
+  const offered = useSwitch('online.voice');
+  const online = !!game.online?.voice;
   const { code, me } = game;
   const call = useMemo(
     // Another table or another seat is another call.
-    () => (offered && code && me ? new VoiceCall({ transport, open }) : null),
-    [offered, transport, open, code, me],
+    () => (online && code && me ? new VoiceCall({ transport, open }) : null),
+    [online, transport, open, code, me],
   );
+  // The switch offers voice, and turned off it takes nobody out of a call. As
+  // long as somebody talks, the Storyteller can mute them.
+  const now = useCallOf(call);
+  const there =
+    offered ||
+    now.joined ||
+    now.casting !== 'off' ||
+    !!game.online?.voice?.control?.joined.length;
   const [hold, setHeld] = useState(heldBefore);
   const [devices, setDevices] = useState({ microphone: '', speaker: '' });
   useEffect(() => {
@@ -104,8 +113,8 @@ export function VoiceProvider({
     [call],
   );
   const voice = useMemo(
-    () => (call ? { call, hold, setHold, devices, pick } : null),
-    [call, hold, setHold, devices, pick],
+    () => (call && there ? { call, hold, setHold, devices, pick } : null),
+    [call, there, hold, setHold, devices, pick],
   );
   return (
     <VoiceContext.Provider value={voice}>{children}</VoiceContext.Provider>
@@ -117,11 +126,12 @@ export const useVoice = () => useContext(VoiceContext);
 
 const never = () => () => undefined;
 const none = () => NO_CALL;
-/** The state of the call as it is now. */
-export function useCallView(voice: Voice | null): CallView {
+function useCallOf(call?: VoiceCall | null): CallView {
   return useSyncExternalStore(
-    voice?.call.subscribe ?? never,
-    voice?.call.snapshot ?? none,
+    call?.subscribe ?? never,
+    call?.snapshot ?? none,
     none,
   );
 }
+/** The state of the call as it is now. */
+export const useCallView = (voice: Voice | null) => useCallOf(voice?.call);

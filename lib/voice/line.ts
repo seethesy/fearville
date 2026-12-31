@@ -162,7 +162,8 @@ export class VoiceLine {
         transcript,
         channel,
       });
-      if (answer.ok) this.holds = wanted;
+      // Without an answer the table may still have given it, or be about to.
+      if (answer.ok || answer.error === LOST) this.holds = wanted;
       if (!current()) return room.close();
       if (!answer.ok) {
         room.close();

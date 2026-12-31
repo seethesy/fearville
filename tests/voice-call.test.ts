@@ -4,7 +4,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VoiceCall, type VoiceTable } from '../lib/voice/call.ts';
-import type { VoiceAnswer, VoiceRequest } from '../lib/voice/frames.ts';
+import {
+  VOICE_UNANSWERED,
+  type VoiceAnswer,
+  type VoiceRequest,
+} from '../lib/voice/frames.ts';
 import type { RoomEvents, VoiceRoom } from '../lib/voice/room.ts';
 
 /** Let everything that is ready to go on go on. */
@@ -257,6 +261,33 @@ void test('push-to-talk held across a move, and let go before the device opens, 
   assert.equal(room.mic, false);
   assert.equal(t.view().mic, 'off');
   assert.deepEqual(t.speaking(), []);
+});
+
+void test('a place the table never answered for is given up when the person leaves', async () => {
+  const t = setup();
+  t.world.answer = (request) => ({
+    type: 'voice',
+    id: request.id,
+    ok: false,
+    error: VOICE_UNANSWERED,
+  });
+  t.call.join();
+  await settled();
+  t.call.leave();
+  await settled();
+  assert.deepEqual(t.leaves(), ['square']);
+  // One that was refused was never given.
+  t.world.answer = (request) => ({
+    type: 'voice',
+    id: request.id,
+    ok: false,
+    error: 'You are not in that conversation.',
+  });
+  t.call.join();
+  await settled();
+  t.call.leave();
+  await settled();
+  assert.deepEqual(t.leaves(), ['square']);
 });
 
 void test('deafen stops hearing and speaking; undone, only the hearing comes back', async () => {

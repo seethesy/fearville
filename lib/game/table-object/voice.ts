@@ -50,6 +50,13 @@ const TRIES_BEFORE_MOVING = 2;
 const RETRY_MS = 2_000;
 const LONGEST_RETRY_MS = 60_000;
 /**
+ * Longer than one try at the service can take. While one runs, the alarm only
+ * stands by for the case that the table restarts in the middle of it.
+ */
+const TRY_MS = 15_000;
+/** Rounds to wait for views at a table that changes all the time. */
+const ROUNDS = 5;
+/**
  * After this it is asked no more. The passes ran out long ago, and a service
  * out of reach for this long carries no call.
  */
@@ -115,6 +122,19 @@ async function keep(this: TableContext, next: Game, now: number) {
   }
 }
 
+/**
+ * Every view of the table as it is now has left. A change that comes meanwhile
+ * takes the place of a view still waiting, so its own is waited for as well.
+ */
+async function told(this: TableContext) {
+  for (let round = 0; round < ROUNDS; round++) {
+    const seen = this.meta?.version;
+    await this.queue.run(async () => undefined);
+    await this.pushes.run(async () => undefined);
+    if (this.meta?.version === seen) return;
+  }
+}
+
 /** Gives the seat its place in voice, and its pass once everyone was told. */
 async function join(
   this: TableContext,
@@ -134,7 +154,11 @@ async function join(
       request.transcript === next.online!.transcript,
       'That conversation belongs to an earlier game.',
     );
-    endSessions(next, liveSessions(this.ctx), now);
+    const live = liveSessions(this.ctx);
+    // It may have closed while the service was asked. Its own end has run by
+    // now, so nothing would take this place back.
+    requireThat(!!seat.session && live.has(seat.session), MOVED_ON);
+    endSessions(next, live, now);
     const given = joinVoice(
       next,
       seat.actor,
@@ -146,7 +170,7 @@ async function join(
   });
   // Every view that shows the arrival has left before the pass does, so
   // nobody is heard, and nobody listens, before they are seen to be there.
-  await this.pushes.run(async () => undefined);
+  await told.call(this);
   // The game may have moved on meanwhile. The pass carries the time of the
   // right it belongs to, so one that ends now is refused by the service too.
   requireThat(
@@ -279,8 +303,15 @@ export function owedEnds(
 }
 
 /** When the table must wake to try again, if it owes the service an end. */
-export const nextEnd = (owed: readonly PendingEnd[] = []) =>
-  owed.length ? Math.min(...owed.map((end) => end.due)) : undefined;
+export function nextEnd(
+  owed: readonly PendingEnd[] = [],
+  trying: boolean,
+  now: number,
+): number | undefined {
+  if (!owed.length) return undefined;
+  const due = Math.min(...owed.map((end) => end.due));
+  return trying ? Math.max(due, now + TRY_MS) : due;
+}
 
 /** One request for one end; whether the service confirmed it. */
 async function endOne(
@@ -325,13 +356,8 @@ export function flushVoiceMethod(this: TableContext): void {
   if (voice.ending || !due(Date.now()).length) return;
   voice.ending = true;
   const run = async () => {
-    for (;;) {
+    for (let more = true; more;) {
       const batch = due(Date.now()).slice(0, TOGETHER);
-      if (!batch.length) {
-        // At once, so a change that ends another right starts anew.
-        voice.ending = false;
-        return;
-      }
       // Where voice was taken out of the environment nothing can be told.
       const tried = await Promise.all(
         batch.map(async (end) => ({
@@ -341,11 +367,16 @@ export function flushVoiceMethod(this: TableContext): void {
       );
       if (tried.some((end) => !end.done)) voice.doubt();
       await this.queue.run(async () => {
-        if (!this.meta || !this.game) return;
         const now = Date.now();
+        // Gone meanwhile: `endAllVoice` has whatever was left.
+        more = voice.ending = false;
+        if (!this.meta || !this.game) return;
         const left = settled(this.meta.voiceEnds ?? [], tried, now);
         this.meta = { ...this.meta, voiceEnds: left.length ? left : undefined };
         this.parts.save(this.game, this.meta);
+        // Known before the alarm is set below, which goes by it, and before a
+        // write that ends another right, which starts anew.
+        more = voice.ending = due(now).length > 0;
         const next = structuredClone(this.game);
         const stuck = left.filter((end) => end.tries >= TRIES_BEFORE_MOVING);
         if (stuck.filter((end) => emptyRoom(next, end.room)).length)

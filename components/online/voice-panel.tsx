@@ -1,5 +1,5 @@
 'use client';
-import { useId, useState, type CSSProperties } from 'react';
+import { useId, useRef, useState, type CSSProperties } from 'react';
 import { Ear, EarOff, Megaphone } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
 import { useCallView, useVoice, type Voice } from '@/hooks/use-voice';
@@ -164,11 +164,22 @@ export function VoicePanel({
   const voice = useVoice();
   const view = useCallView(voice);
   const [settings, setSettings] = useState(false);
+  const line = useRef<HTMLParagraphElement>(null);
   const id = useId();
   if (!voice || !game.online?.voice) return null;
   const { call } = voice;
   const { broadcast } = game.online.voice;
   const place = game.online.place !== 'none';
+  // These buttons go away when they are pressed. Focus goes to the line that
+  // says what came of it.
+  const join = () => {
+    call.join();
+    line.current?.focus();
+  };
+  const leave = () => {
+    call.leave();
+    line.current?.focus();
+  };
   return (
     <section className="voice" aria-labelledby={id + 'title'}>
       <div className="houses-head">
@@ -179,7 +190,7 @@ export function VoicePanel({
             className="secondary"
             disabled={!place || !session}
             aria-describedby={id + 'line'}
-            onClick={() => call.join()}
+            onClick={join}
           >
             Join voice
           </button>
@@ -194,7 +205,7 @@ export function VoicePanel({
           </strong>
         </output>
       )}
-      <p className="hint" id={id + 'line'}>
+      <p className="hint" id={id + 'line'} ref={line} tabIndex={-1}>
         <output>{voiceStatus(game, session, view)}</output>
       </p>
       {view.notice && (
@@ -217,11 +228,7 @@ export function VoicePanel({
       {view.joined && (
         <div className="house-actions">
           {view.state === 'failed' ? (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => call.join()}
-            >
+            <button type="button" className="secondary" onClick={join}>
               Try again
             </button>
           ) : (
@@ -259,11 +266,7 @@ export function VoicePanel({
           >
             Settings
           </button>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => call.leave()}
-          >
+          <button type="button" className="secondary" onClick={leave}>
             Leave voice
           </button>
         </div>

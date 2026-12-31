@@ -224,7 +224,8 @@ export async function scheduleMethod(this: TableContext): Promise<void> {
         this.meta.projection || this.meta.effects
           ? Date.now() + 2000
           : this.meta.retainAt,
-        nextEnd(this.meta.voiceEnds) ?? this.meta.retainAt,
+        nextEnd(this.meta.voiceEnds, this.voice.ending, Date.now()) ??
+          this.meta.retainAt,
       ),
     );
 }

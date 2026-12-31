@@ -79,7 +79,11 @@ switch and a restored backup each end it.
 - Every write compares the places before and after it (`endedVoice`) and keeps
   what ended in the table's storage until the service confirms it. The alarm
   asks again after a failure or a restart. After two failures for one speaker
-  the others are moved to a new room, which that speaker has no pass for.
+  the others are moved to a new room, which that speaker has no pass for. While
+  one try runs, the alarm only stands by for a restart.
+- A table that is deleted takes its storage with it, so its last ends are tried
+  three times and then dropped. Every device hangs up with the table's
+  connection. Only changed clients could stay in such a room, with each other.
 - A pass works for 60 seconds and only to connect. Ending a place also makes the
   service refuse every pass it was given, so a saved one is useless at once.
   This goes speaker by speaker. Closing a whole room refuses nobody's pass, and
@@ -130,11 +134,13 @@ accepted only where `ENVIRONMENT` is `local`. A server of our own needs
 `token_revocation` on, which is not how LiveKit ships, and Redis for its records:
 without Redis a restart forgets who was removed, and the app cannot see that.
 
-Turning the switch off takes new places away and lets running talk end by
-itself. Kill puts everyone out at once. Neither touches text.
+Turning the switch off gives no new places. Whoever is in voice goes on until
+they move, leave or lose their connection, and the Storyteller can still mute
+them. Kill puts everyone out at once. Neither touches text.
 
 The iOS app asks for the microphone with the words in its `Info.plist`. A build
-made before that text was there cannot use one, and still listens.
+made before that text was there should refuse one and still listen, which is
+untested.
 
 Our logs hold no sound, pass, room or speaker id. A failure at the service is
 not logged with its answer.

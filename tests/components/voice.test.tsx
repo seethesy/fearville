@@ -15,8 +15,9 @@ import type { VoiceRequest, VoiceTransport } from '@/lib/voice/frames';
 import type { OpenRoom, RoomEvents, VoiceRoom } from '@/lib/voice/room';
 
 const views = () => inject('tables').voice;
+let off: string[] = [];
 vi.stubGlobal('fetch', async () =>
-  Response.json({ off: [], maintenance: '', kill: [] }),
+  Response.json({ off, maintenance: '', kill: [] }),
 );
 
 /** The room the page is in, standing in for the voice service. */
@@ -185,6 +186,41 @@ test('voice is offered with who is there, and joining it leaves the microphone o
   await expect.element(button('Join voice')).toBeVisible();
   expect(live()).toHaveLength(0);
   expect(asked.at(-1)).toMatchObject({ leave: true, channel: 'square' });
+});
+
+test('voice that is no longer offered goes on for whoever is in it, and is gone once they leave', async () => {
+  const look = async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  };
+  await joined();
+  await button('Turn microphone on').click();
+  try {
+    off = ['online.voice'];
+    await look();
+    expect(speaking()).toBe(1);
+    await button('Leave voice').click();
+    await expect.poll(() => panel().elements().length).toBe(0);
+    expect(live()).toHaveLength(0);
+  } finally {
+    off = [];
+    await look();
+  }
+  await expect.element(button('Join voice')).toBeVisible();
+});
+
+test('joining and leaving by keyboard leave the focus on what came of it', async () => {
+  await show(views().square, 's1');
+  const focused = () => document.activeElement?.textContent;
+  (button('Join voice').element() as HTMLElement).focus();
+  await userEvent.keyboard('{Enter}');
+  await expect
+    .poll(focused)
+    .toBe('You are listening in the Village Square. Nobody can hear you.');
+  (button('Leave voice').element() as HTMLElement).focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(button('Join voice')).toBeVisible();
+  expect(focused()).toContain('You join with your microphone off.');
 });
 
 test('hold to talk is on only while held: by touch, by keyboard, and never past a lost focus', async () => {

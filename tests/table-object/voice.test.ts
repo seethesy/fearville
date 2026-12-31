@@ -35,8 +35,11 @@ function service() {
     down: false,
     /** It refuses ended passes, as it must. */
     revokes: true,
+    /** It takes its time: every request waits for this. */
+    slow: Promise.resolve(),
   };
   const answer = async (done: () => void) => {
+    await notes.slow;
     if (notes.down) throw new Error('Out of reach.');
     done();
   };
@@ -49,6 +52,7 @@ function service() {
     end: (_room, speaker) => answer(() => notes.ended.push(speaker)),
     revokes: async () => {
       notes.asked++;
+      await notes.slow;
       if (notes.down) throw new Error('Out of reach.');
       return notes.revokes;
     },
@@ -241,6 +245,53 @@ test('a lost connection loses its place in voice, and a second tab takes it over
   await until(() => notes.ended.length === 2);
   expect(notes.ended).toEqual([before.speaker, after.speaker]);
   expect((await grants()).map((x) => x.seat)).toEqual([table.second.id]);
+});
+
+test('a connection that closes while the service is asked gets no place in voice', async () => {
+  const { table, notes, desk, grants } = await voiceTable();
+  const first = await seat(table, table.first);
+  let answer!: () => void;
+  notes.slow = new Promise((resolve) => {
+    answer = resolve;
+  });
+  const { transcript } = (await table.stored())!.game.online!;
+  first.post({ type: 'voice', id: 'late', transcript, channel: 'square' });
+  await until(() => notes.asked === 1);
+  first.hangUp();
+  await until(() =>
+    runInDurableObject(table.stub, (_, state) => !state.getWebSockets().length),
+  );
+  answer();
+  await desk((voice) => voice.ready());
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(await grants()).toEqual([]);
+  expect(notes.passes).toEqual([]);
+});
+
+test('while the service keeps a request waiting, the table sleeps instead of asking again', async () => {
+  const { table, notes, owed } = await voiceTable();
+  const first = await seat(table, table.first);
+  await first.join('square');
+  let answer!: () => void;
+  notes.slow = new Promise((resolve) => {
+    answer = resolve;
+  });
+  notes.down = true;
+  await first.ask('square', { leave: true });
+  /** How long the table sleeps, once nothing else is left to write. */
+  const sleeps = () =>
+    runInDurableObject(table.stub, async (_, state) =>
+      Math.round(((await state.storage.getAlarm())! - Date.now()) / 1000),
+    );
+  await until(async () => (await sleeps()) > 10);
+  // An alarm for anything else changes nothing about that.
+  await runDurableObjectAlarm(table.stub);
+  expect(await sleeps()).toBeGreaterThan(10);
+  expect((await owed())[0].tries).toBe(0);
+  // The try is over, and the next one is soon.
+  answer();
+  await until(async () => (await owed())[0].tries === 1);
+  expect(await sleeps()).toBeLessThanOrEqual(2);
 });
 
 test('a seat that was taken back, and an account that may not communicate, are put out of voice', async () => {

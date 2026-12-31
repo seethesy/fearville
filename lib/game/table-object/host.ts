@@ -356,6 +356,8 @@ export class GameTable extends DurableObject {
           .run();
         await this.destroy();
       } else {
+        // First, so that the alarm set below knows a try is under way.
+        this.flushVoice();
         const now = Date.now(),
           due = nextDeadline(this.game!, this.meta!.timerThrough ?? 0);
         const next = structuredClone(this.game!);
@@ -372,7 +374,6 @@ export class GameTable extends DurableObject {
         );
         await endReading.call(this.context(), now);
         await endVoiceByRecords.call(this.context(), now);
-        this.flushVoice();
         // With every device closed, the alarm is what moves an automatic
         // game on.
         await this.direct(now);

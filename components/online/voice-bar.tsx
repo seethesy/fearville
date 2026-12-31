@@ -1,5 +1,5 @@
 'use client';
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { Megaphone, Mic, MicOff } from 'lucide-react';
 import type { GameView } from '@/lib/game/view';
 import { useCallView, useVoice } from '@/hooks/use-voice';
@@ -62,16 +62,22 @@ export function VoiceBar({
   const voice = useVoice();
   const view = useCallView(voice);
   const line = useId();
+  const words = useRef<HTMLOutputElement>(null);
   const cast = !!game.online?.voice?.broadcast && !game.host;
   if (!voice || (!view.joined && !cast && view.casting === 'off')) return null;
   const { call } = voice;
+  // The button goes away with the press, and focus to what came of it.
+  const join = () => {
+    call.join();
+    words.current?.focus();
+  };
   return (
     <section
       className="voice-bar"
       aria-label="Voice"
       data-live={view.mic === 'on' || view.casting !== 'off' || undefined}
     >
-      <output id={line} className="voice-bar-lines">
+      <output id={line} ref={words} tabIndex={-1} className="voice-bar-lines">
         {cast && (
           <strong className="voice-cast-line">
             <Megaphone aria-hidden="true" />
@@ -99,7 +105,7 @@ export function VoiceBar({
           </button>
         ) : view.joined ? (
           <>
-            {view.state === 'on' && (
+            {(view.state === 'on' || view.state === 'joining') && (
               <MicButton game={game} describedBy={line} />
             )}
             {view.waitsForTap && (
@@ -112,11 +118,7 @@ export function VoiceBar({
               </button>
             )}
             {view.state === 'failed' && (
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => call.join()}
-              >
+              <button type="button" className="secondary" onClick={join}>
                 Try again
               </button>
             )}
@@ -129,11 +131,7 @@ export function VoiceBar({
             </button>
           </>
         ) : (
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => call.join()}
-          >
+          <button type="button" className="secondary" onClick={join}>
             Join voice
           </button>
         )}
