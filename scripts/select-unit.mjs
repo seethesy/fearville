@@ -95,7 +95,11 @@ export const READS = {
   'tests/public-signals.test.ts': ['docs/storyteller-public-claims.md'],
   'tests/role-art.test.ts': ['app/', 'components/'],
   'tests/select-unit.test.ts': ['tests/'],
-  'tests/signals-shadow.test.ts': ['docs/storyteller-public-influence.md'],
+  'tests/signals-influence.test.ts': ['wrangler.jsonc'],
+  'tests/signals-shadow.test.ts': [
+    'docs/storyteller-public-influence.md',
+    'tests/fixtures/influence-runs.json',
+  ],
   'tests/sound-events.test.ts': [
     'docs/audio/sfx-events.md',
     'public/audio/sfx/',

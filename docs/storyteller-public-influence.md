@@ -5,27 +5,90 @@
 What public evidence would change about the clues the AI Storyteller gives
 ([public-claims.md](public-claims.md)). Nothing here runs at a live table.
 
-After a first night, a Librarian or Teacher learns again only on a night
-that follows a won Night Rite. Games between CPU players have none, so the
-games marked **won every day** play each night after the first as if the
-Night Rite had just been won: the most choices a real table could ever
-offer, not what one would.
+After the first night, a Librarian or Teacher learns again only on the night
+after the table has won its Night Rite, which happens once in a game at most.
 
 ## Release gates
 
 Not every gate passes, so what is said changes no game: `INFLUENCE_RELEASED`
-(`lib/game/signals/gate.ts`) stays false.
+(`lib/game/signals/gate.ts`) stays false. A trial can be opened on the
+staging site alone, for invited accounts that were told of it.
 
 | Gate | Needed | Measured | Passes |
 | ---- | ------ | -------- | ------ |
 | Statements that take a side are read rightly | 95% of each kind | not measured | **no** |
 | They were measured on messages people wrote | an approved set | no: there is no such set | **no** |
 | Added to one clue at most | 0.10 | 0.040 | yes |
-| Clue choices to weigh in a game without a won Night Rite | 1 or more on average | 0.00 | **no** |
+| Clue choices to weigh in a game | 1 or more on average, however often Night Rites are won | 0.03 to 0.19 | **no** |
 | Listening alone changes no game | every game | 48 of 48 | yes |
-| The server took every turn | no stop | 0 stops | yes |
-| Good wins as often with it | within 5.0 points, with 95% certainty | 0.0 points (-8.2 to 8.2) | **no** |
+| The server took every turn | no stop of its own | 0 stops in 2000 games | yes |
+| Good wins as often with it | within 5.0 points, with 95% certainty | 0.0 points (-0.6 to 0.6) in 1000 pairs | yes |
 | People played with it and it was reviewed | opt-in playtests | none held | **no** |
+
+The two sections that follow, and the gates that rest on them, are a
+recorded result: more games than this report can play each time it is
+checked. This command plays them all and writes
+`tests/fixtures/influence-runs.json`:
+
+```sh
+node --experimental-strip-types scripts/generate-influence-report.mjs record
+```
+
+With the report the first of the pairs, and of the games in which every
+Night Rite is won, are played again. They still go the same way.
+
+## How often a clue follows the talk
+
+The Night Rite as the game has it: it opens on the second night, stays open
+until it is won, and is won once. The night after, each Librarian and
+Teacher learns again. Games between CPU players have no puzzles, so each
+night it is open is won with the chance the table gives.
+
+- **Choices**: Librarian and Teacher clues given after a day of public talk.
+- **To weigh**: those with near ties and a divided table, the only ones what
+  was said could move.
+
+| Games | Chance each night | Played | Night Rite won | Choices | In a game | Impaired | To weigh | In a game | Changed |
+| ----- | ----------------- | ------ | -------------- | ------- | --------- | -------- | -------- | --------- | ------- |
+| Standard | 25% | 200 | 90 | 55 | 0.28 | 11 | 22 | 0.11 | 16 |
+| Standard | 50% | 200 | 135 | 83 | 0.41 | 17 | 32 | 0.16 | 21 |
+| Standard | 75% | 200 | 152 | 103 | 0.52 | 23 | 38 | 0.19 | 26 |
+| Standard | 100% | 200 | 162 | 113 | 0.56 | 23 | 38 | 0.19 | 28 |
+| Plus | 25% | 200 | 99 | 31 | 0.15 | 9 | 5 | 0.03 | 2 |
+| Plus | 50% | 200 | 146 | 58 | 0.29 | 17 | 11 | 0.06 | 7 |
+| Plus | 75% | 200 | 167 | 68 | 0.34 | 19 | 15 | 0.07 | 9 |
+| Plus | 100% | 200 | 179 | 84 | 0.42 | 22 | 16 | 0.08 | 9 |
+
+No chance gives a game 1 to weigh: 0.19 at the most, and 0.56 choices of any kind.
+A clue that what was said could move hardly ever follows a discussion,
+however well a table plays. That alone keeps it off, and clues are not
+given more often to change that.
+
+How often real tables win their Night Rite is not known. A finished game’s
+record (`games.recap`) keeps how many nights it had and that the AI
+Storyteller ran it. It does not keep whether its Night Rite was on
+(`rite.config.enabled`) or the night it was completed (`rite.completedNight`).
+
+## The same games with evidence
+
+These games were played twice from the same seed, the second time with
+evidence allowed to break near ties. Everything else is the same until the
+first clue that differs. In them information roles learn again **every
+night**, so evidence has far more to move than a real game would give it.
+
+| Games | Pairs | Went another way | Clues changed | Good won alone | Good won with it | Only with it | Only alone | Minutes alone | Minutes with it |
+| ----- | ----- | ---------------- | ------------- | -------------- | ---------------- | ------------ | ---------- | ------------- | --------------- |
+| Standard | 500 | 90 | 118 | 288 | 289 | 2 | 1 | 38.42 | 38.47 |
+| Plus | 500 | 86 | 120 | 287 | 286 | 3 | 4 | 41.46 | 41.37 |
+
+What it is for is to have clues speak to what the table argues about. Of
+the true clues given after the first day, this share named a disputed
+player:
+
+| Games | Alone | With evidence |
+| ----- | ----- | ------------- |
+| Standard | 0.19 | 0.32 |
+| Plus | 0.18 | 0.36 |
 
 ## What was said
 
@@ -46,9 +109,11 @@ regular sentences, so this says nothing about how well people are read:
 
 ## Clue choices after the first day
 
-Each is a Librarian or Teacher clue given after the table has talked. The
-AI Storyteller made every one of them by its mechanics alone; the last two
-columns say what evidence would have done.
+Each is a Librarian or Teacher clue given after the table has talked, in
+games without a Night Rite and in games where information roles learn again
+**every night**, which no real table can have. The AI Storyteller made every
+one of them by its mechanics alone; the last two columns say what evidence
+would have done.
 
 - **Impaired**: the answer need not be true and evidence never moves it.
 - **No options**, **no budget**: no legal clue, or the story budget is spent.
@@ -61,8 +126,8 @@ columns say what evidence would have done.
 | ----- | ------ | ------- | -------- | ---------- | --------- | ----------- | ----------- | ------- | ------- |
 | Standard | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Plus | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Standard, won every day | 12 | 27 | 5 | 0 | 0 | 12 | 4 | 6 | 2 |
-| Plus, won every day | 12 | 18 | 4 | 0 | 0 | 7 | 1 | 6 | 2 |
+| Standard, every night | 12 | 27 | 5 | 0 | 0 | 12 | 4 | 6 | 2 |
+| Plus, every night | 12 | 18 | 4 | 0 | 0 | 7 | 1 | 6 | 2 |
 
 The most added to any clue was 0.040, of 0.100 allowed. Every game went exactly as it did with nobody listening.
 
@@ -72,27 +137,7 @@ Clues are named by the seats and the role they name.
 
 | Game | Choice | Mechanical pick | Score | Added | With evidence | Score | Added | For |
 | ---- | ------ | --------------- | ----- | ----- | ------------- | ----- | ----- | --- |
-| Standard, won every day, trial-6 | `hoflibrarian:s10` | `s6+s9/pastor` | 0.530 | 0.000 | `s3+s9/pastor` | 0.530 | 0.040 | `controversy:s3` |
-| Standard, won every day, trial-8 | `hoflibrarian:s3` | `s6+s9/vigilante` | 0.500 | 0.000 | `s4+s9/vigilante` | 0.500 | 0.040 | `controversy:s4` |
-| Plus, won every day, trial-3 | `hoflibrarian:s4` | `s1+s9/tracker` | 0.505 | 0.000 | `s1+s2/tracker` | 0.505 | 0.040 | `controversy:s2` |
-| Plus, won every day, trial-4 | `hoflibrarian:s5` | `s10+s2/tracker` | 0.475 | 0.000 | `s4+s9/magistrate` | 0.475 | 0.040 | `controversy:s4` |
-
-## The same games with evidence
-
-Each game marked **won every day** was played a second time from the same
-seed, with evidence allowed to break near ties. Everything else is the
-same until the first clue that differs.
-
-| Games | Pairs | Went another way | Clues changed | Good won alone | Good won with it | Only with it | Only alone | Minutes alone | Minutes with it |
-| ----- | ----- | ---------------- | ------------- | -------------- | ---------------- | ------------ | ---------- | ------------- | --------------- |
-| Standard, won every day | 12 | 2 | 2 | 6 | 6 | 0 | 0 | 41.73 | 41.73 |
-| Plus, won every day | 12 | 2 | 2 | 8 | 8 | 0 | 0 | 36.31 | 36.31 |
-
-What it is for is to have clues speak to what the table argues about. Of
-the true clues given after the first day, this share named a disputed
-player:
-
-| Games | Alone | With evidence |
-| ----- | ----- | ------------- |
-| Standard, won every day | 0.18 | 0.27 |
-| Plus, won every day | 0.07 | 0.21 |
+| Standard, every night, trial-6 | `hoflibrarian:s10` | `s6+s9/pastor` | 0.530 | 0.000 | `s3+s9/pastor` | 0.530 | 0.040 | `controversy:s3` |
+| Standard, every night, trial-8 | `hoflibrarian:s3` | `s6+s9/vigilante` | 0.500 | 0.000 | `s4+s9/vigilante` | 0.500 | 0.040 | `controversy:s4` |
+| Plus, every night, trial-3 | `hoflibrarian:s4` | `s1+s9/tracker` | 0.505 | 0.000 | `s1+s2/tracker` | 0.505 | 0.040 | `controversy:s2` |
+| Plus, every night, trial-4 | `hoflibrarian:s5` | `s10+s2/tracker` | 0.475 | 0.000 | `s4+s9/magistrate` | 0.475 | 0.040 | `controversy:s4` |

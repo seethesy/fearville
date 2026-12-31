@@ -24,7 +24,9 @@
   "env": {
     "staging": {
       "name": "fearville-staging",
-      "vars": { "ENVIRONMENT": "staging", "APP_ORIGIN": "https://staging.fearville.app", "ADMIN_EMAIL_ALLOWLIST": "sybertechlabs@gmail.com", "SENTRY_ENVIRONMENT": "staging", "SENTRY_BROWSER_DSN": "https://09929471a2ac966c52ef0fa7f99a6725@o4512244722696192.ingest.us.sentry.io/4512244878409728", "APNS_ENVIRONMENT": "sandbox" },
+      // PUBLIC_INFLUENCE_TRIAL lets accounts in the public claims test try
+      // what may break a near tie between clues. It works on staging alone.
+      "vars": { "ENVIRONMENT": "staging", "PUBLIC_INFLUENCE_TRIAL": "on", "APP_ORIGIN": "https://staging.fearville.app", "ADMIN_EMAIL_ALLOWLIST": "sybertechlabs@gmail.com", "SENTRY_ENVIRONMENT": "staging", "SENTRY_BROWSER_DSN": "https://09929471a2ac966c52ef0fa7f99a6725@o4512244722696192.ingest.us.sentry.io/4512244878409728", "APNS_ENVIRONMENT": "sandbox" },
       "durable_objects": { "bindings": [{ "name": "ENVIRONMENT_PROBE", "class_name": "EnvironmentProbe" }, { "name": "GAME_TABLE", "class_name": "GameTable" }] },
       "migrations": [{ "tag": "environment-probe-v1", "new_sqlite_classes": ["EnvironmentProbe"] }, { "tag": "gametable-v1", "new_sqlite_classes": ["GameTable"] }],
       "triggers": { "crons": ["17 * * * *"] },

@@ -24,16 +24,16 @@ note, to the Storyteller or as a night choice is ever read.
 | `lib/game/online/text.ts`, `online/square-store.ts`                                       | The `claim` of a `text` frame and of a `square_messages` row; `openClaim`, the speaker's own claim that is not taken back yet                                                                                                                                                                                                                                 |
 | `lib/game/table-object/square.ts`                                                         | `claimWords`: the claim checked and put into words before the message is kept                                                                                                                                                                                                                                                                                 |
 | `lib/game/online/listening.ts`                                                            | The agreement as rules on the game: asked, answered, begun with the game, ended, seen                                                                                                                                                                                                                                                                         |
-| `lib/game/table-object/listening.ts`                                                      | What the table's records say about it: the switch, the accounts in the test, blocks                                                                                                                                                                                                                                                                           |
+| `lib/game/table-object/listening.ts`                                                      | What the table's records say about it: the switch, the accounts in the test, blocks; which notice it asks under                                                                                                                                                                                                                                                                           |
 | `lib/game/online/commands.ts` (`ANSWERS`)                                                 | `agreeListening`: a player's own answer                                                                                                                                                                                                                                                                                                                       |
 | `lib/game/engine/execute.ts`, `storyteller/table.ts`                                      | `automaticListening`: the organizer asks, or stops asking                                                                                                                                                                                                                                                                                                     |
 | `lib/flags/catalog.ts` (`ai.text`, `ai.text.influence`)                                   | The switches, off until they are turned on; `readingEnabled`, `influenceEnabled`                                                                                                                                                                                                                                                                              |
 | `lib/admin/service/commands.ts` (`testers`, `tester`)                                     | Who is in the closed test (`claim_testers`)                                                                                                                                                                                                                                                                                                                   |
 | `components/online/claims.tsx`                                                            | **Make a claim**, its sheet and **Take it back**                                                                                                                                                                                                                                                                                                              |
 | `components/online/listening.tsx`                                                         | The question in the lobby and the line that says whether it is on                                                                                                                                                                                                                                                                                             |
-| `lib/game/signals/`                                                                       | What was said as typed observations: the reader (below), `hearing.ts` (who could hear it, under which agreement), `observe.ts` (`Observation`, `SignalMemory`), `graph.ts` (where the table is divided), `lean.ts` (what that would change), `gate.ts` (whether it may), `evaluate.ts`, `report.ts`, `shadow.ts` and `influence-report.ts` (offline measures) |
+| `lib/game/signals/`                                                                       | What was said as typed observations: the reader (below), `hearing.ts` (who could hear it, under which agreement), `observe.ts` (`Observation`, `SignalMemory`), `graph.ts` (where the table is divided), `lean.ts` (what that would change), `gate.ts` (whether it may), `evaluate.ts`, `report.ts`, `shadow.ts` and `influence-report.ts`, `influence-record.ts` (offline measures) |
 | `lib/game/table-object/signals.ts`                                                        | `hear`: takes in one kept Village Square message, or leaves it                                                                                                                                                                                                                                                                                                |
-| `lib/game/table-object/evidence.ts`                                                       | `evidenceNow`: what a clue choice may use of it, null in this release                                                                                                                                                                                                                                                                                         |
+| `lib/game/table-object/evidence.ts`                                                       | `evidenceNow`: what a clue choice may use of it, always null in production                                                                                                                                                                                                                                                                                         |
 | `scripts/generate-claims-report.mjs`                                                      | Writes [the public claims report](storyteller-public-claims.md)                                                                                                                                                                                                                                                                                               |
 | `scripts/generate-influence-report.mjs`                                                   | Writes [the public influence report](storyteller-public-influence.md) from games between CPU players (`tests/signals-trial.ts`, `tests/influence-report.ts`)                                                                                                                                                                                                  |
 | `tests/public-signals*.test.ts`, `tests/signals-traps*.ts`, `tests/signals-table.test.ts` | The reader on its labeled messages (`tests/fixtures/public-claims/`) and on messages that only look like a statement, and what a live table takes in                                                                                                                                                                                                          |
@@ -82,7 +82,8 @@ The reader, in the order a message goes through it (`lib/game/signals/`):
 
 It is separate from sending text and from playing. A table where it was never
 asked, was refused or has ended plays the same game with the same choices by
-the AI Storyteller: in this release nothing that decides a clue uses it.
+the AI Storyteller, and in production so does every other: nothing that
+decides a clue there uses what was read.
 
 1. **Asked.** In the lobby the organizer presses **Ask the players**
    (`automaticListening`). The join popup and the lobby say so before anyone
@@ -91,7 +92,9 @@ the AI Storyteller: in this release nothing that decides a clue uses it.
    after the full notice (`LISTENING_NOTICE`: what is read, what is never
    read, that no copy is kept, that it changes nothing in this game, and how
    to stop it). An answer names the lobby's `transcript`, so one given for an
-   earlier game cannot count. Everybody sees how many agreed, never who.
+   earlier game cannot count, and the notice it was given under (`terms`): the
+   table refuses a yes to any other than the one it asks under. Everybody sees
+   how many agreed, never who.
 3. **Begun.** The start of a game turns it on only if every player at the
    table agreed, every seat's account is in the test, no player hides
    another one's text with a block, and the switch is on. Otherwise it is off
@@ -110,8 +113,17 @@ cannot be read, that is logged and ends nothing, and the game goes on.
 
 Going back to the lobby keeps the question and drops every answer.
 
+**Which notice.** The table names it when the organizer asks (`nameNotice`),
+whatever the organizer's device sent: `LISTENING_TERMS`, or `INFLUENCE_TERMS`
+where what is read may break a near tie
+([When it may change a clue](#when-it-may-change-a-clue)). `INFLUENCE_NOTICE`
+then says so in place of the promise that nothing changes. When a deployment
+opens or closes that, a lobby asked under the other notice asks everybody again
+before the next action (`askUnder`), and a game that has begun keeps the
+notice it was agreed under.
+
 `Game.online.listening` holds it: `agreed` (seats), `seats` (the table that
-agreed, once the game began) and `closed`. Rewind snapshots never hold
+agreed, once the game began), `closed` and `terms`. Rewind snapshots never hold
 `online`, so an undo cannot bring an agreement back. When it ends,
 `commitMethod` raises the director's `consent` revision
 ([The state beside the game](ai-storyteller.md#the-state-beside-the-game)),
@@ -125,9 +137,9 @@ test, reads why they cannot agree, and the table plays on without it.
 
 ## What is read
 
-Nothing that is read changes a game. The one step that could use it is closed
-in this release ([When it may change a clue](#when-it-may-change-a-clue)), so
-the game, its state and every view are the same with and without it.
+Nothing that is read changes a game in production. The one step that could use
+it is closed there ([When it may change a clue](#when-it-may-change-a-clue)),
+so the game, its state and every view are the same with and without it.
 
 **Which messages.** A message is taken in after it was kept in the Village
 Square, if the agreement is on, the switch is known to be on, it is day, and
@@ -247,24 +259,44 @@ leaves the mechanical pick. `sceneOf`
 [storyteller-public-influence.md](storyteller-public-influence.md) reports
 every choice and every change over games between CPU players. Regenerate it
 with `scripts/generate-influence-report.mjs` when CPU players, scoring or
-reading change; given a number of games, the script prints a larger report and
-writes nothing.
+reading change. How often a clue follows the talk, and whether Good wins as
+often, need more games than that: `record` after the script's name plays them,
+writes `tests/fixtures/influence-runs.json` and then the report. The report
+plays the first of those games again and says so when the record is out of
+date; no gate that rests on it passes then.
 
 ## When it may change a clue
 
-Never yet. `INFLUENCE_RELEASED` (`lib/game/signals/gate.ts`) is false, and
-[the report](storyteller-public-influence.md) lists each gate that has to pass
-first with what was measured. Its test fails when the constant and the gates
-disagree. The main reason is that it would hardly ever be used: after the first
-day a Librarian or Teacher has a clue to give only when a Night Rite was won.
+Never yet in production. `INFLUENCE_RELEASED` (`lib/game/signals/gate.ts`) is
+false, and [the report](storyteller-public-influence.md) lists each gate that
+has to pass first with what was measured. Its test fails when the constant and
+the gates disagree. The main reason is that it would hardly ever be used: after
+the first day a Librarian or Teacher has a clue to give only on the night after
+the table won its Night Rite, which it can do once in a game. Even when every
+table won it on the first night it opens, fewer than one game in five would
+have a clue that talk could move.
 
-The path behind the gate is complete and tested with the gate opened by hand.
+How often real tables win it is unknown, and no record can answer it yet. To
+count, over finished automatic games, the nights after the first and how many
+followed a won Night Rite, `games.recap` would have to keep two more facts:
+whether the game's Night Rite was on (`rite.config.enabled`) and the night it
+was completed (`rite.completedNight`). It keeps `nights` and `storyteller`. The
+live table's `rite` part has both, and the return to the lobby clears them.
+
+**The trial on staging.** `influenceOf` reads the deployment's settings:
+`PUBLIC_INFLUENCE_TRIAL: "on"` with `ENVIRONMENT: "staging"` (`wrangler.jsonc`)
+opens a trial there, and the same setting opens nothing in production or
+anywhere else. A trial weighs `TRIED_CLASSES`, which nobody has proven on
+people, for accounts in the closed test whose whole table agreed under
+`INFLUENCE_NOTICE`. The switch `ai.text.influence` is asked for as well
+([admin-runbook.md](admin-runbook.md#remote-switches)).
+
 All of this has to hold at the moment a clue is given (`evidenceNow`,
 `mayInfluence`):
 
 | Condition                                                                                               | Otherwise                                                                                                              |
 | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| The release is open                                                                                     | The table never works the graph out                                                                                    |
+| It is released, or this is staging's trial                                                                                     | The table never works the graph out                                                                                    |
 | `ai`, `ai.scoring`, `ai.text`, `ai.text.influence` are all known to be on                               | Unread switches count as off here                                                                                      |
 | A game the server runs that is not rated, under the current scored policy                               | Neutral and older policies give their own pick                                                                         |
 | Every player's agreement stands, under a notice that says what they say may do this (`INFLUENCE_TERMS`) | An agreement keeps the name of the notice it was given under (`terms`), so one given for reading alone never covers it |
@@ -280,10 +312,10 @@ All of this has to hold at the moment a clue is given (`evidenceNow`,
   what moved it is gone and is never worked out again.
 - **A changed pick** spends story budget as any other does.
 
-To open it: pass every gate; write the notice (`LISTENING_NOTICE`), the
-privacy page and the inventory to say what it does and give the notice its
-name; take `reserved` off the switch; then set the constant. Turning the
-switch off afterwards ends it at the next step of every table.
+To open it: pass every gate; change the privacy page and the inventory to say
+what it does in production; take `reserved` off the switch; then set the
+constant. Tables then ask under `INFLUENCE_NOTICE`: check that it still says
+what happens. Turning the switch off ends it at the next step of every table.
 
 ## Extension and verification
 
@@ -293,7 +325,7 @@ switch off afterwards ends it at the next step of every table.
 - Anything new that depends on what was said asks `listens(g)` and
   `readingEnabled` first, and must leave the game exactly as it is when
   either is false.
-- Change `LISTENING_NOTICE`, the privacy page and
-  [privacy-data-inventory.md](privacy-data-inventory.md) before anything
-  read can be kept or can change a game, and give the notice a new name
-  (`LISTENING_TERMS`).
+- Change the notices (`LISTENING_NOTICE`, `INFLUENCE_NOTICE`), the privacy
+  page and [privacy-data-inventory.md](privacy-data-inventory.md) before
+  anything read can be kept or can change more of a game, and give the notice
+  a new name (`LISTENING_TERMS`, `INFLUENCE_TERMS`).

@@ -100,11 +100,13 @@ export async function readingTable(
       )) as { error?: string };
       return reply.error ?? '';
     },
+    /** One seat's answer to the notice its device shows. */
     agree: (n: number, agree = true) =>
       table.act(n, {
         action: 'agreeListening',
         agree,
         transcript: table.game().online!.transcript,
+        terms: table.seen(n).online!.listening?.terms,
       }),
     /** The organizer offers it, everybody in `who` agrees, the game starts. */
     async start(who: readonly number[] = seats, offer = true) {

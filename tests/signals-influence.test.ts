@@ -6,13 +6,16 @@ import { isDeepStrictEqual } from 'node:util';
 import { ENGINE } from '../lib/ai-games/state.ts';
 import {
   INFLUENCE_RELEASED,
-  INFLUENCE_TERMS,
+  influenceOf,
   mayInfluence,
 } from '../lib/game/signals/gate.ts';
 import type { Projection } from '../lib/game/signals/graph.ts';
 import { SOCIAL_CAP } from '../lib/game/signals/lean.ts';
 import { influenceEnabled } from '../lib/flags/catalog.ts';
-import { LISTENING_TERMS } from '../lib/game/online/listening.ts';
+import {
+  INFLUENCE_TERMS,
+  LISTENING_TERMS,
+} from '../lib/game/online/listening.ts';
 import {
   commitProposal,
   propose,
@@ -25,6 +28,7 @@ import {
 } from '../lib/game/storyteller/director.ts';
 import { CLOSE_CALL, FIRST_POLICY } from '../lib/game/storyteller/score.ts';
 import { newOnline, type Game } from '../lib/game/types.ts';
+import { readConfig } from '../scripts/wrangler-config.mjs';
 import { DIVIDED, librarian, WINDOW } from './signals-scene.ts';
 import { play } from './signals-trial.ts';
 
@@ -236,6 +240,27 @@ void test('only an unrated game under an agreement that says so may use it', () 
     edit(x);
     assert.equal(mayInfluence(x.g, x.d), false, String(edit));
   }
+});
+
+void test('a trial opens on staging, by its own setting, and nowhere else', () => {
+  type Vars = Record<string, unknown>;
+  const { vars, env } = readConfig('wrangler.jsonc') as unknown as {
+    vars: Vars;
+    env: Record<string, { vars: Vars }>;
+  };
+  assert.equal(influenceOf(env.staging.vars), 'trial');
+  assert.equal(influenceOf(env.production.vars), 'closed');
+  assert.equal(influenceOf(vars), 'closed');
+  // The setting opens nothing for players even where it was copied to.
+  const on = { PUBLIC_INFLUENCE_TRIAL: 'on' };
+  for (const ENVIRONMENT of ['production', 'local', 'preview', '', undefined])
+    assert.equal(influenceOf({ ...on, ENVIRONMENT }), 'closed');
+  // Staging alone does not open it either.
+  for (const PUBLIC_INFLUENCE_TRIAL of ['off', '', true, undefined])
+    assert.equal(
+      influenceOf({ ENVIRONMENT: 'staging', PUBLIC_INFLUENCE_TRIAL }),
+      'closed',
+    );
 });
 
 void test('its switch starts off and needs scoring and reading on as well', () => {

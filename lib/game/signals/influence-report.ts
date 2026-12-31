@@ -6,6 +6,11 @@ import type { Tally } from './evaluate.ts';
 import { CLASS_NAMES, enough, NEEDED_PRECISION } from './report.ts';
 import { SOCIAL_CAP } from './lean.ts';
 import type { Scene } from './shadow.ts';
+import {
+  choicesInGame,
+  recordedPairs,
+  type InfluenceRecord,
+} from './influence-record.ts';
 import { CLASSES, type StatementClass } from './types.ts';
 
 /** One game of a trial, as the report reads it. */
@@ -21,8 +26,6 @@ export type TrialGame = {
 export type TrialGroup = {
   name: string;
   games: readonly TrialGame[];
-  /** Every night after the first follows a won Night Rite. */
-  wonEveryDay: boolean;
 };
 
 const later = (games: readonly TrialGame[]) =>
@@ -109,9 +112,11 @@ export function shadowReport(groups: readonly TrialGroup[]): string[] {
     '',
     '## Clue choices after the first day',
     '',
-    'Each is a Librarian or Teacher clue given after the table has talked. The',
-    'AI Storyteller made every one of them by its mechanics alone; the last two',
-    'columns say what evidence would have done.',
+    'Each is a Librarian or Teacher clue given after the table has talked, in',
+    'games without a Night Rite and in games where information roles learn again',
+    '**every night**, which no real table can have. The AI Storyteller made every',
+    'one of them by its mechanics alone; the last two columns say what evidence',
+    'would have done.',
     '',
     '- **Impaired**: the answer need not be true and evidence never moves it.',
     '- **No options**, **no budget**: no legal clue, or the story budget is spent.',
@@ -183,9 +188,10 @@ export function pairReport(groups: readonly PairGroup[]): string[] {
   return [
     '## The same games with evidence',
     '',
-    'Each game marked **won every day** was played a second time from the same',
-    'seed, with evidence allowed to break near ties. Everything else is the',
-    'same until the first clue that differs.',
+    'These games were played twice from the same seed, the second time with',
+    'evidence allowed to break near ties. Everything else is the same until the',
+    'first clue that differs. In them information roles learn again **every',
+    'night**, so evidence has far more to move than a real game would give it.',
     '',
     '| Games | Pairs | Went another way | Clues changed | Good won alone | Good won with it | Only with it | Only alone | Minutes alone | Minutes with it |',
     '| ----- | ----- | ---------------- | ------------- | -------------- | ---------------- | ------------ | ---------- | ------------- | --------------- |',
@@ -235,7 +241,8 @@ export type Gate = {
 /** What has to be shown before evidence may change a game, and what was. */
 export function releaseGates(o: {
   shadow: readonly TrialGroup[];
-  pairs: readonly PairGroup[];
+  /** The larger run, or null when today's rules no longer play it that way. */
+  record: InfluenceRecord | null;
   /**
    * The kinds of statement that take a side, on approved messages people
    * wrote and the rules had not seen. Null while there are none.
@@ -244,13 +251,10 @@ export function releaseGates(o: {
   /** Games people agreed to play with it, and what they said, were reviewed. */
   playtests: boolean;
 }): Gate[] {
-  const all = o.pairs.flatMap((g) => g.pairs);
+  const all = o.record ? recordedPairs(o.record).flatMap((g) => g.pairs) : [];
   const games = o.shadow.flatMap((g) => g.games);
-  const real = o.shadow
-    .filter((g) => !g.wonEveryDay)
-    .flatMap((g) => g.games)
-    .map((g) => later([g]).filter((x) => weighed(x.scene)).length);
-  const choices = real.reduce((a, b) => a + b, 0) / Math.max(1, real.length);
+  const [fewest, choices] = o.record ? choicesInGame(o.record) : [0, 0];
+  const again = 'the larger run has to be recorded again';
   const most = largest(games);
   const { by, low, high } = balance(all);
   const faults = total(
@@ -281,10 +285,12 @@ export function releaseGates(o: {
       passed: most <= SOCIAL_CAP,
     },
     {
-      name: 'Clue choices to weigh in a game without a won Night Rite',
-      needed: `${NEEDED_CHOICES} or more on average`,
-      measured: choices.toFixed(2),
-      passed: choices >= NEEDED_CHOICES,
+      name: 'Clue choices to weigh in a game',
+      needed: `${NEEDED_CHOICES} or more on average, however often Night Rites are won`,
+      measured: o.record
+        ? `${fewest.toFixed(2)} to ${choices.toFixed(2)}`
+        : again,
+      passed: fewest >= NEEDED_CHOICES,
     },
     {
       name: 'Listening alone changes no game',
@@ -294,15 +300,18 @@ export function releaseGates(o: {
     },
     {
       name: 'The server took every turn',
-      needed: 'no stop',
-      measured: `${faults} stops`,
-      passed: !faults,
+      needed: 'no stop of its own',
+      measured: o.record ? `${faults} stops in ${2 * all.length} games` : again,
+      passed: all.length > 0 && !faults,
     },
     {
       name: 'Good wins as often with it',
       needed: `within ${points(MOST_IMBALANCE)} points, with 95% certainty`,
-      measured: `${points(by)} points (${points(low)} to ${points(high)})`,
-      passed: low >= -MOST_IMBALANCE && high <= MOST_IMBALANCE,
+      measured: o.record
+        ? `${points(by)} points (${points(low)} to ${points(high)}) in ${all.length} pairs`
+        : again,
+      passed:
+        all.length > 0 && low >= -MOST_IMBALANCE && high <= MOST_IMBALANCE,
     },
     {
       name: 'People played with it and it was reviewed',
@@ -320,7 +329,12 @@ export function gateReport(gates: readonly Gate[]): string[] {
     open
       ? 'Every gate passes.'
       : 'Not every gate passes, so what is said changes no game: `INFLUENCE_RELEASED`',
-    ...(open ? [] : ['(`lib/game/signals/gate.ts`) stays false.']),
+    ...(open
+      ? []
+      : [
+          '(`lib/game/signals/gate.ts`) stays false. A trial can be opened on the',
+          'staging site alone, for invited accounts that were told of it.',
+        ]),
     '',
     '| Gate | Needed | Measured | Passes |',
     '| ---- | ------ | -------- | ------ |',
@@ -339,10 +353,35 @@ export const influenceHead = [
   'What public evidence would change about the clues the AI Storyteller gives',
   '([public-claims.md](public-claims.md)). Nothing here runs at a live table.',
   '',
-  'After a first night, a Librarian or Teacher learns again only on a night',
-  'that follows a won Night Rite. Games between CPU players have none, so the',
-  'games marked **won every day** play each night after the first as if the',
-  'Night Rite had just been won: the most choices a real table could ever',
-  'offer, not what one would.',
+  'After the first night, a Librarian or Teacher learns again only on the night',
+  'after the table has won its Night Rite, which happens once in a game at most.',
   '',
 ];
+
+/** Where the figures of the larger run come from. */
+export const recordNote = (r: InfluenceRecord, fresh: boolean): string[] =>
+  fresh
+    ? [
+        'The two sections that follow, and the gates that rest on them, are a',
+        'recorded result: more games than this report can play each time it is',
+        'checked. This command plays them all and writes',
+        '`tests/fixtures/influence-runs.json`:',
+        '',
+        '```sh',
+        r.command,
+        '```',
+        '',
+        'With the report the first of the pairs, and of the games in which every',
+        'Night Rite is won, are played again. They still go the same way.',
+        '',
+      ]
+    : [
+        '**Out of date.** The two sections that follow were recorded under other',
+        'rules: the same games now go another way. No gate that rests on them',
+        'passes until they are recorded again:',
+        '',
+        '```sh',
+        r.command,
+        '```',
+        '',
+      ];
