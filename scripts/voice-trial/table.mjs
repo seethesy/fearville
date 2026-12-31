@@ -324,11 +324,17 @@ async function stranger(id) {
     },
   };
 }
+/** What each kind of picture has in the middle of the page. */
+const SUBJECTS = {
+  region: 'Voice',
+  dialog: /voice/i,
+  button: 'Players’ voices',
+};
 const shoot = async (id, name, where = 'region') => {
   if (!pictures) return;
   const { page } = seats[id];
   await page
-    .getByRole(where, { name: 'Voice', exact: where === 'region' })
+    .getByRole(where, { name: SUBJECTS[where], exact: true })
     .scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(pictures, `${name}.png`) });
 };
@@ -455,8 +461,20 @@ try {
   await step('a muted player stays muted wherever they go', async () => {
     const { transcript } = (await api('host')).online;
     const old = seats.p2.pass();
-    await host({ action: 'muteVoice', player: 'p2', transcript });
+    // By the Storyteller's own hand, on a phone.
+    const { page } = seats.host;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seats.host.press('Players’ voices');
+    const list = page.getByRole('dialog', { name: 'Players’ voices' });
+    await list
+      .getByRole('button', { name: 'Mute Player 2', exact: true })
+      .click();
     const took = await until({ p13: ['p3'], p2: ['p3'] });
+    await list.getByText('Muted', { exact: false }).first().waitFor();
+    await shoot('host', 'mutes-phone', 'dialog');
+    await list.getByRole('button', { name: 'Done' }).click();
+    await shoot('host', 'controls-phone', 'button');
+    await page.setViewportSize({ width: 1280, height: 900 });
     await seats.p2.says(/muted you/);
     assert.equal(await seats.p2.mics(), 0);
     assert.equal(
