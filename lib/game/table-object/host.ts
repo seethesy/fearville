@@ -38,7 +38,7 @@ import { actionMethod } from './actions.ts';
 import { directMethod } from './director.ts';
 import type { DirectorState } from '../storyteller/director.ts';
 import { liveSessions, sessionsEndedMethod } from './comms.ts';
-import { endReading } from './listening.ts';
+import { endReading, nameNotice } from './listening.ts';
 import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
 import { playNight } from '../engine/night-run.ts';
@@ -47,7 +47,7 @@ import { withReceipt } from './receipts.ts';
 import { reportMethod, type SeatReport } from './reports.ts';
 import { HouseRelay } from '../online/house-text.ts';
 import { endVoiceByRecords, flushVoiceMethod, voiceDesk } from './voice.ts';
-import { INFLUENCE_RELEASED } from '../signals/gate.ts';
+import { influenceOf, type Influence } from '../signals/gate.ts';
 import { SignalMemory } from '../signals/observe.ts';
 import { RunKeeper, type RunOrder } from '../../ai-games/keeper.ts';
 import { objects } from '../../ai-games/objects.ts';
@@ -72,9 +72,8 @@ export class GameTable extends DurableObject {
   // What was observed of public talk everyone agreed to have read. Never
   // stored: a table that restarts has observed nothing.
   private signals = new SignalMemory();
-  // Whether this release lets what was observed change anything. A test of
-  // a table that may opens it here.
-  private influence = INFLUENCE_RELEASED;
+  // How far this deployment lets what was observed change anything.
+  private influence: Influence;
   private parts: ObjectParts;
   private game?: Game;
   private meta?: TableMeta;
@@ -102,6 +101,7 @@ export class GameTable extends DurableObject {
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
     this.parts = new ObjectParts(ctx.storage);
+    this.influence = influenceOf(env as unknown as Record<string, unknown>);
   }
   private async authenticate(
     actor: Actor,
@@ -203,6 +203,7 @@ export class GameTable extends DurableObject {
     socket = false,
     session?: string,
   ) {
+    nameNotice(c, this.influence);
     return actionMethod.call(
       this.context(),
       code,

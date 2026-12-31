@@ -34,6 +34,9 @@ export default function Privacy() {
           the lobby of that game. This is a closed test for invited accounts. It
           keeps no copy of what it reads, never reads houses, notes or night
           choices, and stops for the whole game as soon as one player says so.
+          Nothing it reads changes a game. On our separate test site alone it
+          can make a small difference to which clue a player is given, and
+          players there are told so before they agree.
         </p>
         <p>
           Where a table offers voice, joining it is your choice and your

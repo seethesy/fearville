@@ -16,6 +16,7 @@ import { SquareChat } from '@/components/online/square-chat';
 import { SQUARE_WORDS } from '@/components/online/status';
 import { TableActions } from '@/hooks/use-table-actions';
 import { claimText } from '@/lib/game/online/claims';
+import { INFLUENCE_TERMS, LISTENING_TERMS } from '@/lib/game/online/listening';
 import type { TextAck, TextMessage, TextRequest } from '@/lib/game/online/text';
 import type { GameView } from '@/lib/game/view';
 
@@ -286,11 +287,67 @@ test('a player is told what is read before agreeing, and can take it back', asyn
   const { transcript } = views().asked.online!;
   await vi.waitFor(() =>
     expect(sent).toEqual([
-      { action: 'agreeListening', agree: true, transcript },
+      {
+        action: 'agreeListening',
+        agree: true,
+        transcript,
+        terms: LISTENING_TERMS,
+      },
     ]),
   );
+  await expect
+    .element(ask)
+    .toHaveTextContent('nothing it reads changes the game');
   // Only the organizer may stop asking.
   expect(button('Stop asking the players').elements()).toEqual([]);
+});
+
+const under = (game: GameView, terms: string): GameView => ({
+  ...game,
+  online: {
+    ...game.online!,
+    listening: { ...game.online!.listening!, terms },
+  },
+});
+
+test('where what is said may weigh in a clue, the notice says so and the answer names it', async () => {
+  off = [];
+  const ask = page.getByRole('region', {
+    name: 'May the AI Storyteller read public claims?',
+  });
+  await show(
+    <ListeningQuestion game={under(views().asked, INFLUENCE_TERMS)} />,
+  );
+  await expect
+    .element(ask)
+    .toHaveTextContent('what you say can make a small difference');
+  await expect.element(ask).toHaveTextContent('never reads houses, notes');
+  await expect
+    .element(ask)
+    .toHaveTextContent('It keeps no copy of what is said');
+  await expect.element(ask).not.toHaveTextContent('nothing it reads changes');
+  await button('I agree').click();
+  await vi.waitFor(() =>
+    expect(sent[0]).toMatchObject({ agree: true, terms: INFLUENCE_TERMS }),
+  );
+});
+
+test('an answer to a notice the app does not know names the one it showed', async () => {
+  // The table then refuses it.
+  off = [];
+  await show(<ListeningQuestion game={under(views().asked, 'later-1')} />);
+  await button('I agree').click();
+  await vi.waitFor(() =>
+    expect(sent[0]).toMatchObject({ agree: true, terms: LISTENING_TERMS }),
+  );
+});
+
+test('during a game the line says that what is said may weigh in a clue', async () => {
+  await show(<ListeningStatus game={under(views().dayOn, INFLUENCE_TERMS)} />);
+  await expect
+    .element(page.getByRole('status'))
+    .toHaveTextContent('it can make a small difference to a clue');
+  await expect.element(button('Stop it for this game')).toBeVisible();
 });
 
 test('the organizer asks, answers for themselves alone, and can stop asking', async () => {
@@ -329,7 +386,9 @@ test('during a game one line says whether it is on, and one tap stops it', async
   await show(<ListeningStatus game={views().dayOn} />);
   await expect
     .element(page.getByRole('status'))
-    .toHaveTextContent('The AI Storyteller reads what is said to everyone');
+    .toHaveTextContent(
+      'The AI Storyteller reads what is said to everyone here. Every player agreed to it.',
+    );
   (button('Stop it for this game').element() as HTMLElement).focus();
   await userEvent.keyboard('{Enter}');
   await vi.waitFor(() =>

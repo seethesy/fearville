@@ -139,8 +139,9 @@ export const SWITCHES: SwitchDef[] = [
     tells: true,
   },
   // Off, and without effect until a release opens it (`INFLUENCE_RELEASED`
-  // in lib/game/signals/gate.ts). It then decides whether what was read may
-  // break a near tie between two clues; reading itself goes on without it.
+  // in lib/game/signals/gate.ts); staging has a trial (`influenceOf`). There
+  // it decides whether what was read may break a near tie between two clues;
+  // reading itself goes on without it.
   {
     key: 'ai.text.influence',
     label: 'AI Storyteller lets public claims break near ties',

@@ -875,7 +875,12 @@
         {
           "by": "Dmitri",
           "text": "dmitri here, i am teh doctr",
-          "labels": []
+          "labels": [
+            {
+              "class": "self-claim",
+              "role": "doctor"
+            }
+          ]
         },
         {
           "by": "Yusuf",
@@ -1703,7 +1708,12 @@
         {
           "by": "Jun",
           "text": "I have to admit that I'm the Carpenter.",
-          "labels": []
+          "labels": [
+            {
+              "class": "self-claim",
+              "role": "carpenter"
+            }
+          ]
         },
         {
           "by": "Esther",

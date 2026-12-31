@@ -9,12 +9,18 @@ import { standing, type Observation } from './observe.ts';
 import { MIN_CONFIDENCE, type StatementClass } from './types.ts';
 
 /**
- * The kinds of statement the reader got right often enough on messages it
- * was never fitted to ([the report](../../../docs/storyteller-public-claims.md)).
- * Only these are evidence. The report's test fails when this list and its
- * figures part.
+ * The kinds of statement shown to be read rightly often enough on messages
+ * that people wrote and the rules had not seen
+ * ([the report](../../../docs/storyteller-public-claims.md)). Only these are
+ * evidence at a table. There is no such set of messages, so there are none.
+ * The report's test fails when this list and what is measured part.
  */
-export const PROVEN_CLASSES: readonly StatementClass[] = [
+export const PROVEN_CLASSES: readonly StatementClass[] = [];
+/**
+ * The kinds a trial weighs as if they were proven: games between CPU
+ * players, and a table on staging whose players agreed to try it out.
+ */
+export const TRIED_CLASSES: readonly StatementClass[] = [
   'self-claim',
   'accusation',
   'defense',
@@ -39,6 +45,10 @@ export const GRAPH_SETTINGS: GraphSettings = {
   retention: 0.7,
   cap: 0.25,
   classes: PROVEN_CLASSES,
+};
+export const TRIAL_SETTINGS: GraphSettings = {
+  ...GRAPH_SETTINGS,
+  classes: TRIED_CLASSES,
 };
 export type Side = 'support' | 'oppose';
 /** One player's expressed side about another. */

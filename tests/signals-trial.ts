@@ -7,11 +7,13 @@ import { settledSeat } from './ai-table.ts';
 import { startMatch, step } from '../lib/ai-games/match.ts';
 import type { MatchEvent } from '../lib/ai-games/events.ts';
 import { ENGINE, type Engine } from '../lib/ai-games/state.ts';
-import { heatOf, project } from '../lib/game/signals/graph.ts';
+import { heatOf, project, TRIAL_SETTINGS } from '../lib/game/signals/graph.ts';
 import { observe, type Observation } from '../lib/game/signals/observe.ts';
 import { sceneOf, type Scene } from '../lib/game/signals/shadow.ts';
 import { styleOf } from '../lib/game/storyteller/styles.ts';
 import type { Game } from '../lib/game/types.ts';
+import { drawsFor } from '../lib/game/cpu/draw.ts';
+import { resolveRite } from '../lib/rite/engine.ts';
 import { DEFAULT_CONFIG } from '../lib/rite/types.ts';
 
 export type Trial = {
@@ -27,6 +29,8 @@ export type Trial = {
   clues: TrialClue[];
   /** Turns the server could not take as it should. */
   faults: number;
+  /** The table won its Night Rite. */
+  won: boolean;
 };
 export type TrialClue = {
   /** True: the recipient's ability was working, and so is the clue. */
@@ -41,9 +45,16 @@ export type TrialOptions = {
   seats?: number;
   script?: GameSettings['script'];
   /**
+   * The chance that the table wins its Night Rite on a night it is open, from
+   * 0 to 1. AI games have no puzzles: a draw of the seed stands in for them.
+   * The rest is the game's own rule: it opens on the second night, stays open
+   * until it is won, is won once, and what it gives back is given back.
+   */
+  rite?: number;
+  /**
    * Every night after the first counts as one after a won Night Rite, so
-   * information roles learn again. AI games have no Night Rite of their
-   * own: this stands in for its reward.
+   * information roles learn again on each. No real table can have that: it
+   * offers far more choices than a game does.
    */
   refresh?: boolean;
   /** False to play the game with nobody listening. */
@@ -82,29 +93,57 @@ function rewarded(g: Game) {
   };
 }
 
+/** By day, whether the night just over won the table its Night Rite. */
+function won(g: Game, o: TrialOptions, now: number) {
+  if (
+    !o.rite ||
+    g.rite ||
+    g.phase === 'night' ||
+    g.phase === 'ended' ||
+    g.night < DEFAULT_CONFIG.opensNight ||
+    // The same draw at every chance: a likelier win comes no later.
+    drawsFor(o.seed, 'rite')('night-' + g.night) >= o.rite
+  )
+    return;
+  g.rite = {
+    config: { ...DEFAULT_CONFIG, enabled: true, threshold: 0 },
+    seed: 'reward',
+    epoch: 'reward',
+    status: 'open',
+    plans: [],
+    squads: [],
+    resolvedNight: g.night - 1,
+  };
+  resolveRite(g, now, true);
+  // Nothing of it is left to play or to show.
+  g.rite.config.enabled = false;
+}
+
 export function play(o: TrialOptions): Trial {
   const observations: Observation[] = [];
   const scenes: Scene[] = [];
   const clues: TrialClue[] = [];
   let faults = 0;
+  const reward = (g: Game, now: number) =>
+    o.refresh ? rewarded(g) : won(g, o, now);
   const engine: Engine = {
     ...ENGINE,
-    ...(o.refresh && {
+    ...((o.refresh || o.rite) && {
       tick(g, now) {
         const moved = ENGINE.tick(g, now);
-        rewarded(g);
+        reward(g, now);
         return moved;
       },
       execute(g, actor, c, now) {
         const said = ENGINE.execute(g, actor, c, now);
-        rewarded(g);
+        reward(g, now);
         return said;
       },
     }),
     turn(g, d, revision, now, _none, talk) {
       if (o.listen === false || !d)
         return ENGINE.turn(g, d, revision, now, null, talk);
-      const evidence = project(g, observations);
+      const evidence = project(g, observations, TRIAL_SETTINGS);
       const scene = sceneOf(g, d, evidence, now);
       const turn = (o.turn ?? ENGINE.turn)(
         g,
@@ -114,7 +153,9 @@ export function play(o: TrialOptions): Trial {
         o.influence ? evidence : null,
         talk,
       );
-      if (turn?.faults || turn?.game.director?.pause) faults++;
+      // A player who did not choose in time is waited for, at any table.
+      const pause = turn?.game.director?.pause;
+      if (turn?.faults || (pause && pause.reason !== 'choice')) faults++;
       if (!scene) return turn;
       scenes.push(scene);
       const fact = turn?.director.facts.at(-1);
@@ -162,5 +203,6 @@ export function play(o: TrialOptions): Trial {
     length: m.now - began,
     clues,
     faults,
+    won: !!m.game.rite?.rewardApplied,
   };
 }

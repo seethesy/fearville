@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  GRAPH_SETTINGS,
   heatOf,
   project,
   PROVEN_CLASSES,
+  TRIAL_SETTINGS,
+  TRIED_CLASSES,
   type Projection,
 } from '../lib/game/signals/graph.ts';
 import {
@@ -13,11 +14,11 @@ import {
   type Heard,
   type Observation,
 } from '../lib/game/signals/observe.ts';
-import { reliable } from '../lib/game/signals/report.ts';
+import { provenOn, reliable } from '../lib/game/signals/report.ts';
 import { evaluate } from '../lib/game/signals/evaluate.ts';
 import { newGame, newPlayer, type Game } from '../lib/game/types.ts';
 import { drawsFor, pickOne } from '../lib/game/cpu/draw.ts';
-import { labeled, labelRoles } from './claims-report.ts';
+import { labeled, labelRoles, people } from './claims-report.ts';
 
 const NAMES = ['Alex', 'Bo', 'Cyrus', 'Dana', 'Edda', 'Finn', 'Gale', 'Ines'];
 const seat = (name: string) => 's' + (NAMES.indexOf(name) + 1);
@@ -65,7 +66,7 @@ class Talk {
   night(night: number, heard: readonly Observation[] = this.heard): Projection {
     this.g.phase = 'night';
     this.g.night = night;
-    return project(this.g, heard)!;
+    return project(this.g, heard, TRIAL_SETTINGS)!;
   }
 }
 const weights = (p: Projection) =>
@@ -269,11 +270,25 @@ void test('an unclear name or an unproven kind of statement is no evidence', () 
   twins.hear(1, { id: 'a', from: 's3', text: 'Sam is evil' });
   twins.hear(1, { id: 'b', from: 's4', text: 'Sam is not evil' });
   assert.deepEqual(twins.night(2).edges, []);
-  // The proven kinds are the ones the held-out messages say are proven.
+  // A table weighs only what messages people wrote have shown to be read well.
   assert.deepEqual(
     [...PROVEN_CLASSES].sort(),
-    reliable(evaluate(labeled('held-out'), labelRoles).tallies).sort(),
+    provenOn(people(), labelRoles).sort(),
   );
+  const t = new Talk().say(1, 'Alex', 'Bo is evil');
+  t.night(2);
+  assert.equal(
+    project(t.g, t.heard)!.edges.length,
+    PROVEN_CLASSES.includes('accusation') ? 1 : 0,
+  );
+  // A trial weighs no kind the rules get wrong on their own examples.
+  for (const set of ['dev', 'dev-loose', 'held-out'] as const) {
+    const read = reliable(evaluate(labeled(set), labelRoles).tallies);
+    assert.deepEqual(
+      TRIED_CLASSES.filter((c) => !read.includes(c)),
+      [],
+    );
+  }
 });
 
 void test('another game, another agreement or a restart starts from nothing', () => {
@@ -309,8 +324,8 @@ void test('statements are compared only when they are about the same thing', () 
   assert.equal(t.night(3).comparisons.length, 1);
   // A result needs its night, and both players to name the same pair.
   const settings = {
-    ...GRAPH_SETTINGS,
-    classes: [...PROVEN_CLASSES, 'result' as const],
+    ...TRIAL_SETTINGS,
+    classes: [...TRIED_CLASSES, 'result' as const],
   };
   const results = (...said: string[]) => {
     const r = new Talk();

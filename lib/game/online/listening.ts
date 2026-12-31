@@ -30,6 +30,8 @@ export const LISTENING_CLOSED =
   'The AI Storyteller cannot read public claims at this table right now.';
 export const LISTENING_TEST =
   'This is a closed test for invited accounts, so there is nothing for you to agree to. The game plays the same without it.';
+export const LISTENING_CHANGED =
+  'What you are asked has changed. Refresh the table and read it again before you agree.';
 
 /**
  * Names what the notice (`LISTENING_NOTICE`) says reading may do: change
@@ -38,10 +40,22 @@ export const LISTENING_TEST =
  * for more than the players were told.
  */
 export const LISTENING_TERMS = 'reads-1';
+/**
+ * The name of the notice (`INFLUENCE_NOTICE`) that says what players say may
+ * break a near tie between true clues. A table asks under it only where that
+ * is open (`influenceOf`).
+ */
+export const INFLUENCE_TERMS = 'may-influence-1';
 /** Everybody is asked, and nobody has answered yet. */
-export const askListening = (): Listening => ({
+export const askListening = (terms: string = LISTENING_TERMS): Listening => ({
   agreed: [],
-  terms: LISTENING_TERMS,
+  terms,
+});
+/** Off for the rest of the game. The next lobby asks under the same notice. */
+const closed = ({ terms }: Listening): Listening => ({
+  agreed: [],
+  closed: true,
+  ...(terms && { terms }),
 });
 
 const present = (g: Game) =>
@@ -57,17 +71,44 @@ export function listens(g: Game): boolean {
 
 /**
  * The organizer offers it for the next game, or takes the offer away. Every
- * agreement goes with the offer: asking again starts from nobody.
+ * agreement goes with the offer: asking again starts from nobody. The table
+ * names the notice (`nameNotice`).
  */
-export function offerListening(g: Game, offered: boolean): string {
+export function offerListening(
+  g: Game,
+  offered: boolean,
+  terms?: unknown,
+): string {
   if (!g.online)
     throw new UserError('Public claims are read only in an Online Play game.');
   if (g.phase !== 'lobby') throw new UserError(LISTENING_LOBBY);
-  if (offered) g.online.listening ??= askListening();
+  if (offered)
+    g.online.listening ??= askListening(
+      terms === INFLUENCE_TERMS ? terms : undefined,
+    );
   else delete g.online.listening;
   return offered
     ? 'Every player is asked. Nothing is read unless all of them agree.'
     : 'The AI Storyteller will not read what is said in the next game.';
+}
+
+/**
+ * A yes names the notice it was given under, and counts for no other. One
+ * that names none was given under the notice that promises no effect.
+ */
+export const answersNotice = (g: Game, terms: unknown): boolean => {
+  const l = g.online?.listening;
+  return !l || (terms ?? LISTENING_TERMS) === (l.terms ?? LISTENING_TERMS);
+};
+
+/**
+ * In the lobby, asks everybody again when they were asked under another
+ * notice than this one. Returns whether it did.
+ */
+export function askUnder(g: Game, terms: string): boolean {
+  if (g.phase !== 'lobby' || answersNotice(g, terms)) return false;
+  g.online!.listening = askListening(terms);
+  return true;
 }
 
 /**
@@ -129,7 +170,7 @@ export function beginListening(g: Game, standing: Standing) {
       seats,
       ...(l.terms && { terms: l.terms }),
     };
-  else g.online!.listening = { agreed: [], closed: true };
+  else g.online!.listening = closed(l);
 }
 
 /** End it for the rest of the game. In the lobby, ask everyone again. */
@@ -138,11 +179,11 @@ export function closeListening(g: Game): boolean {
   if (!l) return false;
   if (g.phase === 'lobby') {
     if (!l.agreed.length && !l.closed) return false;
-    g.online!.listening = askListening();
+    g.online!.listening = askListening(l.terms);
     return true;
   }
   if (l.closed) return false;
-  g.online!.listening = { agreed: [], closed: true };
+  g.online!.listening = closed(l);
   return true;
 }
 
@@ -188,6 +229,11 @@ export type ListeningView = {
   /** Lobby: how many of the players here have agreed. */
   count?: number;
   players?: number;
+  /**
+   * The notice it is asked or agreed under, when that is not
+   * `LISTENING_TERMS`: what is read may then break a near tie.
+   */
+  terms?: string;
 };
 export function listeningView(
   g: Game,
@@ -195,9 +241,15 @@ export function listeningView(
 ): ListeningView | undefined {
   const l: Listening | undefined = g.online?.listening;
   if (!l || !g.automatic || g.phase === 'ended') return undefined;
+  const terms = l.terms && l.terms !== LISTENING_TERMS && { terms: l.terms };
   if (g.phase !== 'lobby')
     return listens(g)
-      ? { state: 'on', agreed: l.agreed.includes(seat) }
+      ? {
+          state: 'on',
+          agreed: l.agreed.includes(seat),
+          // Nothing that is said weighs in a rated game.
+          ...(!g.ranked && terms),
+        }
       : { state: 'off', agreed: false };
   const here = present(g);
   return {
@@ -205,5 +257,6 @@ export function listeningView(
     agreed: l.agreed.includes(seat),
     count: l.agreed.filter((id) => here.includes(id)).length,
     players: here.length,
+    ...terms,
   };
 }

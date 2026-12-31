@@ -2,13 +2,17 @@ import { readingEnabled, type Flags } from '../../flags/catalog.ts';
 import { knownFlags } from '../../flags/flags';
 import { logTableFault, requireThat } from '../../http/response.ts';
 import {
+  askUnder,
   enforceListening,
+  INFLUENCE_TERMS,
   LISTENING_CLOSED,
+  LISTENING_TERMS,
   LISTENING_TEST,
   listens,
   withdrawListening,
   type Standing,
 } from '../online.ts';
+import type { Influence } from '../signals/gate.ts';
 import type { Actor, Command, Game } from '../types';
 import type { TableContext } from './context.ts';
 import type { SeatCache } from './seats.ts';
@@ -50,15 +54,28 @@ export function listeningStanding(
   };
 }
 
+/** What the players of a table are told, by how far what is read may go there. */
+const noticeFor = (influence: Influence) =>
+  influence === 'closed' ? LISTENING_TERMS : INFLUENCE_TERMS;
+/**
+ * The notice an offer is made under is the table's to state, whatever the
+ * organizer's device sent. An answer names the one its player read.
+ */
+export function nameNotice(c: Command, influence: Influence) {
+  if (c.action === 'automaticListening') c.terms = noticeFor(influence);
+}
+
 /**
  * Ends the reading in `g` when the table's records no longer allow it, and
- * returns whether it did. Switches that cannot be read end nothing: nothing
+ * in a lobby asked under another notice than this deployment's asks again.
+ * Returns whether it did. Switches that cannot be read end nothing: nothing
  * is read while they are unknown either.
  */
 async function checkListening(
-  this: Pick<TableContext, 'tableFacts'>,
+  this: Pick<TableContext, 'tableFacts' | 'influence'>,
   g: Game,
 ): Promise<boolean> {
+  if (askUnder(g, noticeFor(this.influence))) return true;
   if (!listens(g)) return false;
   const flags = await knownFlags();
   return enforceListening(

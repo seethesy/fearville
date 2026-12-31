@@ -4,7 +4,7 @@
 // true, and nothing here describes a person.
 
 /** The version of the rules in parse.ts. A change of theirs is a new one. */
-export const PARSER_VERSION = 'claims-rules-2';
+export const PARSER_VERSION = 'claims-rules-3';
 
 /** The kinds of statement the parser can recognize. */
 export const CLASSES = [

@@ -10,6 +10,7 @@ import {
   enforceListening,
   listens,
   resetOnline,
+  INFLUENCE_TERMS,
   LISTENING_TERMS,
   settleOnline,
   type Standing,
@@ -37,11 +38,12 @@ function lobby() {
 const act = (g: Game, n: number, c: Command) => execute(g, seat(n), c, 10);
 const offer = (g: Game, enabled = true) =>
   act(g, 1, { action: 'automaticListening', enabled });
-const answer = (g: Game, n: number, agree = true) =>
+const answer = (g: Game, n: number, agree = true, terms?: string) =>
   act(g, n, {
     action: 'agreeListening',
     agree,
     transcript: g.online!.transcript,
+    terms,
   });
 const everyone = (over: Partial<Standing> = {}): Standing => ({
   open: true,
@@ -211,12 +213,54 @@ void test('an agreement keeps the name of the notice it was given under', () => 
     if (terms) g.online!.listening!.terms = terms;
     else delete g.online!.listening!.terms;
     offer(g);
-    for (const n of SEATS) answer(g, n);
+    for (const n of SEATS) answer(g, n, true, terms);
     beginListening(g, everyone());
     g.director = { policy: 'p', round: 'r' };
     assert.ok(listens(g));
     assert.equal(g.online!.listening!.terms, terms);
   }
+});
+
+void test('a yes counts for the notice it was given under and no other', () => {
+  const offered = (terms?: unknown) => {
+    const g = lobby();
+    act(g, 1, { action: 'automaticListening', enabled: true, terms });
+    return g;
+  };
+  const yes = (g: Game, terms?: string) => answer(g, 2, true, terms);
+  // The table names one of the two; anything else is the one that promises
+  // no effect, and so is an answer that names none.
+  for (const terms of [undefined, LISTENING_TERMS, 'reads-9', 7]) {
+    const g = offered(terms);
+    assert.equal(g.online!.listening!.terms, LISTENING_TERMS);
+    assert.equal(mine(g, 2)!.terms, undefined);
+    assert.throws(() => yes(g, INFLUENCE_TERMS), /has changed/);
+    yes(g);
+    assert.equal(mine(g, 2)!.agreed, true);
+  }
+  const g = offered(INFLUENCE_TERMS);
+  assert.equal(mine(g, 2)!.terms, INFLUENCE_TERMS);
+  for (const terms of [undefined, LISTENING_TERMS])
+    assert.throws(() => yes(g, terms), /has changed/);
+  assert.equal(mine(g, 2)!.agreed, false);
+  for (const n of SEATS) answer(g, n, true, INFLUENCE_TERMS);
+  // Taking it back names nothing and always works.
+  answer(g, 2, false);
+  yes(g, INFLUENCE_TERMS);
+  beginListening(g, everyone());
+  g.director = { policy: 'p', round: 'r' };
+  g.phase = 'discussion';
+  assert.equal(mine(g, 2)!.terms, INFLUENCE_TERMS);
+  // In a rated game nothing that is said can weigh, and no line says it may.
+  g.ranked = true;
+  assert.deepEqual(mine(g, 2), { state: 'on', agreed: true });
+  g.ranked = false;
+  // Stopped and over, the next lobby asks everybody anew under the same one.
+  answer(g, 2, false);
+  assert.deepEqual(mine(g, 2), { state: 'off', agreed: false });
+  g.phase = 'ended';
+  returnToLobby(g, 10);
+  assert.deepEqual(g.online!.listening, askListening(INFLUENCE_TERMS));
 });
 
 void test('no Storyteller, observer or table people run has any part in it', () => {
