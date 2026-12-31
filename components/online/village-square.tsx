@@ -14,6 +14,7 @@ import {
 import { SquareChat } from './square-chat.tsx';
 import { TableControls } from './table-controls.tsx';
 import { housePane, SQUARE_WORDS, squarePane } from './status.ts';
+import { VoicePanel } from './voice-panel.tsx';
 
 /**
  * Counts the times the page was put away (a navigation, the browser's
@@ -113,6 +114,7 @@ export function VillageSquare({
         connected={connected}
         onReportConduct={(about) => setConduct({ about })}
       />
+      <VoicePanel game={game} session={session} />
       {house ? (
         // What was said in a house is held by this component alone. Its key
         // is the visit, so leaving, entering again, a new connection, the

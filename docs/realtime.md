@@ -61,6 +61,13 @@ parts) that signs each delivered copy. The client's connection (`say` in
 because of one: a lost answer is a refusal, and the sender's retry carries
 the same id.
 
+`voice` is the third kind of client frame ([voice.md](voice.md)): a connection
+asks for a place in its conversation's voice, or gives it up. Unlike text it
+changes the table: the place is part of the game's state, so it goes through the
+commit path and every view that shows it leaves before the answer does. The
+answer holds the pass and goes to the asking connection alone. It counts on a
+limit of its own (`VOICE_LIMIT`). No sound passes over this socket.
+
 D1 retains a compatibility projection for admin/account transactions, lobby
 indexes, recaps and existing social queries. Its core JSON is written only
 when changed, and only changed parts are copied. A durable projection intent

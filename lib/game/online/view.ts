@@ -1,9 +1,10 @@
 import type { Actor, Game } from '../types.ts';
-import { channelAccess, participant, SQUARE } from './access.ts';
+import { channelAccess, houseChannel, participant, SQUARE } from './access.ts';
 import { discoveryWarning } from './settle.ts';
 import { claimsOpen } from './claims.ts';
 import { listeningView } from './listening.ts';
 import { houseDirectory, type HouseDirectory } from './directory.ts';
+import { voiceView } from './voice.ts';
 
 /**
  * Online Play as one seat sees it: where its conversation is and what it
@@ -19,6 +20,11 @@ export function onlineView(g: Game, a: Actor, now: number) {
   const directory: HouseDirectory | undefined =
     member && g.phase === 'discovery' ? houseDirectory(g, a, now) : undefined;
   const listening = member && !a.host ? listeningView(g, a.id) : undefined;
+  const channel = visit
+    ? houseChannel(visit.house)
+    : square.join
+      ? SQUARE
+      : null;
   return {
     /** The Village Square transcript of the game in progress. */
     transcript: online.transcript,
@@ -59,6 +65,8 @@ export function onlineView(g: Game, a: Actor, now: number) {
      * viewer's own answer, and in the lobby how many have agreed.
      */
     ...(listening && { listening }),
+    /** The voice of the viewer's own conversation. */
+    ...(member && { voice: voiceView(g, a, channel) }),
     /**
      * The Storyteller alone: the players whose chat is restricted for this
      * game, each with a way to lift it. No other seat is told who they are.

@@ -91,11 +91,14 @@ export function returnToLobby(g: Game, now: number) {
   if (g.unrated) fresh.unrated = true;
   // The table stays online or in person; the next game's Village Square
   // starts a transcript of its own, with no restrictions carried over. An
-  // offer to have public claims read stays, and every player is asked anew.
+  // offer to have public claims read stays, and every player is asked anew,
+  // under the notice they were asked under before.
   if (g.online)
     fresh.online = {
       ...newOnline(),
-      ...(g.online.listening && { listening: askListening() }),
+      ...(g.online.listening && {
+        listening: askListening(g.online.listening.terms),
+      }),
     };
   if (g.rite)
     fresh.rite = {

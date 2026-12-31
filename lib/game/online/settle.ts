@@ -1,6 +1,7 @@
 import type { Game } from '../types.ts';
 import { RESERVE_MS, settleHouses } from './houses.ts';
 import { closeListening, settleListening } from './listening.ts';
+import { endVoice, settleVoice } from './voice.ts';
 
 // The rules that hold after every change to an Online Play table, whatever
 // made it: a command, a timer, a Storyteller override, an undo or a rewind.
@@ -67,6 +68,7 @@ export function settleOnline(g: Game, now: number) {
   if (g.phase !== 'discovery') {
     if (housesLeft(online)) closeHouses(g);
     delete online.recalled;
+    settleVoice(g);
     return;
   }
   // While the Storyteller has everyone in the Village Square there is no
@@ -77,6 +79,8 @@ export function settleOnline(g: Game, now: number) {
   if (online.warned && timeLeft(g, now) > DISCOVERY_WARNING_MS)
     delete online.warned;
   settleHouses(g, now);
+  // Last: voice follows where everyone ended up.
+  settleVoice(g);
 }
 
 /**
@@ -84,7 +88,7 @@ export function settleOnline(g: Game, now: number) {
  * seat hears nothing more. Its place is held for 30 seconds, an owner's
  * house with it, for a return on a new connection. A knock sent over a
  * lost connection ends too: an approval could only admit a connection that
- * is no longer there. `live` holds the sessions of the table's open
+ * is no longer there. Its place in voice ends in every phase. `live` holds the sessions of the table's open
  * sockets. Returns whether anything changed.
  */
 export function endSessions(
@@ -100,7 +104,8 @@ export function endSessions(
   const knocks = (online.requests ?? []).filter(
     (r) => r.kind === 'knock' && !live.has(r.session ?? ''),
   );
-  if (!lost.length && !knocks.length) return false;
+  const silenced = endVoice(g, live);
+  if (!lost.length && !knocks.length) return silenced;
   for (const [seat, visit] of lost) {
     delete online.visits[seat];
     (online.reserved ??= {})[seat] = {

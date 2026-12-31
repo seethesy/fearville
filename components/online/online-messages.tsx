@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { GameView } from '@/lib/game/view';
 import type { TextTransport } from '@/lib/game/online/text';
 import { VillageSquare } from './village-square.tsx';
+import { VoiceBar } from './voice-bar.tsx';
 
 /**
  * The Messages tab of an Online Play table: the Village Square the whole
@@ -60,6 +61,7 @@ export function OnlineMessages({
         />
       </TabsContent>
       <TabsContent value="private" keepMounted>
+        <VoiceBar game={game} session={session} />
         {children(active && tab === 'private')}
       </TabsContent>
     </Tabs>

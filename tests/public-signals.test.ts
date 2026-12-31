@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { sentence } from '../lib/game/cpu/talk-text.ts';
 import type { Claim } from '../lib/game/cpu/types.ts';
 import { claimRoles, claimText } from '../lib/game/online/claims.ts';
 import { evaluate } from '../lib/game/signals/evaluate.ts';
-import { reliable } from '../lib/game/signals/report.ts';
+import { provenOn, type PeopleSet } from '../lib/game/signals/report.ts';
 import { readMessage } from '../lib/game/signals/parse.ts';
 import {
   CLASSES,
@@ -236,48 +235,85 @@ void test('no message takes long to read, whatever it repeats', () => {
       }
 });
 
-void test('the development examples are read without a wrong statement', () => {
-  const e = evaluate(labeled('dev'), roles);
-  assert.equal(e.messages, 200);
-  assert.equal(e.invented, 0);
-  for (const c of CLASSES) {
-    const { labeled: of, read: found, right } = e.tallies[c];
-    assert.equal(right, found, c);
-    assert.ok(right / of >= 0.9, `${c}: ${right} of ${of}`);
+void test('the development messages are read without a wrong statement', () => {
+  for (const name of ['dev', 'dev-loose', 'held-out'] as const) {
+    const e = evaluate(labeled(name), roles);
+    assert.equal(e.invented, 0, name);
+    assert.deepEqual(
+      e.errors.flatMap((x) => x.wrong),
+      [],
+      name,
+    );
+    // Short of a few, everything plain is read. Looser talk is read less.
+    const [right, stated] = CLASSES.map((c) => e.tallies[c]).reduce(
+      ([r, l], t) => [r + t.right, l + t.labeled],
+      [0, 0],
+    );
+    assert.ok(right / stated > (name === 'dev' ? 0.98 : 0.8), name);
   }
-  // Longer, looser messages with slips and slang: most are left alone, and
-  // what is read is right. "Scratch that, it was R2, not Duke" takes back
-  // one of two names, and is read as taking back everything.
-  const loose = evaluate(labeled('dev-loose'), roles);
-  assert.equal(loose.invented, 0);
-  assert.deepEqual(
-    loose.errors.flatMap((x) => x.wrong),
-    ['retraction|||||||'],
-  );
 });
 
-void test('the committed report is what the parser scores on the sealed messages', () => {
-  // The messages were sealed before the rules were finished, with this
-  // digest of what they say, however the file is laid out. A new set needs
-  // a new parser version and a new report.
-  assert.equal(
-    createHash('sha256')
-      .update(JSON.stringify(labeled('held-out')))
-      .digest('hex'),
-    'd39caad94eb348bccda53d9c3670fef2f5bb1e325c38b66454dc51c44f3ca9df',
-  );
+void test('the committed report is what the parser scores', () => {
   assert.equal(
     readFileSync(
       new URL('../docs/storyteller-public-claims.md', import.meta.url),
       'utf8',
     ),
     claimsReport(),
+    'Run node --experimental-strip-types scripts/generate-claims-report.mjs',
   );
-  assert.deepEqual(reliable(evaluate(labeled('held-out'), roles).tallies), [
-    'self-claim',
-    'accusation',
-    'defense',
-    'vote-intent',
-    'hearsay',
-  ]);
+});
+
+void test('only unseen messages that people wrote prove a kind of statement', () => {
+  // The development messages stand in for a set, to see it measured.
+  const set = (written: Partial<PeopleSet['written']>): PeopleSet => ({
+    ...labeled('held-out'),
+    written: {
+      by: 'Twelve invented players',
+      approved: 'Nobody, this is a test',
+      parser: PARSER_VERSION,
+      ...written,
+    },
+  });
+  assert.deepEqual(provenOn(null, roles), []);
+  assert.deepEqual(provenOn(set({ parser: 'claims-rules-2' }), roles), []);
+  assert.deepEqual(provenOn(set({ by: ' ' }), roles), []);
+  assert.deepEqual(provenOn(set({ approved: '' }), roles), []);
+  assert.deepEqual(provenOn(set({}), roles), [...CLASSES]);
+
+  assert.match(claimsReport(null), /\*\*Not measured\.\*\* There is no set/);
+  assert.match(
+    claimsReport(set({ parser: 'claims-rules-2' })),
+    /\*\*Not measured\.\*\* `people\.json` is a set for `claims-rules-2`/,
+  );
+  const measured = claimsReport(set({}));
+  assert.doesNotMatch(measured, /Not measured/);
+  assert.match(measured, /Written by\*\*: Twelve invented players/);
+  // Labeled, read, right, precision, its interval, recall.
+  assert.match(
+    measured,
+    /\| Accusation \| \d+ \| \d+ \| \d+ \| \d\.\d{3} \| \d\.\d\d to \d\.\d\d \| \d\.\d{3} \| yes \|/,
+  );
+  // A wrong reading and a missed one are both listed, under their kind.
+  const wrong = set({});
+  wrong.matches = [
+    {
+      id: 'p01',
+      players: ['Ann', 'Bo'],
+      messages: [
+        { by: 'Ann', text: 'Bo is evil.', labels: [] },
+        {
+          by: 'Ann',
+          text: 'Bo smells of it.',
+          labels: [{ class: 'accusation', about: 'Bo', role: 'evil' }],
+        },
+      ],
+    },
+  ];
+  const listed = claimsReport(wrong);
+  assert.match(
+    listed,
+    /\*\*Accusation\*\*\n\n- Read as evil, Bo: "Bo is evil\."\n- Not read, evil, Bo: "Bo smells of it\."/,
+  );
+  assert.match(listed, /Shown to be read well enough: none\./);
 });

@@ -1,0 +1,147 @@
+/* Voice at an Online Play table: its part of the Village Square pane, the bar
+   that stands on every other tab, and the Storyteller's controls. */
+.voice {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.voice > .hint {
+  margin: 8px 0 0;
+}
+.voice > .error,
+.voice > .notice {
+  margin: 12px 0 0;
+}
+/* The microphone's button keeps its size as its words change, and a held one
+   is never taken for a scroll, a text selection or a long press. */
+.talk-button {
+  gap: 8px;
+}
+.talk-button[data-hold] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* The microphone is open: the button is lit like any current thing, and the
+   line beside it says who can hear. */
+.talk-button[data-on] {
+  background: var(--amber-deep);
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
+  color: var(--gold);
+}
+.voice .house-actions svg,
+.voice-controls .house-actions svg,
+.voice-bar svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.voice-controls > .hint {
+  margin: 8px 0 0;
+}
+/* Someone who is speaking: the row's name is lit, and its line says so. */
+.voice .house-occupants li[data-talking] .house-person,
+.voice .house-occupants li[data-talking] small {
+  color: var(--gold);
+}
+/* Many people are folded under one line, with who is speaking above it. */
+.voice-talking {
+  margin: 12px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--mute);
+}
+.voice-talking[data-talking='true'] {
+  color: var(--gold);
+}
+.voice-people > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gold);
+  cursor: pointer;
+  list-style: none;
+}
+.voice-people > summary::-webkit-details-marker {
+  display: none;
+}
+.voice-people > summary::before {
+  content: '›';
+  width: 16px;
+  font-weight: 700;
+}
+.voice-people[open] > summary::before {
+  rotate: 90deg;
+}
+.voice-people > .house-occupants {
+  margin-top: 0;
+}
+.voice-volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 100%;
+  min-height: 44px;
+}
+.voice-volume input {
+  flex: 1;
+  min-width: 0;
+}
+.voice-volume span {
+  min-width: 3.5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* The Storyteller speaking to everyone. */
+.voice-cast-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--gold);
+}
+.voice > .voice-cast-line {
+  margin-top: 12px;
+}
+.voice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: var(--shape-small);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--amber-line);
+}
+/* An open microphone stays in view wherever the page is scrolled. */
+.voice-bar[data-live] {
+  position: sticky;
+  top: max(8px, env(safe-area-inset-top));
+  z-index: 30;
+}
+.voice-bar-lines {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.voice-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  /* The microphone has the row, and the rest share the next one. */
+  .voice > .house-actions > button:not(:first-child) {
+    flex: 1 1 auto;
+    padding-inline: 12px;
+  }
+  .voice .houses-head > button,
+  .voice-bar-actions > button {
+    flex: 1 1 auto;
+  }
+}

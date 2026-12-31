@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Moon, Sun, X } from 'lucide-react';
 import { hushSounds } from '@/components/hub/sound';
+import { VoiceBar } from '@/components/online/voice-bar';
 import { useAttempts } from '@/components/puzzles/attempt';
 import { TutorialHold } from '@/components/tutorials/provider';
 import { trapTabKey } from '@/components/ui/focus-trap';
@@ -37,6 +38,8 @@ type TablePuzzleProps = Pick<
 > & {
   tonight: Tonight;
   puzzle: ReturnType<typeof useTablePuzzle>;
+  /** The open connection's id. */
+  session?: string;
 };
 
 export function TablePuzzle({
@@ -46,6 +49,7 @@ export function TablePuzzle({
   setActiveTab,
   tonight,
   puzzle: { games, open, setOpen },
+  session,
 }: TablePuzzleProps) {
   // Kept here, over the page's opening and closing, so that a board opened
   // again waits for its own last moves.
@@ -114,6 +118,7 @@ export function TablePuzzle({
               </>
             )}
           </output>
+          <VoiceBar game={game} session={session} />
           <div className="table-puzzle-page">
             <TablePuzzleBoard games={games} attempts={attempts} />
           </div>

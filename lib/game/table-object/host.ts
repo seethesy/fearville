@@ -16,7 +16,7 @@ import { type TableContext } from './context.ts';
 import { closeRevokedMethod, hiddenSenders, type SeatCache } from './seats.ts';
 import { adminAllowlist } from '../../admin/access';
 import { ActionLimiter } from './rate.ts';
-import { READ_MARK_LIMIT, TABLE_ACTION_LIMIT } from '../store';
+import { READ_MARK_LIMIT, TABLE_ACTION_LIMIT, VOICE_LIMIT } from '../store';
 import { knownFlags, readFlags } from '../../flags/flags';
 import { influenceEnabled, scoringEnabled } from '../../flags/catalog';
 import { enforceKills } from '../../flags/game';
@@ -38,7 +38,7 @@ import { actionMethod } from './actions.ts';
 import { directMethod } from './director.ts';
 import type { DirectorState } from '../storyteller/director.ts';
 import { liveSessions, sessionsEndedMethod } from './comms.ts';
-import { endReading } from './listening.ts';
+import { endReading, nameNotice } from './listening.ts';
 import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
 import { playNight } from '../engine/night-run.ts';
@@ -46,7 +46,8 @@ import { handledThroughMethod } from './timer.ts';
 import { withReceipt } from './receipts.ts';
 import { reportMethod, type SeatReport } from './reports.ts';
 import { HouseRelay } from '../online/house-text.ts';
-import { INFLUENCE_RELEASED } from '../signals/gate.ts';
+import { endVoiceByRecords, flushVoiceMethod, voiceDesk } from './voice.ts';
+import { influenceOf, type Influence } from '../signals/gate.ts';
 import { SignalMemory } from '../signals/observe.ts';
 import { RunKeeper, type RunOrder } from '../../ai-games/keeper.ts';
 import { objects } from '../../ai-games/objects.ts';
@@ -71,9 +72,8 @@ export class GameTable extends DurableObject {
   // What was observed of public talk everyone agreed to have read. Never
   // stored: a table that restarts has observed nothing.
   private signals = new SignalMemory();
-  // Whether this release lets what was observed change anything. A test of
-  // a table that may opens it here.
-  private influence = INFLUENCE_RELEASED;
+  // How far this deployment lets what was observed change anything.
+  private influence: Influence;
   private parts: ObjectParts;
   private game?: Game;
   private meta?: TableMeta;
@@ -87,6 +87,9 @@ export class GameTable extends DurableObject {
   private limiter = new ActionLimiter(TABLE_ACTION_LIMIT);
   private readLimiter = new ActionLimiter(READ_MARK_LIMIT);
   private textLimiter = new ActionLimiter(TEXT_SEND_LIMIT);
+  private voiceLimiter = new ActionLimiter(VOICE_LIMIT);
+  // How this table reaches the voice service. A test puts its own in here.
+  private voice = voiceDesk();
   // The last view sent on each delta socket, as the client holds it.
   // Lost on hibernation, after which the next push is a full view.
   private sentViews = new WeakMap<
@@ -98,6 +101,7 @@ export class GameTable extends DurableObject {
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
     this.parts = new ObjectParts(ctx.storage);
+    this.influence = influenceOf(env as unknown as Record<string, unknown>);
   }
   private async authenticate(
     actor: Actor,
@@ -141,6 +145,9 @@ export class GameTable extends DurableObject {
   }
   private settleLater(): void {
     return settleLaterMethod.call(this.context());
+  }
+  private flushVoice(): void {
+    return flushVoiceMethod.call(this.context());
   }
   private async commit(
     next: Game,
@@ -196,6 +203,7 @@ export class GameTable extends DurableObject {
     socket = false,
     session?: string,
   ) {
+    nameNotice(c, this.influence);
     return actionMethod.call(
       this.context(),
       code,
@@ -348,6 +356,8 @@ export class GameTable extends DurableObject {
           .run();
         await this.destroy();
       } else {
+        // First, so that the alarm set below knows a try is under way.
+        this.flushVoice();
         const now = Date.now(),
           due = nextDeadline(this.game!, this.meta!.timerThrough ?? 0);
         const next = structuredClone(this.game!);
@@ -363,6 +373,7 @@ export class GameTable extends DurableObject {
           now,
         );
         await endReading.call(this.context(), now);
+        await endVoiceByRecords.call(this.context(), now);
         // With every device closed, the alarm is what moves an automatic
         // game on.
         await this.direct(now);
@@ -462,7 +473,9 @@ export class GameTable extends DurableObject {
         // The same news may end the reading of public claims: a player's
         // account is gone, one blocked another, or the switch is off.
         const ended = await endReading.call(this.context(), now, left);
-        if (!killed && !ended) this.publish();
+        // It may also end somebody's voice: a mute, a ban, a seat taken back.
+        const silenced = await endVoiceByRecords.call(this.context(), now);
+        if (!killed && !ended && !silenced) this.publish();
       } catch (e) {
         if (e instanceof Error && e.message === 'Session not found.') return;
         throw e;

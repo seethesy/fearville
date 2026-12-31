@@ -48,6 +48,12 @@ void test('Online Play at a table', async (context) => {
             warning: false,
             // The Storyteller's own view lists the players whose chat is restricted.
             control: { restricted: [] },
+            // Nobody is in voice yet, and the Storyteller sees who is muted.
+            voice: {
+              speak: true,
+              here: [],
+              control: { everyone: false, muted: [], joined: [] },
+            },
           },
         );
         return { plain, table, lobby };

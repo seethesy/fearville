@@ -15,6 +15,7 @@ import { listeningScope } from '../signals/hearing.ts';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
 import { withReceipt } from './receipts.ts';
+import { owedEnds } from './voice.ts';
 type Projection = NonNullable<TableMeta['projection']>;
 /** Credentials whose revocation rejects the projection, one entry per seat. */
 function projectionCredentials(p: Projection) {
@@ -224,6 +225,9 @@ export async function commitMethod(
   // write on nothing worked out from what was said can be applied.
   if (meta.director && listens(before) && !listens(next))
     meta.director = withdrawConsent(meta.director);
+  // Whoever this change takes out of a voice room is out at the service too:
+  // the intent is part of this write, so not even a restart can lose it.
+  meta.voiceEnds = owedEnds(oldMeta.voiceEnds, before, next, now);
   if (receipt)
     meta.receipts = withReceipt(oldMeta.receipts, receipt.seat, receipt.ack);
   this.parts.save(next, meta);
@@ -237,6 +241,7 @@ export async function commitMethod(
   this.meta = meta;
   // What was observed goes with the agreement or the round it was made in.
   this.signals.settle(listeningScope(next, meta.director));
+  this.flushVoice();
   await this.schedule();
   if (wait) {
     await this.flushProjection();

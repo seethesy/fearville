@@ -134,6 +134,7 @@ void test('Feature switches', async (t) => {
               'puzzle.souls',
               'puzzle.seal',
               'puzzle.spell',
+              'online.voice',
               'ai',
               'ai.rated',
               'ai.text',

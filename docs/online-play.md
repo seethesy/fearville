@@ -5,6 +5,8 @@
 Online Play lets a table that meets remotely talk inside Fearville. The
 Storyteller chooses it when creating a table and switches between online and in
 person in any phase; a table in person is untouched by anything on this page.
+People may also talk aloud in the conversation they are in, where voice is on:
+[voice.md](voice.md).
 Players cannot switch, and a table the AI Storyteller runs keeps the choice its
 maker made. A human Storyteller runs
 the game either way: Online Play adds conversations, not automation.
@@ -23,16 +25,16 @@ never state their own access.
 | `lib/game/online.ts` → `online/access.ts`                                                    | `channelAccess` and `requireAccess`: join, receive, send, history and control for one seat in one channel                                                                                             |
 | `lib/game/online/settle.ts`                                                                  | `settleOnline` (what holds after every change, a recall included), `endSessions` (a lost connection), the Discovery warning, the alarm times                                                          |
 | `lib/game/online/commands.ts`                                                                | Commands that change who is where, and the Storyteller's controls (recall, closing a house, restricting chat); run inside `execute()` without a rewind snapshot or a decision entry                   |
-| `lib/game/online/setting.ts` | The switch between online and in person (`setOnline`), what a switch back finds (`Game.squareKept`) |
+| `lib/game/online/setting.ts`                                                                 | The switch between online and in person (`setOnline`), what a switch back finds (`Game.squareKept`)                                                                                                   |
 | `lib/game/online/houses.ts`                                                                  | House rules as state: `place` (a move), `shutHouse` (one house ended), requests and cooldowns, `settleHouses` (one owner, held places, succession, closure)                                           |
 | `lib/game/online/directory.ts`                                                               | `houseDirectory`: the `directory` of a seat's view during Discovery                                                                                                                                   |
 | `lib/game/online/view.ts`                                                                    | `onlineView`: the `online` field of a seat's view                                                                                                                                                     |
 | `lib/game/types/state.ts`                                                                    | `Game.online` (`OnlineState`), `House`, `HouseVisit`, `HouseReservation`, `newOnline()`; `SessionRecap.square`                                                                                        |
 | `lib/game/table-object/comms.ts`                                                             | The table object's part: connection ids, the mute and blocks behind a request, ending visits whose connection is gone                                                                                 |
 | `lib/game/house-return.ts`                                                                   | `returnStep`: when a tab asks for its held place back after a lost connection, and when it reports the place gone                                                                                     |
-| `app/api/session/route.ts`                                                                   | `create` with `online: true` turns Online Play on (never for the sandbox) |
-| `lib/flags/` (`online` switch)                                                               | Off refuses making a table online and switching one to online; kill turns it off at running tables |
-| `components/this-table.tsx`, `app/table/page/where-notice.tsx` | **In person** or **Online** in the Host a Table popup, the Storyteller's lobby and Controls; what a player's lobby says; the notice of a switch |
+| `app/api/session/route.ts`                                                                   | `create` with `online: true` turns Online Play on (never for the sandbox)                                                                                                                             |
+| `lib/flags/` (`online` switch)                                                               | Off refuses making a table online and switching one to online; kill turns it off at running tables                                                                                                    |
+| `components/this-table.tsx`, `app/table/page/where-notice.tsx`                               | **In person** or **Online** in the Host a Table popup, the Storyteller's lobby and Controls; what a player's lobby says; the notice of a switch                                                       |
 | `components/online/`, `app/styles/online.css`                                                | The Messages tab of an Online Play table (`online-messages.tsx`), the Village Square pane, the Discovery warning                                                                                      |
 | `lib/game/online/text.ts`                                                                    | The text protocol: `text` and `textAck` frames, message ids and limits, how a reader merges pages and deliveries                                                                                      |
 | `lib/game/online/claims.ts`, `listening.ts`, `components/online/claims.tsx`, `listening.tsx` | Deliberate claims in the Village Square of an AI Storyteller table, and the agreement to them being read ([public-claims.md](public-claims.md))                                                       |
@@ -53,8 +55,8 @@ never state their own access.
 | `components/online/report.tsx`, `components/social/report-dialog.tsx`                        | **Report** on a message and **Report someone’s conduct**: the shared report dialog with the message, the reason, a note and what sending keeps                                                        |
 | `components/online/table-controls.tsx`                                                       | The Storyteller's controls at the top of the Village Square pane: **Announce to the table**, **Call everyone to the Square** and **Open the houses again**, **Players’ chat** with Restrict and Lift  |
 | `tests/online-access.test.ts`                                                                | The phase matrix for every script and identity, transitions, undo, the warning, lost connections                                                                                                      |
-| `tests/table-place.test.ts` | The switch in every phase, with players in houses, over an undo, a recap and the next game; who may use it |
-| `tests/components/this-table.test.tsx`, `tests/browser/this-table.spec.ts` | The switch and what players see of it, by tap and by keyboard; the same between two devices |
+| `tests/table-place.test.ts`                                                                  | The switch in every phase, with players in houses, over an undo, a recap and the next game; who may use it                                                                                            |
+| `tests/components/this-table.test.tsx`, `tests/browser/this-table.spec.ts`                   | The switch and what players see of it, by tap and by keyboard; the same between two devices                                                                                                           |
 | `tests/online-harness.ts`, `online-integration.ts`                                           | A local Worker with table sockets: the creation setting, views, connection ids, the alarm-driven warning                                                                                              |
 | `tests/square-text.test.ts`                                                                  | Frames, merging, who may speak, one copy per id, paging, blocks, reading after play, lifetime, account deletion                                                                                       |
 | `tests/square-integration.ts`                                                                | Village Square text at a local Worker: delivery, retries, forged requests, catch-up, two games at one code, deletion                                                                                  |
@@ -319,7 +321,9 @@ all of it ends with Discovery.
   after its target closed, changes nothing.
 - Leaving returns the seat to the Village Square, from any of the seat's
   connections. It gives up a held place too.
-- Voice is not part of Online Play, so a visit has no microphone state.
+- A visit says nothing about voice. Voice follows the visit
+  ([voice.md](voice.md)): it ends with it, and the next place starts with the
+  microphone off.
 
 ### The door
 
@@ -408,8 +412,8 @@ the house, the lost connection and the end time.
 - The Storyteller's place is held the same way and never keeps a house open.
 - A seat has a visit or a held place, never both, and a house has one owner
   throughout.
-- Voice is not part of Online Play, so there is no microphone to start
-  muted and no media failure apart from the connection's.
+- A held place is in no voice, and a return starts with the microphone off. A
+  failure of voice alone holds nothing and moves nobody.
 
 ### The Storyteller's visits
 
@@ -609,8 +613,10 @@ play: in the lobby a player who leaves and joins again is a new seat, so
 `restrictChat` is refused there and the buttons say why; the Storyteller
 removes a player from the lobby instead.
 
-There is no voice at an Online Play table, so there is no voice broadcast
-and no speaker to mute.
+**Voice.** Speaking to everyone and muting a player are controls of the same
+kind: [The Storyteller's hand](voice.md#the-storytellers-hand). Like the others
+they let the Storyteller hear nothing. A mute is apart from a chat restriction:
+either can stand without the other.
 
 ## Reports
 
@@ -663,8 +669,8 @@ day's text stays reportable as it stays readable.
 
 **Conduct.** A written report about another seat at an Online Play table:
 who, why and the reporter's own note. It carries no message and needs no
-microphone or other device access. Voice is not part of Online Play, so
-this is also how misconduct outside the text is reported.
+microphone or other device access. Nothing said aloud is recorded, so this is
+also how something said in voice is reported.
 
 **Once.** One reporter reports one message once: a unique index over the
 reporter's seat, the transcript, the message's id and its time. A repeat
@@ -715,6 +721,7 @@ nothing is recorded.
 | `warning`     | The Discovery warning is showing                                                                                   |
 | `listening`   | A player only, where the organizer asked: whether public claims may be read ([public-claims.md](public-claims.md)) |
 | `directory`   | Discovery only, for a participant: see below                                                                       |
+| `voice`       | For a participant: who is in the voice of their own conversation ([voice.md](voice.md))                            |
 
 `directory` is absent outside Discovery, so leaving Discovery clears it for
 every seat. It holds:
@@ -748,7 +755,7 @@ said.
   authority and the game it names are checked before any of them runs. It
   changes who may be where or who may speak, never what the Storyteller
   reads.
-- A new transport (text, history, voice tokens) asks `requireAccess` first
+- A new transport (text, history, voice passes) asks `requireAccess` first
   and must keep working when it fails: votes, night actions and phase
   changes never wait for a conversation.
 - Text for another channel uses the same frames, `TextTransport` and

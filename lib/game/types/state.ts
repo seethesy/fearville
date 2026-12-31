@@ -684,9 +684,39 @@ export type OnlineState = {
   closed?: Record<string, string>;
   /** A table the server runs: the players' say in what the server reads. */
   listening?: Listening;
+  /** Who may be in which voice room, and who the Storyteller muted. */
+  voice?: VoiceState;
+};
+/**
+ * One seat's right to be in one voice room, on one connection. `room` and
+ * `speaker` are random ids, the only names the voice service is given. Neither
+ * lets anyone in: that takes a pass the table signs for the seat itself.
+ */
+export type VoiceGrant = {
+  /** A player's id, or `host` for the Storyteller. */
+  seat: string;
+  session: string;
+  /** `square`, `house:<id>`, or `broadcast` for the Storyteller to everyone. */
+  channel: string;
+  /** The house visit it belongs to. */
+  visit?: string;
+  room: string;
+  speaker: string;
+  /** The seat may be heard, not only hear. */
+  speak: boolean;
+};
+export type VoiceState = {
+  grants: VoiceGrant[];
+  /** Players the Storyteller muted, this game. */
+  muted?: string[];
+  /** The Storyteller muted every player, this game. */
+  quiet?: true;
 };
 /** This game's Village Square while its table is in person. */
-export type KeptSquare = Pick<OnlineState, 'transcript' | 'restricted'>;
+export type KeptSquare = Pick<
+  OnlineState,
+  'transcript' | 'restricted' | 'voice'
+>;
 export type RoleSet = {
   /** The preset it came from (lib/game/hof/presets.ts); unset once edited. */
   preset?: string;

@@ -1,7 +1,14 @@
 // The committed report on reading public claims
 // (docs/storyteller-public-claims.md): how well the parser reads messages
-// it was not written on. Offline only.
-import { evaluate, interval, type LabeledSet, type Tally } from './evaluate.ts';
+// people wrote, once there are any it has not seen, and that it does what it
+// was written to do on the ones it was written with. Offline only.
+import {
+  evaluate,
+  interval,
+  type Evaluation,
+  type LabeledSet,
+  type Tally,
+} from './evaluate.ts';
 import {
   CLASSES,
   MIN_CONFIDENCE,
@@ -34,76 +41,174 @@ export const enough = (t: Tally) =>
 export const reliable = (tallies: Record<StatementClass, Tally>) =>
   CLASSES.filter((c) => enough(tallies[c]));
 
-function classRow(name: string, t: Tally) {
-  const range = interval(t.right, t.read);
-  return `| ${name} | ${t.labeled} | ${t.read} | ${t.right} | ${share(t.right, t.read)} | ${
-    range ? range.map((n) => n.toFixed(2)).join(' to ') : 'none'
-  } | ${share(t.right, t.labeled)} | ${enough(t) ? 'yes' : 'no'} |`;
-}
+/** Messages people wrote, kept from the rules of one version. */
+export type PeopleSet = LabeledSet & {
+  written: {
+    /** Who wrote the messages, and that they agreed to have them published. */
+    by: string;
+    /** Who approved the set, and when. */
+    approved: string;
+    /** The rules that were finished before anybody opened it. */
+    parser: string;
+  };
+};
+/** Whether a set can still measure these rules: another version's cannot. */
+export const measures = (people: PeopleSet | null): boolean =>
+  !!people?.written.by.trim() &&
+  !!people.written.approved.trim() &&
+  people.written.parser === PARSER_VERSION;
 
-/** How the parser did on messages it was not written on. */
-export function readingReport(
-  dev: LabeledSet,
-  loose: LabeledSet,
-  heldOut: LabeledSet,
+/** What messages people wrote show to be read well enough: nothing without. */
+export const provenOn = (
+  people: PeopleSet | null,
+  roles: ReadContext['roles'],
+): StatementClass[] =>
+  people && measures(people) ? reliable(evaluate(people, roles).tallies) : [];
+
+const sum = (e: Evaluation, key: keyof Tally) =>
+  CLASSES.reduce((n, c) => n + e.tallies[c][key], 0);
+const quote = (text: string) => JSON.stringify(text.replaceAll('`', "'"));
+/** A statement as the evaluation writes it, without its empty parts. */
+const brief = (key: string) =>
+  key.split('|').slice(1).filter(Boolean).join(', ') || 'nobody named';
+
+const unread = (e: Evaluation) => [
+  `- Of ${e.withLabels} messages with a statement in them, ${e.abstained} were left unread.`,
+  `- Of ${e.without} messages with none, ${e.invented} were read as if they had one.`,
+];
+
+/** What a set of messages people wrote says of these rules. */
+function peopleReport(
+  people: PeopleSet | null,
   roles: ReadContext['roles'],
 ): string[] {
-  const e = evaluate(heldOut, roles);
-  const d = evaluate(dev, roles);
-  const l = evaluate(loose, roles);
-  const sum = (key: keyof Tally, of = e) =>
-    CLASSES.reduce((n, c) => n + of.tallies[c][key], 0);
-  // Read well enough even at the low end of what the set allows.
-  const proven = CLASSES.filter((c) => {
-    const { right, read } = e.tallies[c];
-    return (interval(right, read)?.[0] ?? 0) >= NEEDED_PRECISION;
-  });
+  const head = ['## On messages people wrote', ''];
+  if (!people)
+    return [
+      ...head,
+      '**Not measured.** There is no set of messages that people wrote:',
+      '`tests/fixtures/public-claims/people.json` does not exist. How well these',
+      'rules read real players is unknown, so no kind of statement is shown to be',
+      'read well enough to be used, and `PROVEN_CLASSES`',
+      '(`lib/game/signals/graph.ts`) is empty.',
+      '',
+      'With that file in place the script that writes this report adds, for each',
+      'kind of statement, how much was read, its precision with a 95% interval,',
+      'its recall and every error.',
+    ];
+  if (!measures(people))
+    return [
+      ...head,
+      `**Not measured.** \`people.json\` is a set for \`${people.written.parser || 'no parser'}\`, or does not say`,
+      'who wrote and approved it. Rules that were changed after a set was opened',
+      'cannot be measured on it, so no kind of statement is shown to be read well',
+      'enough to be used.',
+    ];
+  const e = evaluate(people, roles);
+  const proven = provenOn(people, roles);
   return [
-    '## Reading what was said',
+    ...head,
+    `${e.messages} messages by ${e.speakers} speakers in ${e.matches} matches, kept from \`${PARSER_VERSION}\` until`,
+    'its rules were finished.',
     '',
-    `Parser \`${PARSER_VERSION}\`, statements of certainty ${MIN_CONFIDENCE} or more.`,
-    '',
-    `The held-out set is ${e.messages} messages by ${e.speakers} speakers in ${e.matches} matches`,
-    '(`tests/fixtures/public-claims/held-out.json`). It was written apart from',
-    'the parser, by an author who had seen neither the rules nor the development',
-    'messages, and sealed by its digest. It was opened once the rules were',
-    'finished, and they have not been changed since: these are the figures of',
-    'the first run. An AI invented every message in it: no player wrote any, so',
-    'they say how well the rules carry over to new wording, not how well they',
-    'read real players.',
-    '',
-    '- **Read**: statements the parser found. **Right**: every part of one',
-    '  (who, what, which night, which answer) is what the label says.',
-    '- **Precision**: right of read, with its 95% interval. **Recall**: right',
-    '  of labeled. What is not read is left alone, never guessed.',
-    `- **Enough**: precision of at least ${NEEDED_PRECISION * 100}% on this set, in ${NEEDED_READINGS} readings or more.`,
+    `- **Written by**: ${people.written.by}`,
+    `- **Approved**: ${people.written.approved}`,
+    `- **Enough**: precision of at least ${NEEDED_PRECISION * 100}% in ${NEEDED_READINGS} readings or more.`,
     '',
     '| Statement | Labeled | Read | Right | Precision | 95% interval | Recall | Enough |',
     '| --------- | ------- | ---- | ----- | --------- | ------------ | ------ | ------ |',
-    ...CLASSES.map((c) => classRow(CLASS_NAMES[c], e.tallies[c])),
+    ...CLASSES.map((c) => {
+      const t = e.tallies[c];
+      const range = interval(t.right, t.read);
+      return `| ${[
+        CLASS_NAMES[c],
+        t.labeled,
+        t.read,
+        t.right,
+        share(t.right, t.read),
+        range ? range.map((n) => n.toFixed(2)).join(' to ') : 'none',
+        share(t.right, t.labeled),
+        enough(t) ? 'yes' : 'no',
+      ].join(' | ')} |`;
+    }),
     '',
-    `- Of ${e.withLabels} messages with a statement in them, ${e.abstained} were left unread.`,
-    `- Of ${e.without} messages with none, ${e.invented} were read as if they had one.`,
-    `- ${sum('read') - sum('right')} of ${sum('read')} readings were wrong in some part:`,
-    ...e.errors
-      .filter((x) => x.wrong.length)
-      .map((x) => `  - ${JSON.stringify(x.text.replaceAll('`', "'"))}`),
+    ...unread(e),
+    `- Shown to be read well enough: ${proven.map((c) => CLASS_NAMES[c]).join(', ') || 'none'}.`,
     '',
-    ...(proven.length
-      ? [
-          `Shown to be read that well: ${proven.map((c) => CLASS_NAMES[c]).join(', ')}.`,
-        ]
-      : [
-          'Every interval reaches below 95%: the set is too small to show that any',
-          'kind of statement is read that well.',
-        ]),
-    'Reading more of what is said needs more rules, and a new held-out set to',
-    'measure them on.',
+    '### Every error',
+    ...CLASSES.flatMap((c) => {
+      const of = (keys: string[]) => keys.filter((k) => k.startsWith(c + '|'));
+      const lines = e.errors.flatMap((x) => [
+        ...of(x.wrong).map((k) => `- Read as ${brief(k)}: ${quote(x.text)}`),
+        ...of(x.missed).map((k) => `- Not read, ${brief(k)}: ${quote(x.text)}`),
+      ]);
+      return [
+        '',
+        `**${CLASS_NAMES[c]}**`,
+        '',
+        ...(lines.length ? lines : ['None.']),
+      ];
+    }),
+  ];
+}
+
+/** How a set the rules were written with comes out of them. */
+function developed(
+  { name, what, set }: DevelopmentSet,
+  roles: ReadContext['roles'],
+): string[] {
+  const e = evaluate(set, roles);
+  const wrong = e.errors.filter((x) => x.wrong.length);
+  return [
     '',
-    'The rules were written with two other sets, which say only that they do what',
-    `they were written to do. On ${d.messages} short messages, ${sum('right', d)} of ${sum('read', d)} readings are right`,
-    `and ${sum('labeled', d)} were labeled. On ${l.messages} longer and looser ones it is ${sum('right', l)} of ${sum('read', l)}, with`,
-    `${sum('labeled', l)} labeled.`,
+    `### \`${name}.json\``,
+    '',
+    `${e.messages} ${what}`,
+    '',
+    '| Statement | Labeled | Read | Right | Precision | Recall |',
+    '| --------- | ------- | ---- | ----- | --------- | ------ |',
+    ...CLASSES.map((c) => {
+      const t = e.tallies[c];
+      return `| ${CLASS_NAMES[c]} | ${t.labeled} | ${t.read} | ${t.right} | ${share(t.right, t.read)} | ${share(t.right, t.labeled)} |`;
+    }),
+    `| All | ${sum(e, 'labeled')} | ${sum(e, 'read')} | ${sum(e, 'right')} | ${share(sum(e, 'right'), sum(e, 'read'))} | ${share(sum(e, 'right'), sum(e, 'labeled'))} |`,
+    '',
+    ...unread(e),
+    `- ${sum(e, 'read') - sum(e, 'right')} of ${sum(e, 'read')} readings were wrong in some part${wrong.length ? ':' : '.'}`,
+    ...wrong.map((x) => `  - ${quote(x.text)}`),
+  ];
+}
+
+export type DevelopmentSet = {
+  /** Its file, without the ending. */
+  name: string;
+  /** What its messages are, as it follows their number. */
+  what: string;
+  set: LabeledSet;
+};
+
+/** What the rules do on people's messages, and on the ones they came from. */
+export function readingReport(
+  people: PeopleSet | null,
+  development: readonly DevelopmentSet[],
+  roles: ReadContext['roles'],
+): string[] {
+  return [
+    `Parser \`${PARSER_VERSION}\`, statements of certainty ${MIN_CONFIDENCE} or more.`,
+    '',
+    '- **Read**: statements the parser found. **Right**: every part of one',
+    '  (who, what, which night, which answer) is what the label says.',
+    '- **Precision**: right of read. **Recall**: right of labeled. What is not',
+    '  read is left alone, never guessed.',
+    '',
+    ...peopleReport(people, roles),
+    '',
+    '## On development data',
+    '',
+    'Whoever wrote these rules had read every message below, so the figures',
+    'only show that the rules do what they were written to do. They say nothing',
+    'about new messages. An AI wrote them all: no player did.',
+    ...development.flatMap((d) => developed(d, roles)),
   ];
 }
 

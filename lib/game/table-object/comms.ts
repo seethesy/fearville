@@ -40,8 +40,8 @@ export function commsContext(
 
 /**
  * A connection closed, or the table woke without the connections it had:
- * end every visit and knock whose connection is gone, and hold each
- * visit's place for its return. Never throws; the next action or alarm
+ * end every visit, knock and place in voice whose connection is gone, and
+ * hold each visit's place for its return. Never throws; the next action or alarm
  * settles whatever this could not.
  */
 export function sessionsEndedMethod(
@@ -53,11 +53,12 @@ export function sessionsEndedMethod(
       const code = (this.meta ?? this.parts.load()?.meta)?.code;
       if (!code) return;
       const game = await this.current(code);
-      // Only a visit or a knock belongs to a connection.
+      // Only a visit, a knock or a place in voice belongs to a connection.
       if (
         !game.online ||
         (!Object.keys(game.online.visits).length &&
-          !game.online.requests?.length)
+          !game.online.requests?.length &&
+          !game.online.voice?.grants.length)
       )
         return;
       const next = structuredClone(game),

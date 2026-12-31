@@ -5,48 +5,85 @@
 What the measurements say about letting the AI Storyteller use public
 claims ([public-claims.md](public-claims.md)).
 
-## Reading what was said
-
-Parser `claims-rules-2`, statements of certainty 0.85 or more.
-
-The held-out set is 320 messages by 89 speakers in 12 matches
-(`tests/fixtures/public-claims/held-out.json`). It was written apart from
-the parser, by an author who had seen neither the rules nor the development
-messages, and sealed by its digest. It was opened once the rules were
-finished, and they have not been changed since: these are the figures of
-the first run. An AI invented every message in it: no player wrote any, so
-they say how well the rules carry over to new wording, not how well they
-read real players.
+Parser `claims-rules-3`, statements of certainty 0.85 or more.
 
 - **Read**: statements the parser found. **Right**: every part of one
   (who, what, which night, which answer) is what the label says.
-- **Precision**: right of read, with its 95% interval. **Recall**: right
-  of labeled. What is not read is left alone, never guessed.
-- **Enough**: precision of at least 95% on this set, in 10 readings or more.
+- **Precision**: right of read. **Recall**: right of labeled. What is not
+  read is left alone, never guessed.
 
-| Statement | Labeled | Read | Right | Precision | 95% interval | Recall | Enough |
-| --------- | ------- | ---- | ----- | --------- | ------------ | ------ | ------ |
-| Own role | 47 | 21 | 21 | 1.000 | 0.85 to 1.00 | 0.447 | yes |
-| Accusation | 49 | 23 | 23 | 1.000 | 0.86 to 1.00 | 0.469 | yes |
-| Defense | 42 | 13 | 13 | 1.000 | 0.77 to 1.00 | 0.310 | yes |
-| Ability result | 31 | 7 | 7 | 1.000 | 0.65 to 1.00 | 0.226 | no |
-| Vote plan | 32 | 20 | 20 | 1.000 | 0.84 to 1.00 | 0.625 | yes |
-| Taking back | 26 | 9 | 6 | 0.667 | 0.35 to 0.88 | 0.231 | no |
-| Report of others | 30 | 18 | 18 | 1.000 | 0.82 to 1.00 | 0.600 | yes |
+## On messages people wrote
 
-- Of 206 messages with a statement in them, 108 were left unread.
+**Not measured.** There is no set of messages that people wrote:
+`tests/fixtures/public-claims/people.json` does not exist. How well these
+rules read real players is unknown, so no kind of statement is shown to be
+read well enough to be used, and `PROVEN_CLASSES`
+(`lib/game/signals/graph.ts`) is empty.
+
+With that file in place the script that writes this report adds, for each
+kind of statement, how much was read, its precision with a 95% interval,
+its recall and every error.
+
+## On development data
+
+Whoever wrote these rules had read every message below, so the figures
+only show that the rules do what they were written to do. They say nothing
+about new messages. An AI wrote them all: no player did.
+
+### `dev.json`
+
+200 short messages, one for each thing a rule should or should not read.
+
+| Statement | Labeled | Read | Right | Precision | Recall |
+| --------- | ------- | ---- | ----- | --------- | ------ |
+| Own role | 23 | 23 | 23 | 1.000 | 1.000 |
+| Accusation | 30 | 29 | 29 | 1.000 | 0.967 |
+| Defense | 25 | 25 | 25 | 1.000 | 1.000 |
+| Ability result | 15 | 15 | 15 | 1.000 | 1.000 |
+| Vote plan | 17 | 17 | 17 | 1.000 | 1.000 |
+| Taking back | 14 | 14 | 14 | 1.000 | 1.000 |
+| Report of others | 12 | 12 | 12 | 1.000 | 1.000 |
+| All | 136 | 135 | 135 | 1.000 | 0.993 |
+
+- Of 125 messages with a statement in them, 1 were left unread.
+- Of 75 messages with none, 0 were read as if they had one.
+- 0 of 135 readings were wrong in some part.
+
+### `dev-loose.json`
+
+320 longer and looser messages, with slips and slang.
+
+| Statement | Labeled | Read | Right | Precision | Recall |
+| --------- | ------- | ---- | ----- | --------- | ------ |
+| Own role | 53 | 44 | 44 | 1.000 | 0.830 |
+| Accusation | 50 | 39 | 39 | 1.000 | 0.780 |
+| Defense | 42 | 34 | 34 | 1.000 | 0.810 |
+| Ability result | 33 | 29 | 29 | 1.000 | 0.879 |
+| Vote plan | 33 | 26 | 26 | 1.000 | 0.788 |
+| Taking back | 28 | 22 | 22 | 1.000 | 0.786 |
+| Report of others | 27 | 22 | 22 | 1.000 | 0.815 |
+| All | 266 | 216 | 216 | 1.000 | 0.812 |
+
+- Of 229 messages with a statement in them, 39 were left unread.
+- Of 91 messages with none, 0 were read as if they had one.
+- 0 of 216 readings were wrong in some part.
+
+### `held-out.json`
+
+320 messages by an author who had not seen the rules. Whoever wrote
+these rules has seen the messages.
+
+| Statement | Labeled | Read | Right | Precision | Recall |
+| --------- | ------- | ---- | ----- | --------- | ------ |
+| Own role | 47 | 41 | 41 | 1.000 | 0.872 |
+| Accusation | 49 | 45 | 45 | 1.000 | 0.918 |
+| Defense | 42 | 33 | 33 | 1.000 | 0.786 |
+| Ability result | 31 | 30 | 30 | 1.000 | 0.968 |
+| Vote plan | 32 | 28 | 28 | 1.000 | 0.875 |
+| Taking back | 26 | 19 | 19 | 1.000 | 0.731 |
+| Report of others | 30 | 28 | 28 | 1.000 | 0.933 |
+| All | 257 | 224 | 224 | 1.000 | 0.872 |
+
+- Of 206 messages with a statement in them, 20 were left unread.
 - Of 114 messages with none, 0 were read as if they had one.
-- 3 of 111 readings were wrong in some part:
-  - "fine i take it back. joys good"
-  - "ok trent i take it back, youre not evil, the shoes are still bad"
-  - "hmm ok maxine youre off the hook, i take it back"
-
-Every interval reaches below 95%: the set is too small to show that any
-kind of statement is read that well.
-Reading more of what is said needs more rules, and a new held-out set to
-measure them on.
-
-The rules were written with two other sets, which say only that they do what
-they were written to do. On 200 short messages, 132 of 132 readings are right
-and 134 were labeled. On 320 longer and looser ones it is 112 of 113, with
-266 labeled.
+- 0 of 224 readings were wrong in some part.

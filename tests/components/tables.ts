@@ -14,6 +14,7 @@ import { messageCard } from '../../lib/game/message-card';
 import { answerText } from '../../lib/game/night-answers';
 import { characterParts } from '../../lib/game/rules/setup';
 import { hms } from '../../lib/game/rules/shared';
+import { joinVoice } from '../../lib/game/online';
 import {
   organizedLanterns,
   seatId,
@@ -716,6 +717,7 @@ const tables = () => ({
   amnesiacDoctor: secondNight('doctor', true).first,
   declarations: declarationViews(),
   claims: claimViews(),
+  voice: voiceViews(),
   messages: messageViews(),
   /** The Storyteller's lobby. */
   lobby: tableView('lobby'),
@@ -740,6 +742,67 @@ const tables = () => ({
   /** By day, an Executioner's target was killed. */
   newTarget: newTargetViews().day,
 });
+
+/**
+ * Discovery at an Online Play table of six. Everyone but player 6 is in the
+ * Village Square's voice, and player 2 has a house with player 3 in it.
+ */
+function voiceGame() {
+  const g = buildFixture('discovery', Date.now(), { code: 'VOICE' });
+  g.online = newOnline();
+  g.players = g.players.slice(0, 6);
+  const names = ['Ada', 'Ben', 'Cleopatra Featherstonehaugh', 'Dev', 'Eve'];
+  g.players.forEach((p, i) => (p.name = names[i] ?? 'Finn'));
+  const seat = (n: number) =>
+    n ? { id: g.players[n - 1].id, host: false } : host;
+  const session = (n: number) => ({ session: 's' + n });
+  const act = (n: number, command: Record<string, unknown>) =>
+    execute(
+      g,
+      seat(n),
+      {
+        transcript: g.online!.transcript,
+        ...command,
+        comms: session(n),
+      } as never,
+      Date.now(),
+    );
+  const join = (n: number, channel: string) =>
+    joinVoice(g, seat(n), channel, session(n));
+  const see = (n: number) => view(g, seat(n), 1, Date.now());
+  return { g, act, join, see };
+}
+function voiceViews() {
+  const t = voiceGame();
+  const lobby = structuredClone(t.g);
+  lobby.phase = 'lobby';
+  t.act(2, { action: 'enterOwnHouse' });
+  t.act(2, { action: 'lockHouse', locked: false });
+  const house = t.g.online!.houses.find((h) => h.owner === t.g.players[1].id)!;
+  t.act(3, { action: 'enterHouse', house: house.id });
+  const before = t.see(1);
+  for (const n of [1, 4, 5, 0]) t.join(n, 'square');
+  for (const n of [2, 3]) t.join(n, 'house:' + house.id);
+  const views = {
+    /** Player 1, before anybody was in voice. */
+    before,
+    square: t.see(1),
+    house: t.see(2),
+    teller: t.see(0),
+  };
+  t.act(0, { action: 'muteVoice', player: t.g.players[0].id });
+  const muted = { player: t.see(1), teller: t.see(0) };
+  t.join(0, 'broadcast');
+  const cast = { player: t.see(4), outsider: t.see(6), teller: t.see(0) };
+  t.g.phase = 'night';
+  return {
+    ...views,
+    muted,
+    cast,
+    night: t.see(4),
+    lobbyTeller: view(lobby, host, 1, Date.now()),
+  };
+}
 
 /** The whole log of an AI game of five CPU players. */
 function aiGame() {

@@ -31,7 +31,9 @@ import { voteCommand } from './ballots.ts';
 import { announceDawn, stepCommand } from './announce.ts';
 import { nominationCommand, stillWaiting } from './nominations.ts';
 import {
+  answersNotice,
   isOnlineAction,
+  LISTENING_CHANGED,
   offerListening,
   onlineCommand,
   settleOnline,
@@ -81,8 +83,10 @@ export function executeCommand(
   // table object checks the switch and the organizer's account first.
   if (c.action === 'automaticListening') {
     requireThat(g.automatic, NO_STORYTELLER);
-    return offerListening(g, c.enabled === true);
+    return offerListening(g, c.enabled === true, c.terms);
   }
+  if (c.action === 'agreeListening' && c.agree === true)
+    requireThat(answersNotice(g, c.terms), LISTENING_CHANGED);
   // The organizer decides whether the next game is rated.
   if (g.automatic && c.action === 'setRanked')
     return chooseRated(g, organizes(g, actor), c);

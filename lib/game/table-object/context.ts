@@ -37,6 +37,9 @@ export type TableContext = {
   limiter: GameTable['limiter'];
   readLimiter: GameTable['readLimiter'];
   textLimiter: GameTable['textLimiter'];
+  voiceLimiter: GameTable['voiceLimiter'];
+  voice: GameTable['voice'];
+  flushVoice: GameTable['flushVoice'];
   sentViews: GameTable['sentViews'];
   settleLater: GameTable['settleLater'];
   ctx: DurableObjectState;

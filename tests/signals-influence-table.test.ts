@@ -1,14 +1,19 @@
-// Public evidence at the real table object, with the release opened by hand:
-// when it may move a clue, that anything missing leaves the mechanics alone,
-// and that a clue once given stands while what moved it is forgotten.
+// Public evidence at the real table object, with the trial opened by hand:
+// which notice the players agree under, when it may move a clue, that
+// anything missing leaves the mechanics alone, and that a clue once given
+// stands while what moved it is forgotten.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tasks } from '../lib/game/engine.ts';
-import { LISTENING_TERMS } from '../lib/game/online/listening.ts';
+import { removeMember } from '../lib/game/membership.ts';
+import { settleOnline } from '../lib/game/online.ts';
 import {
-  INFLUENCE_RELEASED,
   INFLUENCE_TERMS,
-} from '../lib/game/signals/gate.ts';
+  LISTENING_CHANGED,
+  LISTENING_TERMS,
+  listens,
+} from '../lib/game/online/listening.ts';
+import type { Influence } from '../lib/game/signals/gate.ts';
 import { listeningScope } from '../lib/game/signals/hearing.ts';
 import type { Observation } from '../lib/game/signals/observe.ts';
 import { clueOptions } from '../lib/game/storyteller/clues.ts';
@@ -28,7 +33,7 @@ const held = (t: ReadingTable) =>
 
 type Setup = {
   /** Any part of what has to be in place, left out or changed. */
-  released?: boolean;
+  influence?: Influence;
   terms?: string;
   switched?: boolean;
   /** The organizer leaves the game rated. */
@@ -48,10 +53,13 @@ const TALK: readonly [number, string][] = [
  */
 async function evening(o: Setup = {}): Promise<ReadingTable> {
   const t = await readingTable({ name: (n) => NAMES[n - 1] });
+  // Asked as on staging, so that the players agree under its notice.
+  t.inside.influence = 'trial';
   if (!o.rated)
     assert.equal(await t.act(1, { action: 'setRanked', ranked: false }), '');
   assert.deepEqual(await t.start(), []);
-  t.inside.influence = o.released ?? true;
+  assert.equal(t.game().online!.listening!.terms, INFLUENCE_TERMS);
+  t.inside.influence = o.influence ?? 'trial';
   if (o.switched !== false) await t.flip('ai.text.influence', 'on');
   const day = structuredClone(t.game());
   day.players.forEach((p, i) => {
@@ -61,7 +69,7 @@ async function evening(o: Setup = {}): Promise<ReadingTable> {
     delete p.fracturedTonight;
     delete p.charge;
   });
-  day.online!.listening!.terms = o.terms ?? INFLUENCE_TERMS;
+  if (o.terms) day.online!.listening!.terms = o.terms;
   Object.assign(day, { phase: 'discussion', day: 1 });
   day.deadline = Date.now() + 600_000;
   const director = { ...t.director()!, seed: SECRET, facts: [], receipts: [] };
@@ -170,7 +178,9 @@ void test('with everything in place, talk moves a near tie and nothing else', as
 void test('anything missing leaves exactly the mechanical clue', async () => {
   const plain = await plainly();
   const missing: [string, Setup][] = [
-    ['no release', { released: INFLUENCE_RELEASED }],
+    ['no release', { influence: 'closed' }],
+    // Released, it still weighs only what people's messages have proven.
+    ['a release with nothing proven', { influence: 'released' }],
     ['the switch is off', { switched: false }],
     ['the notice promised no effect', { terms: LISTENING_TERMS }],
     ['the game is rated', { rated: true }],
@@ -219,6 +229,117 @@ void test('anything missing leaves exactly the mechanical clue', async () => {
   assert.doesNotMatch(JSON.stringify(logged), /Gale|controversy|no memory/);
 });
 
+void test('whatever ends it leaves the clue to the mechanics at the very next step', async () => {
+  const flip = (key: string) => (t: ReadingTable) => t.flip(key, 'off');
+  /** Whether the talk itself is forgotten, or only not allowed to count. */
+  const changes: [string, boolean, (t: ReadingTable) => Promise<unknown>][] = [
+    ['a player stops it', true, (t) => t.agree(5, false)],
+    [
+      'a player blocks another',
+      true,
+      async (t) => {
+        await t.run(
+          "INSERT INTO friendships (requester,addressee,status,created,updated) VALUES (?,?,'blocked',0,0)",
+          accountOf(2),
+          accountOf(7),
+        );
+        await t.table.notify(t.code);
+      },
+    ],
+    [
+      'a seat leaves the table',
+      true,
+      async (t) => {
+        const g = structuredClone(t.game());
+        const now = Date.now();
+        const left = removeMember(
+          g,
+          { id: 'host', host: true },
+          seatId(8),
+          now,
+        );
+        settleOnline(g, now);
+        await t.inside.commit(g, undefined, 'remove', now, left);
+      },
+    ],
+    [
+      'the AI Storyteller is switched off',
+      true,
+      async (t) => {
+        await flip('ai')(t);
+        await t.table.notify(t.code);
+      },
+    ],
+    [
+      'reading is switched off',
+      true,
+      async (t) => {
+        await flip('ai.text')(t);
+        await t.table.notify(t.code);
+      },
+    ],
+    // The table is told of none of these: its next step reads the switch.
+    ['the AI Storyteller is switched off, untold', false, flip('ai')],
+    ['reading is switched off, untold', false, flip('ai.text')],
+    ['influence is switched off', false, flip('ai.text.influence')],
+    ['scoring is switched off', false, flip('ai.scoring')],
+  ];
+  for (const [what, forgotten, before] of changes) {
+    // The same change at a table where nobody had said a word.
+    const quiet = await finish({ talk: [], before });
+    const loud = await finish({ before });
+    assert.equal(loud.clue, quiet.clue, what);
+    assert.deepEqual(loud.rest, quiet.rest, what);
+    assert.equal(listens(loud.t.game()), !forgotten, what);
+    if (forgotten) assert.equal(held(loud.t).length, 0, what);
+  }
+});
+
+void test('only a trial asks under the notice that says what it may do', async () => {
+  const asked = (t: ReadingTable) => t.seen(2).online!.listening?.terms;
+  const offer = (t: ReadingTable, enabled = true) =>
+    t.act(1, { action: 'automaticListening', enabled, terms: INFLUENCE_TERMS });
+  const t = await readingTable();
+  // As in production: the organizer's device cannot name another notice.
+  assert.equal(await offer(t), '');
+  assert.equal(asked(t), undefined);
+  assert.equal(t.game().online!.listening!.terms, LISTENING_TERMS);
+  assert.equal(await t.agree(2), '');
+  // The trial opens. Whoever agreed is asked again, and an answer to the
+  // earlier notice, from a page that still shows it, does not count.
+  t.inside.influence = 'trial';
+  const { transcript } = t.game().online!;
+  const early = { action: 'agreeListening', agree: true, transcript };
+  for (const terms of [undefined, LISTENING_TERMS])
+    assert.equal(await t.act(3, { ...early, terms }), LISTENING_CHANGED);
+  assert.equal(asked(t), INFLUENCE_TERMS);
+  assert.deepEqual(t.game().online!.listening!.agreed, []);
+  assert.equal(await t.agree(3), '');
+  assert.deepEqual(t.game().online!.listening!.agreed, [seatId(3)]);
+  // It closes: nobody is left with a notice of something that cannot happen.
+  t.inside.influence = 'closed';
+  assert.equal(
+    await t.act(4, { ...early, terms: INFLUENCE_TERMS }),
+    LISTENING_CHANGED,
+  );
+  assert.equal(asked(t), undefined);
+  assert.deepEqual(t.game().online!.listening!.agreed, []);
+});
+
+void test('a table opens it by the settings of its deployment alone', async () => {
+  const t = await readingTable();
+  const GameTable = t.table.constructor as new (
+    ctx: DurableObjectState,
+    env: unknown,
+  ) => typeof t.table;
+  const level = (env: unknown) =>
+    (new GameTable(t.inside.ctx, env) as unknown as typeof t.inside).influence;
+  const vars = { PUBLIC_INFLUENCE_TRIAL: 'on' };
+  assert.equal(level({ ...vars, ENVIRONMENT: 'staging' }), 'trial');
+  assert.equal(level({ ...vars, ENVIRONMENT: 'production' }), 'closed');
+  assert.equal(level({}), 'closed');
+});
+
 void test('switches that cannot be read allow nothing', async () => {
   const plain = await plainly();
   const t = await evening();
@@ -263,7 +384,7 @@ void test('a clue once given stands, once, and what moved it never comes back', 
     env: unknown,
   ) => typeof t.table;
   const again = new GameTable(t.inside.ctx, {}) as unknown as typeof t.inside;
-  again.influence = true;
+  again.influence = 'trial';
   await again.current(t.code);
   assert.equal(listeningScope(again.game, again.meta!.director), null);
   assert.equal(
@@ -289,7 +410,7 @@ void test('a table that wakes before the clue is due gives the mechanical one', 
     env: unknown,
   ) => typeof t.table;
   const again = new GameTable(t.inside.ctx, {}) as unknown as typeof t.inside;
-  again.influence = true;
+  again.influence = 'trial';
   await again.current(t.code);
   // The agreement still stands, but nothing that was heard under it does.
   assert.ok(listeningScope(again.game, again.meta!.director));

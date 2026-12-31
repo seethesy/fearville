@@ -2,11 +2,13 @@
 // real table object: accounts, blocks, the switch, storage and restarts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { askListening, listens } from '../lib/game/online.ts';
+import { askListening, LISTENING_TERMS, listens } from '../lib/game/online.ts';
 import { seatId } from '../lib/game/storyteller/fixture.ts';
 import { uuid } from '../lib/game/types.ts';
 import { accountOf, readingTable, type ReadingTable } from './reading-table.ts';
 
+/** What a game keeps of it once it is off. */
+const OFF = { agreed: [], closed: true, terms: LISTENING_TERMS };
 const reading = (t: ReadingTable) => listens(t.game());
 const state = (t: ReadingTable, n: number) => t.seen(n).online?.listening;
 
@@ -70,7 +72,7 @@ void test('taking it back over a live socket ends it at once and leaves the game
     .bind(t.code)
     .first<{ state: string }>();
   for (const g of [t.game(), JSON.parse(saved!.state)])
-    assert.deepEqual(g.online.listening, { agreed: [], closed: true });
+    assert.deepEqual(g.online.listening, OFF);
   // Whatever was worked out before can no longer be applied.
   assert.equal(t.director()!.consent, director.consent + 1);
   assert.deepEqual(t.director()!.receipts, director.receipts);
@@ -267,5 +269,5 @@ void test('neither the saved copy nor any view says who agreed or why it is off'
     const shown = JSON.stringify(t.seen(n).online!.listening);
     assert.equal(shown, '{"state":"off","agreed":false}');
   }
-  assert.deepEqual(t.game().online!.listening, { agreed: [], closed: true });
+  assert.deepEqual(t.game().online!.listening, OFF);
 });

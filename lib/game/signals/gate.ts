@@ -1,7 +1,7 @@
 // Whether what was said to everyone may change anything at all. It may not:
 // until every gate of the report passes, the AI Storyteller plays by its
 // mechanics alone and evidence is weighed offline only.
-import { listens } from '../online/listening.ts';
+import { INFLUENCE_TERMS, listens } from '../online/listening.ts';
 import type { DirectorState } from '../storyteller/director.ts';
 import { POLICY_VERSION } from '../storyteller/score.ts';
 import type { Game } from '../types.ts';
@@ -14,11 +14,26 @@ import type { Game } from '../types.ts';
 export const INFLUENCE_RELEASED: boolean = false;
 
 /**
- * The name of a notice that tells the players what they say may break a near
- * tie between clues. No such notice exists yet: `LISTENING_TERMS` names the
- * one they are shown.
+ * How far public evidence goes at a table: nowhere, as a trial of its own
+ * players, or as part of the release.
  */
-export const INFLUENCE_TERMS = 'may-influence-1';
+export type Influence = 'closed' | 'trial' | 'released';
+
+/**
+ * How far evidence goes at the tables of this deployment. Players in the
+ * closed test can try it before a release, on staging alone: its settings
+ * (`wrangler.jsonc`) open a trial there. The same setting anywhere else,
+ * production above all, opens nothing.
+ */
+export const influenceOf = (
+  settings: Readonly<Record<string, unknown>>,
+): Influence =>
+  INFLUENCE_RELEASED
+    ? 'released'
+    : settings.ENVIRONMENT === 'staging' &&
+        settings.PUBLIC_INFLUENCE_TRIAL === 'on'
+      ? 'trial'
+      : 'closed';
 
 /**
  * Whether this game may use evidence as far as the game itself says: one the

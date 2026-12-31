@@ -3,9 +3,10 @@
 // houses talking at once, the Storyteller's visible entry, a lost
 // connection, an announcement to the whole table, forged and stale
 // controls, a restricted player who moves, opens another tab and
-// reconnects, closing one house, the recall to the Village Square, the
-// Storyteller's own reconnect, a vote, Night, dawn, and a recap, a
-// database and a table storage that hold no word said in a house.
+// reconnects, voice with no service behind it, closing one house, the recall
+// to the Village Square, the Storyteller's own reconnect, a vote, Night, dawn,
+// and a recap, a database and a table storage that hold no word said in a
+// house.
 import test from 'node:test';
 import { steps } from './cases.ts';
 import type { Command, Frame, GameView, Json } from './api.ts';
@@ -417,6 +418,10 @@ void test("The Storyteller's controls in Discovery", async (context) => {
           { action: 'closeHouse', house: A },
           { action: 'restrictChat', player: 'p20' },
           { action: 'unrestrictChat', player: 'p20' },
+          { action: 'muteVoice', player: 'p20' },
+          { action: 'unmuteVoice', player: 'p20' },
+          { action: 'muteEveryone' },
+          { action: 'unmuteEveryone' },
         ];
         for (const seat of ['p16', 'p1', 'p2'])
           for (const command of controls) {
@@ -439,7 +444,65 @@ void test("The Storyteller's controls in Discovery", async (context) => {
           arranged,
         );
         assert.equal(s.host.latest().online.control!.restricted.length, 0);
+        assert.deepEqual(s.host.latest().online.voice!.control!.muted, []);
         return controls;
+      },
+    );
+
+    await step(
+      'without a voice service the mutes work and nothing waits for voice',
+      async () => {
+        /** A request for a place in voice, as a client sends it. */
+        async function askVoice(client: Client, channel: string) {
+          const id = randomUUID();
+          client.socket.send(
+            JSON.stringify({ type: 'voice', id, transcript: T, channel }),
+          );
+          return client.next((f) => f.type === 'voice' && f.id === id, 'voice');
+        }
+        const asked = await Promise.all([
+          ...['host', 'p16', 'p20'].map((seat) => askVoice(s[seat], 'square')),
+          ...['p1', 'p2'].map((seat) => askVoice(s[seat], 'house:' + A)),
+          askVoice(s.host, 'broadcast'),
+        ]);
+        for (const answer of asked) {
+          assert.equal(answer.ok, false);
+          assert.match(answer.error, /You can still write/);
+          assert.equal('pass' in answer, false);
+        }
+        const speaks = (seat: string) => s[seat].latest().online.voice!.speak;
+        await ok(s.host, control({ action: 'muteVoice', player: 'p3' }));
+        await when(s.p3, (o) => o.voice?.speak === false, 'Player 3 is muted');
+        await when(
+          s.host,
+          (o) => o.voice!.control!.muted.length === 1,
+          'the Storyteller sees the mute',
+        );
+        await settled(...everyone());
+        for (const [seat, client] of live()) {
+          const { voice } = client.latest().online;
+          assert.equal(voice!.speak, seat !== 'p3', seat);
+          assert.equal('control' in voice!, seat === 'host', seat);
+          assert.deepEqual(voice!.here, [], seat);
+        }
+        // A voice mute is no chat restriction: Player 3 still writes.
+        const written = await said(s.p3, house('muted aloud, not in writing'));
+        await hears(s.p1, written.id);
+        await ok(s.host, control({ action: 'muteEveryone' }));
+        await when(s.p20, (o) => o.voice?.speak === false, 'everyone is muted');
+        assert.equal(speaks('host'), true);
+        await ok(s.host, control({ action: 'unmuteEveryone' }));
+        await when(s.p20, (o) => o.voice?.speak === true, 'everyone may speak');
+        // The one alone stays muted, on a new connection too.
+        drop(s.p3);
+        s.p3 = await connect(game.code, tokens.p3);
+        assert.equal(speaks('p3'), false);
+        await ok(s.p3, {
+          action: 'returnToHouse',
+          was: s.p3.latest().online.reservation!.session,
+        });
+        await inside(s.p3, A);
+        assert.equal(speaks('p3'), false);
       },
     );
 
@@ -1077,7 +1140,7 @@ void test("The Storyteller's controls in Discovery", async (context) => {
       const recap = ended.recaps.at(-1);
       assert.equal(recap!.square, T);
       assert.equal(JSON.stringify(ended).includes(SECRET), false);
-      for (const word of ['restricted', 'recalled'])
+      for (const word of ['restricted', 'recalled', '"voice"', 'muted'])
         assert.equal(JSON.stringify(recap).includes(word), false, word);
       // The announcements are game messages, kept with the game's other ones.
       assert.equal(
@@ -1103,6 +1166,8 @@ void test("The Storyteller's controls in Discovery", async (context) => {
         'the next lobby',
       );
       assert.equal(s.p19.latest().online.restricted, false);
+      assert.deepEqual(lobby.online!.voice!.control!.muted, []);
+      assert.equal(s.p3.latest().online.voice!.speak, true);
       await said(s.p19, square('a new game'), { channel: 'square' });
       for (const command of controls)
         await refused(s.host, control(command), /belongs to an earlier game/);

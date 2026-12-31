@@ -34,6 +34,17 @@ export default function Privacy() {
           the lobby of that game. This is a closed test for invited accounts. It
           keeps no copy of what it reads, never reads houses, notes or night
           choices, and stops for the whole game as soon as one player says so.
+          Nothing it reads changes a game. On our separate test site alone it
+          can make a small difference to which clue a player is given, and
+          players there are told so before they agree.
+        </p>
+        <p>
+          Where a table offers voice, joining it is your choice and your
+          microphone is off until you turn it on. While it is on, your voice
+          goes through a voice service to the people in the same conversation,
+          and to nobody else. It is not recorded or written down. The service is
+          given random ids, not your name, account, seat or table, and it sees
+          your network address while you are connected.
         </p>
         <h2>How data is used</h2>
         <p>

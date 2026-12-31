@@ -46,6 +46,7 @@ import './styles/recap.css';
 import './styles/teller-night.css';
 import './styles/teller-day.css';
 import './styles/online.css';
+import './styles/voice.css';
 import './styles/motion.css';
 import { TextProvider } from '@/components/ui-text';
 import { AccountBoundary } from '@/components/admin/boundary';

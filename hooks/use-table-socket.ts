@@ -2,8 +2,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   TableConnection,
+  unansweredVoice,
   type ConnectionPhase,
 } from '@/lib/game/socket-client';
+import type { VoiceTransport } from '@/lib/voice/frames';
 import { markCatchUp } from '@/lib/motion';
 import { playSound } from '@/components/hub/sound';
 import type { ViewEnvelope } from '@/lib/game/socket-protocol';
@@ -53,6 +55,15 @@ export function useTableSocket({
         hearers.current.add(listener);
         return () => void hearers.current.delete(listener);
       },
+    }),
+    [],
+  );
+  // Asks for a place in voice, over the open connection.
+  const voice = useMemo<VoiceTransport>(
+    () => ({
+      ask: (request) =>
+        active.current?.voice(request) ??
+        Promise.resolve(unansweredVoice(request.id)),
     }),
     [],
   );
@@ -130,6 +141,7 @@ export function useTableSocket({
     phase,
     session,
     text,
+    voice,
     retry: () => active.current?.resume(),
     fetch: actionFetch,
   };

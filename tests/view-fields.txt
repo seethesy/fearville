@@ -334,6 +334,9 @@ online.visit: null | object
 online.visit.house: string
 online.visit.id: string
 online.visit.session: string
+online.voice: object
+online.voice.here: array
+online.voice.speak: boolean
 online.warning: boolean
 ownCurses: number
 ownDeclaration: null | object
@@ -933,6 +936,13 @@ online.square.history: boolean
 online.square.send: boolean
 online.transcript: string
 online.visit: null
+online.voice: object
+online.voice.control: object
+online.voice.control.everyone: boolean
+online.voice.control.joined: array
+online.voice.control.muted: array
+online.voice.here: array
+online.voice.speak: boolean
 online.warning: boolean
 oracleSheets: array
 oracleSheets[]: object
