@@ -23,6 +23,9 @@ const SQUARE_PHASES: readonly Phase[] = [
 ];
 export const squareOpen = (phase: Phase) => SQUARE_PHASES.includes(phase);
 
+/** What someone is told whose account may not communicate now. */
+export const MUTED = 'Communication is muted for this account.';
+
 /** What the server knows about a request beyond its seat. */
 export type CommsContext = {
   /** The live connection the request arrived on. Unset over HTTP. */

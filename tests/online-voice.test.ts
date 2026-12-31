@@ -346,6 +346,40 @@ void test('the broadcast: everyone in voice may listen wherever they are, and th
   assert.notEqual(join(g, 'host', BROADCAST).room, speaking.room);
 });
 
+void test('a broadcast started again, on another device too, leaves no listener in the old room', () => {
+  const g = table();
+  for (const who of ['p1', 'p2', 'p3']) join(g, who);
+  const first = join(g, 'host', BROADCAST);
+  for (const who of ['p1', 'p2']) join(g, who, BROADCAST);
+  let again = first;
+  const ended = ends(g, () => {
+    again = join(g, 'host', BROADCAST, { session: 'phone' });
+  });
+  assert.deepEqual(
+    ended.map((x) => x.room),
+    [first.room, first.room, first.room],
+  );
+  assert.deepEqual(inVoice(g), [
+    'p1@square',
+    'p2@square',
+    'p3@square',
+    'host@broadcast',
+  ]);
+  for (const who of ['p3', 'p1', 'p2'])
+    assert.equal(join(g, who, BROADCAST).room, again.room);
+});
+
+void test('a Storyteller whose account may not communicate listens, and cannot broadcast', () => {
+  const g = table();
+  const muted = { muted: true };
+  assert.equal(join(g, 'host', SQUARE, muted).speak, false);
+  assert.throws(
+    () => join(g, 'host', BROADCAST, muted),
+    /Communication is muted for this account/,
+  );
+  assert.deepEqual(inVoice(g), ['host@square']);
+});
+
 void test('a broadcast ends with the Storyteller’s connection, a recall leaves it, and Night ends it', () => {
   const g = table();
   act(g, 'p1', { action: 'enterOwnHouse' });

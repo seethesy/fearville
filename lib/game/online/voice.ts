@@ -2,6 +2,7 @@ import { UserError } from '../../http/response.ts';
 import { uuid, type Actor, type Game, type VoiceGrant } from '../types.ts';
 import {
   channelAccess,
+  MUTED,
   participant,
   squareOpen,
   type CommsContext,
@@ -57,7 +58,7 @@ export function voiceAccess(
     if (!squareOpen(g.phase)) return none;
     // The Storyteller speaks into it and hears nobody through it. A player
     // hears it beside their own conversation, once they have joined voice.
-    if (actor.host) return { hear: false, speak: true };
+    if (actor.host) return { hear: false, speak: !context.muted };
     const own = ownGrant(g, actor.id);
     return {
       hear: !!broadcaster(g) && own?.session === context.session,
@@ -143,19 +144,21 @@ export function joinVoice(
   context: CommsContext,
 ): VoiceGrant {
   const access = voiceAccess(g, actor, channel, context);
+  const casts = channel === BROADCAST && actor.host;
+  if (casts && context.muted) throw new UserError(MUTED);
   if (!access.hear && !access.speak)
     throw new UserError(channel === BROADCAST ? NO_BROADCAST : NOT_THERE);
   const online = g.online!;
   const voice = (online.voice ??= { grants: [] });
   const broadcast = channel === BROADCAST;
+  // A new broadcast is a new room. Whoever listened to one before asks again,
+  // or they would sit in the old room while the Storyteller speaks in this.
   const kept = voice.grants.filter(
-    (x) => x.seat !== actor.id || (x.channel === BROADCAST) !== broadcast,
+    (x) =>
+      (x.channel === BROADCAST) !== broadcast ||
+      (!casts && x.seat !== actor.id),
   );
-  // A new broadcast is a new room: nobody waits in it.
-  const room =
-    broadcast && actor.host
-      ? undefined
-      : kept.find((x) => x.channel === channel)?.room;
+  const room = kept.find((x) => x.channel === channel)?.room;
   const visit = visitOf(g, actor.id, channel);
   const grant: VoiceGrant = {
     seat: actor.id,

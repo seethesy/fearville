@@ -10,6 +10,7 @@ import {
   channelAccess,
   houseChannel,
   houseOf,
+  MUTED,
   participant,
   SQUARE,
   type CommsContext,
@@ -58,7 +59,6 @@ const NO_INVITATION = 'That invitation is no longer open.';
 const NO_KNOCK = 'That knock is no longer open.';
 const RELEASED = 'Your place is no longer held. You are in the Village Square.';
 
-const MUTED = 'Communication is muted for this account.';
 const DISCOVERY_ONLY = 'Houses are open only during Discovery.';
 /** Why a player's chat cannot be restricted before the game starts. */
 export const RESTRICT_IN_GAME =
