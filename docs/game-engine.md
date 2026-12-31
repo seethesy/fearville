@@ -122,23 +122,22 @@ Observed in code:
   setup picks in every script. None are preselected, defaulted or randomized.
   Players keep their own ability targets, nominations and votes. The named
   setup picks include the Executioner's target and the Guardian's
-  ward (never the role holder; the Horror only with the override), the Horror masks
+  ward (never the role holder; the Horror only with the override), the
+  Star-crossed player's lover (another Villager), the Horror masks
   (`g.bluffs`, `bluff1`–`bluff3` start fields; required from 7 players), Horrors of Fearville curses (`curse_<id>` start
-  fields, the Fractured second role) and the Detective's Sinful Villager
+  fields, the Fractured second role and that player's role on night 1) and the
+  Detective's Sinful Villager
   (`g.redHerring`). In every script the server never makes up a role set
   (a Horrors of Fearville preset, the Storyteller's own set or the
   browser's Randomize, which chooses only the roles and curses in the
   game), and nothing places a role on a seat at random. The start form
   shows
   them blank and `start` refuses until each is made (`hofSetupIssues`,
-  `bluffIssue`, `curseChecks`). New roles follow the same rule. The same goes
-  for Holy Moon and Stars hidden Villagers: the start form's
-  `shown_<id>` (Dazed, Moonshiner Fools) and `acts_<id>` (Lost Soul) selects
-  keep a saved valid pick but never fill one in, and `hmsSetupIssues` names
-  each missing one. Night Rite vigil teams are placed seat by seat too
+  `bluffIssue`, `curseChecks`). New roles follow the same rule. An Oracle's
+  questions are proposed by the app, and `start` waits until the Storyteller
+  approves them. Night Rite vigil teams are placed seat by seat too
   (`riteSetupIssues`); `planVigils` only runs when the Storyteller presses
-  Shuffle (`configureRite` with `redeal`). Roles shown to hidden characters (Dazed, Lost Soul) are
-  role picks, not player picks.
+  Shuffle (`configureRite` with `redeal`).
 - **AI-only exception (offline policy).** Only a deliberately selected AI
   Storyteller mode may make the Storyteller's named picks. It must score a
   complete legal deal without targeting profiles. The Monster still chooses
