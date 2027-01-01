@@ -6,9 +6,11 @@ import { entriesOf } from '../lib/ai-games/entries.ts';
 import { pageOf } from '../lib/ai-games/moment.ts';
 import { outOfPlot } from '../lib/ai-games/checks.ts';
 import type { Match } from '../lib/ai-games/state.ts';
+import { chooseBluff } from '../lib/game/cpu/bluff.ts';
 import { nightDecision } from '../lib/game/cpu/night.ts';
 import { voteDecision } from '../lib/game/cpu/day.ts';
 import { canPlot, news, plot } from '../lib/game/cpu/plot.ts';
+import { story } from '../lib/game/cpu/share.ts';
 import { talkDecision } from '../lib/game/cpu/talk.ts';
 import { think } from '../lib/game/cpu/think.ts';
 import type { Claim, Plot, Skill } from '../lib/game/cpu/types.ts';
@@ -179,6 +181,40 @@ void test('somebody whose role was claimed first takes another, and the others k
   assert.notEqual(plan.claims.s7, first);
   for (const at of [6, 7])
     assert.equal(m.minds[at].pact!.s7[0], plan.claims.s7);
+});
+
+void test('two Evil players behind one role part ways while one of them can still change', () => {
+  // Both forgot the plan and told somebody in private that they are the same.
+  const both = (seed: string) => {
+    const m = day(seed);
+    for (const [seat, to] of [
+      ['s7', 's1'],
+      ['s8', 's2'],
+    ]) {
+      m.minds.find((x) => x.seat === seat)!.bluff = 'hunter';
+      whispers(m, seat, [to], role('hunter'));
+    }
+    return m;
+  };
+  const roleOf = (m: Match, seat: string, to: string[] | null = null) => {
+    const sight = sightOf(m, seat);
+    chooseBluff(sight, half);
+    return story(sight, to).role;
+  };
+  // One of them says so to the whole table, which the other hears.
+  const loud = both('plan-twice');
+  assert.equal(roleOf(loud, 's8'), 'hunter');
+  says(loud, 's7', role('hunter'));
+  assert.equal(roleOf(loud, 's7'), 'hunter');
+  assert.notEqual(roleOf(loud, 's8'), 'hunter');
+  assert.equal(roleOf(loud, 's8', ['s2']), 'hunter');
+
+  // Or they find out when they meet.
+  const met = both('plan-twice');
+  const { claims } = meet(met);
+  assert.notEqual(claims.s7, claims.s8);
+  for (const seat of ['s7', 's8'])
+    assert.equal(roleOf(met, seat), claims[seat]);
 });
 
 void test('two players who were told two stories suspect the teller once they compare them, and not before', () => {

@@ -72,6 +72,7 @@ const FORGETS: Record<Skill, number> = {
   Skilled: 0,
   Expert: 0,
 };
+const FORGOT = 'I forgot which role we agreed on.';
 /** The claim Evil agreed on for this player, or '' when it has none to use. */
 function agreed(
   { mind }: Sight,
@@ -81,13 +82,31 @@ function agreed(
   const mine = mind.pact?.[mind.seat] ?? [];
   if (!mine.length) return '';
   if (!mind.bluff && draw('bluff forgets') < FORGETS[mind.cpu.skill]) {
-    mind.strayed = 'I forgot which role we agreed on.';
+    mind.strayed = FORGOT;
     return '';
   }
   const role = mine.find(free) ?? '';
   if (role !== mine[0])
     mind.strayed = `Somebody else has claimed the ${nameOfRole(mine[0])}, so I left our plan.`;
+  else if (mind.strayed === FORGOT) delete mind.strayed;
   return role;
+}
+/**
+ * Whether a teammate hides behind the same role, by what the whole table heard
+ * or by their plan, while this player has told it to a few at most.
+ */
+function doubled({ mind, open }: Sight): boolean {
+  const aloud = claimedRoles(open);
+  const plan = mind.pact ?? {};
+  return (
+    !!mind.bluff &&
+    !aloud[mind.seat] &&
+    Object.keys(plan).some(
+      (id) =>
+        id !== mind.seat &&
+        (aloud[id] === mind.bluff || plan[id][0] === mind.bluff),
+    )
+  );
 }
 /**
  * The roles a player could still hide behind. Evil players with a plan look
@@ -120,12 +139,16 @@ function rolesLeft(
 /**
  * Picks the role to hide behind, once, and again if somebody proves it
  * theirs. Evil players with a plan keep to it, and pick another while they
- * still can when somebody claims the role first.
+ * still can when somebody claims the role first. One who finds a teammate
+ * behind the same role tells the table another, and goes on with the old one
+ * before those who have heard it.
  */
 export function chooseBluff(sight: Sight, draw: Draw): void {
   const { mind, open } = sight;
   const night = lastNight(sight);
+  const twice = doubled(sight);
   const usable = (role: string) =>
+    !(twice && role === mind.bluff) &&
     !townIssue({ kind: 'role', role }, mind.seat, night, open);
   const record = known(sight);
   const claims = claimedRoles(record);
@@ -137,7 +160,7 @@ export function chooseBluff(sight: Sight, draw: Draw): void {
   const said = record.spoken.some(
     (s) => s.by === mind.seat && s.claim.kind === 'role',
   );
-  if (said && mind.bluff) return;
+  if (said && mind.bluff && !twice) return;
   const planned = agreed(sight, draw, (role) => usable(role) && !taken(role));
   const options = rolesLeft(sight, usable, taken).map((id): Option<string> => {
     const score =
@@ -147,6 +170,8 @@ export function chooseBluff(sight: Sight, draw: Draw): void {
   });
   // Every role proven to be another's: the first story stands.
   if (!planned && !options.length) return;
+  if (twice && claims[mind.seat])
+    mind.tales = { ...mind.tales, [mind.bluff]: mind.made };
   mind.bluff =
     planned ||
     settle(options, mind.cpu.randomness, (l) => draw('bluff ' + l)).value;

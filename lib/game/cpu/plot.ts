@@ -121,20 +121,28 @@ export function plot(
 /**
  * Who claims what from here on. Somebody whose role another player has claimed
  * first takes one they kept in reserve, unless they have said theirs already.
+ * Two of them never agree on one role while either has yet to tell the table.
  */
 function claimsFrom(sights: readonly Sight[]): Record<string, string> {
   const claims: Record<string, string> = {};
-  for (const sight of sights) {
+  const aloud = claimedRoles(sights[0].open);
+  // Whoever has told the whole table cannot change, so they come first.
+  const order = sights.toSorted(
+    (a, b) => +!aloud[a.mind.seat] - +!aloud[b.mind.seat],
+  );
+  for (const sight of order) {
     const { mind } = sight;
     const said = claimedRoles(known(sight));
     const mine = mind.pact?.[mind.seat] ?? [];
+    const settled = (role: string) => Object.values(claims).includes(role);
     const taken = (role: string) =>
+      settled(role) ||
       Object.keys(said).some((id) => id !== mind.seat && said[id] === role);
     const now = mind.bluff || mine[0];
-    const role =
-      !said[mind.seat] && taken(now)
-        ? (mine.find((r) => !taken(r)) ?? now)
-        : now;
+    const changes = said[mind.seat]
+      ? !aloud[mind.seat] && settled(now)
+      : taken(now);
+    const role = changes ? (mine.find((r) => !taken(r)) ?? now) : now;
     if (!role) continue;
     claims[mind.seat] = role;
     if (role === mine[0]) continue;
