@@ -139,6 +139,7 @@ void test('Feature switches', async (t) => {
               'ai.rated',
               'ai.text',
               'ai.text.influence',
+              'push',
             ],
             builds: {},
           },
