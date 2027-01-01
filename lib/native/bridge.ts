@@ -24,7 +24,8 @@ export type Capability =
   | 'share'
   | 'keepAwake'
   | 'push'
-  | 'auth';
+  | 'auth'
+  | 'appleSheet';
 
 type NativeHost = {
   version: number;
@@ -300,4 +301,28 @@ export async function openSignIn(url: string): Promise<SignInWindow> {
   } finally {
     window.removeEventListener(NATIVE_EVENT, returned);
   }
+}
+
+/** How Apple's own sign-in sheet ended, with what Apple gave the app. */
+export type AppleSheet =
+  | { status: 'returned'; identityToken: string; code: string; name: string }
+  | { status: 'failed' }
+  | { status: 'closed' };
+
+/**
+ * Open the iPhone's Sign in with Apple sheet. `nonce` comes back inside the
+ * identity token, which ties Apple's answer to this attempt.
+ */
+export async function openAppleSheet(nonce: string): Promise<AppleSheet> {
+  const sheet = await call('appleSheet', 'appleSheet.open', { nonce });
+  if (!sheet.ok) return { status: 'failed' };
+  if (sheet.value === false) return { status: 'closed' };
+  const answer = (sheet.value ?? {}) as Record<string, unknown>;
+  const text = (key: string) =>
+    typeof answer[key] === 'string' ? answer[key] : '';
+  const identityToken = text('identityToken'),
+    code = text('code');
+  return identityToken && code
+    ? { status: 'returned', identityToken, code, name: text('name') }
+    : { status: 'failed' };
 }

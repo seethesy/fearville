@@ -34,7 +34,8 @@ export function installCapacitorBridge() {
     app = plugin('App'),
     network = plugin('Network'),
     browser = plugin('Browser'),
-    // iOS only: ASWebAuthenticationSession (mobile/native/ios).
+    // iOS only: ASWebAuthenticationSession, and Apple's own sign-in sheet
+    // (mobile/native/ios). An older app has the first without the second.
     authSheet = plugin('FearvilleAuth'),
     // iOS only: says when iOS stopped the page before this one.
     navigation = plugin('FearvilleNavigation');
@@ -130,6 +131,15 @@ export function installCapacitorBridge() {
       }
       await browser!.open({ url: a.url });
       return true;
+    };
+  }
+  if (authSheet?.apple) {
+    capabilities.push('appleSheet');
+    methods['appleSheet.open'] = async (a) => {
+      const answer = (await authSheet.apple({ nonce: a.nonce })) as {
+        cancelled?: boolean;
+      };
+      return !answer?.cancelled && answer;
     };
   }
 

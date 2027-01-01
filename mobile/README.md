@@ -50,7 +50,8 @@ light status bar. Debug is a development build of staging.
 
 Apple Team ID: `TV2PQGFFGU`. Registered identifiers are in
 `ios/App/Config/Identity.xcconfig`, confirmed by Art. Automatic
-signing uses this team. Provisioning profiles must include Associated Domains.
+signing uses this team. Provisioning profiles must include Associated Domains and
+Sign in with Apple.
 No signing keys, profiles, or credentials belong in Git.
 
 `MARKETING_VERSION` owns the app version. CI supplies
@@ -68,7 +69,8 @@ policy plugin, and tells the next page when iOS stopped the one before it
 controller and handles both cold-launch and resumed Universal Links. Google uses
 `ASWebAuthenticationSession`, which captures `fearville://signin` directly;
 no custom URL Type is needed. The page (`lib/accounts/sign-in.ts`) exchanges the
-code same-origin, and the server sets the HttpOnly `ct_account` cookie.
+code same-origin, and the server sets the HttpOnly `ct_account` cookie. Apple uses
+its own sheet through the same plugin ([mobile.md](../docs/mobile.md#sign-in)).
 
 The Worker serves `/.well-known/apple-app-site-association` as JSON without a
 redirect. Each host associates only its own bundle ID, for `/table?code=…` and
@@ -95,14 +97,12 @@ UserDefaults access used by Capacitor for its binary version and resource path
 Staging and Release simulator apps, and checks their actual bundled settings and
 resources. It does not upload an IPA.
 
-Signed upload, TestFlight automation, signing secrets and native Sign in with
-Apple are not built yet, so this shell alone does not cover the full
-TestFlight/Apple-sign-in acceptance.
+Signed upload, TestFlight automation and signing secrets are not built yet.
 
 On a physical device, record the following in the iOS shell's Linear issue, including the commit,
 app version/build, iPhone/iOS version, environment, and pass/fail evidence:
 
-- Run the three checks below: bridge/haptics, Google sign-in with a
+- Run the checks below: bridge/haptics, Google and Apple sign-in with a
   persisted signed-in WebView, and airplane-mode launch followed by Retry.
 - Install Staging from TestFlight; verify the β name/BETA icon and staging URL.
 - Tap a table invitation and a `/friends` link from Notes/Messages with the app
@@ -111,20 +111,22 @@ app version/build, iPhone/iOS version, environment, and pass/fail evidence:
 - Confirm privacy, store, and a Stripe destination open in the system browser.
 - Check launch, safe areas, status bar, keyboard, and portrait layout on a notched
   iPhone; play a full game, including background/resume.
-- Repeat the Google check after relaunch; complete Apple sign-in once native
-  Sign in with Apple lands. Exercise the offline screen during an interrupted navigation as well
-  as a cold launch.
+- Repeat the Google and Apple checks after relaunch. Exercise the offline screen during an
+  interrupted navigation as well as a cold launch.
 
 ## Checks
 
 Open the WebView console: `chrome://inspect` on the PC for Android, Safari → Develop for iOS. For iOS console checks, use the Debug configuration, which loads staging and enables the inspector. Staging/TestFlight and Release disable WebView inspection and native bridge logging.
 
-1. **Plugins.** `FearvilleNative.capabilities` lists `haptics`, `share`, `keepAwake`, `lifecycle` and `auth`. `FearvilleNative.call('haptics.play', {kind: 'tap'})` buzzes.
+1. **Plugins.** `FearvilleNative.capabilities` lists `haptics`, `share`, `keepAwake`, `lifecycle`, `auth` and `appleSheet`. `FearvilleNative.call('haptics.play', {kind: 'tap'})` buzzes.
 2. **Google sign-in.** While signed out, tap **Sign in**, then **Continue with Google**.
    - The system's sign-in window opens over the app, not Safari. Finish signing in: the window closes and the app shows your account without a reload. That shows the cookie signed the WebView in.
    - Close the app fully and open it again: you are still signed in.
    - Sign out, tap **Continue with Google** again and close the window with **Cancel**: the buttons are back, with no error, and a second try works.
-   - In **Settings**, under **Account & connections**, tap **Connect Apple** and finish: the button reads **Connected to Apple**.
-3. **Offline.** Turn on airplane mode and launch the app. "Can't reach Fearville" and Retry appear. Turn the network back on and tap Retry: staging loads.
+3. **Sign in with Apple.** While signed out, tap **Continue with Apple**.
+   - Apple's own sheet slides up over the app, with Face ID or the passcode; no web page opens. Finish it: the app shows your account. If you used Apple on the website before, it is the same account.
+   - Sign out, tap it again and close the sheet: the buttons are back, with no error.
+   - Signed in with Google, open **Settings**, and under **Account & connections** tap **Connect Apple** and finish: the button reads **Connected to Apple**.
+4. **Offline.** Turn on airplane mode and launch the app. "Can't reach Fearville" and Retry appear. Turn the network back on and tap Retry: staging loads.
 
 Record results in the Android or iOS shell's Linear issue.

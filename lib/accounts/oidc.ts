@@ -56,6 +56,31 @@ export async function validateIdentity(
     name: typeof payload.name === 'string' ? payload.name : '',
   };
 }
+const TOKENS = {
+  google: 'https://oauth2.googleapis.com/token',
+  apple: 'https://appleid.apple.com/auth/token',
+};
+/** Exchanges an authorization code for the provider's tokens. */
+export async function exchangeCode(
+  provider: Provider,
+  form: Record<string, string>,
+) {
+  const response = await fetch(TOKENS[provider], {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', ...form }),
+    signal: AbortSignal.timeout(10000),
+  });
+  const tokens = (await response.json()) as {
+    id_token?: string;
+    refresh_token?: string;
+  };
+  if (!response.ok || !tokens.id_token)
+    throw new UserError(
+      'Your provider could not complete sign-in. Please start again.',
+    );
+  return { id_token: tokens.id_token, refresh_token: tokens.refresh_token };
+}
 export async function appleSecret(
   client: string,
   team: string,

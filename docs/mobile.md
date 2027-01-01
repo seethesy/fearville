@@ -32,6 +32,19 @@ which returns a single-use PKCE code, and posts the code to
 again, without a reload. A closed window returns to the buttons with no error.
 Without the capability the page goes to the provider, as in any browser.
 
+**Apple, on the iPhone.** Where the shell also offers `appleSheet`
+(`FearvilleAuth.apple`), Continue with Apple and Connect Apple open Apple's own
+sheet (`openAppleSheet`) instead of a window. `/api/accounts/start` answers
+with a ticket and a nonce; the sheet returns an identity token that carries the
+nonce, a one-time code and, the first time only, the player's name; the page
+posts them to `/api/accounts/apple`. The server (`lib/accounts/apple-app.ts`)
+accepts a token signed by Apple for this environment's bundle ID
+(`lib/mobile/apple-app.ts`) with this ticket's nonce, once. Apple gives a
+player the same ID on the web and in the app, so both lead to the same account.
+The app and the web are separate clients to Apple: each has its own refresh
+token on the identity, and deleting the account revokes both. An app version
+without the sheet keeps using the sign-in window.
+
 An Android shell also has to report a closed Custom Tab: the bridge's
 `auth.open` answers as soon as the tab opens there, so the buttons stay
 disabled until a `signin` event arrives.

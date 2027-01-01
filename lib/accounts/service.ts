@@ -13,7 +13,8 @@ import { linkSeatRecords } from '@/lib/social/results';
 import { pendingCounts } from '@/lib/social/pending';
 import { profileDefaults } from './profile';
 import { reviewLoginConfig } from './review-login';
-import { runtimeOrigin } from '@/lib/runtime/config';
+import { appleBundleID } from '@/lib/mobile/apple-app';
+import { runtimeEnvironment, runtimeOrigin } from '@/lib/runtime/config';
 export const accountCookie = 'ct_account';
 export const origin = runtimeOrigin(env as unknown as Record<string, unknown>);
 const siteOrigins = [origin, 'https://staging.fearville.app'];
@@ -291,43 +292,56 @@ export async function accountView(r: Request) {
     pending: await pendingCounts(account.id, Date.now()),
   };
 }
-export async function clientSecret(provider: Provider) {
+/** `client` is the Apple client the secret is for; each has its own. */
+export async function clientSecret(
+  provider: Provider,
+  client = clientID(provider),
+) {
   return provider === 'google'
     ? config('GOOGLE_CLIENT_SECRET')
     : appleSecret(
-        config('APPLE_SERVICES_ID'),
+        client,
         config('APPLE_TEAM_ID'),
         config('APPLE_KEY_ID'),
         config('APPLE_PRIVATE_KEY'),
       );
 }
+/** The client a provider knows the web sign-in by. */
 export function clientID(provider: Provider) {
   return config(
     provider === 'google' ? 'GOOGLE_CLIENT_ID' : 'APPLE_SERVICES_ID',
   );
 }
+/** The client Apple knows this environment's iPhone app by: its bundle ID. */
+export function appleAppID() {
+  return appleBundleID(
+    runtimeEnvironment(env as unknown as Record<string, unknown>),
+  );
+}
 export function callbackURL(provider: Provider, r: Request) {
   return siteOrigin(r) + '/api/accounts/callback/' + provider;
 }
+/** Ends Apple's sign-in for the account: on the web and in the iPhone app. */
 export async function revokeApple(account: string) {
   const row = await database()
     .prepare(
-      'SELECT refresh_token FROM identities WHERE account=? AND provider=?',
+      'SELECT refresh_token AS web,app_refresh_token AS app FROM identities WHERE account=? AND provider=?',
     )
     .bind(account, 'apple')
-    .first<{ refresh_token: string | null }>();
-  if (!row?.refresh_token) return;
-  const refresh = await decryptToken(
-    row.refresh_token,
-    config('AUTH_ENCRYPTION_KEY'),
-  );
+    .first<{ web: string | null; app: string | null }>();
+  // Apple answers 200 for a token it revoked before, so a deletion that
+  // failed halfway can be tried again.
+  if (row?.web) await revoke(clientID('apple'), row.web);
+  if (row?.app) await revoke(appleAppID(), row.app);
+}
+async function revoke(client: string, encrypted: string) {
   const response = await fetch('https://appleid.apple.com/auth/revoke', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
-      client_id: clientID('apple'),
-      client_secret: await clientSecret('apple'),
-      token: refresh,
+      client_id: client,
+      client_secret: await clientSecret('apple', client),
+      token: await decryptToken(encrypted, config('AUTH_ENCRYPTION_KEY')),
       token_type_hint: 'refresh_token',
     }),
     signal: AbortSignal.timeout(10000),

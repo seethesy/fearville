@@ -18,6 +18,8 @@ export async function POST(r: Request) {
       provider?: unknown;
       link?: boolean;
       nativeChallenge?: string;
+      /** The iPhone's own Apple sheet finishes it (`/api/accounts/apple`). */
+      appleSheet?: boolean;
     };
     const provider = providerName(body.provider);
     if (!enabled(provider))
@@ -37,7 +39,10 @@ export async function POST(r: Request) {
       !/^[A-Za-z0-9_-]{43}$/.test(body.nativeChallenge)
     )
       throw new UserError('Invalid device challenge.');
-    const ticket = random();
+    if (body.appleSheet && provider !== 'apple')
+      throw new UserError('Only Apple has its own sign-in sheet.');
+    const ticket = random(),
+      nonce = random();
     await database()
       .prepare(
         'INSERT INTO oauth_flows (hash,provider,verifier,nonce,account,member,native_challenge,launched,expires) VALUES (?,?,?,?,?,?,?,0,?)',
@@ -46,13 +51,14 @@ export async function POST(r: Request) {
         await hash(ticket),
         provider,
         random(),
-        random(),
+        nonce,
         account?.id || null,
         tokenOf(r) ? await hash(tokenOf(r)) : null,
         body.nativeChallenge || null,
         Date.now() + 600000,
       )
       .run();
+    if (body.appleSheet) return json({ ticket, nonce });
     return json({
       url: siteOrigin(r) + '/api/accounts/authorize?ticket=' + ticket,
     });

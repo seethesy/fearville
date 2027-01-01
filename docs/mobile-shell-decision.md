@@ -45,7 +45,7 @@ All three options run the same hosted site in the platform WebView (WKWebView / 
   3. **iOS:** `FearvilleAuth.start` runs `ASWebAuthenticationSession` (callback scheme `fearville`, shares Safari cookies) and resolves with the `fearville://signin?code=…` URL. **Android:** Custom Tabs open, and the `fearville://signin` intent arrives through `@capacitor/app`'s `appUrlOpen`.
   4. Either way the web layer receives `{type: 'signin', code}` and POSTs `/api/accounts/exchange` same-origin.
   5. The response sets the HttpOnly `ct_account` cookie, so the WebView is signed in. The body carries no token, so page scripts never see it.
-  6. Sign in with Apple uses the native Apple sheet on iOS (built on the iOS shell).
+  6. Sign in with Apple uses the native Apple sheet on iOS ([mobile.md](mobile.md#sign-in)).
 - **Deep links:** Universal Links / App Links for invite URLs. The `fearville://` scheme stays for sign-in.
 
 ## App Store 4.2 (minimum functionality)

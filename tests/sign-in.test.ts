@@ -179,6 +179,83 @@ void test('a browser, and a shell without the auth capability, go to the provide
   }
 });
 
+/** The start and finish routes of Apple's own sheet. */
+function appleServer(finish = Response.json({ ok: true })) {
+  const sent: Sent[] = [];
+  set('fetch', async (path: string, init: RequestInit) => {
+    sent.push({
+      path,
+      body: JSON.parse(init.body as string) as Record<string, string>,
+    });
+    return path === '/api/accounts/start'
+      ? Response.json({ ticket: 'ticket', nonce: 'nonce' })
+      : finish;
+  });
+  return sent;
+}
+/** An app with both ways to sign in, whose Apple sheet ends as given. */
+function appleSheet(end: () => Promise<Record<string, unknown>>) {
+  const nonces: string[] = [];
+  const shell = fakeWindow(returns('code=web'));
+  Object.assign(shell.plugins.FearvilleAuth, {
+    apple: ({ nonce }: { nonce: string }) => {
+      nonces.push(nonce);
+      return end();
+    },
+  });
+  return { nonces, opened: shell.opened, plugins: shell.plugins };
+}
+const answer = { identityToken: 'token', code: 'code', name: 'Xavier Quill' };
+
+void test("with Apple's own sheet, no window opens and the server gets what Apple gave the app", async () => {
+  for (const link of [false, true]) {
+    const sent = appleServer();
+    const shell = appleSheet(async () => answer);
+    const visited = fakePage(shell.plugins);
+    assert.equal(await signIn('apple', link), 'signed-in');
+    assert.deepEqual(shell.nonces, ['nonce']);
+    assert.deepEqual([...shell.opened, ...visited], []);
+    assert.deepEqual(sent, [
+      {
+        path: '/api/accounts/start',
+        body: { provider: 'apple', link, appleSheet: true },
+      },
+      { path: '/api/accounts/apple', body: { ticket: 'ticket', ...answer } },
+    ]);
+  }
+  // Google keeps the sign-in window.
+  fakeServer();
+  const shell = appleSheet(async () => answer);
+  fakePage(shell.plugins);
+  await signIn('google', false).catch(() => {});
+  assert.deepEqual([shell.opened.length, shell.nonces.length], [1, 0]);
+});
+
+void test("closing Apple's sheet sends nothing and is no error; a failure gives a message", async () => {
+  const sent = appleServer();
+  fakePage(appleSheet(async () => ({ cancelled: true })).plugins);
+  assert.equal(await signIn('apple', false), 'closed');
+  assert.equal(sent.length, 1);
+
+  const retry = { message: 'Could not finish sign-in. Please try again.' };
+  for (const end of [
+    async () => ({ name: 'No token' }),
+    async () => {
+      throw new Error('The operation could not be completed.');
+    },
+  ]) {
+    fakePage(appleSheet(end).plugins);
+    await assert.rejects(signIn('apple', false), retry);
+  }
+  appleServer(
+    Response.json({ error: 'This account is banned.' }, { status: 400 }),
+  );
+  fakePage(appleSheet(async () => answer).plugins);
+  await assert.rejects(signIn('apple', false), {
+    message: 'This account is banned.',
+  });
+});
+
 void test('a refused start shows the reason and opens nothing', async () => {
   set('fetch', async () =>
     Response.json({ error: 'Not available yet.' }, { status: 503 }),

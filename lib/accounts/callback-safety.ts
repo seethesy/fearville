@@ -53,16 +53,25 @@ export async function boundedText(r: Request, limit: number) {
 }
 
 /**
+ * What a sign-in failed with: an ID token that fails verification becomes a
+ * refusal with a fixed text, and everything else stays as it is.
+ */
+export function signInFailure(e: unknown) {
+  const code = (e as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && IDENTITY_CODES.has(code)
+    ? new UserError(IDENTITY_FAILURE)
+    : e;
+}
+
+/**
  * The text a failed sign-in redirects with. Deliberate refusals keep their
  * message; an ID token that fails verification gets a fixed one; anything
  * else (a network, key-set, database or crypto fault) is logged and hidden.
  */
-export function callbackFailure(e: unknown, where: string) {
+export function callbackFailure(thrown: unknown, where: string) {
+  const e = signInFailure(thrown);
   if (e instanceof UserError || (e instanceof Error && e.name === 'UserError'))
     return e.message;
-  const code = (e as { code?: unknown } | null)?.code;
-  if (typeof code === 'string' && IDENTITY_CODES.has(code))
-    return IDENTITY_FAILURE;
   console.error({
     event: 'server_error',
     requestId: crypto.randomUUID(),

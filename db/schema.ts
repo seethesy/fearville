@@ -201,7 +201,10 @@ export const identities = sqliteTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
     provider: text('provider').notNull(),
+    // Apple only, encrypted: what deleting the account revokes. One is from the
+    // web sign-in, the other from the iPhone app, a client of its own.
     refreshToken: text('refresh_token'),
+    appRefreshToken: text('app_refresh_token'),
   },
   (t) => [index('idx_identities_account').on(t.account)],
 );

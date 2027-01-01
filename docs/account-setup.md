@@ -6,14 +6,14 @@ Updated September 8, 2026. The provider integrations are implemented; sign-in be
 
 ## Copy these exact values
 
-| Field | Value |
-|---|---|
-| App name | Fearville |
-| Website / homepage | https://fearville.app |
-| Privacy policy | https://fearville.app/privacy |
+| Field                          | Value                                              |
+| ------------------------------ | -------------------------------------------------- |
+| App name                       | Fearville                                          |
+| Website / homepage             | https://fearville.app                              |
+| Privacy policy                 | https://fearville.app/privacy                      |
 | Google authorized redirect URI | https://fearville.app/api/accounts/callback/google |
-| Apple domain / subdomain | fearville.app |
-| Apple return URL | https://fearville.app/api/accounts/callback/apple |
+| Apple domain / subdomain       | fearville.app                                      |
+| Apple return URL               | https://fearville.app/api/accounts/callback/apple  |
 
 Copy callback URLs without spaces or a trailing slash. The Google and Apple paths are different. This guide uses the current English console labels from the linked official documentation; a wizard may omit a step you have already completed.
 
@@ -123,24 +123,25 @@ The domain field has no scheme or path. The return URL includes both. Apple's cu
 ### E. Match the iOS shell
 
 1. Use the checked-in Capacitor shell at `mobile/ios/App/App.xcodeproj`, following [mobile/README.md](../mobile/README.md).
-2. Match the registered App IDs and Apple Team ID in `mobile/ios/App/Config/Identity.xcconfig`. Staging uses `app.fearville.staging`; Release uses `app.fearville`. Provisioning profiles must include Associated Domains.
+2. Match the registered App IDs and Apple Team ID in `mobile/ios/App/Config/Identity.xcconfig`. Staging uses `app.fearville.staging`; Release uses `app.fearville`. Provisioning profiles must include Associated Domains and Sign in with Apple.
 3. The shell build configurations select `https://staging.fearville.app` or `https://fearville.app`; there is no `FearvilleAPIURL` setting. Configure provider callbacks and Worker secrets for each origin.
 4. Google sign-in uses `ASWebAuthenticationSession`, which captures `fearville://signin` without a custom URL Type. Keep the HTTPS provider callbacks above; the internal scheme must never replace them. The web app exchanges the single-use PKCE code at `/api/accounts/exchange`, which sets the WebView's session cookie and returns no token.
-5. Native Sign in with Apple and signed CI uploads are not built yet. Follow the shell device checks for cancellation, relaunch and account restoration.
+5. Sign in with Apple uses Apple's own sheet in the app ([mobile.md](mobile.md#sign-in)), with the same Worker secrets as the web sign-in: the key signs for the Services ID on the web and for the bundle ID in the app. Enable **Sign in with Apple** on both App IDs. Keep `app.fearville` as the primary App ID and, for `app.fearville.staging`, group it with that primary App ID, so that the one key works for both ([Apple's grouping steps](https://developer.apple.com/help/account/capabilities/group-apps-for-sign-in-with-apple)).
+6. Signed CI uploads are not built yet. Follow the shell device checks for cancellation, relaunch and account restoration.
 
 ## 3. Install the credentials on Fearville's server
 
 These are the exact server variable names expected by the code:
 
-| Variable | Obtain it from |
-|---|---|
-| `GOOGLE_CLIENT_ID` | Google web client's ID, usually ending in `.apps.googleusercontent.com` |
-| `GOOGLE_CLIENT_SECRET` | Secret saved when creating the Google web client |
-| `APPLE_SERVICES_ID` | Web Services ID from Apple section B |
-| `APPLE_TEAM_ID` | Apple Developer membership details |
-| `APPLE_KEY_ID` | Apple sign-in key details |
-| `APPLE_PRIVATE_KEY` | Full `.p8` text, including BEGIN/END lines |
-| `AUTH_ENCRYPTION_KEY` | A new 32-byte random key generated for Fearville |
+| Variable               | Obtain it from                                                          |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `GOOGLE_CLIENT_ID`     | Google web client's ID, usually ending in `.apps.googleusercontent.com` |
+| `GOOGLE_CLIENT_SECRET` | Secret saved when creating the Google web client                        |
+| `APPLE_SERVICES_ID`    | Web Services ID from Apple section B                                    |
+| `APPLE_TEAM_ID`        | Apple Developer membership details                                      |
+| `APPLE_KEY_ID`         | Apple sign-in key details                                               |
+| `APPLE_PRIVATE_KEY`    | Full `.p8` text, including BEGIN/END lines                              |
+| `AUTH_ENCRYPTION_KEY`  | A new 32-byte random key generated for Fearville                        |
 
 You do not need to manually generate an Apple client-secret JWT. The backend generates it from the Apple fields above. It encrypts stored Apple refresh credentials using `AUTH_ENCRYPTION_KEY`.
 
@@ -176,12 +177,12 @@ Browsers do not transfer sign-in cookies between these hostnames. If you had a g
 
 ## Common problems
 
-| Symptom | What to check |
-|---|---|
-| Google `redirect_uri_mismatch` | Correct web client; exact Google callback above; no trailing slash; allow time for Google's settings to propagate. |
-| Google domain/branding verification fails | Read **View issues** and the domain requirements in section 1C; provide the exact error before changing domains again. |
-| Google access denied during testing | Correct account/project and Audience settings; add your test account if required. |
-| Apple `invalid_client` | Services ID, Team ID, Key ID and `.p8` belong together; key is associated with the primary App ID. |
-| Apple rejects the return URL | Services ID configuration uses the exact HTTPS Apple callback, not the Google callback or app scheme. |
-| Sign-in finishes but iPhone does not reopen | Use the updated shell with its ASWebAuthenticationSession callback and native-code exchange. |
-| Provider buttons remain disabled | Credentials must be installed in the deployed server environment and republished; downloading them alone is insufficient. |
+| Symptom                                     | What to check                                                                                                                                                                                                                            |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google `redirect_uri_mismatch`              | Correct web client; exact Google callback above; no trailing slash; allow time for Google's settings to propagate.                                                                                                                       |
+| Google domain/branding verification fails   | Read **View issues** and the domain requirements in section 1C; provide the exact error before changing domains again.                                                                                                                   |
+| Google access denied during testing         | Correct account/project and Audience settings; add your test account if required.                                                                                                                                                        |
+| Apple `invalid_client`                      | Services ID, Team ID, Key ID and `.p8` belong together; key is associated with the primary App ID. In the iPhone app the client is the bundle ID: its App ID must have Sign in with Apple and be that primary App ID or grouped with it. |
+| Apple rejects the return URL                | Services ID configuration uses the exact HTTPS Apple callback, not the Google callback or app scheme.                                                                                                                                    |
+| Sign-in finishes but iPhone does not reopen | Use the updated shell with its ASWebAuthenticationSession callback and native-code exchange.                                                                                                                                             |
+| Provider buttons remain disabled            | Credentials must be installed in the deployed server environment and republished; downloading them alone is insufficient.                                                                                                                |

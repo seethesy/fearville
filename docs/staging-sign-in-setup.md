@@ -15,6 +15,7 @@ Use these values once the staging Worker is deployed. The staging code uses a se
 1. Open Apple Developer → Certificates, Identifiers & Profiles → Identifiers. Select the web **Services ID** associated with the Fearville primary App ID that has Sign in with Apple enabled.
 2. Under Sign in with Apple → Configure, add domain `staging.fearville.app` and Return URL `https://staging.fearville.app/api/accounts/callback/apple`. Keep the production domain/return URL.
 3. Save the Services ID, Team ID, Key ID and existing Sign in with Apple private key in your password manager. If no suitable key exists, create one for the primary App ID and store the `.p8` file securely.
+4. For the iPhone app, open the App ID `app.fearville.staging`, enable Sign in with Apple, [group it](https://developer.apple.com/help/account/capabilities/group-apps-for-sign-in-with-apple) with the Fearville primary App ID. The staging app signs in with its bundle ID as the client, and the same key signs for it.
 
 [Apple's web configuration steps](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web).
 
