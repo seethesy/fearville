@@ -60,6 +60,8 @@ Set both as **secrets** on the `fearville-staging` Worker, in Cloudflare (Worker
 
 Give Apple the same two values in App Store Connect → TestFlight → Test Information → Sign-in required. Delete either secret to turn the form off. If a reviewer deletes the account, their next sign-in brings it back empty.
 
+A reviewer has one phone and nobody to play with. A signed-in account can play a whole game alone in the Sandbox (Play → Sandbox), from setup to the winners, and the Puzzle Room is for one player anyway. `tests/browser/sandbox-alone.spec.ts` plays the Sandbox game that the notes for App Review describe: when it has to change, the notes do too.
+
 ## Acceptance
 
 1. Confirm the custom domain is attached to `fearville-staging`; use the Worker custom-domain configuration rather than manually replacing the production DNS record.

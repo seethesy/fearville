@@ -1,19 +1,8 @@
 // The shop is not open yet, so the iPhone app never shows its page; a browser
-// does. The app is the real adapter (lib/native/capacitor.ts) over an empty
-// stand-in for Capacitor.
+// does.
 import { expect, test, type Page } from '@playwright/test';
-import { skipTutorials } from './support';
+import { inTheApp, skipTutorials } from './support';
 
-const inTheApp = (page: Page) =>
-  page.addInitScript(() => {
-    Object.assign(window, {
-      Capacitor: {
-        isNativePlatform: () => true,
-        isPluginAvailable: () => false,
-        Plugins: {},
-      },
-    });
-  });
 const play = (page: Page) =>
   page.getByRole('heading', { level: 1, name: 'Play' });
 const shop = (page: Page) =>
