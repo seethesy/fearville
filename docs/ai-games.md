@@ -620,6 +620,9 @@ pairs, which are kept with who gave them.
 | `tests/cpu-sight.test.ts`                         | A CPU is given its player's own page and nothing else, and what Evil agreed moves no Good player                      |
 | `tests/cpu-talk.test.ts`, `cpu-roles.test.ts`     | Claims, bluffs, Evil's agreement, tells, trust, beliefs and what each role does                                       |
 | `tests/cpu-private.test.ts`                       | Who hears a private line, who does not, the public record of who stood together, and a game from before there was any |
+| `tests/cpu-share.test.ts`                         | Whom a Good player trusts, what they share or keep, what is passed on, and that Evil gains nothing it did not hear    |
+| `tests/cpu-reasons.test.ts`                       | What an accusation is worth by its reason, reasons given twice, and reasons that somebody knows to be false           |
+| `tests/cpu-plots.test.ts`                         | What Evil settles by day and who knows of it, and two stories that come out once listeners compare them               |
 | `tests/cpu-jester.test.ts`                        | Who reads like a Jester, and what that does to a vote                                                                 |
 | `tests/compare-balance.test.ts`                   | The comparison plays the same deals on both sides, and its margins on fixed results                                   |
 | `tests/ai-checks.test.ts`                         | Refused moves, a rule broken on purpose, a stuck game and its replay                                                  |
