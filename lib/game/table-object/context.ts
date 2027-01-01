@@ -1,5 +1,9 @@
 import type { Actor } from '../types';
 import { GameTable } from './host.ts';
+/**
+ * How long a seat's credential lasts. After this time without a change the
+ * table checks again that the pages still connected hold theirs.
+ */
 export const TABLE_RETENTION = 30 * 24 * 60 * 60 * 1000;
 export type SocketSeat = {
   code?: string;
@@ -18,6 +22,7 @@ export type SocketSeat = {
 export type TableContext = {
   game: GameTable['game'];
   parts: GameTable['parts'];
+  presence: GameTable['presence'];
   meta: GameTable['meta'];
   schedule: GameTable['schedule'];
   publish: GameTable['publish'];

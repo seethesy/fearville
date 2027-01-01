@@ -587,3 +587,25 @@ progress::-moz-progress-bar {
 .fit-tiles > * {
   min-width: 0;
 }
+
+/* The offer of notifications (components/push-offer.tsx): one line, and the
+   two answers beside each other. */
+.push-offer p {
+  margin: 0;
+}
+.push-offer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+.push-offer .quiet-link {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}

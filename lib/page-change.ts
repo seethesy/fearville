@@ -30,6 +30,7 @@ const IN_PLACE = new Set([
   '/shop',
   '/privacy',
   '/terms',
+  '/support',
   '/delete-account',
 ]);
 

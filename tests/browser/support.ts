@@ -31,6 +31,21 @@ export async function motionOn(target: Page | BrowserContext) {
 }
 
 /**
+ * Open every page from now on as the iPhone app does: the real adapter
+ * (lib/native/capacitor.ts) over an empty stand-in for Capacitor.
+ */
+export const inTheApp = (page: Page) =>
+  page.addInitScript(() => {
+    Object.assign(window, {
+      Capacitor: {
+        isNativePlatform: () => true,
+        isPluginAvailable: () => false,
+        Plugins: {},
+      },
+    });
+  });
+
+/**
  * Set remote switches for the tests of this file or `describe`, and put them
  * back to how they start afterwards. The Ritual of Divination starts off, so
  * a spec that plays or sets it up turns `rite.ritual` on.

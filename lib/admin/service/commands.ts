@@ -1,6 +1,5 @@
 import { UserError } from '../../http/response.ts';
 import { hash } from '@/lib/http';
-import { textDefault } from '@/lib/ui-text/registry';
 import { COMMANDS, parseCommand, usage } from '../commands';
 import { ITEM_CATALOG } from '../catalog';
 import { assertSQL } from '../lobbies';
@@ -15,7 +14,6 @@ import {
   publicError,
   rethrowPublic,
 } from './audit.ts';
-import { textHistory, textPlan } from './text.ts';
 import { accountPlan, seatedTables, targetAccount } from './accounts.ts';
 import { lobbyPlan } from './lobbies.ts';
 export type Handler = (args: Args, admin: Admin) => Promise<Plan>;
@@ -87,45 +85,6 @@ export const handlers: Record<string, Handler> = {
       (args: Args) => lobbyPlan(name, args),
     ]),
   ),
-  editors: async () => ({
-    statements: [],
-    output: (
-      await db()
-        .prepare(
-          'SELECT a.handle,a.name,e.granted FROM text_editors e JOIN accounts a ON a.id=e.account ORDER BY e.granted',
-        )
-        .all()
-    ).results,
-  }),
-  'editor grant': async (args, admin) => {
-    const a = await targetAccount(String(args.account));
-    return {
-      target: a.id,
-      before: { editor: false },
-      after: { editor: true },
-      output: { account: a.id, editor: true },
-      statements: [
-        db()
-          .prepare(
-            'INSERT INTO text_editors(account,granted,granted_by) VALUES (?,?,?) ON CONFLICT(account) DO NOTHING',
-          )
-          .bind(a.id, Date.now(), admin.id),
-      ],
-    };
-  },
-  'editor revoke': async (args) => {
-    const a = await targetAccount(String(args.account));
-    return {
-      target: a.id,
-      before: { editor: true },
-      after: { editor: false },
-      output: { account: a.id, editor: false },
-      statements: [
-        db().prepare('DELETE FROM text_editors WHERE account=?').bind(a.id),
-        // Their unpublished drafts stay for other editors to review.
-      ],
-    };
-  },
   testers: async () => ({
     statements: [],
     output: (
@@ -138,29 +97,6 @@ export const handlers: Record<string, Handler> = {
   }),
   'tester grant': (args, admin) => testerPlan(args, admin, true),
   'tester revoke': (args, admin) => testerPlan(args, admin, false),
-  'text history': async (args) => ({
-    statements: [],
-    target: String(args.key),
-    output: await textHistory(String(args.key)),
-  }),
-  'text revert': async (args, admin) => {
-    const key = String(args.key);
-    textDefault(key);
-    const previous = await db()
-      .prepare('SELECT value FROM ui_text_versions WHERE id=? AND key=?')
-      .bind(Number(args.version), key)
-      .first<{ value: string }>();
-    if (!previous) throw new UserError('Unknown version for this key.');
-    const plan = await textPlan(key, previous.value);
-    plan.statements.push(
-      db()
-        .prepare(
-          'INSERT INTO ui_text_versions(key,value,at,admin) VALUES (?,?,?,?)',
-        )
-        .bind(key, previous.value, Date.now(), admin.id),
-    );
-    return plan;
-  },
 };
 export async function runCommand(
   admin: Admin,
@@ -172,7 +108,7 @@ export async function runCommand(
   try {
     const { spec, args } = parseCommand(input);
     action = spec.name;
-    target = String(args.account ?? args.lobby ?? args.key ?? '');
+    target = String(args.account ?? args.lobby ?? '');
     const plan = await handlers[spec.name](args, admin);
     if (spec.confirm) {
       const digest = await hash(

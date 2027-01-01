@@ -151,11 +151,14 @@ export const SWITCHES: SwitchDef[] = [
   },
   { key: 'signups', label: 'New sign-ups', group: 'Accounts' },
   { key: 'guests', label: 'Guest play', group: 'Accounts' },
+  // Off until someone turns it on. It also needs the environment's push key
+  // (docs/mobile.md#push-notifications). Off: nothing is sent, and the iPhone
+  // app offers no notifications.
   {
     key: 'push',
     label: 'Push notifications',
     group: 'Notifications',
-    reserved: true,
+    initial: 'off',
   },
   { key: 'shop', label: 'Shop', group: 'Shop', reserved: true },
   {

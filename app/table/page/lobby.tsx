@@ -3,6 +3,7 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import { ScrollText } from 'lucide-react';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { StorytellerFace } from '@/components/storyteller-face';
+import { PushOffer } from '@/components/push-offer';
 import { ShareInvite } from '@/components/share-invite';
 import { showNotice } from '@/components/short-notice';
 import { InviteFriends } from '@/components/social/invite-friends';
@@ -246,6 +247,13 @@ export function PlayerLobby({
           </span>
         </button>
       </div>
+
+      {!!me?.seat && !game.sandboxHost && (
+        <PushOffer>
+          Your phone can tell you when night falls, a vote opens or it is your
+          turn.
+        </PushOffer>
+      )}
 
       {ai && <AiTable {...{ ai, game, refresh }} />}
 

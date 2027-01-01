@@ -31,6 +31,9 @@ export function noteTable(code: string, phase: string) {
   table = { code, phase };
 }
 
+/** The code of the table this page shows. */
+export const shownTable = () => table?.code;
+
 /** Another page opened: its reports name no table. */
 export function forgetTable() {
   table = undefined;

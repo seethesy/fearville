@@ -33,6 +33,7 @@ export const SCREENS = [
   'friend card',
   'history',
   'spellcaster',
+  'support',
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 

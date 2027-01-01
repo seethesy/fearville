@@ -5,6 +5,7 @@ import { inheritStored } from '../part-store';
 import { decidedOn } from '../concurrency';
 import { type ActionAck } from '../socket-protocol';
 import { effectful, settleEffects } from '../../social/records';
+import { callPlayers } from '../../push/send';
 import { pendingSnapshots, type TableMeta } from '../object-storage';
 import {
   withdrawConsent,
@@ -249,6 +250,8 @@ export async function commitMethod(
     await this.schedule();
   } else this.settleLater();
   this.publish(cause, committedAt, actor?.credentialHash);
+  // The players whose phones are in a pocket. The game never waits for it.
+  this.ctx.waitUntil(callPlayers(before, next, meta.code));
 }
 /**
  * Write the pending projection and effects after the reply. It runs

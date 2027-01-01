@@ -6,7 +6,7 @@ import type { Json } from './api.ts';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { hostFixtureFetch } from './host-fixture.ts';
-import { d1 } from './local-d1.ts';
+import { d1, runCleanup } from './local-d1.ts';
 
 const base = process.env.CT_TEST_URL || 'http://localhost:3000';
 if (!process.env.CT_D1_URL) {
@@ -48,11 +48,7 @@ void test('The daily clean-up deletes lapsed records and keeps live tables', asy
     ].join(';\n'),
   );
 
-  const ran = await fetch(new URL('/scheduled', process.env.CT_D1_URL), {
-    method: 'POST',
-  });
-  assert.equal(ran.status, 200, await ran.clone().text());
-  assert.equal((await ran.json<Json>()).outcome, 'ok');
+  await runCleanup();
 
   const tables = {
     account_sessions: 'hash',

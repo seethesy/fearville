@@ -23,6 +23,12 @@ enum FearvilleURLPolicy {
         return ["/privacy", "/terms", "/store"].contains { path == $0 || path.hasPrefix($0 + "/") }
     }
 
+    // The website's shop sells nothing yet, so the app never opens it.
+    static func unfinished(_ url: URL) -> Bool {
+        let path = url.path.lowercased()
+        return path == "/shop" || path.hasPrefix("/shop/")
+    }
+
     static func authCallback(_ url: URL) -> Bool {
         url.scheme == "fearville" && url.host == "signin"
             && url.user == nil && url.password == nil && url.port == nil

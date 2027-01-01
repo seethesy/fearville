@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Timer } from 'lucide-react';
 import { RoleIcon } from '@/components/role-icon';
-import { useRoleName } from '@/components/role-text';
+import { roleLabel } from '@/components/role-text';
 import { role } from '@/lib/game/types';
 import { formatTimer } from '@/lib/game/timer-format';
 import { Fuse, type ChoiceClock } from './fuse.tsx';
@@ -11,7 +11,7 @@ import { Fuse, type ChoiceClock } from './fuse.tsx';
  * technology: the role the player's own view gives the choice. Neutral, so
  * the screen looks the same for every role from across the table. */
 function ChoiceRoleIcon({ id }: { id: string }) {
-  const name = useRoleName()(id, role(id)?.name ?? '');
+  const name = roleLabel(id, role(id)?.name ?? '');
   return (
     <span className="choice-role" data-role={id}>
       <RoleIcon role={id} />

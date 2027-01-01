@@ -29,6 +29,7 @@ const GUEST = {
   '/': 'gate',
   '/privacy': 'far-hills',
   '/terms': 'far-hills',
+  '/support': 'far-hills',
   '/delete-account': 'far-hills',
   '/no-such-page': 'far-hills',
 };

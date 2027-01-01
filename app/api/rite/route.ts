@@ -7,7 +7,7 @@ import { povViewer } from '@/lib/game/pov';
 export async function GET(r: Request) {
   try {
     const { actor, code } = await authMember(r);
-    const { game, version } = await table(code).read(code, actor);
+    const { game, version } = await table(code).read(code, actor, true);
     // The seat this credential may look through, as `/api/game` resolves it.
     const viewer = povViewer(
       game,

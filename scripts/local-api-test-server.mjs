@@ -8,7 +8,8 @@
 // and answers with one `{ results }` per statement. Test suites reach the
 // database through it (tests/local-d1.ts): a second process that opens the
 // same SQLite file collides with the Worker's own writes (SQLITE_BUSY).
-// A POST to `/scheduled` on that port runs the Worker's cron handler once.
+// A POST to `/scheduled` on that port runs the Worker's cron handler once;
+// with `?later=<ms>` as if that much time had gone by.
 import { Miniflare } from 'miniflare';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -34,10 +35,16 @@ files.sort((a, b) => Number(b === 'index.js') - Number(a === 'index.js'));
 // fails with ECONNRESET. Production sits behind Cloudflare's edge, which
 // absorbs this. So the entry module reads each small body to the end before
 // the Worker sees the request; the Worker's branch of it stays buffered.
+//
+// Nothing can wait out a time limit of hours. The cron handler, and the live
+// tables it looks at, therefore read the clock at the time the run is for.
 const entry = `
 import worker from './index.js';
 export * from './index.js';
 const LIMIT = 65536;
+const clock = Date.now.bind(Date);
+let later = 0;
+Date.now = () => clock() + later;
 export default {
   async fetch(request, env, context) {
     const length = request.headers.get('content-length');
@@ -45,8 +52,14 @@ export default {
       await request.clone().arrayBuffer();
     return worker.fetch(request, env, context);
   },
-  scheduled: (controller, env, context) =>
-    worker.scheduled(controller, env, context),
+  async scheduled(controller, env, context) {
+    later = Math.max(0, controller.scheduledTime - clock());
+    try {
+      await worker.scheduled(controller, env, context);
+    } finally {
+      later = 0;
+    }
+  },
 };
 `;
 // Opened before the Worker starts: Miniflare takes free ports for itself and
@@ -54,9 +67,16 @@ export default {
 if (process.env.SQL_PORT) {
   const sqlServer = http.createServer(async (request, response) => {
     try {
-      if (request.url === '/scheduled') {
+      const { pathname, searchParams } = new URL(request.url, 'http://local');
+      if (pathname === '/scheduled') {
         // Run the Worker's cron handler once, as the hourly trigger does.
-        const outcome = await (await worker.getWorker()).scheduled();
+        const outcome = await (
+          await worker.getWorker()
+        ).scheduled({
+          scheduledTime: new Date(
+            Date.now() + Number(searchParams.get('later') ?? 0),
+          ),
+        });
         response.writeHead(200, { 'Content-Type': 'application/json' });
         response.end(JSON.stringify(outcome));
         return;

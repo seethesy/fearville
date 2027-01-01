@@ -9,19 +9,19 @@ import { entryCopy } from './entry-copy';
 
 export function TableEntry({
   authError,
-  lobbyClosed,
+  closure,
   error,
   connectionError,
   game,
   refresh,
 }: Pick<
   TableState,
-  'authError' | 'lobbyClosed' | 'error' | 'connectionError' | 'game' | 'refresh'
+  'authError' | 'closure' | 'error' | 'connectionError' | 'game' | 'refresh'
 >) {
   const { state } = useAccount();
   const copy = authError
     ? entryCopy({
-        lobbyClosed,
+        closure,
         signedIn: !!state?.account,
         code: game?.code,
       })

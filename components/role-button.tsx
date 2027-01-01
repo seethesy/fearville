@@ -23,7 +23,7 @@ import { FitName } from './fit-name';
 import { RoleCard } from './role-card';
 import { CurseIcon, RoleIcon } from './role-icon';
 import { StrengthPips } from './strength-pips';
-import { useLiveText } from './text-context';
+import { uiText } from '@/lib/ui-text/registry';
 
 /** How long a finger rests on a tile before its card opens, in ms. */
 const HOLD = 350;
@@ -65,7 +65,6 @@ export function RoleButton({
   reason,
   kind = 'toggle',
 }: RoleButtonProps) {
-  const live = useLiveText();
   const cardId = useId();
   const metaId = useId();
   const wrap = useRef<HTMLDivElement>(null);
@@ -106,7 +105,7 @@ export function RoleButton({
   const r = curse ? undefined : role(id);
   const k = curse ? curseDef(id) : undefined;
   if (!r && !k) return null;
-  const name = r ? live(`role.${id}.name`, r.name) : k!.name;
+  const name = r ? uiText(`role.${id}.name`, r.name) : k!.name;
   const team = curse ? 'curse' : toneOf(r!.team);
   const rated = hasStrength(script);
   const rating = !rated

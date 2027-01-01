@@ -29,7 +29,7 @@ import { ChevronDown, Check, Ban } from 'lucide-react';
 import { curseDef, role } from '@/lib/game/types';
 import { cn } from '@/lib/utils';
 import { curseWord } from './curse-mark';
-import { useLiveText } from './text-context';
+import { uiText } from '@/lib/ui-text/registry';
 import { RoleStrength } from './role-strength';
 import {
   buildBubbles,
@@ -393,7 +393,6 @@ function BubbleCard({
   storyteller: boolean;
   script?: string;
 }) {
-  const live = useLiveText();
   const r = b.roleId ? role(b.roleId) : undefined;
   const curse = b.curseId ? curseDef(b.curseId) : undefined;
   // A player bubble carries its player's role only in Storyteller views
@@ -428,7 +427,7 @@ function BubbleCard({
       )}
       {r && (
         <p className="bubble-card-text">
-          {live(`role.${r.id}.ability`, r.description)}
+          {uiText(`role.${r.id}.ability`, r.description)}
         </p>
       )}
       {curse && <p className="bubble-card-text">{curse.description}</p>}

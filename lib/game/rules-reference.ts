@@ -185,9 +185,6 @@ export type ReferenceSection = {
 /** One script's page: its sections in page order. */
 export type SectionsOf = (script: ReferenceScript) => ReferenceSection[];
 export type ReferenceSide = RoleDef['team'] | 'curse';
-/** Live text for a registry key, with the bundled text as fallback. */
-export type TextLookup = (key: string, fallback: string) => string;
-const bundled: TextLookup = (_key, fallback) => fallback;
 
 const ruleItems = (articles: RuleArticle[]) =>
   articles.map((a) => ({ id: a.id, text: `${a.title} ${a.body}` }));
@@ -196,7 +193,6 @@ const ruleItems = (articles: RuleArticle[]) =>
 export function sharedSections(
   script: ReferenceScript,
   riteGuides: string[] = [],
-  text: TextLookup = bundled,
 ): ReferenceSection[] {
   const guides = guidesOf(riteGuides);
   const sections: ReferenceSection[] = [
@@ -210,10 +206,7 @@ export function sharedSections(
       title: 'Glossary',
       items: GLOSSARY.map((t) => ({
         id: `glossary-${t.id}`,
-        text: `${text(`glossary.${t.id}.term`, t.term)} ${text(
-          `glossary.${t.id}.definition`,
-          t.definition,
-        )}`,
+        text: `${t.term} ${t.definition}`,
       })),
     },
     ...(guides.length
@@ -241,13 +234,12 @@ export function sharedSections(
 /** One script's sections, in page order. */
 export function scriptSections(
   script: ReferenceScript,
-  text: TextLookup = bundled,
   includePlus = true,
 ): ReferenceSection[] {
   const roles = inRoleOrder(referenceRoles(script, includePlus), (r) => r.id);
   const roleItem = (r: RoleDef) => ({
     id: `role-${r.id}`,
-    text: `${text(`role.${r.id}.name`, r.name)}${r.plus ? ' Plus' : ''} ${text(`role.${r.id}.ability`, r.description)}`,
+    text: `${r.name}${r.plus ? ' Plus' : ''} ${r.description}`,
   });
   return [
     ...referenceTeams(script).map((team) => ({
@@ -274,12 +266,9 @@ export function scriptSections(
  * text, glossary entries by term and definition, and everything else by its
  * heading and text.
  */
-export const referenceSections = (
-  view: ReferenceView,
-  text: TextLookup = bundled,
-): ReferenceSection[] => [
-  ...sharedSections(view.script, view.riteGuides, text),
-  ...scriptSections(view.script, text, view.includePlus),
+export const referenceSections = (view: ReferenceView): ReferenceSection[] => [
+  ...sharedSections(view.script, view.riteGuides),
+  ...scriptSections(view.script, view.includePlus),
 ];
 
 /** The tiles' filter: every side of a script, by its own name, with how many

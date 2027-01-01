@@ -32,9 +32,75 @@ which returns a single-use PKCE code, and posts the code to
 again, without a reload. A closed window returns to the buttons with no error.
 Without the capability the page goes to the provider, as in any browser.
 
+**Apple, on the iPhone.** Where the shell also offers `appleSheet`
+(`FearvilleAuth.apple`), Continue with Apple and Connect Apple open Apple's own
+sheet (`openAppleSheet`) instead of a window. `/api/accounts/start` answers
+with a ticket and a nonce; the sheet returns an identity token that carries the
+nonce, a one-time code and, the first time only, the player's name; the page
+posts them to `/api/accounts/apple`. The server (`lib/accounts/apple-app.ts`)
+accepts a token signed by Apple for this environment's bundle ID
+(`lib/mobile/apple-app.ts`) with this ticket's nonce, once. Apple gives a
+player the same ID on the web and in the app, so both lead to the same account.
+The app and the web are separate clients to Apple: each has its own refresh
+token on the identity, and deleting the account revokes both. An app version
+without the sheet keeps using the sign-in window.
+
 An Android shell also has to report a closed Custom Tab: the bridge's
 `auth.open` answers as soon as the tab opens there, so the buttons stay
 disabled until a `signin` event arrives.
+
+## Push notifications
+
+The iPhone app can tell a signed-in player that the table waits for them. It
+is behind the `push` switch (off) and needs the environment's push key; without
+either nothing is sent, no phone registers and the app offers nothing.
+
+| Call       | Who gets it                                                                                                | When                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Night      | Every player at the table, living or dead, in the same words, so that a phone never shows who acts tonight | Once, as the night starts. Nothing later in the night sends another, apart from a turn below |
+| Vote       | Everyone who may vote                                                                                      | Once, as the vote opens. A cleared vote sends nothing                                        |
+| Turn       | The nominee, as the defense starts; the player a Night Rite puzzle waits for, when its turns have no clock | Once for each nomination, and for each player's first turn of a night                        |
+| Invitation | The invited friend                                                                                         | Once, until they answer it                                                                   |
+
+- **What it says.** Fixed words (`PROMPT_TEXT` in `lib/push/prompts.ts`) and the
+  table's code: no name, role, team, choice or message. A newer call from a
+  table takes the place of the last one on the phone.
+- **Not called.** The Storyteller, guests (a phone registers with an account)
+  and Sandbox tables.
+- **Sending.** A commit of the live table works out who is called
+  (`newPrompts`) and sends beside the game: it never waits for Apple, and a
+  failure is logged without the phone or the player. The server sends even to
+  a player who has the app open; iOS shows nothing then.
+- **The phone.** `push_devices` holds one token for each sign-in, so signing
+  out, a ban and deleting the account take it away. Apple's answer that it no
+  longer knows a token does too. The app registers again at each start.
+- **Asking.** iOS asks its question only after the player taps **Turn on
+  notifications**, in the lobby once they have a seat or on the Social page,
+  or the switch in Settings. A refusal there can only be changed in the
+  iPhone's settings, which Settings says (`components/hub/push.ts`).
+- **Opening one.** A tap opens the table it names the way an invite link does
+  (`/?join=CODE`): back to the player's seat, or to the popup where they take
+  one. The table already on screen stays as it is.
+
+**Setup.** One push key from Apple's developer site, for both bundle IDs, as
+two Worker secrets in each environment:
+
+| Secret             | Value                                                  |
+| ------------------ | ------------------------------------------------------ |
+| `APNS_KEY_ID`      | The key's ten-character ID                             |
+| `APNS_PRIVATE_KEY` | The whole `.p8` file, its first and last line included |
+
+The team ID and the bundle IDs are in `lib/mobile/apple-app.ts`.
+`APNS_ENVIRONMENT` in `wrangler.jsonc` says which of Apple's two servers is
+asked first: `sandbox` on staging, for a build run from Xcode, and
+`production`. A token the first server does not know is tried on the other and
+the one that took it is remembered, so a TestFlight build of the staging app
+works with no change.
+
+Apple's push servers speak HTTP/2 only. That a deployed Worker reaches them is
+not proven yet: it is the first thing the
+[device check](../mobile/README.md#checks) shows, before the switch goes on. The
+local Worker runtime is not expected to.
 
 ## Sound
 

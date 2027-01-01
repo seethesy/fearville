@@ -7,6 +7,14 @@ import type { WhatsNewEntry } from './types.ts';
 // was built. See docs/features.md#whats-new.
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    date: '2027-01-01',
+    id: '2027-01-01',
+    points: [
+      'A table that everyone has left now closes by itself: a lobby or a finished game after 30 minutes, a game in progress after 3 hours. Open it again before then and it stays. Finished games stay in your history.',
+      'Need help? The new Support page has our email address. It is at the bottom of each main page, beside Privacy and Terms.',
+    ],
+  },
+  {
     date: '2026-12-30',
     id: '2026-12-30-c',
     points: [

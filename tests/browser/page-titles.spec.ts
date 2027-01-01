@@ -120,6 +120,7 @@ test('Hub pages and the Puzzle Room show their title alone', async ({
       '/profile',
       '/puzzles',
       '/privacy',
+      '/support',
       '/no-such-page',
     ]) {
       await page.goto(path);

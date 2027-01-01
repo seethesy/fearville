@@ -1,8 +1,9 @@
-// iOS 17+ Universal Links. Keep these registered identities in sync with
-// mobile/ios/App/Config/Identity.xcconfig.
+// iOS 17+ Universal Links.
+import { APPLE_TEAM_ID, appleBundleID } from './apple-app.ts';
+
 const apps: Record<string, string> = {
-  'fearville.app': 'TV2PQGFFGU.app.fearville',
-  'staging.fearville.app': 'TV2PQGFFGU.app.fearville.staging',
+  'fearville.app': `${APPLE_TEAM_ID}.${appleBundleID('production')}`,
+  'staging.fearville.app': `${APPLE_TEAM_ID}.${appleBundleID('staging')}`,
 };
 
 export function appleAppSiteAssociation(request: Request): Response {

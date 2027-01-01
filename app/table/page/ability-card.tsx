@@ -8,7 +8,7 @@ import { Check } from 'lucide-react';
 import { AbilityMark, markLength } from '@/components/ability-mark';
 import { PlayerAvatar } from '@/components/player-avatar';
 import type { AbilityKind } from '@/lib/game/ability-kinds';
-import { useRoleName } from '@/components/role-text';
+import { roleLabel } from '@/components/role-text';
 import { role as roleDef } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
 import {
@@ -83,9 +83,8 @@ export function NightChoiceSent({
 }) {
   const mark = (index: number, count: number) =>
     kind && <AbilityMark kind={kind} index={index} count={count} />;
-  const roleName = useRoleName();
   const ids = chosenPlayers(choice);
-  const nameOf = (r: string) => roleName(r, roleDef(r)?.name ?? r);
+  const nameOf = (r: string) => roleLabel(r, roleDef(r)?.name ?? r);
   const guess = (id: string) => {
     const r = choice.guesses?.find((g) => g.player === id)?.role;
     if (r) return nameOf(r);

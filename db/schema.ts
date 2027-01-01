@@ -62,8 +62,9 @@ export const members = sqliteTable(
   },
   (t) => [index('idx_members_code').on(t.code)],
 );
-// Member credentials of lobbies the Storyteller closed, kept until
-// they would have expired so the table can say the lobby closed.
+// Member credentials of lobbies the Storyteller closed and of tables everyone
+// had left, and the codes of the latter, kept until they would have expired so
+// the table can say why it is gone. How a row is keyed: lib/game/closures.ts.
 export const lobbyClosures = sqliteTable(
   'lobby_closures',
   {
@@ -201,7 +202,10 @@ export const identities = sqliteTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
     provider: text('provider').notNull(),
+    // Apple only, encrypted: what deleting the account revokes. One is from the
+    // web sign-in, the other from the iPhone app, a client of its own.
     refreshToken: text('refresh_token'),
+    appRefreshToken: text('app_refresh_token'),
   },
   (t) => [index('idx_identities_account').on(t.account)],
 );
@@ -220,6 +224,27 @@ export const accountSessions = sqliteTable(
   (t) => [
     index('idx_account_sessions_account').on(t.account),
     index('idx_account_sessions_expires').on(t.expires),
+  ],
+);
+/** The iPhones a notification may be sent to. A row belongs to the sign-in that
+ * registered it, so signing out, a ban or deleting the account removes it.
+ * `environment` is the one of Apple's two push servers that took the token. */
+export const pushDevices = sqliteTable(
+  'push_devices',
+  {
+    token: text('token').primaryKey(),
+    account: text('account')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    session: text('session')
+      .notNull()
+      .references(() => accountSessions.hash, { onDelete: 'cascade' }),
+    environment: text('environment'),
+    updated: integer('updated').notNull(),
+  },
+  (t) => [
+    index('idx_push_devices_account').on(t.account),
+    index('idx_push_devices_session').on(t.session),
   ],
 );
 export const accountSeats = sqliteTable(
@@ -582,6 +607,9 @@ export const adminAudit = sqliteTable(
   },
   (t) => [index('idx_admin_audit_at').on(t.at)],
 );
+// Edited wording, and the accounts that may edit it. No page or command reads
+// or writes these three tables: the wording ships with the app
+// (docs/ui-text.md). Account deletion clears an account's drafts and rights.
 export const uiTextVersions = sqliteTable(
   'ui_text_versions',
   {
@@ -595,7 +623,7 @@ export const uiTextVersions = sqliteTable(
   },
   (t) => [index('idx_ui_text_versions_key').on(t.key, t.id)],
 );
-// Unpublished edits, one per key. Never served to players.
+// Unpublished edits, one per key.
 export const uiTextDrafts = sqliteTable('ui_text_drafts', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
@@ -605,7 +633,6 @@ export const uiTextDrafts = sqliteTable('ui_text_drafts', {
   editor: text('editor').notNull(),
   updated: integer('updated').notNull(),
 });
-// Trusted accounts that may edit and publish official text.
 export const textEditors = sqliteTable('text_editors', {
   account: text('account')
     .primaryKey()

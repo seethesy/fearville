@@ -61,6 +61,7 @@ for (const plugin of [
   'HapticsPlugin',
   'CAPNetworkPlugin',
   'SharePlugin',
+  'PushNotificationsPlugin',
   'KeepAwakePlugin',
 ]) {
   assert.ok(

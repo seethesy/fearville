@@ -16,7 +16,7 @@ export function RoleTipsPanel({
   roleId,
 }: {
   tips: string[];
-  /** With script and role, each tip is editable official text. */
+  /** With script and role, each tip shows its registry text. */
   script?: string;
   roleId?: string;
 }) {

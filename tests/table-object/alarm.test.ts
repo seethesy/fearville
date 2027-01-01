@@ -1,12 +1,11 @@
 import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, expect, test, vi } from 'vitest';
-import { database } from '@/db';
-import { TABLE_RETENTION } from '@/lib/game/table-object';
+import { LEFT_GAME } from '@/lib/game/table-object/presence';
 import { VAYU_SECONDS } from '@/lib/game/hms/vayu';
 import { choiceTasks } from '@/lib/game/rules/choices';
 import { role, type Command, type Game } from '@/lib/game/types';
 import { oracleApprovals } from '@/lib/staging/oracle-questions';
-import { openTable } from './table';
+import { openTable, type Table } from './table';
 
 afterEach(() => vi.useRealTimers());
 /** Discovery with a minute left, then a discussion of two. */
@@ -14,6 +13,9 @@ const timed = (game: Game, now: number) => {
   game.deadline = now + 60_000;
   game.timers.discussion = 120;
 };
+/** When a game in progress that nobody has open is deleted: with no other
+ * deadline, the one thing the table still wakes for. */
+const gone = async (table: Table) => (await table.mark()).at + LEFT_GAME;
 /** Move the clock the object reads, without waiting. */
 const clock = (now: number) => {
   vi.useFakeTimers({ toFake: ['Date'], now });
@@ -23,7 +25,7 @@ test('a phase whose time is up waits for the Storyteller, and the table does not
   const table = await openTable('discovery', timed);
   const before = (await table.stored())!;
   const deadline = before.game.deadline!;
-  expect(await table.wakesAt()).toBe(before.meta.retainAt);
+  expect(await table.wakesAt()).toBe(await gone(table));
 
   // Every phone is closed, and the object restarts and runs its alarm late.
   clock(deadline + 60_000);
@@ -32,7 +34,7 @@ test('a phase whose time is up waits for the Storyteller, and the table does not
   expect(after.game.phase).toBe('discovery');
   expect(after.game.deadline).toBe(deadline);
   expect(after.meta.version).toBe(before.meta.version);
-  expect(await table.wakesAt()).toBe(after.meta.retainAt);
+  expect(await table.wakesAt()).toBe(await gone(table));
 
   // One tap starts the next phase with its full time.
   await table.act(table.host, {
@@ -77,12 +79,12 @@ test('a game that was already waiting for an alarm at its phase’s end goes on 
   expect(await runDurableObjectAlarm(table.stub)).toBe(true);
   const waiting = (await table.stored())!;
   expect(waiting.game.phase).toBe('voting');
-  // Handled once: the next wake is the table's retention, not the deadline.
-  expect(await table.wakesAt()).toBe(waiting.meta.retainAt);
+  // Handled once: the next wake is the end of the table, not the deadline.
+  expect(await table.wakesAt()).toBe(await gone(table));
   for (let i = 0; i < 3; i++) await runDurableObjectAlarm(table.stub);
   const later = (await table.stored())!;
   expect(later.meta.version).toBe(waiting.meta.version);
-  expect(await table.wakesAt()).toBe(later.meta.retainAt);
+  expect(await table.wakesAt()).toBe(await gone(table));
 
   const { day, night } = later.game;
   await table.act(table.host, {
@@ -106,38 +108,17 @@ test('an alarm that comes early changes nothing and keeps the time', async () =>
   expect(await table.wakesAt()).toBe(deadline);
 });
 
-test('a table nobody has used for the whole retention time is deleted everywhere', async () => {
-  const table = await openTable('lobby');
-  const { meta } = (await table.stored())!;
-  expect(await table.wakesAt()).toBe(meta.retainAt);
-  expect(meta.retainAt).toBeLessThanOrEqual(Date.now() + TABLE_RETENTION);
-
-  clock(meta.retainAt);
-  expect(await runDurableObjectAlarm(table.stub)).toBe(true);
-  expect(await table.stored()).toBeNull();
-  expect(await table.wakesAt()).toBeNull();
-  expect(
-    await runInDurableObject(table.stub, (_, state) => state.storage.list()),
-  ).toHaveLength(0);
-  expect(
-    await database()
-      .prepare('SELECT code FROM sessions WHERE code=?')
-      .bind(table.code)
-      .first(),
-  ).toBeNull();
-});
-
 test('the Storyteller’s clock never sets the alarm: time added at 0:00 counts from now', async () => {
   const table = await openTable('discovery', timed);
   const start = (await table.stored())!.game.deadline! - 60_000;
   const act = (command: Command) =>
     table.act(table.host, { phaseToken: '1:1:discovery', ...command });
   const waits = async () => {
-    const { game, meta } = (await table.stored())!;
+    const { game } = (await table.stored())!;
     expect(game.phase).toBe('discovery');
-    // The retention, or sooner to finish a D1 write; never the deadline.
+    // The end of the table, or sooner to finish a D1 write; never the deadline.
     expect(await table.wakesAt()).not.toBe(game.deadline);
-    expect(await table.wakesAt()).toBeLessThanOrEqual(meta.retainAt);
+    expect(await table.wakesAt()).toBeLessThanOrEqual(await gone(table));
     return game;
   };
   clock(start + 10_000);
@@ -161,7 +142,7 @@ test('a pause of the night choices keeps the alarm away until the Storyteller re
   expect(await table.wakesAt()).toBe(start + 60_000);
   clock(start + 20_000);
   await table.act(table.host, { action: 'pause', phaseToken: '0:1:night' });
-  expect(await table.wakesAt()).toBeGreaterThan(start + 3_600_000);
+  expect(await table.wakesAt()).toBe(await gone(table));
   clock(start + 300_000);
   await table.act(table.host, { action: 'resume', phaseToken: '0:1:night' });
   expect(await table.wakesAt()).toBe(start + 340_000);
@@ -211,7 +192,7 @@ test('a night that is skipped goes to the next day, whose clock starts full and 
   expect(game.nightChoiceTasks).toEqual([]);
   expect(game.deadline).toBe(now + 90_000);
   // Nothing of a night is left to wake for, and Discovery waits for a tap.
-  expect(await table.wakesAt()).toBe(meta.retainAt);
+  expect(await table.wakesAt()).toBe(await gone(table));
   await runDurableObjectAlarm(table.stub);
   const after = (await table.stored())!;
   expect(after.game.phase).toBe('discovery');

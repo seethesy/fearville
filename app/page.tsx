@@ -7,11 +7,11 @@ import { Play } from '@/components/hub/play/play';
 import { waitingResult, waitingSave } from '@/components/puzzles/device';
 import { Brand, HubShell } from '@/components/hub/shell';
 import { Scene } from '@/components/scene';
-import { UiText, useText } from '@/components/ui-text';
+import { UiText } from '@/components/ui-text';
+import { labelText } from '@/lib/ui-text/registry';
 import { goTo } from '@/lib/page-change';
 
 export default function Home() {
-  const text = useText();
   const { state } = useAccount();
   const [signIn, setSignIn] = useState(false);
   const signedIn = !!state?.account;
@@ -26,7 +26,7 @@ export default function Home() {
   if (state?.account)
     return (
       <HubShell active="Play" className="play-shell">
-        <h1 className="sr-only">{text('nav.play')}</h1>
+        <h1 className="sr-only">{labelText('nav.play')}</h1>
         {play}
       </HubShell>
     );
@@ -50,7 +50,7 @@ export default function Home() {
         </button>
       </header>
       <main id="main-content">
-        <h1 className="sr-only">{text('nav.play')}</h1>
+        <h1 className="sr-only">{labelText('nav.play')}</h1>
         {play}
         <nav className="play-elsewhere" aria-label="More to do">
           <AppLink className="secondary" href="/puzzles">
@@ -69,6 +69,7 @@ export default function Home() {
       <footer className="shell-footer play-footer">
         <AppLink href="/privacy">Privacy</AppLink>
         <AppLink href="/terms">Terms</AppLink>
+        <AppLink href="/support">Support</AppLink>
       </footer>
     </div>
   );

@@ -51,8 +51,7 @@
   border-radius: var(--shape-chip);
   background: var(--night);
 }
-.admin-shell input:not([type='checkbox']),
-.admin-text-dialog textarea {
+.admin-shell input:not([type='checkbox']) {
   max-width: 100%;
 }
 .admin-shell label {
@@ -79,25 +78,6 @@
   align-items: end;
   flex-wrap: wrap;
 }
-.admin-text-row {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.admin-text-row small {
-  color: var(--mute);
-}
-.editable-text {
-  outline: 1px dashed var(--gold);
-  outline-offset: 4px;
-  cursor: text;
-  border-radius: 2px;
-}
-.editable-text:focus {
-  outline: 3px solid var(--focus);
-}
-.admin-text-dialog textarea {
-  width: 100%;
-}
 .admin-plain {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -122,16 +102,6 @@
   .admin-shell code {
     overflow-wrap: anywhere;
   }
-}
-
-button.editable-text {
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  text-align: inherit;
-  min-height: 0;
 }
 
 /* The current page keeps the size of its neighbours. */
@@ -330,69 +300,6 @@ button.editable-text {
   }
 }
 
-/* Wiki-style editing. */
-.editable-text {
-  position: relative;
-}
-.editable-text.has-draft {
-  outline-style: dotted;
-  outline-color: var(--curse);
-}
-.edit-pencil {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  min-height: 0;
-  margin-left: 4px;
-  padding: 0;
-  border: 1px solid var(--gold);
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--gold);
-  vertical-align: middle;
-  opacity: 0.55;
-  cursor: pointer;
-}
-.editable-text:hover > .edit-pencil,
-.edit-pencil:focus-visible {
-  opacity: 1;
-}
-@media (hover: none) {
-  .edit-pencil {
-    opacity: 1;
-    width: 28px;
-    height: 28px;
-  }
-}
-.text-edit-toggle {
-  position: fixed;
-  left: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom));
-  z-index: 60;
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-}
-.text-preview {
-  padding: 8px 12px;
-  border: 1px dashed var(--edge);
-  border-radius: var(--shape-chip);
-}
-.text-diff ins {
-  background: var(--good-deep);
-  color: var(--good-text);
-  text-decoration: none;
-}
-.text-diff del {
-  background: var(--evil-deep);
-  color: var(--evil-text);
-}
-.text-history {
-  display: grid;
-  gap: 12px;
-  padding-left: 1.2rem;
-}
 .tutorial-body > p:first-child {
   margin-top: 0;
 }

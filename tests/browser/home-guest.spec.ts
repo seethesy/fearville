@@ -74,13 +74,14 @@ for (const [label, viewport] of [
       ).toBeLessThanOrEqual(0);
       await expectNoSidewaysScroll(page);
 
-      // One line on what the game is, and the two legal pages.
+      // One line on what the game is, and the legal and support pages.
       await expect(
         page.getByText(
           'A social deduction game you play in person, one phone each.',
         ),
       ).toBeVisible();
       await expect(page.getByRole('link', { name: 'Privacy' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Support' })).toBeVisible();
 
       const brand = page.getByRole('link', { name: 'Fearville', exact: true });
       await expect(brand.locator('img')).toBeVisible();
@@ -291,4 +292,20 @@ test('an Online Play table is joined by its code, and what an AI Storyteller is 
   await enterCode(page, code);
   await takeSeat(page, 'Online Guest');
   await expect(page.getByRole('heading', { name: 'Lobby' })).toBeVisible();
+});
+
+test('the support page opens without an account and names an address', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Support' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Support' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /^[^@\s]+@[^@\s]+$/ }),
+  ).toHaveAttribute('href', /^mailto:[^@]+@/);
+  await expectAccessible(page, 'support');
+  await expectNoSidewaysScroll(page);
 });

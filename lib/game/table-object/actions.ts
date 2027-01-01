@@ -44,6 +44,7 @@ import {
   scriptEnabled,
 } from '../../flags/catalog';
 import { type TableContext } from './context.ts';
+import { pageAskedMethod } from './left.ts';
 import { readGeneration } from '../../rite/generation-store';
 import { ORGANIZER_ACTIONS, ORGANIZER_ONLY } from '../storyteller/table.ts';
 import { AUTOMATIC_RITE } from '../storyteller/rite.ts';
@@ -85,6 +86,7 @@ export function actionMethod(
       communication: c?.action === 'chat',
       verify: !socket,
     });
+    if (!socket) await pageAskedMethod.call(this, actor, Date.now());
     c = normalizeCommand(c);
     // The connection, mute and blocks behind an Online Play command are the
     // table's to state, never the client's.

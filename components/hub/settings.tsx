@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { ActionLabel } from '@/components/action-label';
 import { accountAction, useAccount } from './account-context';
+import { turnOffPush, turnOnPush, usePush } from './push';
 import { SettingSwitch, SwitchRow, useSaving } from './setting-switch';
 import { BubblePicker } from '@/components/bubble-picker';
 import { KeepAwakeToggle } from '@/components/keep-awake-toggle';
@@ -72,6 +73,7 @@ export function SettingsPanel() {
           label="Ask before one-time abilities"
         />
       </SettingsGroup>
+      <PushSettings />
       {signedIn && <PrivacySettings />}
       {state && !signedIn && (
         <p className="hint">
@@ -80,6 +82,35 @@ export function SettingsPanel() {
         </p>
       )}
     </>
+  );
+}
+
+/** In the iPhone app, for a signed-in player: whether this phone is called. */
+function PushSettings() {
+  const { state } = usePush();
+  const { error, save } = useSaving();
+  const [busy, setBusy] = useState(false);
+  if (state === 'none') return null;
+  async function change(on: boolean) {
+    setBusy(true);
+    await save(on ? turnOnPush().then(() => {}) : turnOffPush());
+    setBusy(false);
+  }
+  return (
+    <SettingsGroup title="Notifications">
+      <SwitchRow
+        label="Notifications on this phone"
+        note={
+          state === 'blocked'
+            ? 'Off for Fearville in your iPhone’s Settings, under Notifications. Turn them on there first.'
+            : 'When night falls, a vote opens, it is your turn or a friend invites you.'
+        }
+        on={state === 'on'}
+        disabled={busy || state === 'blocked'}
+        error={error}
+        onChange={(on) => void change(on)}
+      />
+    </SettingsGroup>
   );
 }
 

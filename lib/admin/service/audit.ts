@@ -1,7 +1,6 @@
 import { UserError } from '../../http/response.ts';
 import { database } from '@/db';
 import { table } from '@/lib/game/table-client';
-import { dropPublishedText } from '@/lib/ui-text/published';
 import { assertSQL } from '../lobbies';
 import type { requireAdmin } from '../auth';
 import { auditValue, auditTarget, auditParameters } from '../audit-value';
@@ -90,8 +89,6 @@ export async function commit(
   await Promise.allSettled(
     (plan.tables ?? []).map((code) => table(code).notify(code)),
   );
-  // Every change to the official UI text is one of the `text` actions.
-  if (action.startsWith('text ')) dropPublishedText();
   return { output: plan.output };
 }
 /** Whether a change with this entry of its own was made. */

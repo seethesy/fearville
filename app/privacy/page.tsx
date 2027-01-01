@@ -46,6 +46,13 @@ export default function Privacy() {
           given random ids, not your name, account, seat or table, and it sees
           your network address while you are connected.
         </p>
+        <p>
+          If you turn on notifications in the iPhone app, it stores the address
+          Apple gives your phone for them. Notifications go through Apple. They
+          say that night has fallen, a vote is open, it is your turn or a friend
+          invited you, with the code of the table, and never a name, character
+          or choice. Turning them off or signing out deletes the address.
+        </p>
         <h2>How data is used</h2>
         <p>
           Player reports store the reason, an optional note and a snapshot of
@@ -79,7 +86,9 @@ export default function Privacy() {
           stored with the app’s hosting provider. No advertising, no tracking
           across apps or websites, and no data is sold or shared for others’
           purposes. Network addresses are processed for rate limiting and kept
-          in hashed form for about two minutes.
+          in hashed form for about two minutes. If you write to the address on
+          the <AppLink href="/support">support page</AppLink>, your email stays
+          in that mailbox so that we can answer you.
         </p>
         <h2>Retention</h2>
         <p>
@@ -90,7 +99,9 @@ export default function Privacy() {
           history.
         </p>
         <p>
-          Seat credentials and sign-in sessions expire after 30 days.
+          A table is deleted, with its private notes and messages, 30 minutes
+          after everyone has left it, or after 3 hours while its game is in
+          progress. Seat credentials and sign-in sessions expire after 30 days.
           Invitations expire after 24 hours. A puzzle you leave unfinished is
           deleted 30 days after you last played it. Account data is kept while
           the account exists. Finished-game records are kept for other players’

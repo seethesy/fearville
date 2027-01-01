@@ -12,6 +12,7 @@ import { BUILD_ID } from '../../runtime/build';
 import { adminAllowlist } from '../../admin/access';
 import type { Actor, Command, Game } from '../types';
 import { type TableContext, type SocketSeat } from './context.ts';
+import { pageConnectedMethod } from './left.ts';
 import { hiddenSenders, seated } from './seats.ts';
 import { diffView } from '../view-delta';
 import { textMethod } from './square.ts';
@@ -172,6 +173,7 @@ export function fetchMethod(this: TableContext, r: Request) {
         deltas,
         session,
       } satisfies SocketSeat);
+      await pageConnectedMethod.call(this, actor);
       server.send(
         JSON.stringify({
           type: 'hello',

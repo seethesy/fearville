@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { PlayerAvatar } from '@/components/player-avatar';
 import { RoleIcon } from '@/components/role-icon';
 import { RoleSheet } from '@/components/role-sheet';
-import { useRoleName } from '@/components/role-text';
+import { roleLabel } from '@/components/role-text';
 import { Sheet } from '@/components/ui/sheet';
 import { role, rolesWith } from '@/lib/game/types';
 import type { GameView } from '@/lib/game/view';
@@ -68,7 +68,6 @@ export function NightGuesses({
   verdict?: (row: Guess) => ReactNode;
   onChange: (rows: Guess[]) => void;
 }) {
-  const nameOf = useRoleName();
   // The part of the row whose sheet is open.
   const [picking, setPicking] = useState<{
     row: number;
@@ -84,7 +83,8 @@ export function NightGuesses({
     prompt.members.find((m) => m.id === id)?.name ??
     prompt.options.find((p) => p.id === id)?.name ??
     '';
-  const roleFor = (id: string) => (id ? nameOf(id, role(id)?.name ?? id) : '');
+  const roleFor = (id: string) =>
+    id ? roleLabel(id, role(id)?.name ?? id) : '';
   const rest = rows.filter((_, i) => i !== at);
   const others = rest.map((r) => r.player);
   // One row for each player there is to guess, and never the same one twice.

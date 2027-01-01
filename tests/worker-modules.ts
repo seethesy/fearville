@@ -2,6 +2,7 @@
 // paths without an extension and `cloudflare:workers`, as the build does.
 // Import it first and the module under test with `await import()`.
 // `workerEnvironment` holds the bindings: set `DB` to use a database.
+// `workerBackground` holds what the module left running after its answer.
 import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -9,7 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = new URL('../', import.meta.url);
 const RUNTIME = 'data:text/javascript,';
 export const workerEnvironment: Record<string, unknown> = {};
-Object.assign(globalThis, { workerEnvironment });
+export const workerBackground: Promise<unknown>[] = [];
+Object.assign(globalThis, { workerEnvironment, workerBackground });
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -19,6 +21,7 @@ registerHooks({
           RUNTIME +
           encodeURIComponent(
             'export const env = globalThis.workerEnvironment;' +
+              'export const waitUntil = (p) => globalThis.workerBackground.push(p);' +
               'export class DurableObject {' +
               'constructor(ctx, env) { this.ctx = ctx; this.env = env; } }',
           ),

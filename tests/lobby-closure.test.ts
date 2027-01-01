@@ -2,7 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { closeLobbyStatements, wasClosed } from '../lib/game/closures.ts';
+import {
+  closeLeftStatements,
+  closeLobbyStatements,
+  closureOf,
+  LOBBY_CLOSED,
+  TABLE_LEFT,
+  wasLeft,
+} from '../lib/game/closures.ts';
 import { entryCopy, SAVED_LOBBIES } from '../app/table/page/entry-copy.ts';
 
 function fixture() {
@@ -33,9 +40,10 @@ function fixture() {
   return { sqlite, db };
 }
 
-void test('closing a lobby lets its seated credentials report the closure', async () => {
+/** Two tables with seats, one of them about to close. */
+function tables() {
   const { sqlite, db } = fixture();
-  // Fill only the session columns that must be set; the test needs the row.
+  // Fill only the session columns that must be set; the tests need the row.
   const columns = (
     sqlite.prepare('PRAGMA table_info(sessions)').all() as {
       name: string;
@@ -60,6 +68,11 @@ void test('closing a lobby lets its seated credentials report the closure', asyn
   member('lapsed', 'CLOSED', 0, 500);
   member('host', 'CLOSED', 1, 5000);
   member('elsewhere', 'OTHERS', 0, 5000);
+  return { sqlite, db };
+}
+
+void test('closing a lobby lets its seated credentials report the closure', async () => {
+  const { sqlite, db } = tables();
   await db.batch(closeLobbyStatements(db, 'CLOSED', 1000) as never);
   assert.equal(
     sqlite.prepare("SELECT 1 FROM sessions WHERE code='CLOSED'").get(),
@@ -70,21 +83,48 @@ void test('closing a lobby lets its seated credentials report the closure', asyn
     undefined,
     'members cascade with the session',
   );
-  assert.equal(await wasClosed(db, 'guest', 1000), true);
+  assert.deepEqual(await closureOf(db, 'guest', 1000), LOBBY_CLOSED);
   assert.equal(
-    await wasClosed(db, 'guest', 5000),
-    false,
+    await closureOf(db, 'guest', 5000),
+    null,
     'lapses with the credential',
   );
-  assert.equal(await wasClosed(db, 'lapsed', 1000), false);
-  assert.equal(await wasClosed(db, 'host', 1000), false);
-  assert.equal(await wasClosed(db, 'elsewhere', 1000), false);
-  assert.equal(await wasClosed(db, 'unknown', 1000), false);
+  for (const token of ['lapsed', 'host', 'elsewhere', 'unknown'])
+    assert.equal(await closureOf(db, token, 1000), null, token);
+  assert.equal(await wasLeft(db, 'CLOSED', 1000), false);
+});
+
+void test('a table that everyone left tells every seat and its code, until the last seat would have lapsed', async () => {
+  const { sqlite, db } = tables();
+  await db.batch(closeLeftStatements(db, 'CLOSED', 1000) as never);
+  const left = () =>
+    sqlite.prepare('SELECT code FROM sessions ORDER BY code').all();
+  assert.deepEqual(
+    left().map((r) => r.code),
+    ['OTHERS'],
+  );
+  for (const token of ['guest', 'host'])
+    assert.deepEqual(await closureOf(db, token, 1000), TABLE_LEFT, token);
+  for (const token of ['lapsed', 'elsewhere', 'unknown'])
+    assert.equal(await closureOf(db, token, 1000), null, token);
+  assert.equal(await wasLeft(db, 'CLOSED', 4999), true);
+  assert.equal(await wasLeft(db, 'CLOSED', 5000), false);
+  assert.equal(await wasLeft(db, 'OTHERS', 1000), false);
+
+  // A second run, as after a restart in between, finds nothing to change.
+  await db.batch(closeLeftStatements(db, 'CLOSED', 2000) as never);
+  assert.deepEqual(await closureOf(db, 'guest', 2000), TABLE_LEFT);
+  assert.equal(await wasLeft(db, 'CLOSED', 2000), true);
+
+  // A later table with the same code that its Storyteller closes is not
+  // said to have been left.
+  await db.batch(closeLobbyStatements(db, 'CLOSED', 3000) as never);
+  assert.equal(await wasLeft(db, 'CLOSED', 3000), false);
 });
 
 void test('a closed lobby tells guests so without pointing them at accounts', () => {
   const copy = entryCopy({
-    lobbyClosed: true,
+    closure: 'lobbyClosed',
     signedIn: false,
     code: '123456',
   });
@@ -94,14 +134,31 @@ void test('a closed lobby tells guests so without pointing them at accounts', ()
 });
 
 void test('signed-in players at a closed lobby are offered their saved lobbies', () => {
-  const copy = entryCopy({ lobbyClosed: true, signedIn: true });
+  const copy = entryCopy({ closure: 'lobbyClosed', signedIn: true });
   assert.match(copy.heading, /closed/);
   assert.ok(copy.links.some((l) => l.href === SAVED_LOBBIES.href));
 });
 
+void test('a table that everyone left says why it is gone and leads home', () => {
+  const guest = entryCopy({
+    closure: 'everyoneLeft',
+    signedIn: false,
+    code: '123456',
+  });
+  assert.match(guest.heading, /closed/);
+  assert.match(guest.message, /Everyone had left/);
+  assert.deepEqual(guest.links, [{ href: '/', label: 'Back to Play →' }]);
+  // A finished game is still in a signed-in player's history.
+  assert.ok(
+    entryCopy({ closure: 'everyoneLeft', signedIn: true }).links.includes(
+      SAVED_LOBBIES,
+    ),
+  );
+});
+
 void test('an invalid credential at a live table asks to rejoin, not about closing', () => {
   for (const signedIn of [false, true]) {
-    const copy = entryCopy({ lobbyClosed: false, signedIn, code: '123456' });
+    const copy = entryCopy({ signedIn, code: '123456' });
     assert.equal(copy.heading, 'Return to your seat');
     assert.doesNotMatch(JSON.stringify(copy), /closed/i);
     assert.equal(copy.links[0].href, '/?join=123456');
@@ -112,8 +169,5 @@ void test('an invalid credential at a live table asks to rejoin, not about closi
     if (!signedIn)
       assert.doesNotMatch(JSON.stringify(copy), /account|saved lobbies/i);
   }
-  assert.equal(
-    entryCopy({ lobbyClosed: false, signedIn: false }).links[0].href,
-    '/',
-  );
+  assert.equal(entryCopy({ signedIn: false }).links[0].href, '/');
 });

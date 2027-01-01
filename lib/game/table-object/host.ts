@@ -42,6 +42,14 @@ import { endReading, nameNotice } from './listening.ts';
 import { endSessions, settleOnline } from '../online.ts';
 import { textHistoryMethod } from './square.ts';
 import { playNight } from '../engine/night-run.ts';
+import {
+  closeIfLeftMethod,
+  closeOutlivedMethod,
+  lookIfLeftMethod,
+  pageAskedMethod,
+  pageClosedMethod,
+} from './left.ts';
+import { Presence } from './presence.ts';
 import { handledThroughMethod } from './timer.ts';
 import { withReceipt } from './receipts.ts';
 import { reportMethod, type SeatReport } from './reports.ts';
@@ -75,6 +83,8 @@ export class GameTable extends DurableObject {
   // How far this deployment lets what was observed change anything.
   private influence: Influence;
   private parts: ObjectParts;
+  // Who has the table open, and since when nobody has.
+  private presence: Presence;
   private game?: Game;
   private meta?: TableMeta;
   private seats?: SeatCache;
@@ -101,6 +111,7 @@ export class GameTable extends DurableObject {
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
     this.parts = new ObjectParts(ctx.storage);
+    this.presence = new Presence(ctx.storage);
     this.influence = influenceOf(env as unknown as Record<string, unknown>);
   }
   private async authenticate(
@@ -182,9 +193,12 @@ export class GameTable extends DurableObject {
       !!flags && influenceEnabled(flags),
     );
   }
-  read(code: string, actor?: Actor) {
+  /** `page`: the actor's table page asks, which keeps the table open. */
+  read(code: string, actor?: Actor, page = false) {
     return this.queue.run(async () => {
       const current = await this.current(code, actor, { verify: true });
+      if (page && actor)
+        await pageAskedMethod.call(this.context(), actor, Date.now());
       return {
         game: structuredClone(current),
         version: this.meta!.version,
@@ -291,7 +305,11 @@ export class GameTable extends DurableObject {
         invitation,
         defaults,
       );
-      if (joined) await this.importD1(code);
+      if (joined) {
+        // Their page opens next; until it does, this is the sign of them.
+        this.presence.ask(Date.now());
+        await this.importD1(code);
+      }
       return joined;
     });
   }
@@ -349,36 +367,34 @@ export class GameTable extends DurableObject {
       const restored = this.meta ?? this.parts.load()?.meta;
       if (!restored) return this.aiGames().wake();
       await this.current(restored.code, undefined, { flush: true });
-      if (Date.now() >= this.meta!.retainAt) {
-        await database()
-          .prepare('DELETE FROM sessions WHERE code=?')
-          .bind(restored.code)
-          .run();
-        await this.destroy();
-      } else {
-        // First, so that the alarm set below knows a try is under way.
-        this.flushVoice();
-        const now = Date.now(),
-          due = nextDeadline(this.game!, this.meta!.timerThrough ?? 0);
-        const next = structuredClone(this.game!);
-        const killed = enforceKills(next, await readFlags(), now);
-        const ticked = tick(next, now);
-        const played = playNight(next, now);
-        const ended = endSessions(next, liveSessions(this.ctx), now);
-        await handledThroughMethod.call(
-          this.context(),
-          next,
-          ticked || played || killed || ended,
-          due,
-          now,
-        );
-        await endReading.call(this.context(), now);
-        await endVoiceByRecords.call(this.context(), now);
-        // With every device closed, the alarm is what moves an automatic
-        // game on.
-        await this.direct(now);
-      }
+      if (await closeIfLeftMethod.call(this.context(), Date.now())) return;
+      // First, so that the alarm set below knows a try is under way.
+      this.flushVoice();
+      await closeOutlivedMethod.call(this.context(), Date.now());
+      const now = Date.now(),
+        due = nextDeadline(this.game!, this.meta!.timerThrough ?? 0);
+      const next = structuredClone(this.game!);
+      const killed = enforceKills(next, await readFlags(), now);
+      const ticked = tick(next, now);
+      const played = playNight(next, now);
+      const ended = endSessions(next, liveSessions(this.ctx), now);
+      await handledThroughMethod.call(
+        this.context(),
+        next,
+        ticked || played || killed || ended,
+        due,
+        now,
+      );
+      await endReading.call(this.context(), now);
+      await endVoiceByRecords.call(this.context(), now);
+      // With every device closed, the alarm is what moves an automatic
+      // game on.
+      await this.direct(now);
     });
+  }
+  /** The hourly cleanup's visit: deletes the table if it was left long enough. */
+  lookIfLeft(code: string) {
+    return lookIfLeftMethod.call(this.context(), code);
   }
   private aiGames(): RunKeeper {
     return (this.ai ??= new RunKeeper(
@@ -443,12 +459,16 @@ export class GameTable extends DurableObject {
     }
   }
   async webSocketClose(socket: WebSocket) {
-    socket.close(1000, 'Connection closed.');
-    await sessionsEndedMethod.call(this.context(), socket);
+    await this.disconnected(socket, 1000, 'Connection closed.');
   }
   async webSocketError(socket: WebSocket) {
-    socket.close(1011, 'Reconnect to the table.');
+    await this.disconnected(socket, 1011, 'Reconnect to the table.');
+  }
+  private async disconnected(socket: WebSocket, code: number, reason: string) {
+    const now = Date.now();
+    socket.close(code, reason);
     await sessionsEndedMethod.call(this.context(), socket);
+    await pageClosedMethod.call(this.context(), socket, now);
   }
   /** `left`: the seat whose player signed out of it, when that is the news. */
   notify(code: string, left?: string) {

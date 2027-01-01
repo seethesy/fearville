@@ -3,8 +3,6 @@ import { requireAdmin } from '@/lib/admin/auth';
 import {
   runCommand,
   auditLog,
-  textHistory,
-  editText,
   flagsOverview,
   setFlag,
 } from '@/lib/admin/service';
@@ -48,8 +46,6 @@ export async function GET(r: Request) {
         },
       });
     if (params.get('view') === 'switches') return json(await flagsOverview());
-    if (params.get('view') === 'history')
-      return json({ history: await textHistory(params.get('key') ?? '') });
     return json({ audit: await auditLog(params) });
   } catch (e) {
     return errorResponse(e, r);
@@ -71,7 +67,6 @@ export async function POST(r: Request) {
       if (body.op === 'triage') return json(await triageResponse(admin, body));
       throw new UserError('Unknown feedback action.');
     }
-    if (body.action === 'text') return json(await editText(admin, body));
     if (body.action === 'switch') return json(await setFlag(admin, body));
     if (body.action === 'browse') {
       const { token, clearTable, ...result } = await browse(admin, body);

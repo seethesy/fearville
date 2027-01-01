@@ -1,5 +1,6 @@
 import { requirePlayerAccount } from '@/lib/admin/access';
 import { database } from '@/db';
+import { TABLE_LEFT, wasLeft } from '@/lib/game/closures';
 import { table } from '@/lib/game/table-client';
 import { deleteAccountData } from '@/lib/accounts/deletion';
 import {
@@ -103,7 +104,14 @@ export async function POST(r: Request) {
         )
         .bind(body.seat || '', a.id)
         .first<{ code: string; player: string; host: number }>();
-      if (!seat) throw new UserError('That seat is not saved to your account.');
+      if (!seat)
+        // A list shown before the table closed still has its seat, which is
+        // named by the table's code and the player.
+        throw new UserError(
+          (await wasLeft(db, String(body.seat).split(':')[0], Date.now()))
+            ? TABLE_LEFT.error
+            : 'That seat is not saved to your account.',
+        );
       const token = random();
       await db
         .prepare(

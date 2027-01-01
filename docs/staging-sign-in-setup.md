@@ -15,6 +15,7 @@ Use these values once the staging Worker is deployed. The staging code uses a se
 1. Open Apple Developer → Certificates, Identifiers & Profiles → Identifiers. Select the web **Services ID** associated with the Fearville primary App ID that has Sign in with Apple enabled.
 2. Under Sign in with Apple → Configure, add domain `staging.fearville.app` and Return URL `https://staging.fearville.app/api/accounts/callback/apple`. Keep the production domain/return URL.
 3. Save the Services ID, Team ID, Key ID and existing Sign in with Apple private key in your password manager. If no suitable key exists, create one for the primary App ID and store the `.p8` file securely.
+4. For the iPhone app, open the App ID `app.fearville.staging`, enable Sign in with Apple, [group it](https://developer.apple.com/help/account/capabilities/group-apps-for-sign-in-with-apple) with the Fearville primary App ID. The staging app signs in with its bundle ID as the client, and the same key signs for it.
 
 [Apple's web configuration steps](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web).
 
@@ -22,15 +23,15 @@ Use these values once the staging Worker is deployed. The staging code uses a se
 
 Open Cloudflare → Workers & Pages → **fearville-staging** → Settings → Variables and Secrets. Set these as **secrets**:
 
-| Name | Value |
-|---|---|
-| `GOOGLE_CLIENT_ID` | Staging OAuth web client ID |
-| `GOOGLE_CLIENT_SECRET` | That client's secret |
-| `APPLE_SERVICES_ID` | Apple web Services ID |
-| `APPLE_TEAM_ID` | Developer Team ID |
-| `APPLE_KEY_ID` | Sign in with Apple signing Key ID |
-| `APPLE_PRIVATE_KEY` | Complete PEM contents of the `.p8` key |
-| `AUTH_ENCRYPTION_KEY` | A new random 32-byte base64url value dedicated to staging; retain it across redeploys |
+| Name                   | Value                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| `GOOGLE_CLIENT_ID`     | Staging OAuth web client ID                                                           |
+| `GOOGLE_CLIENT_SECRET` | That client's secret                                                                  |
+| `APPLE_SERVICES_ID`    | Apple web Services ID                                                                 |
+| `APPLE_TEAM_ID`        | Developer Team ID                                                                     |
+| `APPLE_KEY_ID`         | Sign in with Apple signing Key ID                                                     |
+| `APPLE_PRIVATE_KEY`    | Complete PEM contents of the `.p8` key                                                |
+| `AUTH_ENCRYPTION_KEY`  | A new random 32-byte base64url value dedicated to staging; retain it across redeploys |
 
 `ADMIN_EMAIL_ALLOWLIST=sybertechlabs@gmail.com`, `APP_ORIGIN=https://staging.fearville.app` and `ENVIRONMENT=staging` are server runtime configuration supplied by the staging code/workflow. Do not put OAuth values in public/client variables or paste them into this chat.
 
@@ -45,6 +46,21 @@ Copy the output directly into Cloudflare and your password manager. Keep the `.p
 Save/deploy the Worker settings in Cloudflare. The GitHub deployment workflow preserves existing Worker secrets; it does not sync OAuth secrets from GitHub. Configure these seven values on the staging Worker itself.
 
 [Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/).
+
+## App Review sign-in
+
+Apple's reviewers need a username and a password for the TestFlight build, and Fearville signs in with Google or Apple only. When the staging Worker has both secrets below, the sign-in panel shows **App Review sign-in**, a small form that signs in one synthetic player account (`app_reviewer`). The account is never an admin. Without both secrets the form is hidden and `POST /api/accounts/review` answers 404, as it always does in production and in a local run. An address gets 5 attempts a minute.
+
+Set both as **secrets** on the `fearville-staging` Worker, in Cloudflare (Workers & Pages → fearville-staging → Settings → Variables and Secrets) or with `npx wrangler secret put NAME --env staging`:
+
+| Name                    | Value                                                    |
+| ----------------------- | -------------------------------------------------------- |
+| `REVIEW_LOGIN_USERNAME` | At least 3 characters, for example `app-review`          |
+| `REVIEW_LOGIN_PASSWORD` | At least 16 random characters from your password manager |
+
+Give Apple the same two values in App Store Connect → TestFlight → Test Information → Sign-in required. Delete either secret to turn the form off. If a reviewer deletes the account, their next sign-in brings it back empty.
+
+A reviewer has one phone and nobody to play with. A signed-in account can play a whole game alone in the Sandbox (Play → Sandbox), from setup to the winners, and the Puzzle Room is for one player anyway. `tests/browser/sandbox-alone.spec.ts` plays the Sandbox game that the notes for App Review describe: when it has to change, the notes do too.
 
 ## Acceptance
 

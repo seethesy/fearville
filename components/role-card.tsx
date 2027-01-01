@@ -15,7 +15,7 @@ import { teamName, toneOf } from './bubble-picker-model';
 import { CurseMark, curseTold } from './curse-mark';
 import { CurseIcon, RoleIcon } from './role-icon';
 import { SignedFigure, StrengthPips } from './strength-pips';
-import { useLiveText } from './text-context';
+import { uiText } from '@/lib/ui-text/registry';
 
 export type RoleCardProps = {
   /** A role id, or a curse id with `curse`. */
@@ -36,7 +36,6 @@ export function RoleCard({
   cardId,
   reason,
 }: RoleCardProps) {
-  const live = useLiveText();
   const rated = hasStrength(script);
   if (curse) {
     const k = curseDef(id);
@@ -74,7 +73,7 @@ export function RoleCard({
   }
   const r = role(id);
   if (!r) return null;
-  const name = live(`role.${id}.name`, r.name);
+  const name = uiText(`role.${id}.name`, r.name);
   const rating = rated ? roleRating(id) : undefined;
   const subs = rated ? subcategoryRatings(id) : [];
   return (
@@ -109,7 +108,7 @@ export function RoleCard({
         )}
       </div>
       <p className="role-card-text">
-        {live(`role.${id}.ability`, r.description)}
+        {uiText(`role.${id}.ability`, r.description)}
       </p>
       {subs.length > 0 && (
         <ul className="role-card-ratings" aria-label="Ratings">

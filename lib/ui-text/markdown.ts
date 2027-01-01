@@ -1,4 +1,4 @@
-// A deliberately small markdown subset for editable long content.
+// A deliberately small markdown subset for long content.
 // Parsed into plain data; components/markdown-text.tsx renders it as React
 // elements, so nothing is ever injected as HTML.
 //

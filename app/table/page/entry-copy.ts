@@ -2,6 +2,8 @@
 // this device. Guests are never pointed at account features; signed-in
 // players always keep a way to their saved lobbies. Nothing here depends on
 // roles or other hidden information.
+import type { Closure } from '@/lib/game/closures';
+
 export type EntryLink = { href: string; label: string };
 export type EntryCopy = {
   heading: string;
@@ -15,16 +17,24 @@ export const SAVED_LOBBIES: EntryLink = {
 };
 
 export function entryCopy({
-  lobbyClosed,
+  closure,
   signedIn,
   code,
 }: {
-  lobbyClosed: boolean;
+  /** Why the table is gone, when the server said that it was closed. */
+  closure?: Closure['reason'];
   signedIn: boolean;
   code?: string;
 }): EntryCopy {
   const saved = signedIn ? [SAVED_LOBBIES] : [];
-  if (lobbyClosed)
+  if (closure === 'everyoneLeft')
+    return {
+      heading: 'This table was closed',
+      message:
+        'Everyone had left it, so it was closed. Open another table or join one with its code.',
+      links: [{ href: '/', label: 'Back to Play →' }, ...saved],
+    };
+  if (closure === 'lobbyClosed')
     return {
       heading: 'The Storyteller closed this lobby',
       message: 'This lobby is no longer open. Join another game with its code.',

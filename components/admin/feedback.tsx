@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { adminRequest } from '@/components/ui-text';
+import { adminRequest } from './request';
 import { FeedbackForm } from '@/components/feedback/form';
 import {
   FORM_CONTEXTS,

@@ -29,9 +29,9 @@ let opened = 0;
 export async function openTable(
   fixture: FixtureId,
   prepare?: (game: Game, now: number) => void,
+  code = `TEST${String(++opened).padStart(2, '0')}`,
 ) {
   const now = Date.now();
-  const code = `TEST${String(++opened).padStart(2, '0')}`;
   const game = buildFixture(fixture, now, { code });
   // Fixtures are sandbox tables, whose clocks never run. This is a real one.
   delete game.sandbox;
@@ -56,7 +56,8 @@ export async function openTable(
         .bind(a.credentialHash, code, a.id, Number(a.host), now + 1e12),
     ),
   ]);
-  await table(code).read(code, host);
+  // A table the server runs has no Storyteller.
+  await table(code).read(code, game.automatic ? first : host);
   return {
     code,
     /** The object, addressed afresh each time as every request does: one that
@@ -77,6 +78,15 @@ export async function openTable(
         const stored = new ObjectParts(state.storage).load();
         return stored && structuredClone(stored);
       }),
+    /** What the object keeps of who was there last: see `presence.ts`. */
+    mark: () =>
+      runInDurableObject(
+        table(code),
+        (_, state) =>
+          state.storage.sql
+            .exec<{ at: number; held: number }>('SELECT at,held FROM presence')
+            .toArray()[0],
+      ),
     /** When the object next wakes by itself. */
     wakesAt: () =>
       runInDurableObject(table(code), (_, state) => state.storage.getAlarm()),

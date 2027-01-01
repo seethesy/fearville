@@ -358,8 +358,8 @@ async function deleteAccountAttempt(db: D1Database, account: string) {
     db
       .prepare('DELETE FROM feedback_submissions WHERE account = ?')
       .bind(account),
-    // Editor rights and unpublished drafts go with the account.
-    // Published text versions stay (official content), shown as a deleted account.
+    // Editor rights and unpublished text drafts go with the account.
+    // Text versions are official content and stay.
     db.prepare('DELETE FROM text_editors WHERE account = ?').bind(account),
     db.prepare('DELETE FROM claim_testers WHERE account = ?').bind(account),
     db.prepare('DELETE FROM ui_text_drafts WHERE editor = ?').bind(account),

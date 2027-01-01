@@ -10,8 +10,11 @@ import {
   nativeCue,
   nativeKeepAwake,
   onLifecycle,
+  onPushOpened,
   openShareSheet,
   openSignIn,
+  pushPermission,
+  registerPush,
   secureStorage,
   share,
   NATIVE_EVENT,
@@ -321,4 +324,60 @@ void test('the app shell plays each kind with its own plugin call, the waiting o
   haptic('waiting');
   await new Promise((resolve) => setTimeout(resolve, 300));
   assert.deepEqual(felt, ['HEAVY', 'HEAVY']);
+});
+
+void test('the app registers for notifications, and hands over the table of one that was tapped', async () => {
+  const listeners: Record<string, (data: Record<string, unknown>) => void> = {};
+  let receive = 'prompt';
+  let token = (): void => listeners.registration({ value: 'abc123' });
+  const PushNotifications = {
+    addListener: (event: string, handler: (typeof listeners)[string]) => {
+      listeners[event] = handler;
+    },
+    checkPermissions: async () => ({ receive }),
+    requestPermissions: async () => {
+      if (receive === 'prompt') receive = 'granted';
+      return { receive };
+    },
+    // The plugin answers first; the token is an event of its own.
+    register: async () => void setTimeout(() => token(), 0),
+  };
+  const page = fakeWindow();
+  page.Capacitor = {
+    isNativePlatform: () => true,
+    isPluginAvailable: (name: string) => name === 'PushNotifications',
+    Plugins: { PushNotifications },
+  };
+  const opened: string[] = [];
+  const stop = onPushOpened((table) => opened.push(table));
+  installCapacitorBridge();
+  assert.equal(hasCapability('push'), true);
+  assert.equal(await pushPermission(), 'ask');
+  assert.deepEqual(await registerPush(), {
+    status: 'registered',
+    token: 'abc123',
+  });
+  assert.equal(await pushPermission(), 'granted');
+  token = () => listeners.registrationError({ error: 'no network' });
+  assert.deepEqual(await registerPush(), { status: 'failed' });
+  receive = 'denied';
+  assert.deepEqual(await registerPush(), { status: 'denied' });
+
+  const tap = (data: unknown) =>
+    listeners.pushNotificationActionPerformed({
+      actionId: 'tap',
+      notification: { data },
+    });
+  tap({ table: '123456' });
+  for (const wrong of [{ table: '/admin' }, { table: 5 }, {}, undefined])
+    tap(wrong);
+  stop();
+  tap({ table: '654321' });
+  assert.deepEqual(opened, ['123456']);
+});
+
+void test('an app without notifications offers and asks nothing', async () => {
+  fakeWindow(fakeNative(['haptics']).host);
+  assert.equal(await pushPermission(), null);
+  assert.deepEqual(await registerPush(), { status: 'failed' });
 });
