@@ -75,7 +75,9 @@ redirect. Each host associates only its own bundle ID, for `/table?code=…` and
 `/friends` (the current friend-request/game-invite inbox). Both the association
 and the native URL policy exclude privacy, store, and unrelated routes. The
 native policy sends `/privacy`, `/store`, and external web links (including
-Stripe) to the system browser, and rejects lookalike hosts as app origins.
+Stripe) to the system browser, and rejects lookalike hosts as app origins. The
+shop sells nothing yet, so the app never shows `/shop`: a load of it opens the
+start page, and the page itself goes to Play (`app/shop/page.tsx`).
 Staging links never load the production database inside the staging shell.
 Deploy the association through the normal Worker release process before testing
 Universal Links. Apple caches the association, so installation/reinstallation

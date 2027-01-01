@@ -30,6 +30,12 @@ public class FearvilleNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let local = FearvilleURLPolicy.sameOrigin(url, config.localURL)
         let hosted = FearvilleURLPolicy.sameOrigin(url, config.serverURL)
+        if hosted && FearvilleURLPolicy.unfinished(url) {
+            DispatchQueue.main.async { [weak self] in
+                self?.webView?.load(URLRequest(url: config.serverURL))
+            }
+            return true
+        }
         if local || (hosted && !FearvilleURLPolicy.browserOnly(url)) {
             return nil
         }
