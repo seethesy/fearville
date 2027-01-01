@@ -47,9 +47,9 @@ Online Play text is a second kind of client frame on the same socket,
 ([online-play.md](online-play.md#village-square-text)). It is not an
 action: the object handles it on a queue of its own, outside the commit
 path, so it moves no version, writes no part, makes no projection and never
-delays a command. It counts on the same per-credential action limit and
-authenticates the seat against the seat cache. Village Square messages are
-rows in D1 `square_messages`, written before anyone is told; a failed write
+delays a command. It counts on a per-credential limit of its own
+(`TEXT_SEND_LIMIT`) and authenticates the seat against the seat cache.
+Village Square messages are rows in D1 `square_messages`, written before anyone is told; a failed write
 answers the sender alone. A message to a house is passed on to the sockets
 whose own connection is inside the house at that moment and is written
 nowhere: not to D1, the object's storage, a log or a push

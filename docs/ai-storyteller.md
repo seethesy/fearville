@@ -181,7 +181,7 @@ feature is a value from 0 to 1 with a reason code.
   whatever has been told.
 - `closeCalls` lists the options within 0.05 of the best. Live play never
   varies its pick among them: the one thing that could, what the players
-  said to everyone, is measured offline and closed
+  said to everyone, is closed in production and has a trial on staging
   ([public-claims.md](public-claims.md#when-it-may-change-a-clue)).
 - `Ranking.inputs` is a digest of everything the ranking depends on: the
   policy and the round's settings, task, option set, seed, canonical

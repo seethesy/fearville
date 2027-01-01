@@ -89,9 +89,10 @@ never state their own access.
   notice on every page (`app/table/page/where-notice.tsx`) say which it is. What
   depends on it follows with the next view: the Messages tab, the alarm at 0:00,
   puzzle sounds and the Storyteller's music.
-- `Game.squareKept` holds the game's transcript id and its restricted seats while
-  the table is in person, so switching back in the same game opens the Square with
-  everything said in it, and the recap names it either way. It is in no view.
+- `Game.squareKept` holds the game's transcript id, its restricted seats and its
+  voice mutes while the table is in person, so switching back in the same game
+  opens the Square with everything said in it and both still in force, and the
+  recap names it either way. It is in no view.
 - A switch is not a decision: it takes no snapshot, enters no history, and undo or
   rewind leaves the table as the switch left it (`UNSAVED` in
   `lib/game/engine/phase.ts`).
