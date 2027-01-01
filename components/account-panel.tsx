@@ -2,6 +2,7 @@
 import AppLink from '@/components/app-link';
 import { useEffect, useState } from 'react';
 import type { ProfileDefaults } from '@/lib/accounts/preferences';
+import { ReviewSignIn } from '@/components/review-sign-in';
 import { TrustBalance } from '@/components/trust-balance';
 import { useAccount } from '@/components/hub/account-context';
 import { signIn } from '@/lib/accounts/sign-in';
@@ -18,6 +19,8 @@ export type AccountView = {
   warning?: string;
   profile?: ProfileDefaults;
   providers: { google: boolean; apple: boolean };
+  /** Whether a signed-out visitor is offered the App Review form (staging). */
+  reviewSignIn?: boolean;
   connections: string[];
   seats: {
     role?: 'admin' | 'player';
@@ -60,6 +63,13 @@ export function AccountPanel({ compact = false }: { compact?: boolean }) {
       live = false;
     };
   }, []);
+  // The page around this panel reads the shared account state.
+  async function showAccount() {
+    const [view] = await Promise.all([readAccount(), refresh()]);
+    if (!view?.account)
+      throw Error('Could not load your account. Please try again.');
+    setState(view);
+  }
   async function signin(provider: 'google' | 'apple') {
     setBusy(true);
     setError('');
@@ -67,13 +77,7 @@ export function AccountPanel({ compact = false }: { compact?: boolean }) {
       const outcome = await signIn(provider, !!state?.account);
       // The browser is leaving for the provider: the buttons stay disabled.
       if (outcome === 'leaving') return;
-      if (outcome === 'signed-in') {
-        // The page around this panel reads the shared account state.
-        const [view] = await Promise.all([readAccount(), refresh()]);
-        if (!view?.account)
-          throw Error('Could not load your account. Please try again.');
-        setState(view);
-      }
+      if (outcome === 'signed-in') await showAccount();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Sign-in failed.');
     }
@@ -154,6 +158,7 @@ export function AccountPanel({ compact = false }: { compact?: boolean }) {
               below.
             </p>
           )}
+          {state?.reviewSignIn && <ReviewSignIn onSignedIn={showAccount} />}
         </>
       )}
       {!compact && state?.account && (

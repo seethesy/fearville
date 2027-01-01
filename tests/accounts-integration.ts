@@ -61,6 +61,16 @@ void test('Accounts and saved seats', async (t) => {
         (await call('/api/accounts/start', '', { provider: 'unknown' })).status,
         400,
       );
+      assert.equal(guest.data.reviewSignIn, false);
+      assert.equal(
+        (
+          await call('/api/accounts/review', '', {
+            username: 'app-review',
+            password: 'correct-horse-battery-staple',
+          })
+        ).status,
+        404,
+      );
       assert.equal(
         (
           await call('/api/accounts', '', {
