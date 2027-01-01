@@ -157,7 +157,8 @@ const kill: Score = (c, id) => {
       why += `, and ${c.name(best)} beside them may be feared`;
     }
   }
-  return { score, why: why + '.' };
+  // However little they are worth, they come before anybody on my side.
+  return { score: Math.max(0.02, score), why: why + '.' };
 };
 const accusers = (c: Ctx, id: string) =>
   new Set(

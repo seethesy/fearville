@@ -2,7 +2,7 @@
 
 # Clue comparison report
 
-Policy `clue-utility-3`, seed `clue-lab`. Every replay is the eight-seat
+Policy `clue-utility-4`, seed `clue-lab`. Every replay is the eight-seat
 Lanterns example with made-up seat ids (`s1` to `s8`): Librarian, Watchman
 (the Detective’s Sinful Villager), Teacher, Jester, Detective, Carpenter
 (Amnesiac), Succubus and Monster. An option is written as its seats and

@@ -2,7 +2,7 @@
 
 # One-step lookahead against the live clue policy
 
-Offline only. The live policy (`clue-utility-3`) ranks each
+Offline only. The live policy (`clue-utility-4`) ranks each
 Librarian or Teacher clue on its own and gives the best. This report
 replays the same recorded choices under a one-step lookahead (`lookahead-1`)
 to see whether looking past a choice to the next one gives players
@@ -135,7 +135,7 @@ The first 10 for `measured-1`, in case order:
 
 ## Verdict
 
-Keep the live policy (`clue-utility-3`). For `measured-1`, the chance that both clues name the same seat rose by 0.221, from 0.508 to 0.729 (at most 0.05 is allowed): the gain in story links comes from aiming both clues at one player.
+Keep the live policy (`clue-utility-4`). For `measured-1`, the chance that both clues name the same seat rose by 0.221, from 0.508 to 0.729 (at most 0.05 is allowed): the gain in story links comes from aiming both clues at one player.
 
 Personality variants and live search each need an independent release
 decision. No weight or prior here is learned from players.
