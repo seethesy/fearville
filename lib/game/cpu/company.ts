@@ -3,13 +3,16 @@
 // somebody, in a conversation that is going on, or where they are. Everybody
 // can see who stands with whom, and nobody has to talk to whoever asks.
 import { knowsTeam } from './day.ts';
+import { daysTogether } from './hearing.ts';
 import { decide } from './hunch.ts';
 import { atLeast } from './lore.ts';
+import { ownTeam } from './pact.ts';
+import { settledWith } from './plot.ts';
 import { isDead, nameIn } from './record.ts';
 import { decisive, list, trusted, untold } from './share.ts';
 import { STYLES } from './style.ts';
 import { topReason, type Thought } from './think.ts';
-import type { Decision, Draw, Option, Room, Sight } from './types.ts';
+import type { Decision, Draw, Option, Room, Sight, Skill } from './types.ts';
 
 export type Place =
   | { to: 'here' }
@@ -35,6 +38,7 @@ const today = ({ open, view, mind }: Sight, id: string) =>
 /** How much a player would like to talk to another in private. */
 function wish(c: Ctx, id: string): Wish {
   const { mind, thought, open } = c;
+  if (knowsTeam(c) && ownTeam(c, id)) return withTeam(c, id);
   const evil = thought.evil[id] ?? 0;
   let score =
     0.42 +
@@ -63,6 +67,45 @@ function wish(c: Ctx, id: string): Wish {
     }
   }
   return { score, why };
+}
+
+/** What each skill minds about being seen with somebody of its team again. */
+const SEEN: Record<Skill, number> = {
+  New: 0,
+  Casual: 0.15,
+  Skilled: 0.25,
+  Expert: 0.32,
+};
+/**
+ * How much Evil would like to talk to its own. There is a plan to make every
+ * day, and everybody sees who stands together.
+ */
+function withTeam(c: Ctx, id: string): Wish {
+  const { mind, open, view } = c;
+  const { archetype, skill } = mind.cpu;
+  if (settledWith(c, [id]))
+    return {
+      score: 0.05,
+      why: `${c.name(id)} and I have settled what we do today.`,
+    };
+  // On the first day there is little to add to what they agreed at night.
+  const need = view.day > 1 ? 0.28 : 0.14;
+  const days = daysTogether(open, mind.seat, id);
+  const hot = mind.plot?.danger === id && atLeast(skill, 'Casual');
+  return {
+    score:
+      0.42 +
+      STYLES[archetype].aside +
+      0.2 * c.draw(`beside ${id}`) +
+      need -
+      SEEN[skill] * days -
+      (hot ? 0.15 : 0),
+    why: `${c.name(id)} is on my side, and we should agree on what to do.${
+      days && atLeast(skill, 'Casual')
+        ? ' We have been seen together before.'
+        : ''
+    }`,
+  };
 }
 
 function places(c: Ctx): Option<Place>[] {

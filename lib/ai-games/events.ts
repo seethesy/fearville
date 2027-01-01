@@ -4,6 +4,7 @@ import type {
   Claim,
   Decision,
   HunchKind,
+  Plot,
   TellKind,
 } from '../game/cpu/types.ts';
 import type { Feature } from '../game/storyteller/score.ts';
@@ -113,6 +114,17 @@ export type EventBody =
    */
   | { type: 'pact'; plans: { seat: string; roles: string[] }[] }
   /**
+   * Evil players alone in a private conversation settle what to do next. Each
+   * says what they heard first. Only they know of it.
+   */
+  | {
+      type: 'plot';
+      plan: Plot;
+      told: { seat: string; text: string }[];
+      /** One of them had settled it with somebody else before. */
+      again?: true;
+    }
+  /**
    * A player goes to talk in private: with somebody they take aside, or in a
    * conversation that is going on. `room` names it, and `with` is who is in
    * it besides them. Everybody can see it.
@@ -150,6 +162,9 @@ export type EventBody =
       /** Whether a claimed role or result is the one they have. False, too,
        * for an accusation whose reason they made up. */
       honest?: boolean;
+      /** What an Evil player told others before that this is not: another
+       * role, or another suspect that day, and who heard it. */
+      differs?: { to: string[]; text: string };
       /** Whom a Good player trusts as they share something in private, or keep
        * it to themselves, and why they keep it. */
       trusts?: string[];

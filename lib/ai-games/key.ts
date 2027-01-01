@@ -66,13 +66,13 @@ const ARCHETYPE: Record<Archetype, string> = {
     'Follows the loudest player and the vote of the table more than the others do, and seldom nominates.',
   Quiet: 'Speaks little, and is slow to nominate or to vote for an execution.',
   Bluffer:
-    'Talks a lot, but keeps their role to themselves for two days even when they are Good. When they lie, an able one picks a bolder role to hide behind.',
+    'Talks a lot, but keeps their role to themselves for two days even when they are Good. When they lie, an able one picks a bolder role to hide behind, and they tell two people two stories most readily.',
   Chaotic: 'Moved by a mood that changes with every choice.',
   Breaker:
     'Makes odd moves and tries ones the rules refuse. For testing: it is never drawn by itself.',
 };
 const SKILL: Record<Skill, string> = {
-  New: 'Gives some weight to the reason for an accusation and ignores most other evidence. Trusts whoever confides in them and tells their role early.',
+  New: 'Gives some weight to the reason for an accusation and ignores most other evidence. Trusts whoever confides in them and tells their role early. When they lie, they forget who heard which story.',
   Casual:
     'Uses some of what people claim and say they learned, and allows a little for who says it.',
   Skilled:

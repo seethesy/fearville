@@ -170,6 +170,33 @@ player trusts whoever seemed honest at first or confides in them. Trust
 How often a Good player lies about their own role does not depend on any of
 this.
 
+### What Evil settles in private, and its stories
+
+Evil players who were told of each other agree at night who claims what
+(`pact.ts`), and meet in private by day to settle the rest (`plot.ts`):
+
+- **The plan.** Each says what others told them in private. Then they agree whom
+  to push for execution, which of them is in danger, who claims what from then
+  on and whom the Horror kills next. The plan is in the memory of those who were
+  there (`Mind.plot`) and weighs on their accusations, votes, claims and kill.
+- **The price.** Everybody sees who stands together. An able Evil player weighs
+  that (`SEEN`), so the same two seldom meet two days in a row. They part once
+  the plan is made, and keep away from whoever is in danger.
+- **No plan without knowledge.** With five or six players nobody is told of
+  anybody, so nobody plans. A check fails when somebody else has the plan.
+
+An Evil player can tell one listener another role than the last, or another
+suspect (`tales.ts`), also where Evil is not told of each other:
+
+- **Skill decides to whom.** An able one does it when the listener has the role
+  they claim, or when the two are unlikely to compare notes, and goes on with the
+  story each of them heard. A New one does not remember who heard what.
+- **Archetype decides how boldly.** A Bluffer does it most, a Quiet player least.
+- **Good players notice only by comparing notes.** See Two stories above.
+
+The log shows each plan with what was said before it, and marks a story that
+differs from one told earlier.
+
 ### Accusations and their reasons
 
 A player who accuses somebody says why (`Ground` in `types.ts`, `reasons.ts`):
@@ -207,7 +234,8 @@ a result, claims that do not fit, a vote, a tell, silence, or only a hunch.
 - **Evil's agreement** (`pact.ts`). From seven players, where Evil is told of
   each other, they agree who will claim what before anybody speaks. The plan is
   in the memory of Evil players only. Somebody whose role was claimed first by
-  another player picks a free one. With five or six there is no plan.
+  another player picks a free one. With five or six there is no plan. What they
+  settle later is [above](#what-evil-settles-in-private-and-its-stories).
 - **Tells** (`tells.ts`). A CPU sometimes gives something away while it talks,
   such as a long silence. It happens to honest players too, and more often to a
   liar, least of all to an Expert one. Everybody at the table sees it. How much
@@ -272,8 +300,9 @@ and what happened.
 After every change `inspect` compares the game with the one before it, and
 `leaks` searches a player's page for anything that is not theirs. The list of
 checks is `CHECKS` in `events.ts`. After every private line `overheard` makes
-sure that whoever was there has it and nobody else does. A failed one is recorded with the step of
-the game it was found at, and `replay(settings, step)` reaches it again. The
+sure that whoever was there has it and nobody else does, and `outOfPlot` does so
+for a plan Evil makes. A failed one is recorded with the step of the game it was
+found at, and `replay(settings, step)` reaches it again. The
 game goes on if it can. One that stops moving ends as stuck, with its last
 step.
 

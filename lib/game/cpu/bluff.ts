@@ -12,10 +12,19 @@ import {
   rolesInScript,
   WORTH,
 } from './lore.ts';
+import { ownTeam } from './pact.ts';
 import { claimedRoles, diedOn, isDead, neighborsOf } from './record.ts';
 import type { Thought } from './think.ts';
 import { clashesWith, townIssue } from './truth.ts';
-import type { Claim, Draw, Option, Result, Sight, Skill } from './types.ts';
+import type {
+  Claim,
+  Draw,
+  Learned,
+  Option,
+  Result,
+  Sight,
+  Skill,
+} from './types.ts';
 
 /** Whether a player hides what they are behind another role. */
 export function lies({ mind }: Pick<Sight, 'mind'>): boolean {
@@ -153,8 +162,6 @@ const living = (c: Ctx, night: number) =>
         id !== c.mind.seat &&
         !c.open.deaths.some((d) => d.seat === id && d.n < night),
     );
-const ours = (c: Ctx, id: string) =>
-  c.mind.mates.includes(id) || id === c.mind.boss;
 /** Good players first by how much the town doubts them already. */
 const doubted = (c: Ctx, ids: string[]) =>
   [...ids].sort(
@@ -171,9 +178,9 @@ function stories(c: Ctx, role: string): Option<Result>[] {
   const seats = living(c, night);
   const good = doubted(
     c,
-    seats.filter((id) => !ours(c, id)),
+    seats.filter((id) => !ownTeam(c, id)),
   );
-  const mates = seats.filter((id) => ours(c, id));
+  const mates = seats.filter((id) => ownTeam(c, id));
   const danger = (id: string) => thought.seems[id] ?? 0;
   const died = diedOn(open, night);
   const acts = NIGHT[role];
@@ -228,7 +235,7 @@ function stories(c: Ctx, role: string): Option<Result>[] {
         for (const r of rolesInScript(open)) {
           if (!isVillager(r.id) || r.id === role) continue;
           const mate = [a, b].find(
-            (id) => ours(c, id) && thought.claims[id] === r.id,
+            (id) => ownTeam(c, id) && thought.claims[id] === r.id,
           );
           const holder = [a, b].some((id) => thought.claims[id] === r.id);
           const elsewhere =
@@ -269,7 +276,7 @@ function stories(c: Ctx, role: string): Option<Result>[] {
       break;
     case 'tracker':
       for (const seat of seats) {
-        if (ours(c, seat))
+        if (ownTeam(c, seat))
           add(0.45 + 0.6 * danger(seat), { ability: role, seat, visited: [] });
         else {
           add(0.35, { ability: role, seat, visited: [] });
@@ -320,16 +327,30 @@ const says = (night: number, result: Result): Claim => ({
   night,
   result,
 });
-/** Makes up what the bluff's role would have learned on every night so far. */
+/**
+ * Makes up what the roles a player says they have would have learned on every
+ * night so far: the bluff's, and any other they told somebody.
+ */
 export function inventResults(
   sight: Sight,
   thought: Thought,
   draw: Draw,
 ): void {
+  const { mind } = sight;
+  if (mind.bluff) invent(sight, thought, draw, mind.bluff, mind.made);
+  for (const [role, made] of Object.entries(mind.tales ?? {}))
+    invent(sight, thought, (l) => draw(`${role} ${l}`), role, made);
+}
+function invent(
+  sight: Sight,
+  thought: Thought,
+  draw: Draw,
+  role: string,
+  made: Learned[],
+): void {
   const { mind, open } = sight;
   const today = lastNight(sight);
-  if (!mind.bluff) return;
-  const from = Math.max(1, (mind.made.at(-1)?.night ?? 0) + 1);
+  const from = Math.max(1, (made.at(-1)?.night ?? 0) + 1);
   for (let night = from; night <= today; night++) {
     if (
       isDead(open, mind.seat) &&
@@ -337,10 +358,7 @@ export function inventResults(
     )
       return;
     const label = (l: string) => draw(`story ${night} ${l}`);
-    let options = stories(
-      { ...sight, thought, night, draw: label },
-      mind.bluff,
-    );
+    let options = stories({ ...sight, thought, night, draw: label }, role);
     if (atLeast(mind.cpu.skill, 'Expert'))
       options = options.filter(
         (o) => !townIssue(says(night, o.value), mind.seat, today, open),
@@ -350,7 +368,7 @@ export function inventResults(
         o.score -=
           0.3 * clashesWith(says(night, o.value), mind.seat, known(sight));
     if (!options.length) continue;
-    mind.made.push({
+    made.push({
       night,
       result: settle(options, mind.cpu.randomness, label).value,
     });

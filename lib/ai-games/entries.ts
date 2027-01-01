@@ -412,6 +412,29 @@ const pact = (
     'Known to Evil only.',
   ].join(' '),
 });
+/** What Evil settles in private after the first night. */
+function plotted(
+  { plan, told, again }: MatchEvent & { type: 'plot' },
+  { name }: Telling,
+): Omit<Entry, 'n' | 'at'> {
+  const { push, danger, kill, claims, seats } = plan;
+  return {
+    kind: 'talk',
+    who: listed(seats.map(name)),
+    did: again ? 'share today’s plan.' : 'make a plan in private.',
+    said: [
+      ...told.map(({ seat, text }) => `${name(seat)}: “${text}”`),
+      push && `They push for ${name(push)} to be executed.`,
+      danger &&
+        `${name(danger)} is in danger, so the others keep their distance.`,
+      kill && `The Horror kills ${name(kill)} next, if it can.`,
+      `They claim: ${listed(Object.entries(claims).map(([id, role]) => `${name(id)} the ${roleName(role)}`))}.`,
+      'Known to them only.',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  };
+}
 /** Who talks to whom in private. Everybody at the table can see that. */
 function together(
   e: MatchEvent & { type: 'join' | 'refuse' | 'leave' },
@@ -435,7 +458,7 @@ function together(
       choice: e.choice,
     };
   const who = listed(e.seats.map(name));
-  return e.over
+  return e.over || !e.left.length
     ? entry(who, 'end their private talk.')
     : entry(
         who,
@@ -465,6 +488,8 @@ function saying(
       honest,
       e.tell &&
         `${to ? 'They' : 'Everybody'} can see that ${name(e.seat)} ${TELL_TEXT[e.tell]}.`,
+      e.differs &&
+        `(Another story than ${listed(e.differs.to.map(name))} heard: “${e.differs.text}”)`,
       e.keeps && `Kept to themselves: ${e.keeps}`,
     ]
       .filter(Boolean)
@@ -518,6 +543,8 @@ function one(e: MatchEvent, t: Telling): Omit<Entry, 'n' | 'at'> | null {
       return saying(e, t);
     case 'pact':
       return pact(e, t);
+    case 'plot':
+      return plotted(e, t);
     case 'tell':
       return telling(e, t);
     case 'death':

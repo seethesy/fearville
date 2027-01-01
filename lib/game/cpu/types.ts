@@ -209,6 +209,21 @@ export type PublicRecord = {
   together: { day: number; seats: string[] }[];
 };
 
+/** What Evil players settled the last time they met (plot.ts). */
+export type Plot = {
+  day: number;
+  /** Who was there. */
+  seats: string[];
+  /** Whom to push for execution that day, or ''. */
+  push: string;
+  /** Which of them the town suspects most, or '' when it is nobody. */
+  danger: string;
+  /** Whom the Horror should kill the night after, or ''. */
+  kill: string;
+  /** Who claims what from then on. */
+  claims: Record<string, string>;
+};
+
 /** What a CPU remembers of its own seat. */
 export type Mind = {
   seat: string;
@@ -250,6 +265,10 @@ export type Mind = {
   pact?: Record<string, string[]>;
   /** What it made up for that role. */
   made: Learned[];
+  /** The last plan it made with others of its side. */
+  plot?: Plot;
+  /** Other roles it told some players it has, and what it made up for each. */
+  tales?: Record<string, Learned[]>;
   /** The last day on which it said why it keeps something to itself. */
   kept?: number;
   /** Whom it suspected first. */

@@ -3,11 +3,12 @@
 // together in private. Claims are data; talk-text.ts turns them into
 // sentences. The AI Storyteller is given none of this.
 import { inventResults, chooseBluff, lastNight, lies } from './bluff.ts';
-import { jesterFear, knowsTeam } from './day.ts';
+import { jesterFear, knowsTeam, planFor } from './day.ts';
 import { company, known, shared } from './hearing.ts';
 import { worthOf } from './night.ts';
 import { decide, loudest } from './hunch.ts';
 import { atLeast, goesOut, NIGHT } from './lore.ts';
+import { ownTeam } from './pact.ts';
 import { isDead, nameIn } from './record.ts';
 import {
   covered,
@@ -21,6 +22,7 @@ import {
   type Say,
 } from './share.ts';
 import { STYLES } from './style.ts';
+import { playsOff } from './tales.ts';
 import { invented, ownGround, pretext } from './reasons.ts';
 import { claimKey } from './talk-text.ts';
 import { suspects, topReason, type Thought } from './think.ts';
@@ -45,14 +47,13 @@ function accusing(c: Ctx): Say[] {
     !others?.includes(id) &&
     !today.some((s) => s.claim.kind === 'accuse' && s.claim.target === id);
   if (knowsTeam(c)) {
-    const targets = suspects(thought.seems).filter(
-      (id) => !mind.mates.includes(id) && id !== mind.boss,
-    );
+    const agreed = planFor(c)?.push;
+    const targets = suspects(thought.seems).filter((id) => !ownTeam(c, id));
     return targets
-      .slice(0, 3)
-      .filter(fresh)
-      .map((id) =>
-        say(
+      .filter((id, i) => (i < 3 || id === agreed) && fresh(id))
+      .map((id) => {
+        const between = playsOff(c, others, id);
+        return say(
           c,
           {
             kind: 'accuse',
@@ -62,11 +63,17 @@ function accusing(c: Ctx): Say[] {
           },
           0.33 +
             0.7 * (thought.seems[id] ?? 0) +
-            0.12 * worthOf(c, id) -
+            0.12 * worthOf(c, id) +
+            (id === agreed ? 0.15 : 0) +
+            between -
             jesterFear(c, id).off,
-          `The town should look at ${c.name(id)} and not at us.`,
-        ),
-      );
+          id === agreed
+            ? `We agreed to push for ${c.name(id)}.`
+            : between
+              ? 'They should suspect each other and not us.'
+              : `The town should look at ${c.name(id)} and not at us.`,
+        );
+      });
   }
   const list = suspects(thought.horror);
   const top = thought.horror[list[0]] ?? 0;
@@ -140,7 +147,7 @@ function defending(c: Ctx): Say[] {
   );
   for (const id of accusedToday) {
     if (id === mind.seat || said(id) || isDead(open, id)) continue;
-    const mate = mind.mates.includes(id) || id === mind.boss;
+    const mate = ownTeam(c, id);
     const claim: Claim = { kind: 'defend', target: id };
     if (mind.role === 'guardian' && id === mind.charge)
       list.push(say(c, claim, 0.62, `${c.name(id)} is my ward and must live.`));
@@ -148,8 +155,16 @@ function defending(c: Ctx): Say[] {
       // Whoever defends a caught Horror is looked at next.
       const lost =
         (thought.seems[id] ?? 0) > 0.6 && atLeast(mind.cpu.skill, 'Skilled');
+      const apart = planFor(c)?.danger === id;
       list.push(
-        say(c, claim, lost ? 0.25 : 0.5, `${c.name(id)} is on my side.`),
+        say(
+          c,
+          claim,
+          lost ? 0.25 : apart ? 0.35 : 0.5,
+          apart
+            ? `${c.name(id)} is on my side, but we agreed not to be seen together.`
+            : `${c.name(id)} is on my side.`,
+        ),
       );
     } else if (!knowsTeam(c) && (thought.evil[id] ?? 1) < 0.2)
       list.push(
@@ -205,7 +220,7 @@ function asking(c: Ctx): Say[] {
   const list = (
     others ?? suspects(knowsTeam(c) ? thought.seems : thought.horror)
   )
-    .filter((id) => !mind.mates.includes(id) && id !== mind.boss)
+    .filter((id) => !ownTeam(c, id))
     .slice(0, 5);
   const base = 0.24 + STYLES[mind.cpu.archetype].asks;
   return list.flatMap((id): Say[] => {
@@ -280,6 +295,7 @@ export function talkDecision(
   plan: Decision<boolean | null> | null = null,
   opens = false,
 ): Decision<Claim | null> {
+  const { mind } = sight;
   if (lies(sight)) {
     chooseBluff(sight, draw);
     inventResults(sight, thought, draw);
@@ -293,6 +309,15 @@ export function talkDecision(
     (s, t) => lines(s, t, moment, plan, opens, draw),
     { odd: (o) => (o.value || !silent ? 0 : 0.7) },
   );
+  const role = d.value?.kind === 'role' ? d.value.role : '';
+  // Another role than its usual lie: it has a second story to keep up.
+  if (
+    role &&
+    mind.side === 'evil' &&
+    role !== mind.bluff &&
+    !mind.tales?.[role]
+  )
+    mind.tales = { ...mind.tales, [role]: [] };
   if (d.value?.kind !== 'accuse' || !d.hunch) return d;
   const ground = felt(sight, d.value, d.hunch.kind);
   return { ...d, value: { ...d.value, ground } };

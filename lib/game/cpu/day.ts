@@ -125,12 +125,16 @@ function goodWants(c: Ctx, id: string): Scored {
   return spared(c, id, { score, why });
 }
 
+/** What a player settled with others of its side for today. */
+export const planFor = ({ mind, view }: Pick<Sight, 'mind' | 'view'>) =>
+  mind.plot?.day === view.day ? mind.plot : undefined;
 function evilWants(c: Ctx, id: string): Scored {
   const { mind, view, thought } = c;
   const horror = id === mind.boss;
   const ours = id === mind.seat || mind.mates.includes(id);
   const { leader } = view;
   const threatened = !!leader.target && leader.target === mind.boss;
+  const plan = planFor(c);
   if (horror)
     return {
       score: 0.02,
@@ -156,6 +160,17 @@ function evilWants(c: Ctx, id: string): Scored {
         score: 0.62,
         why: `${c.name(id)} is lost already, so I vote with the town.`,
       };
+    // The town has its eye on them: whoever votes along looks better for it.
+    if (
+      plan?.danger === id &&
+      id !== mind.seat &&
+      view.active?.target === id &&
+      !threatened
+    )
+      return {
+        score: 0.45,
+        why: `We agreed not to be seen beside ${c.name(id)}, whom the town suspects.`,
+      };
     return {
       score: threatened && able ? 0.7 : 0.12,
       why: threatened
@@ -169,15 +184,19 @@ function evilWants(c: Ctx, id: string): Scored {
       why: `A tie or a higher count saves ${c.name(mind.boss)}.`,
     };
   const doubt = thought.seems[id] ?? 0;
+  const agreed = plan?.push === id;
+  const push = agreed ? (plan.danger === mind.boss ? 0.2 : 0.15) : 0;
   // A Revenant kills twice after a day without an execution, and picks better.
   if (mind.role === 'ghoul' && able)
     return spared(c, id, {
-      score: 0.3 + 0.2 * worthOf(c, id) + Math.min(0.2, doubt),
+      score: 0.3 + 0.2 * worthOf(c, id) + Math.min(0.2, doubt) + push,
       why: 'If nobody is executed today I can kill twice tonight.',
     });
   return spared(c, id, {
-    score: 0.42 + 0.2 * worthOf(c, id) + Math.min(0.3, doubt),
-    why: `${c.name(id)} is not one of us${doubt > 0.25 ? ', and the town doubts them' : ''}.`,
+    score: 0.42 + 0.2 * worthOf(c, id) + Math.min(0.3, doubt) + push,
+    why: agreed
+      ? `We agreed to push for ${c.name(id)}.`
+      : `${c.name(id)} is not one of us${doubt > 0.25 ? ', and the town doubts them' : ''}.`,
   });
 }
 

@@ -7,6 +7,7 @@ import { atLeast, nameOfRole, OPENS, WORTH } from './lore.ts';
 import { clears } from './reasons.ts';
 import { claimedRoles, isDead, nameIn } from './record.ts';
 import { STYLES } from './style.ts';
+import { exposed, otherTale, toldThem } from './tales.ts';
 import { claimKey, sentence } from './talk-text.ts';
 import { topReason, type Thought } from './think.ts';
 import { claimContradictions, clashesWith } from './truth.ts';
@@ -137,7 +138,9 @@ export function covered(c: Ctx, target: string, g: Ground): Ground {
   );
   if (open || (c.thought.horror[target] ?? 0) >= 0.5) return g;
   const role =
-    g.by === c.mind.seat ? story(c).role : (c.thought.claims[g.by] ?? '');
+    g.by === c.mind.seat
+      ? story(c, c.others).role
+      : (c.thought.claims[g.by] ?? '');
   return price(c, role, urgency(c).level) > 0.12 ? { kind: 'hunch' } : g;
 }
 /** Added to the wish to share something in private: what trust is worth. */
@@ -156,11 +159,19 @@ function confides(c: Ctx): string {
 
 // ----------------------------------------------------------- of themselves
 
-/** The role this seat tells the table it has, and what it says it learned. */
-export function story({ mind }: Pick<Sight, 'mind'>): {
+/**
+ * The role this seat tells these listeners it has, and what it says it
+ * learned. Null stands for the whole table.
+ */
+export function story(
+  { mind, open }: Pick<Sight, 'mind' | 'open'>,
+  others: readonly string[] | null = null,
+): {
   role: string;
   learned: Learned[];
 } {
+  const tale = toldThem({ mind, open }, others);
+  if (tale) return { role: tale, learned: mind.tales![tale] };
   if (mind.bluff) return { role: mind.bluff, learned: mind.made };
   // A Fractured player keeps to one of their two roles, the one that has
   // told them something.
@@ -200,7 +211,7 @@ const toneOf = (claim: Claim): Say['tone'] =>
       : 'against';
 
 export function ownRole(c: Ctx): Say[] {
-  const { role } = story(c);
+  const { role } = story(c, c.others);
   if (!role || saidBefore(c, { kind: 'role', role })) return [];
   const { mind, view } = c;
   const style = STYLES[mind.cpu.archetype];
@@ -216,7 +227,8 @@ export function ownRole(c: Ctx): Say[] {
     0.4 +
     0.12 *
       (view.day - style.opens - (able ? wait * (1 - safety(c, c.others)) : 0)) -
-    price(c, role, urgent.level) +
+    price(c, role, urgent.level) -
+    exposed(c, c.others, role) +
     warmth(c);
   let why = c.others
     ? 'They should know what I am.'
@@ -227,6 +239,10 @@ export function ownRole(c: Ctx): Say[] {
     score -= 0.2;
     why = 'I have hidden my role long enough.';
   }
+  if (c.others && mind.side === 'evil') {
+    score += 0.15;
+    why = 'They will trust me sooner if I tell them something.';
+  }
   if (c.asked.role) {
     score += 0.3;
     why = 'I was asked.';
@@ -236,9 +252,27 @@ export function ownRole(c: Ctx): Say[] {
     if (urgent.level > 0.3) ({ why } = urgent);
   }
   if (lies(c))
-    why += ` That is not my role.${mind.pact ? ` ${mind.strayed ?? 'It is what we agreed on.'}` : ''}`;
+    why += ` That is not my role.${
+      role !== mind.bluff
+        ? ' It is what I told them before.'
+        : mind.pact
+          ? ` ${mind.strayed ?? 'It is what we agreed on.'}`
+          : ''
+    }`;
   else why += confides(c);
-  return [say(c, { kind: 'role', role }, score, why)];
+  const usual = say(c, { kind: 'role', role }, score, why);
+  const tale = otherTale(c, c.others, c.draw);
+  return tale
+    ? [
+        usual,
+        say(
+          c,
+          { kind: 'role', role: tale.role },
+          score + tale.gain,
+          `${tale.why} That is not my role either.`,
+        ),
+      ]
+    : [usual];
 }
 
 /** What a result does for the town: whom it speaks against or clears. */
@@ -284,7 +318,7 @@ const names = (r: Learned['result'], id: string) =>
   (r.ability === 'watchman' && r.visitors.includes(id));
 
 export function results(c: Ctx): Say[] {
-  const { role, learned } = story(c);
+  const { role, learned } = story(c, c.others);
   const claimed = claimedRoles(c.common)[c.mind.seat] === role;
   const told = (night: number) =>
     c.common.spoken.some(
@@ -303,6 +337,7 @@ export function results(c: Ctx): Say[] {
       (claimed ? 0.15 : 0) +
       (settling ? 0.2 : 0) +
       warmth(c) -
+      (claimed ? 0 : exposed(c, c.others, role)) -
       // What somebody learned tells what they are.
       (claimed ? 0 : price(c, role, urgent));
     let why = settling
@@ -398,7 +433,7 @@ export function untold(
   sight: Sight,
   others: readonly string[] | null,
 ): { role: boolean; results: boolean } {
-  const { role, learned } = story(sight);
+  const { role, learned } = story(sight, others);
   const mine = shared(sight, others).filter((s) => s.by === sight.mind.seat);
   const nights = new Set(
     mine.flatMap(({ claim }) => (claim.kind === 'result' ? [claim.night] : [])),

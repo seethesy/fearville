@@ -9,8 +9,11 @@ export type Pact = { seat: string; roles: string[] }[];
 /** Roles each player is given, so that two who must change still differ. */
 const EACH = 3;
 
-const knowEachOther = (a: Mind, b: Mind) =>
+export const knowEachOther = (a: Mind, b: Mind) =>
   a.mates.includes(b.seat) && b.mates.includes(a.seat);
+/** Somebody a player's own page names as being on its side. */
+export const ownTeam = ({ mind }: Pick<Sight, 'mind'>, id: string): boolean =>
+  id !== mind.seat && (mind.mates.includes(id) || id === mind.boss);
 /** The Evil players who can whisper, the Horror first. */
 function whisperers(sights: readonly Sight[]): Sight[] {
   const evil = sights.filter(({ mind }) => mind.side === 'evil' && mind.boss);

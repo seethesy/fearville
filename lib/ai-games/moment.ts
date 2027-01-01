@@ -3,6 +3,7 @@
 import {
   declareDecision,
   nominateDecision,
+  planFor,
   voteDecision,
   roleToday,
 } from '../game/cpu/day.ts';
@@ -14,6 +15,7 @@ import { remember } from '../game/cpu/hunch.ts';
 import { nameOfRole } from '../game/cpu/lore.ts';
 import { nightDecision } from '../game/cpu/night.ts';
 import { agree } from '../game/cpu/pact.ts';
+import { canPlot, news, plot, settledWith } from '../game/cpu/plot.ts';
 import { readOwn } from '../game/cpu/read.ts';
 import { readTable } from '../game/cpu/record.ts';
 import { STYLES } from '../game/cpu/style.ts';
@@ -21,6 +23,7 @@ import { invented } from '../game/cpu/reasons.ts';
 import { claimKey, sentence } from '../game/cpu/talk-text.ts';
 import { tellOf } from '../game/cpu/tells.ts';
 import { keeps, trusted, type Moment as Talk } from '../game/cpu/share.ts';
+import { differs } from '../game/cpu/tales.ts';
 import { talkDecision } from '../game/cpu/talk.ts';
 import { suspects, think, type Thought } from '../game/cpu/think.ts';
 import type { Claim, Draw, Mind, Room, Sight } from '../game/cpu/types.ts';
@@ -33,7 +36,7 @@ import { view, type GameView } from '../game/view.ts';
 import { winningSide, type WinningSide } from '../game/winner.ts';
 import { UserError } from '../http/response.ts';
 import { attempt } from './breaker.ts';
-import { inspect, leaks, overheard } from './checks.ts';
+import { inspect, leaks, outOfPlot, overheard } from './checks.ts';
 import {
   weighed,
   type CheckName,
@@ -564,7 +567,34 @@ export class Moment {
     const { m } = this;
     const begun = m.open.spoken.some((s) => s.day === m.game.day);
     if (begun) this.goes(seat, sight, thought, draw);
+    const room = roomOf(m, seat);
+    if (room && this.plots(room)) return;
     this.say(seat, sight, thought, draw, !begun);
+  }
+  /**
+   * Evil players alone with each other settle what to do next, once a day, and
+   * part before anybody wonders. False when these have nothing to settle.
+   */
+  private plots(room: Room): boolean {
+    const { m } = this;
+    const { seats } = room;
+    const sights = seats.map((id) => this.sight(id));
+    if (!canPlot(sights) || sights.every((s) => settledWith(s, seats)))
+      return false;
+    const day = m.game.day;
+    const told = news(sights).map(({ by, claim }) => {
+      const line = whisper(m, room, { day, by, claim });
+      this.check('private', overheard(m, line).join(' '));
+      return { seat: by, text: sentence(claim, by, (id) => this.name(id)) };
+    });
+    const again = sights.some((s) => planFor(s));
+    const plan = plot(sights, sights.map(think), (l) =>
+      this.table(`${day} ${seats.join(' ')} ${l}`),
+    );
+    this.emit({ type: 'plot', plan, told, ...(again && { again }) });
+    this.check('private', outOfPlot(m, seats, plan).join(' '));
+    this.parts(room, seats);
+    return true;
   }
   private goes(seat: string, sight: Sight, thought: Thought, draw: Draw) {
     const { m } = this;
@@ -625,6 +655,7 @@ export class Moment {
     const room = roomOf(m, seat);
     const claim = d.value;
     const honest = claim ? honestly(claim, sight) : undefined;
+    const other = claim && differs(sight, company(sight), claim);
     const tell = claim ? tellOf(claim, sight, draw) : undefined;
     this.emit({
       type: 'say',
@@ -636,6 +667,12 @@ export class Moment {
         to: room.seats.filter((id) => id !== seat),
       }),
       ...(honest !== undefined && { honest }),
+      ...(other && {
+        differs: {
+          to: other.to,
+          text: sentence(other.claim, seat, (id) => this.name(id)),
+        },
+      }),
       ...(tell && { tell }),
       ...this.shares(sight, thought, claim),
       choice: weighed(d),

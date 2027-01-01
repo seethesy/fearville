@@ -158,9 +158,22 @@ const kill: Score = (c, id) => {
       why += `, and ${c.name(best)} beside them may be feared`;
     }
   }
+  const { plot } = mind;
+  if (plot?.kill === id && plot.day === c.view.night - 1) {
+    score += 0.2;
+    why += ', and we agreed on them';
+  }
   // However little they are worth, they come before anybody on my side.
   return { score: Math.max(0.02, score), why: why + '.' };
 };
+/** How much the Horror would like to kill somebody, for Evil's plans. */
+export const killWish = (
+  sight: Sight,
+  thought: Thought,
+  draw: Draw,
+  id: string,
+): number =>
+  kill({ ...sight, thought, draw, name: nameIn(sight.open) }, id).score;
 const accusers = (c: Ctx, id: string) =>
   new Set(
     heardBy(c).flatMap(({ by, claim }) =>
