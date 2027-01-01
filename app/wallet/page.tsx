@@ -4,13 +4,12 @@ import { useEffect, useState } from 'react';
 import { HubShell } from '@/components/hub/shell';
 import { useAccount } from '@/components/hub/account-context';
 import { AccountPanel } from '@/components/account-panel';
-import { useText } from '@/components/ui-text';
+import { labelText } from '@/lib/ui-text/registry';
 import type { HistoryEntry, WalletFilter } from '@/lib/trust/history';
 import { BubblePicker } from '@/components/bubble-picker';
 import './wallet.css';
 type View = { balance: number; entries: HistoryEntry[]; cursor: string | null };
 export default function Wallet() {
-  const text = useText();
   const { state } = useAccount();
   const [attempt, setAttempt] = useState(0);
   const account = state?.account?.id;
@@ -97,38 +96,44 @@ export default function Wallet() {
   }
   function description(e: HistoryEntry) {
     if (['refund', 'chargeback', 'admin', 'reversal'].includes(e.kind))
-      return text('wallet.adjustment');
-    if (e.reason === 'finish') return text('wallet.finish');
-    if (e.reason === 'win') return text('wallet.win');
-    if (e.reason === 'rating') return text('wallet.rating');
+      return labelText('wallet.adjustment');
+    if (e.reason === 'finish') return labelText('wallet.finish');
+    if (e.reason === 'win') return labelText('wallet.win');
+    if (e.reason === 'rating') return labelText('wallet.rating');
     if (e.kind === 'purchase')
-      return text('wallet.purchase', { amount: e.amount });
+      return labelText('wallet.purchase', { amount: e.amount });
     if (e.reason === 'cosmetic')
-      return text('wallet.cosmetic', { item: e.item ?? text('wallet.item') });
-    return text('wallet.adjustment');
+      return labelText('wallet.cosmetic', {
+        item: e.item ?? labelText('wallet.item'),
+      });
+    return labelText('wallet.adjustment');
   }
   return (
-    <HubShell active="Profile" place="far-hills" title={text('wallet.title')}>
+    <HubShell
+      active="Profile"
+      place="far-hills"
+      title={labelText('wallet.title')}
+    >
       {!account ? (
         <section className="panel">
-          <p>{text('wallet.guest')}</p>
+          <p>{labelText('wallet.guest')}</p>
           <AccountPanel />
         </section>
       ) : (
         <section className="panel wallet-panel">
           {view ? (
             <h2 aria-live="polite">
-              {text('wallet.balance', { amount: view.balance })}
+              {labelText('wallet.balance', { amount: view.balance })}
             </h2>
           ) : (
             <h2 aria-hidden="true">&nbsp;</h2>
           )}
           {/* A bubble picker instead of a dropdown. */}
           <BubblePicker
-            label={text('wallet.filter')}
+            label={labelText('wallet.filter')}
             kind="plain"
             options={(['all', 'earned', 'spent', 'purchased'] as const).map(
-              (f) => ({ value: f, label: text('wallet.' + f) }),
+              (f) => ({ value: f, label: labelText('wallet.' + f) }),
             )}
             value={filter}
             onChange={(v) => {
@@ -138,7 +143,7 @@ export default function Wallet() {
           />
           {error ? (
             <LoadError
-              message={text('wallet.error')}
+              message={labelText('wallet.error')}
               retry={() => {
                 setError(null);
                 if (error === 'more') void more();
@@ -148,7 +153,7 @@ export default function Wallet() {
           ) : (
             !view && <LoadingList />
           )}
-          {view?.entries.length === 0 && <p>{text('wallet.empty')}</p>}
+          {view?.entries.length === 0 && <p>{labelText('wallet.empty')}</p>}
           <ol className="wallet-history">
             {view?.entries.map((e) => (
               <li key={e.id}>
@@ -157,7 +162,7 @@ export default function Wallet() {
                 </time>
                 <span>{description(e)}</span>
                 <strong
-                  aria-label={text(
+                  aria-label={labelText(
                     e.amount > 0 ? 'wallet.credit' : 'wallet.debit',
                     { amount: Math.abs(e.amount) },
                   )}
@@ -166,7 +171,7 @@ export default function Wallet() {
                   {Math.abs(e.amount)}
                 </strong>
                 <small>
-                  {text('wallet.after', { amount: e.balance_after })}
+                  {labelText('wallet.after', { amount: e.balance_after })}
                 </small>
               </li>
             ))}
@@ -177,7 +182,7 @@ export default function Wallet() {
               disabled={busy}
               onClick={() => void more()}
             >
-              {text('wallet.more')}
+              {labelText('wallet.more')}
             </button>
           )}
         </section>

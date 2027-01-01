@@ -6,7 +6,6 @@ import {
   ADMIN_SESSION_MS,
 } from '../lib/admin/policy.ts';
 import { COMMANDS, parseCommand } from '../lib/admin/commands.ts';
-import { validateText, formatText } from '../lib/ui-text/registry.ts';
 import {
   auditValue,
   auditTarget,
@@ -85,25 +84,25 @@ void test('command parser validates typed arguments and never accepts additional
     'xp give alice Infinity',
     'xp give alice 3 ban bob',
     'help extra',
-    'unknown',
     'grant',
-    'text revert home.welcome NaN',
+    'mute alice NaN',
   ])
     assert.throws(() => parseCommand(input), { message: /./ }, input);
+  for (const input of [
+    'unknown',
+    'editors',
+    'editor grant alice',
+    'text history home.join',
+    'text revert home.join 1',
+  ])
+    assert.throws(
+      () => parseCommand(input),
+      { message: 'Unknown command. Use help.' },
+      input,
+    );
   assert.ok(
     COMMANDS.filter((s) => ['ban', 'reset', 'endgame'].includes(s.name)).every(
       (s) => s.confirm,
     ),
   );
-});
-void test('text values remain literal and preserve placeholder sets', () => {
-  assert.equal(
-    validateText('home.welcome', '<script>alert(1)</script>'),
-    '<script>alert(1)</script>',
-  );
-  assert.throws(() => validateText('lobby.players', 'Players'));
-  assert.throws(() => validateText('lobby.players', '{count} {secret}'));
-  assert.throws(() => validateText('__proto__', 'value'));
-  assert.throws(() => validateText('home.welcome', 'a'.repeat(4001)));
-  assert.equal(formatText('{count} players', { count: 8 }), '8 players');
 });

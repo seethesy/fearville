@@ -9,9 +9,8 @@ import {
   PopoverTitle,
   PopoverDescription,
 } from './ui/popover';
-import { useLiveText } from './text-context';
 import { parseInlineOnly } from '@/lib/ui-text/markdown';
-import { glossaryId } from '@/lib/ui-text/registry';
+import { glossaryId, uiText } from '@/lib/ui-text/registry';
 import { inlineNodes } from './markdown-inline';
 
 // A definition and its example are Markdown. Inside the popover they show
@@ -33,7 +32,6 @@ export function DefinitionTerm({
   const descriptionId = useId();
   const examples = useContext(GlossaryExamples);
   const term = glossaryTerm(termId);
-  const live = useLiveText();
   if (!term) return text;
   return (
     <Popover>
@@ -46,15 +44,15 @@ export function DefinitionTerm({
       </PopoverTrigger>
       <PopoverContent className="glossary-bubble" sideOffset={8}>
         <PopoverTitle>
-          {live(`glossary.${term.id}.term`, term.term)}
+          {uiText(`glossary.${term.id}.term`, term.term)}
         </PopoverTitle>
         <PopoverDescription id={descriptionId}>
-          {formatted(live(`glossary.${term.id}.definition`, term.definition))}
+          {formatted(uiText(`glossary.${term.id}.definition`, term.definition))}
         </PopoverDescription>
         {examples && term.example && (
           <p className="glossary-example">
             Example:{' '}
-            {formatted(live(`glossary.${term.id}.example`, term.example))}
+            {formatted(uiText(`glossary.${term.id}.example`, term.example))}
           </p>
         )}
       </PopoverContent>

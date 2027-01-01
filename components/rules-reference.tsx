@@ -1,13 +1,13 @@
 'use client';
 import { useContext } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { UiText, useTextEditor } from '@/components/ui-text';
+import { UiText } from '@/components/ui-text';
 import AppLink from './app-link';
 import { SOON_SIGN, SoonRoles } from './coming-soon';
 import { GlossaryExamples } from './glossary-text';
 import { RulesFrame, type RulesFrameProps } from './rules-frame';
 import { RulesRoles } from './rules-roles';
-import { useLiveText } from './text-context';
+import { uiText } from '@/lib/ui-text/registry';
 import { RiteGuide } from './tutorials/rite-diagram';
 import { RulesCard, RulesPart, useReferenceNav } from './rules-navigation';
 import { ADVANCED_PATH, advancedSections } from '@/lib/game/advanced-rules';
@@ -41,8 +41,6 @@ function SharedReference({
   riteGuides: string[];
 }) {
   const examples = useContext(GlossaryExamples);
-  const live = useLiveText();
-  const { edit } = useTextEditor();
   const guides = guidesOf(riteGuides);
   return (
     <>
@@ -71,9 +69,8 @@ function SharedReference({
           <RulesPart
             key={t.id}
             id={`glossary-${t.id}`}
-            title={live(`glossary.${t.id}.term`, t.term)}
+            title={uiText(`glossary.${t.id}.term`, t.term)}
           >
-            {edit && <UiText id={`glossary.${t.id}.term`} />}
             <p>
               <UiText id={`glossary.${t.id}.definition`} inline />
             </p>
@@ -173,9 +170,7 @@ export function RulesReference({
   return (
     <RulesFrame
       {...frame}
-      sectionsOf={(view, text) =>
-        referenceSections({ ...view, riteGuides }, text)
-      }
+      sectionsOf={(view) => referenceSections({ ...view, riteGuides })}
       onElsewhere={goOn}
       soonSign={SOON_SIGN}
     >

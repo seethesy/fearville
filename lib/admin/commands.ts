@@ -107,16 +107,6 @@ export const COMMANDS: CommandSpec[] = [
       'Transfer Storyteller access to an account; an active seated player is removed from play.',
     args: [lobby, account],
   },
-  // Trusted accounts that may edit official text wiki-style.
-  { name: 'editors', description: 'List trusted text editors.', args: [] },
-  ...['grant', 'revoke'].map((verb) => ({
-    name: 'editor ' + verb,
-    description:
-      verb === 'grant'
-        ? 'Let an account edit and publish official text.'
-        : 'Remove an account’s text editing rights.',
-    args: [account],
-  })),
   // The closed test in which the AI Storyteller may read public claims.
   {
     name: 'testers',
@@ -131,19 +121,6 @@ export const COMMANDS: CommandSpec[] = [
         : 'Take an account out of the public claims test. A game it is in stops being read.',
     args: [account],
   })),
-  {
-    name: 'text history',
-    description: 'Show immutable text versions.',
-    args: [{ name: 'key', type: 'string' }],
-  },
-  {
-    name: 'text revert',
-    description: 'Publish a previous version as a new version.',
-    args: [
-      { name: 'key', type: 'string' },
-      { name: 'version', type: 'integer', max: Number.MAX_SAFE_INTEGER },
-    ],
-  },
 ];
 export function usage(spec: CommandSpec) {
   return (

@@ -14,7 +14,6 @@ import {
   teamAnchor,
   type ReferenceScript,
   type ReferenceSection,
-  type TextLookup,
 } from './rules-reference.ts';
 import { HMS_RULINGS } from './hms/rulings.ts';
 import { HOF_RULINGS } from './hof/rulings.ts';
@@ -393,10 +392,13 @@ export const howItWorks = ({ when, choice, does }: RoleRulings) => [
 ];
 
 /** The page's sections, in order, with the text each item is searched by. */
-export function advancedSections(
-  { script, includePlus }: { script: ReferenceScript; includePlus?: boolean },
-  text: TextLookup = (_key, bundled) => bundled,
-): ReferenceSection[] {
+export function advancedSections({
+  script,
+  includePlus,
+}: {
+  script: ReferenceScript;
+  includePlus?: boolean;
+}): ReferenceSection[] {
   const { topics, teams, curses } = advancedRules(script, includePlus);
   return [
     {
@@ -425,9 +427,9 @@ export function advancedSections(
       items: team.cards.map(({ role: r, rules }) => ({
         id: `role-${r.id}`,
         text: [
-          text(`role.${r.id}.name`, r.name),
+          r.name,
           r.plus ? 'Plus' : '',
-          text(`role.${r.id}.ability`, r.description),
+          r.description,
           ...howItWorks(rules).map((row) => row.text),
           ...rules.rulings,
         ].join(' '),

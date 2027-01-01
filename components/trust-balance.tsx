@@ -2,7 +2,7 @@
 import { Loading, Line, LoadError } from '@/components/loading';
 import { useEffect, useState } from 'react';
 import AppLink from '@/components/app-link';
-import { useText } from '@/components/ui-text';
+import { labelText } from '@/lib/ui-text/registry';
 import { useAccount } from '@/components/hub/account-context';
 export function TrustBalance({
   accountId,
@@ -15,7 +15,6 @@ export function TrustBalance({
   const [failed, setFailed] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const id = accountId === undefined ? state?.account?.id : accountId;
-  const text = useText();
   const [wallet, setWallet] = useState<{
     account: string;
     balance: number;
@@ -56,11 +55,11 @@ export function TrustBalance({
   );
   if (accountId === undefined && !state)
     return error ? <LoadError message={error} retry={retryAccount} /> : waiting;
-  if (!id) return <p className="hint">{text('wallet.guest')}</p>;
+  if (!id) return <p className="hint">{labelText('wallet.guest')}</p>;
   if (wallet?.account !== id)
     return failed === id ? (
       <LoadError
-        message={text('wallet.error')}
+        message={labelText('wallet.error')}
         retry={() => {
           setFailed(undefined);
           setAttempt((n) => n + 1);
@@ -71,7 +70,7 @@ export function TrustBalance({
     );
   return (
     <AppLink href="/wallet" className="quiet-link" aria-live="polite">
-      {text('wallet.balance', { amount: wallet.balance })}
+      {labelText('wallet.balance', { amount: wallet.balance })}
     </AppLink>
   );
 }

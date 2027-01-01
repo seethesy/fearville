@@ -1,8 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { accountAction, useAccount } from '@/components/hub/account-context';
-import { UiText, adminRequest, useTextEditor } from '@/components/ui-text';
-import { TextCatalog } from './text-catalog';
+import { adminRequest } from './request';
 import { ReportQueue } from './reports';
 import { BrowsePanel } from './browse-panel';
 import { RemoteSwitches } from './switches';
@@ -19,7 +18,6 @@ const tabNow = () =>
     : 'console';
 export default function AdminShell() {
   const { refresh } = useAccount();
-  const text = useTextEditor();
   const [tab, setTab] = useState(tabNow),
     [input, setInput] = useState(''),
     [entries, setEntries] = useState<Entry[]>([]),
@@ -69,7 +67,6 @@ export default function AdminShell() {
         setCommands((h) => [...h, command]);
         setCursor(commands.length + 1);
       }
-      await text.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Command failed.');
       setConfirmation(null);
@@ -107,7 +104,7 @@ export default function AdminShell() {
       <header>
         <div>
           <h1>Administration</h1>
-          <p>Console, table oversight, and official text.</p>
+          <p>Console and table oversight.</p>
         </div>
         <button
           className="secondary"
@@ -130,7 +127,6 @@ export default function AdminShell() {
           'switches',
           'puzzles',
           'ai',
-          'text',
           'audit',
         ].map((t) => (
           <button
@@ -153,9 +149,7 @@ export default function AdminShell() {
                         ? 'Puzzle workshop'
                         : t === 'ai'
                           ? 'AI games'
-                          : t === 'text'
-                            ? 'Edit official text'
-                            : 'Audit log'}
+                          : 'Audit log'}
           </button>
         ))}
       </nav>
@@ -262,41 +256,6 @@ export default function AdminShell() {
               </button>
             </div>
           )}
-        </section>
-      )}
-      {tab === 'text' && (
-        <section>
-          <div className="admin-actions">
-            <h2>Official text preview</h2>
-            <label>
-              <input
-                type="checkbox"
-                checked={text.edit}
-                onChange={(e) => text.setEdit(e.target.checked)}
-              />{' '}
-              Edit mode
-            </label>
-          </div>
-          <p>
-            Turn on edit mode, then use the pencil on any highlighted text —
-            here or anywhere in the app (the Edit text button stays at the
-            bottom left). Edits are drafts until you publish that field. Grant
-            trusted editors with <code>editor grant @username</code>.
-          </p>
-          <div className="panel">
-            <h1>
-              <UiText id="home.welcome" />
-            </h1>
-            <h2>
-              <UiText id="home.choose" />
-            </h2>
-            <div className="admin-actions">
-              <UiText id="home.create" />
-              <UiText id="home.join" />
-              <UiText id="home.sandbox" />
-            </div>
-          </div>
-          <TextCatalog />
         </section>
       )}
       {tab === 'audit' && (

@@ -5,8 +5,8 @@
 // Worker with the rest of the suite.
 //
 // It uses only what a guest or a temporary account can do, with no staging
-// fixtures. Text that staff can edit (lib/ui-text/registry.ts) is found by
-// its place, never by its words. Everything it creates is removed.
+// fixtures. Registered text (lib/ui-text/registry.ts) is found by its place,
+// never by its words. Everything it creates is removed.
 import { writeFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import type { GameView } from '../../lib/game/view.ts';

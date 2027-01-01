@@ -52,7 +52,7 @@ export function initialState(platform: Platform = 'web'): TutorialState {
 const onPlatform = (platform: Platform, platforms?: Platform[]) =>
   !platforms || platforms.includes(platform);
 
-/** A step as shown, with the editable text key its wording comes from. */
+/** A step as shown, with the registry key its wording comes from. */
 export type ShownStep = TutorialStep & { textKey: string };
 export function stepsFor(
   t: Tutorial,

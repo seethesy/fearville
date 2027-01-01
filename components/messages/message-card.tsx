@@ -9,7 +9,7 @@ import { curseWord } from '@/components/curse-mark';
 import { CurseIcon, RoleIcon } from '@/components/role-icon';
 import { RoleAbility, RoleName } from '@/components/role-text';
 import { teamName } from '@/components/bubble-picker-model';
-import { useLiveText } from '@/components/text-context';
+import { uiText } from '@/lib/ui-text/registry';
 import {
   Popover,
   PopoverContent,
@@ -176,10 +176,9 @@ const RoleChips = ({ roles }: { roles: string[] }) => (
 
 /** A role that opens its ability. */
 function RoleChip({ id }: { id: string }) {
-  const live = useLiveText();
   const r = role(id);
   if (!r) return <span className="note-chip">{id}</span>;
-  const name = live(`role.${id}.name`, r.name);
+  const name = uiText(`role.${id}.name`, r.name);
   return (
     <Popover>
       <PopoverTrigger type="button" className="note-chip">
@@ -190,7 +189,7 @@ function RoleChip({ id }: { id: string }) {
         <PopoverTitle>{name}</PopoverTitle>
         {/* Plain words: a popover never opens another one. */}
         <PopoverDescription>
-          {live(`role.${id}.ability`, r.description)}
+          {uiText(`role.${id}.ability`, r.description)}
         </PopoverDescription>
       </PopoverContent>
     </Popover>

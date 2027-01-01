@@ -2,7 +2,7 @@
 // View and edit remote switches per environment. Every change is
 // audited; kills need a confirmation.
 import { useCallback, useEffect, useState } from 'react';
-import { adminRequest } from '@/components/ui-text';
+import { adminRequest } from './request';
 import {
   PLATFORMS,
   state,

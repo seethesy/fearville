@@ -48,7 +48,6 @@ import './styles/teller-day.css';
 import './styles/online.css';
 import './styles/voice.css';
 import './styles/motion.css';
-import { TextProvider } from '@/components/ui-text';
 import { AccountBoundary } from '@/components/admin/boundary';
 import { AccountProvider } from '@/components/hub/account-context';
 import { Soundtrack } from '@/components/hub/soundtrack';
@@ -108,13 +107,11 @@ export default function RootLayout({
         <AccountProvider>
           <OpeningMotion />
           <Soundtrack />
-          <TextProvider>
-            <AccountBoundary>
-              <TutorialProvider>
-                <PageChanges>{children}</PageChanges>
-              </TutorialProvider>
-            </AccountBoundary>
-          </TextProvider>
+          <AccountBoundary>
+            <TutorialProvider>
+              <PageChanges>{children}</PageChanges>
+            </TutorialProvider>
+          </AccountBoundary>
         </AccountProvider>
         <ShortNotice />
       </body>

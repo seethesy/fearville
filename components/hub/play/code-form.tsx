@@ -1,6 +1,7 @@
 'use client';
 import { ActionLabel } from '@/components/action-label';
-import { UiText, useText } from '@/components/ui-text';
+import { UiText } from '@/components/ui-text';
+import { labelText } from '@/lib/ui-text/registry';
 import { Stones } from './stones';
 
 /** Six places for a table's code, and the button that looks it up. */
@@ -21,7 +22,6 @@ export function CodeForm({
   /** Why the last way in stayed shut. */
   error: string;
 }) {
-  const text = useText();
   return (
     <section className="play-code" aria-labelledby="code-title">
       <h2 id="code-title">
@@ -64,7 +64,7 @@ export function CodeForm({
             required
           />
           <span id="code-hint" className="sr-only">
-            {text('lobby.codeHint')}
+            {labelText('lobby.codeHint')}
           </span>
         </div>
         <button

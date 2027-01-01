@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { BubblePicker } from '@/components/bubble-picker';
-import { useRoleName } from '@/components/role-text';
+import { roleLabel } from '@/components/role-text';
 import { role as roleDef } from '@/lib/game/types';
 import { listed } from '@/lib/game/listed';
 import type { SentChoice } from '@/lib/game/sent-choice';
@@ -53,8 +53,7 @@ export function useHeld(prompt: Prompt) {
   const use = find(chosen);
   const own = use && asked(prompt, use, before);
   const [rows, setRows] = useState<Guess[]>(() => (own ? guessesOf(own) : []));
-  const names = useRoleName();
-  const nameOf = (r: string) => names(r, roleDef(r)?.name ?? r);
+  const nameOf = (r: string) => roleLabel(r, roleDef(r)?.name ?? r);
   const guesses = own?.guesses ? filledGuesses(own, rows) : [];
   const beside = also.filter((id) => id !== target);
   const command: Sent | undefined = use && {

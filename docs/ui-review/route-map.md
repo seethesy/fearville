@@ -70,7 +70,6 @@ Viewer key: **G** guest (no account) · **A** signed-in account · **S** Storyte
 | `/delete-account`, `/privacy`, `/terms`                                                                               | all           | Footer links                                                              |                                                                                                                                                                                  |
 | Help & tutorials dialog, first-visit section tutorials                                                                | all           | `?` icon; first visit to each section                                     | Guests see tutorials every visit; accounts once                                                                                                                                  |
 | Administration console (console / reports / text / audit)                                                             | X             | Sign in as the admin account                                              | Replaces every page for X                                                                                                                                                        |
-| Edit official text dialog                                                                                             | X             | Not reachable: X sees only the console. **Unreachable in the current UI** |                                                                                                                                                                                  |
 | UI review page `/staging`                                                                                             | all (staging) | Type the URL                                                              | Production: "Not found."                                                                                                                                                         |
 
 ## Table `/table`
@@ -111,8 +110,6 @@ Tabs: **Lobby/Game**, **Setup** (Storyteller, in the lobby) or **Seats** (Storyt
 
 ## Unreachable or hard to reach
 
-- **Edit official text dialog** (`components/ui-text.tsx`): only the admin role can open it, and the admin
-  account only sees the administration console.
 - **Rite complete / vigil complete banners**: need a solved puzzle; no fixture starts solved.
 - **Ritual attempt feedback**: needs Night 3 (`ritualFirstNight`).
 - **Ranked tables and Elo changes**: Sandbox tables are never ranked or recorded.

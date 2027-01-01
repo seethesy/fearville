@@ -165,19 +165,11 @@ void test('The admin console', async (t) => {
           'unverified',
           'tampered-token',
         ]) {
-          for (const route of [
-            '/api/admin',
-            '/api/admin?view=history&key=home.welcome',
-          ])
+          for (const route of ['/api/admin', '/api/admin?view=switches'])
             assert.equal((await req(route, who)).status, 403, who);
           for (const body of [
             { command: 'xp give alice 50' },
-            {
-              action: 'text',
-              key: 'home.welcome',
-              value: 'Changed',
-              version: 0,
-            },
+            { action: 'switch', key: 'script.horrors', value: false },
           ])
             assert.equal((await req('/api/admin', who, body)).status, 403, who);
         }
@@ -611,170 +603,64 @@ void test('The admin console', async (t) => {
       },
     );
 
-    await step('text edits are checked, versioned and reverted', async () => {
-      // Inert markup, placeholder validation, reset and append-only revert.
-      const markup = '<script>window.pwned=true</script>';
-      const r = await req('/api/admin', 'admin', {
-        action: 'text',
-        key: 'home.welcome',
-        value: markup,
-        version: 0,
-      });
-      assert.equal(r.status, 200, JSON.stringify(r));
-      const published = (await req('/api/ui-text')).overrides['home.welcome'];
-      assert.equal(published.value, markup);
-      const original = published.version;
-      assert.equal(
-        (
-          await req('/api/admin', 'admin', {
-            action: 'text',
-            key: 'home.welcome',
-            value: 'stale',
-            version: 0,
-          })
-        ).status,
-        400,
-      );
-      assert.equal(
-        (
-          await req('/api/admin', 'admin', {
-            action: 'text',
-            key: 'lobby.players',
-            value: 'missing count',
-            version: 0,
-          })
-        ).status,
-        400,
-      );
-      assert.equal(
-        (
-          await req('/api/admin', 'admin', {
-            action: 'text',
-            key: 'home.welcome',
-            reset: true,
-            version: original,
-          })
-        ).status,
-        200,
-      );
-      assert.equal(
-        (await req('/api/ui-text')).overrides['home.welcome'].value,
-        'Welcome to Fearville.',
-      );
-      await ok('text revert home.welcome ' + original);
-      assert.equal(
-        (await req('/api/ui-text')).overrides['home.welcome'].value,
-        markup,
-      );
-      assert.equal((await ok('text history home.welcome')).output.length, 3);
-    });
-
-    await step('an editor drafts, publishes and reverts text', async () => {
-      // Trusted editors, drafts, per-field publish, history and revert.
-      await fixture('writer');
-      assert.equal((await req('/api/ui-text?view=me', 'writer')).editor, false);
-      const wiki = (body?: Body, who = 'writer') =>
-        req('/api/ui-text', who, body);
-      assert.equal(
-        (
-          await wiki({
-            action: 'draft',
-            key: 'glossary.fear.term',
-            value: 'Dread',
-          })
-        ).status,
-        403,
-      );
-      await ok('editor grant writer');
-      assert.equal((await req('/api/ui-text?view=me', 'writer')).editor, true);
-      assert.equal(
-        (
-          await wiki({
-            action: 'draft',
-            key: 'glossary.fear.term',
-            value: 'Dread',
-            summary: 'Try a new name',
-          })
-        ).status,
-        200,
-      );
-      // Drafts never reach players.
-      assert.equal(
-        (await req('/api/ui-text')).overrides['glossary.fear.term'],
-        undefined,
-      );
-      assert.equal(
-        (await req('/api/ui-text?view=drafts', 'writer')).drafts[
-          'glossary.fear.term'
-        ].value,
-        'Dread',
-      );
-      assert.equal((await req('/api/ui-text?view=drafts')).status, 403);
-      assert.equal(
-        (
-          await wiki({
-            action: 'draft',
-            key: 'glossary.fear.definition',
-            value: 'See [this](javascript:alert(1)).',
-          })
-        ).status,
-        400,
-      );
-      assert.equal(
-        (
-          await wiki({
-            action: 'publish',
-            key: 'glossary.fear.term',
-            version: 0,
-          })
-        ).status,
-        200,
-      );
-      assert.equal(
-        (await req('/api/ui-text')).overrides['glossary.fear.term'].value,
-        'Dread',
-      );
-      assert.equal(
-        (
-          await wiki({
-            action: 'publish',
-            key: 'glossary.fear.term',
-            version: 0,
-          })
-        ).status,
-        400,
-      );
-      const textLog = (
-        await req('/api/ui-text?view=history&key=glossary.fear.term', 'writer')
-      ).history;
-      assert.equal(textLog[0].editor, 'writer');
-      assert.equal(textLog[0].summary, 'Try a new name');
-      assert.equal(
-        (await wiki({ action: 'revert', key: 'glossary.fear.term', to: 0 }))
-          .status,
-        200,
-      );
-      assert.equal(
-        (await req('/api/ui-text')).overrides['glossary.fear.term'].value,
-        'Fear',
-      );
-      assert.ok(
-        (await req('/api/admin?action=text%20publish', 'admin')).audit.some(
-          (x: Json) => x.admin === 'writer' && x.result === 'success',
-        ),
-      );
-      await ok('editor revoke writer');
-      assert.equal(
-        (await wiki({ action: 'draft', key: 'home.welcome', value: 'Hi' }))
-          .status,
-        403,
-      );
-    });
+    await step(
+      'audit entries about text and editors stay readable',
+      async () => {
+        const editor = 'account:' + digest('zoe');
+        const entry = db.prepare(
+          'INSERT INTO admin_audit(id,at,admin,action,target,parameters,result,before_value,after_value) VALUES (?,1,?,?,?,?,?,?,?)',
+        );
+        await db.batch([
+          entry.bind(
+            'text-entry',
+            'zoe',
+            'text publish',
+            'glossary.fear.term',
+            '{"key":"glossary.fear.term","summary":"Try a new name"}',
+            'success',
+            '"Fear"',
+            '"Dread"',
+          ),
+          entry.bind(
+            'editor-entry',
+            'admin',
+            'editor grant',
+            editor,
+            JSON.stringify({
+              command: 'editor grant',
+              arguments: { account: editor },
+            }),
+            'success',
+            '{"editor":false}',
+            '{"editor":true}',
+          ),
+        ]);
+        const [published] = (
+          await req(
+            '/api/admin?action=text%20publish&target=glossary.fear.term',
+            'admin',
+          )
+        ).audit;
+        assert.equal(published.admin, 'zoe');
+        assert.equal(published.before_value, '"Fear"');
+        assert.equal(published.after_value, '"Dread"');
+        const [granted] = (
+          await req('/api/admin?action=editor%20grant', 'admin')
+        ).audit;
+        assert.equal(granted.id, 'editor-entry');
+        assert.equal(granted.target, editor);
+      },
+    );
 
     await step('the audit log and text history cannot be changed', async () => {
       await assert.rejects(() =>
         db.prepare("UPDATE admin_audit SET action='tampered'").run(),
       );
+      await db
+        .prepare(
+          "INSERT INTO ui_text_versions(key,value,at,admin) VALUES ('home.join','Live',1,'admin')",
+        )
+        .run();
       await assert.rejects(() =>
         db.prepare('DELETE FROM ui_text_versions').run(),
       );

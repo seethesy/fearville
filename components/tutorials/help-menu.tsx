@@ -17,7 +17,8 @@ import {
   FeedbackDialog,
   type HelpContext,
 } from '@/components/feedback/dialog';
-import { UiText, useLiveText } from '@/components/ui-text';
+import { UiText } from '@/components/ui-text';
+import { uiText } from '@/lib/ui-text/registry';
 import { UnreadDot, WhatsNewDialog } from './whats-new';
 
 // Replay any tutorial or guide on demand. Lists only what applies
@@ -47,7 +48,6 @@ export function HelpMenu({
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState<HelpContext | null>(null);
   const [news, setNews] = useState(false);
-  const live = useLiveText();
   const { state, replay, blocked, account, whatsNewUnread } = useTutorials();
   const sections = helpSections({
     platform: 'web',
@@ -136,7 +136,7 @@ export function HelpMenu({
                     <button
                       type="button"
                       className="secondary"
-                      aria-label={`${item.seen ? 'Replay' : 'Start'} ${live(`tutorial.${item.id}.title`, item.title)}`}
+                      aria-label={`${item.seen ? 'Replay' : 'Start'} ${uiText(`tutorial.${item.id}.title`, item.title)}`}
                       onClick={() => {
                         setOpen(false);
                         replay(item.id);

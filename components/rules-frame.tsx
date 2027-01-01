@@ -12,13 +12,11 @@ import {
 } from './rules-navigation';
 import { SoonTitle } from './coming-soon';
 import { ShopSigns, scriptSigns, type ShopSign } from './shop-signs';
-import { useLiveText } from './text-context';
 import { publicEnabled } from '@/lib/flags/catalog';
 import {
   everyScripts,
   type ReferenceScript,
   type ReferenceSection,
-  type TextLookup,
 } from '@/lib/game/rules-reference';
 import { catalogScript, isPlusScript, type RoleScript } from '@/lib/game/types';
 
@@ -59,10 +57,10 @@ export function RulesFrame({
 }: RulesFrameProps & {
   /** The sign of a script that is still to come, after the others. */
   soonSign?: ShopSign;
-  sectionsOf: (
-    view: { script: ReferenceScript; includePlus: boolean },
-    text: TextLookup,
-  ) => ReferenceSection[];
+  sectionsOf: (view: {
+    script: ReferenceScript;
+    includePlus: boolean;
+  }) => ReferenceSection[];
   /** Called with an anchor that is not on this page, or leads off it. */
   onElsewhere?: (anchor: string, includePlus: boolean) => void;
   children: (
@@ -70,7 +68,6 @@ export function RulesFrame({
     view: { includePlus: boolean; soon: boolean },
   ) => ReactNode;
 }) {
-  const live = useLiveText();
   const switches = useRemoteSwitches();
   const offered = (id: string) => publicEnabled(switches, `script.${id}`);
   const open = scriptSigns(offered).map(({ id }) => id as ReferenceScript);
@@ -93,7 +90,7 @@ export function RulesFrame({
   const end = useRef<HTMLDivElement>(null);
   const includePlus = !table || isPlusScript(table);
   const pageOf = (id: ReferenceScript) =>
-    sectionsOf({ script: id, includePlus }, live);
+    sectionsOf({ script: id, includePlus });
   return (
     <GlossaryExamples.Provider value={includePlus}>
       <ReferenceNavProvider

@@ -585,6 +585,9 @@ export const adminAudit = sqliteTable(
   },
   (t) => [index('idx_admin_audit_at').on(t.at)],
 );
+// Edited wording, and the accounts that may edit it. No page or command reads
+// or writes these three tables: the wording ships with the app
+// (docs/ui-text.md). Account deletion clears an account's drafts and rights.
 export const uiTextVersions = sqliteTable(
   'ui_text_versions',
   {
@@ -598,7 +601,7 @@ export const uiTextVersions = sqliteTable(
   },
   (t) => [index('idx_ui_text_versions_key').on(t.key, t.id)],
 );
-// Unpublished edits, one per key. Never served to players.
+// Unpublished edits, one per key.
 export const uiTextDrafts = sqliteTable('ui_text_drafts', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
@@ -608,7 +611,6 @@ export const uiTextDrafts = sqliteTable('ui_text_drafts', {
   editor: text('editor').notNull(),
   updated: integer('updated').notNull(),
 });
-// Trusted accounts that may edit and publish official text.
 export const textEditors = sqliteTable('text_editors', {
   account: text('account')
     .primaryKey()

@@ -23,7 +23,7 @@ import {
   spendsOnce,
 } from '@/components/night-choice/once-question';
 import { useSetting } from '@/components/hub/setting-switch';
-import { useRoleName } from '@/components/role-text';
+import { roleLabel } from '@/components/role-text';
 import { role } from '@/lib/game/types';
 import { listed } from '@/lib/game/listed';
 import type { GameView } from '@/lib/game/view';
@@ -199,7 +199,6 @@ export function TableNightChoice({
   const held = useHeld(prompt);
   const [guessRows, setGuessRows] = useState<Guess[]>(() => guessesOf(prompt));
   const filledGuesses = filled(prompt, guessRows);
-  const roleName = useRoleName();
   // The Werewolf may pick fewer than `count`.
   const fewest = held.use ? 0 : prompt.uses ? 1 : (prompt.min ?? prompt.count);
   const ready =
@@ -486,7 +485,7 @@ export function TableNightChoice({
             chosenPick ??
             listed(
               filledGuesses.map((g) =>
-                roleName(g.role, role(g.role)?.name ?? g.role),
+                roleLabel(g.role, role(g.role)?.name ?? g.role),
               ),
             )
           }

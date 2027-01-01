@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { adminRequest } from '@/components/ui-text';
+import { adminRequest } from './request';
 type Report = {
   id: string;
   kind: string;

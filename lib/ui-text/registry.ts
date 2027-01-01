@@ -1,11 +1,10 @@
-import { UserError } from '../http/response.ts';
 import { TUTORIALS } from '../tutorials/content.ts';
 import { GLOSSARY } from '../game/glossary.ts';
 import { ALL_ROLES } from '../game/types/roles.ts';
 import { ROLE_TIPS } from '../game/role-tips.ts';
-// Content catalogs are exposed as editable keys. The catalogs stay
-// the bundled defaults; an edit only changes what is displayed (the engine
-// keeps using ids), so e.g. ability text can be reworded safely.
+// Official text, each under a stable key. The content catalogs keep their own
+// words and are registered here; the labels at the end live here alone. The
+// engine works from ids, so wording never changes a rule.
 const tutorialText: Record<string, string> = {};
 for (const t of TUTORIALS) {
   tutorialText['tutorial.' + t.id + '.title'] = t.title;
@@ -35,8 +34,6 @@ for (const r of ALL_ROLES) {
 for (const [script, roles] of Object.entries(ROLE_TIPS))
   for (const [roleId, tips] of Object.entries(roles))
     tips.forEach((tip, i) => (roleText[`tips.${script}.${roleId}.${i}`] = tip));
-// Stable keys serve browsers and mobile shells. Keep legacy native keys for
-// saved text versions and older clients; never reuse a retired key.
 export const UI_TEXT: Record<string, string> = {
   ...tutorialText,
   ...glossaryText,
@@ -49,7 +46,6 @@ export const UI_TEXT: Record<string, string> = {
   'wallet.earned': 'Earned',
   'wallet.spent': 'Spent',
   'wallet.purchased': 'Purchased',
-  'wallet.loading': 'Loading trust…',
   'wallet.error': 'Could not load your trust history. Please try again.',
   'wallet.empty': 'No transactions yet.',
   'wallet.more': 'Load more',
@@ -66,20 +62,16 @@ export const UI_TEXT: Record<string, string> = {
   'shop.title': 'The shop',
   'shop.soon':
     'New cosmetics are coming soon. Your existing cosmetics remain free.',
-  'home.welcome': 'Welcome to Fearville.',
-  'home.choose': 'Choose your game.',
   'home.join': 'Join game',
   'home.create': 'Host a Table',
   'home.sandbox': 'Sandbox',
   'home.puzzles': 'Puzzle Room',
-  'home.puzzlesHint': 'Solo puzzles, any time',
   'lobby.name': 'Your name at the table',
   'lobby.code': 'Enter A Code',
   'lobby.codeHint': 'Enter the 6-digit code from your Storyteller.',
   'lobby.tab': 'Lobby',
   'lobby.players': '{count} players',
   'flow.tab': 'Game',
-  'flow.nativeTab': 'Game',
   'nav.play': 'Play',
   'nav.puzzles': 'Puzzles',
   'nav.social': 'Social',
@@ -87,28 +79,18 @@ export const UI_TEXT: Record<string, string> = {
   'nav.profile': 'Profile',
 } satisfies Record<string, string>;
 export type TextKey = keyof typeof UI_TEXT;
-export function textDefault(key: string): string {
-  if (!Object.hasOwn(UI_TEXT, key)) throw new UserError('Unknown text key.');
-  return UI_TEXT[key as TextKey];
+
+/** The words of a key. `fallback` covers a key the registry does not have. */
+export function uiText(key: string, fallback = ''): string {
+  return Object.hasOwn(UI_TEXT, key) ? UI_TEXT[key] : fallback;
 }
-export function placeholders(text: string) {
-  return [...new Set(text.match(/\{[a-zA-Z][a-zA-Z0-9_]*\}/g) ?? [])].sort();
-}
-export function validateText(key: string, value: unknown): string {
-  const fallback = textDefault(key);
-  if (typeof value !== 'string' || !value.trim() || value.length > 4000)
-    throw new UserError('Text must contain 1–4000 characters.');
-  if (
-    JSON.stringify(placeholders(value)) !==
-    JSON.stringify(placeholders(fallback))
-  )
-    throw new UserError(
-      'Preserve all named placeholders exactly; do not add new ones.',
-    );
-  if (textFormat(key) === 'markdown') validateMarkdown(value);
-  // Rendered as React text: plain keys verbatim, markdown keys through the
-  // small safe renderer in components/markdown-text.tsx. Never raw HTML.
-  return value;
+
+/** A label, with its `{placeholders}` filled in. */
+export function labelText(
+  key: TextKey,
+  values?: Record<string, string | number>,
+): string {
+  return formatText(uiText(key), values);
 }
 
 /** Long content is markdown (links, glossary links, lists); labels are plain. */
@@ -120,36 +102,12 @@ export function textFormat(key: string): 'markdown' | 'plain' {
     : 'plain';
 }
 
-// Markdown links may point at the web (https), this app (/path) or a glossary
-// term ([[Fear]] or [text](glossary:fear)). Anything else is refused.
-const LINK = /\[([^\]]*)\]\(([^)\s]*)\)/g;
-export function validateMarkdown(value: string) {
-  for (const [, , href] of value.matchAll(LINK))
-    if (!/^(https:\/\/|http:\/\/|\/(?!\/)|glossary:[a-z0-9-]+$)/.test(href))
-      throw new UserError('Links must start with https://, / or glossary:.');
-  for (const [, term] of value.matchAll(/\[\[([^\]]+)\]\]/g))
-    if (!glossaryId(term))
-      throw new UserError(`“${term}” is not a glossary term.`);
-}
-
 /** Glossary id for a term name or id, case-insensitive. */
 export function glossaryId(term: string) {
   const t = term.trim().toLowerCase();
   return GLOSSARY.find((g) => g.id === t || g.term.toLowerCase() === t)?.id;
 }
 
-/** Where a key belongs, for grouping in the editor. */
-export function textGroup(key: string) {
-  const head = key.split('.')[0];
-  return (
-    {
-      tutorial: 'Tutorials and guides',
-      glossary: 'Glossary',
-      role: 'Characters',
-      tips: 'Role tips',
-    }[head] ?? 'Interface'
-  );
-}
 export function formatText(
   value: string,
   values: Record<string, string | number> = {},

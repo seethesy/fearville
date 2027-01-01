@@ -22,7 +22,7 @@ import type { GameView } from '@/lib/game/view';
 import { toneOf } from './bubble-picker-model';
 import { tileRoom } from './fit-name';
 import { RoleButton } from './role-button';
-import { useRoleName } from './role-text';
+import { roleLabel } from './role-text';
 import { RoleCounts, type RoleCount } from './role-counts';
 import { BalanceCard } from './balance-card';
 
@@ -82,7 +82,6 @@ export function RolePicker({
 }) {
   const actionFetch = useTableActions();
   const online = useTableOnline();
-  const nameOf = useRoleName();
   const all = inRoleOrder(scriptRoles(game.script), (r) => r.id);
   const { value, save, error } = useLiveSave<RoleSet>({
     saved: {
@@ -131,7 +130,7 @@ export function RolePicker({
       className="role-picker"
       aria-label="Role set"
       style={tileRoom([
-        ...all.map((r) => nameOf(r.id, r.name)),
+        ...all.map((r) => roleLabel(r.id, r.name)),
         ...CURSES.map((k) => k.name),
       ])}
     >

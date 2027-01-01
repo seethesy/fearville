@@ -387,3 +387,30 @@ void test('the AI games stay when an admin goes, without a word of who that was'
     f.sqlite.close();
   }
 });
+
+void test('an account with text editing rights is deleted, with its right and its drafts', async () => {
+  const f = fixture();
+  try {
+    await f.seed();
+    f.sqlite.exec(`
+      INSERT INTO accounts(id,name,email,created) VALUES ('other','Zoe','z@example.invalid',0);
+      INSERT INTO text_editors(account,granted,granted_by)
+        VALUES ('deleted',1,'other'),('other',1,'other');
+      INSERT INTO ui_text_drafts(key,value,editor,updated)
+        VALUES ('home.join','Mine','deleted',1),('home.create','Theirs','other',1);
+      INSERT INTO ui_text_versions(key,value,at,admin) VALUES ('home.join','Live',1,'deleted');`);
+    await deleteAccountData(f.db, 'deleted');
+    const rows = (query: string) =>
+      f.sqlite
+        .prepare(query)
+        .all()
+        .map((r) => Object.values(r)[0]);
+    assert.deepEqual(rows('SELECT id FROM accounts'), ['other']);
+    assert.deepEqual(rows('SELECT account FROM text_editors'), ['other']);
+    assert.deepEqual(rows('SELECT key FROM ui_text_drafts'), ['home.create']);
+    // A version is official text, not the account's own, and cannot change.
+    assert.deepEqual(rows('SELECT value FROM ui_text_versions'), ['Live']);
+  } finally {
+    f.sqlite.close();
+  }
+});

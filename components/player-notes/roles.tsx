@@ -8,7 +8,7 @@ import { roleTypeLine } from '@/components/bubble-picker-model';
 import { FitName, tileRoom } from '@/components/fit-name';
 import { RoleIcon } from '@/components/role-icon';
 import { RoleTipsList } from '@/components/role-tips';
-import { RoleAbility, useRoleName } from '@/components/role-text';
+import { RoleAbility, roleLabel } from '@/components/role-text';
 import { Sheet } from '@/components/ui/sheet';
 import { inRoleOrder } from '@/lib/game/role-order';
 import { rolesWith } from '@/lib/game/types';
@@ -47,7 +47,6 @@ export function NotesRoles({
     ]),
     (r) => r.id,
   );
-  const nameOf = useRoleName();
   const [filter, setFilter] = useState<number[]>([]);
   // Roles marked since the filter was last changed: they stay in sight, so
   // a tile never leaves from under the finger.
@@ -68,7 +67,7 @@ export function NotesRoles({
   return (
     <div
       className="notes-roles"
-      style={tileRoom(roles.map((r) => nameOf(r.id, r.name)))}
+      style={tileRoom(roles.map((r) => roleLabel(r.id, r.name)))}
     >
       <h2 className="sr-only">Roles</h2>
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A row of buttons, not form fields. */}
@@ -105,7 +104,7 @@ export function NotesRoles({
               <div className="role-tiles fit-tiles is-four">
                 {listed.map((r) => {
                   const { value, look, label } = lookOf(markOf(notes, r.id));
-                  const name = nameOf(r.id, r.name);
+                  const name = roleLabel(r.id, r.name);
                   return (
                     <button
                       key={r.id}
@@ -134,7 +133,7 @@ export function NotesRoles({
       {current && (
         <div className="panel notes-last-role">
           <p>
-            <strong>{nameOf(current.id, current.name)}</strong>
+            <strong>{roleLabel(current.id, current.name)}</strong>
             <span>{lookOf(markOf(notes, current.id)).label}</span>
           </p>
           <button
@@ -151,7 +150,7 @@ export function NotesRoles({
         <Sheet
           open={reading}
           onOpenChange={setReading}
-          title={nameOf(current.id, current.name)}
+          title={roleLabel(current.id, current.name)}
           lead={
             <span className="notes-role-lead">
               <RoleIcon role={current.id} tone="team" />

@@ -18,7 +18,7 @@ import { FitName, tileRoom } from './fit-name';
 import { GlossaryText } from './glossary-text';
 import { CurseIcon, RoleIcon } from './role-icon';
 import { RoleTipsList } from './role-tips';
-import { RoleAbility, RoleName, useRoleName } from './role-text';
+import { RoleAbility, RoleName, roleLabel } from './role-text';
 import { useReferenceNav } from './rules-navigation';
 import { RoleStrength } from './role-strength';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
@@ -67,9 +67,8 @@ export function look(anchor: string) {
 
 /** The name of a role or curse as plain words, as the page shows it. */
 function useWordOf() {
-  const nameOf = useRoleName();
   return ({ id, word, curse }: { id: string; word: string; curse: boolean }) =>
-    curse ? word : nameOf(id, word);
+    curse ? word : roleLabel(id, word);
 }
 
 function RoleTile({ anchor }: { anchor: string }) {

@@ -27,19 +27,15 @@ Enter `help` for the authoritative registry and argument syntax. Account argumen
 | `kick <account> [code]`                             | Remove from one table or all tables                                                                                                                                                                                                               |
 | `endgame <code>`                                    | Administrative cancellation without winner rewards                                                                                                                                                                                                |
 | `storyteller <code> <account>`                      | Revoke the prior host's credentials and save a host seat for the replacement account                                                                                                                                                              |
-| `text history <key>`, `text revert <key> <version>` | Inspect recent versions or publish a previous version as a new version                                                                                                                                                                            |
-| `editors`, `editor grant/revoke <account>`          | List, add or remove the trusted accounts that may edit and publish official text ([ui-text.md](ui-text.md))                                                                                                                                       |
 | `testers`, `tester grant/revoke <account>`          | List, add to or take out of the closed test in which the AI Storyteller may read public claims ([public-claims.md](public-claims.md)). Revoking stops the reading at every table the account sits at                                              |
 
 Ban, reset and endgame first show the proposed change. Confirmation uses a five-minute, single-use token bound to the admin session, command and previewed state. If the target changes, preview again. The console supports Up/Down command history and retains responses during the session. Privileged accounts cannot be moderation or progression targets.
 
 Removing an active player uses the engine's departed-player semantics, clears pending choices and the current Rite, and invalidates saved rewind snapshots. Removing the host cancels the game. Storyteller transfer removes the incoming account's active player seat if necessary; the new host resumes through saved lobbies. Neutral notices describe administrative intervention without exposing command details.
 
-## Audit and text editing
+## Audit
 
-Successful command mutations and their audit entry commit in the same D1 transaction. Failed audit insertion rolls back the mutation. Accepted command errors and confirmation previews are also recorded. Authentication failures are rejected before command execution. Database triggers prevent updating or deleting audit and text-version rows. Audit filters support action, target and date range, with 100-row pages. Treat audit contents as privileged account data and retain database backups under the normal operational policy.
-
-Editing official text (what is editable, drafts, publishing, history, reverting and how soon players see it) is described in [ui-text.md](ui-text.md). The admin account and the accounts given `editor grant` can do it. The editor displays the most recent 200 versions of a text; an older known version ID can still be reverted using the console. The public endpoint exposes only registered current values and version numbers, never audit history or editor identities.
+Successful command mutations and their audit entry commit in the same D1 transaction. Failed audit insertion rolls back the mutation. Accepted command errors and confirmation previews are also recorded. Authentication failures are rejected before command execution. Database triggers prevent updating or deleting audit rows. Audit filters support action, target and date range, with 100-row pages. Treat audit contents as privileged account data and retain database backups under the normal operational policy.
 
 ## Moderation queue
 
@@ -86,6 +82,6 @@ Logs stay until an admin deletes the game or removes them. **Remove logs** keeps
 
 ## Verification and release checks
 
-Run `npm run check` before committing. CI builds the Worker, runs every HTTP integration suite against isolated D1 and validates the Capacitor shell in `.github/workflows/mobile-ios.yml`. Admin integration uses an ephemeral Miniflare/D1 database with no deployed credentials or test-authentication endpoint; it covers provenance, privilege escalation, expired/revoked sessions, gameplay denial, confirmations, audit rollback, moderation, split-storage controls and text history.
+Run `npm run check` before committing. CI builds the Worker, runs every HTTP integration suite against isolated D1 and validates the Capacitor shell in `.github/workflows/mobile-ios.yml`. Admin integration uses an ephemeral Miniflare/D1 database with no deployed credentials or test-authentication endpoint; it covers provenance, privilege escalation, expired/revoked sessions, gameplay denial, confirmations, audit rollback, moderation, split-storage controls and reading the audit log.
 
 Real Google sign-in and device interaction are exercised on configured staging. Staging OAuth callbacks and provider secrets are set up as in [staging-sign-in-setup.md](staging-sign-in-setup.md). Do not apply local fixture scripts to production.

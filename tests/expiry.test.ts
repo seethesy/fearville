@@ -2,9 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { EXPIRING_TABLES, pruneExpired } from '../lib/runtime/expiry.ts';
-import { PUBLISHED_TEXT_MS } from '../lib/ui-text/published.ts';
-import { dropPublishedText, publishedText } from '../lib/ui-text/published.ts';
-import { UI_TEXT } from '../lib/ui-text/registry.ts';
 import { statRowsSql } from '../lib/feedback/report.ts';
 import { DEFAULT_AVATAR, normalizeAvatar } from '../lib/game/avatars.ts';
 import {
@@ -31,8 +28,7 @@ function seed(sqlite: Sqlite, table: string, values: Record<string, unknown>) {
   const row: Record<string, unknown> = {};
   for (const c of columns) {
     if (c.name in values) row[c.name] = values[c.name];
-    else if (/INT/i.test(c.type) && c.pk)
-      continue; // the database numbers it
+    else if (/INT/i.test(c.type) && c.pk) continue; // the database numbers it
     else if (c.notnull && c.dflt_value === null)
       row[c.name] = /INT|REAL/i.test(c.type) ? 0 : `${c.name}-${++filled}`;
   }
@@ -215,48 +211,6 @@ void test('adding the indexes to a database that already has rows keeps the rows
     .split('--> statement-breakpoint')
     .map((s) => s.replace(/^--.*$/gm, '').trim()))
     assert.match(statement, /^CREATE INDEX IF NOT EXISTS /);
-});
-
-void test('published UI text is read once per 30 seconds and again right after a change', async () => {
-  const { db, sqlite } = migratedD1();
-  const [key, other] = Object.keys(UI_TEXT);
-  let reads = 0;
-  const counting = {
-    prepare: (sql: string) => {
-      reads++;
-      return db.prepare(sql);
-    },
-  } as unknown as D1Database;
-  const publish = (k: string, value: string) =>
-    seed(sqlite, 'ui_text_versions', { key: k, value });
-  dropPublishedText();
-  publish(key, 'first');
-  publish('not-a-registered-text', 'ignored');
-
-  const first = await publishedText(counting, 1000);
-  assert.equal(first[key].value, 'first');
-  assert.deepEqual(Object.keys(first), [key]);
-  assert.equal(reads, 1);
-
-  // Published elsewhere: this isolate keeps its answer until it is 30 s old.
-  publish(key, 'second');
-  assert.equal(
-    (await publishedText(counting, 1000 + PUBLISHED_TEXT_MS - 1))[key].value,
-    'first',
-  );
-  assert.equal(reads, 1);
-  const later = await publishedText(counting, 1000 + PUBLISHED_TEXT_MS);
-  assert.equal(later[key].value, 'second');
-  assert.ok(later[key].version > first[key].version);
-  assert.equal(reads, 2);
-
-  // Published here: the kept answer is dropped at once.
-  publish(other, 'third');
-  dropPublishedText();
-  const fresh = await publishedText(counting, 1001 + PUBLISHED_TEXT_MS);
-  assert.equal(fresh[other].value, 'third');
-  assert.equal(reads, 3);
-  dropPublishedText();
 });
 
 void test('feedback statistics read only the form and the answers', async () => {
