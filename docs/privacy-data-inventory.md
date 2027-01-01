@@ -71,6 +71,10 @@ Tables that hold no personal data: `cosmetics` (the shop catalogue), `puzzle_gen
 
 Answers to feedback and bug report forms (`feedback_submissions`: star ratings, choices, free text, optional contact email in bug reports), with the account id or an anonymous random guest id, app version and platform. Bug reports also keep public table details (code, phase, day/night, script, player count) and client diagnostics (build, OS, connection, request ids). Never roles, alignments, notes or chat. Kept with no time limit; an account's submissions are deleted with the account, a guest's stay under the anonymous id. Store forms: User content (Customer support, Other user content), Contact info (Email, optional).
 
+### Email to support
+
+The [support page](../app/support/page.tsx) names an address anyone can write to. What they send (their address and message) stays in that mailbox, outside the app: no code reads it, and deleting an account does not reach it. Apple's answers below cover only what the app collects.
+
 ## Apple's App Privacy answers
 
 What to enter in App Store Connect under **App Privacy**, and what

@@ -140,6 +140,7 @@ export function HubShell({
         <footer className="shell-footer">
           <AppLink href="/privacy">Privacy</AppLink>
           <AppLink href="/terms">Terms</AppLink>
+          <AppLink href="/support">Support</AppLink>
         </footer>
       }
     >

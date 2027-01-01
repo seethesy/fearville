@@ -86,7 +86,9 @@ export default function Privacy() {
           stored with the app’s hosting provider. No advertising, no tracking
           across apps or websites, and no data is sold or shared for others’
           purposes. Network addresses are processed for rate limiting and kept
-          in hashed form for about two minutes.
+          in hashed form for about two minutes. If you write to the address on
+          the <AppLink href="/support">support page</AppLink>, your email stays
+          in that mailbox so that we can answer you.
         </p>
         <h2>Retention</h2>
         <p>

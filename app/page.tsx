@@ -69,6 +69,7 @@ export default function Home() {
       <footer className="shell-footer play-footer">
         <AppLink href="/privacy">Privacy</AppLink>
         <AppLink href="/terms">Terms</AppLink>
+        <AppLink href="/support">Support</AppLink>
       </footer>
     </div>
   );
