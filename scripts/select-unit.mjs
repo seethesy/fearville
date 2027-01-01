@@ -79,6 +79,10 @@ export const READS = {
   'tests/no-native-select.test.ts': ['app/', 'components/'],
   'tests/online-reports.test.ts': ['drizzle/'],
   'tests/part-store.test.ts': ['drizzle/'],
+  'tests/privacy-manifest.test.ts': [
+    'docs/privacy-data-inventory.md',
+    'mobile/ios/App/App/PrivacyInfo.xcprivacy',
+  ],
   'tests/puzzle-motion.test.ts': [
     'app/styles/motion.css',
     'components/rite/escape-scene.ts',
