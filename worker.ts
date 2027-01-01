@@ -3,7 +3,8 @@ import { appleAppSiteAssociation } from './lib/mobile/apple-association';
 import { runtimeEnvironment, environmentHeaders } from './lib/runtime/config';
 import { GET as tableSocket } from './app/api/table/socket/route';
 import { each } from './lib/runtime/cron';
-import { pruneExpired } from './lib/runtime/expiry';
+import { table } from './lib/game/table-client';
+import { lookAtTables, pruneExpired } from './lib/runtime/expiry';
 import { keepQueue } from './lib/ai-games/objects';
 import { rescore } from './lib/ai-games/rescore';
 export { EnvironmentProbe } from './lib/runtime/probe';
@@ -44,15 +45,19 @@ const worker = {
       bindings,
     );
   },
-  // The cron trigger in wrangler.jsonc: delete rows that have lapsed, see that
-  // the queue of AI games moves, then carry on with saved AI games that need a
-  // new score.
+  // The cron trigger in wrangler.jsonc: delete rows that have lapsed, have
+  // live tables look whether everyone has left them, see that the queue of AI
+  // games moves, then carry on with saved AI games that need a new score.
   async scheduled(
     _controller: ScheduledController,
     bindings: Cloudflare.Env,
   ): Promise<void> {
     await each(
       () => pruneExpired(bindings.DB, Date.now()),
+      () =>
+        lookAtTables(bindings.DB, Date.now(), (code) =>
+          table(code).lookIfLeft(code),
+        ),
       () => keepQueue(bindings.DB, Date.now()),
       () => rescore(bindings.DB),
     );

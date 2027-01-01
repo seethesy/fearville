@@ -11,6 +11,7 @@ import {
   withdrawConsent,
 } from '../storyteller/director.ts';
 import { closeListening, silenceVoice } from '../online.ts';
+import { Presence, presenceWake } from './presence.ts';
 import { endAllVoice, nextEnd, owedEnds } from './voice.ts';
 import type { Actor, Game } from '../types';
 import { type TableContext, TABLE_RETENTION } from './context.ts';
@@ -216,6 +217,8 @@ export async function scheduleMethod(this: TableContext): Promise<void> {
     await this.ctx.storage.setAlarm(
       Math.min(
         this.meta.retainAt,
+        // When everyone has left, the end of the countdown.
+        presenceWake(this, Date.now()),
         nextDeadline(this.game!, this.meta.timerThrough ?? 0) ??
           this.meta.retainAt,
         // An automatic game's next server turn, when it is due on the clock.
@@ -238,6 +241,7 @@ export async function destroyMethod(this: TableContext): Promise<void> {
   await this.ctx.storage.deleteAlarm();
   await this.ctx.storage.deleteAll();
   this.parts = new ObjectParts(this.ctx.storage);
+  this.presence = new Presence(this.ctx.storage);
   this.game = undefined;
   this.meta = undefined;
   this.signals.clear();

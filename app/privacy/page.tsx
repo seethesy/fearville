@@ -97,7 +97,9 @@ export default function Privacy() {
           history.
         </p>
         <p>
-          Seat credentials and sign-in sessions expire after 30 days.
+          A table is deleted, with its private notes and messages, 30 minutes
+          after everyone has left it, or after 3 hours while its game is in
+          progress. Seat credentials and sign-in sessions expire after 30 days.
           Invitations expire after 24 hours. A puzzle you leave unfinished is
           deleted 30 days after you last played it. Account data is kept while
           the account exists. Finished-game records are kept for other players’

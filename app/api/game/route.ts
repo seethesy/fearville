@@ -1,7 +1,5 @@
-import { database } from '@/db';
-import { authMember, limitTableAction } from '@/lib/game/store';
-import { json, errorResponse, checkOrigin, hash, tokenOf } from '@/lib/http';
-import { LOBBY_CLOSED, wasClosed } from '@/lib/game/closures';
+import { authMember, closedSeat, limitTableAction } from '@/lib/game/store';
+import { json, errorResponse, checkOrigin } from '@/lib/http';
 import { requireThat } from '@/lib/game/engine';
 import { tableView } from '@/lib/game/visible-view';
 import { table } from '@/lib/game/table-client';
@@ -9,7 +7,7 @@ import { povViewer } from '@/lib/game/pov';
 export async function GET(r: Request) {
   try {
     const { actor, code } = await authMember(r);
-    const { game, version } = await table(code).read(code, actor);
+    const { game, version } = await table(code).read(code, actor, true);
     const viewer = povViewer(
       game,
       actor,
@@ -27,20 +25,11 @@ export async function GET(r: Request) {
       ),
     );
   } catch (e) {
-    // Tell a seated player that the lobby closed rather than that
+    // Tell a seated player that the table closed rather than that
     // their credential expired. `reason` is additive; `error` stays readable.
-    if (e instanceof Error && e.message === 'AUTH' && (await closedFor(r)))
-      return json({ error: LOBBY_CLOSED, reason: 'lobbyClosed' }, 401);
-    return errorResponse(e, r);
-  }
-}
-async function closedFor(r: Request) {
-  const token = tokenOf(r);
-  if (!token || token.length > 200) return false;
-  try {
-    return await wasClosed(database(), await hash(token), Date.now());
-  } catch {
-    return false;
+    const closed =
+      e instanceof Error && e.message === 'AUTH' && (await closedSeat(r));
+    return closed ? json(closed, 401) : errorResponse(e, r);
   }
 }
 export async function POST(r: Request) {

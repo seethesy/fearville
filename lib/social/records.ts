@@ -290,6 +290,30 @@ export async function syncResult(
     await voidResult(db, g.code, started, version);
 }
 
+/**
+ * The recaps of recorded games that only the table still holds, as statements
+ * that write them to their records. For a table that is about to be deleted:
+ * without them those games would lose their detail.
+ */
+export async function missingRecaps(
+  db: D1Database,
+  g: Game,
+): Promise<D1PreparedStatement[]> {
+  if (!g.recaps?.length) return [];
+  const { results } = await db
+    .prepare('SELECT id FROM games WHERE code=? AND recap IS NULL')
+    .bind(g.code)
+    .all<{ id: string }>();
+  const missing = new Set(results.map((row) => row.id));
+  return g.recaps
+    .filter((recap) => missing.has(recap.id))
+    .map((recap) =>
+      db
+        .prepare('UPDATE games SET recap=? WHERE id=? AND recap IS NULL')
+        .bind(JSON.stringify(recap), recap.id),
+    );
+}
+
 // Guest seats acquire their existing XP/history when attached, once only.
 // A game the AI Storyteller ran never acquires a Storyteller this way.
 export async function linkSeatRecords(db: D1Database, account: string) {

@@ -103,10 +103,68 @@ object restores from its own storage only; the D1 copy it diffs
 against, so only changed parts are written, is read when the next projection
 runs.
 
-Explicit lobby deletion clears the object immediately. Mutation activity
-refreshes a 30-day retention deadline; an alarm deletes abandoned or ended
-tables and their D1 index after that period. Reads do not extend retention.
+Explicit lobby deletion clears the object immediately. Every other table is
+deleted once everyone has left it ([below](#a-table-that-everyone-has-left)).
 Finished account records survive table deletion.
+
+### A table that everyone has left
+
+A table is open while the page of a player or the Storyteller has it open: by a
+socket, a hibernated one included, or by asking `GET /api/game` (or the Rite's
+route) or acting over HTTP while it has none. An admin who watches does not
+count, the home page asking for its seat (`GET /api/session`) does not, and
+nothing the table does by itself does: a timer, a Night Rite turn, a turn of the
+AI Storyteller. The time runs from the moment the last page closed its
+connection, or from the last request of a page without one.
+
+| The table                                      | Is deleted after         |
+| ---------------------------------------------- | ------------------------ |
+| A lobby, or a finished game                    | 30 minutes (`LEFT_IDLE`) |
+| A game in progress, whoever or whatever runs it | 3 hours (`LEFT_GAME`)   |
+
+Opening the table stops the countdown, and the next one starts from the
+beginning. Timers go on meanwhile, so an AI Storyteller's game can end with
+nobody there: it then has 30 minutes from its end, within its 3 hours
+(`goneAt`).
+
+`lib/game/table-object/presence.ts` keeps one row in the object's storage, apart
+from the game's parts (table `presence`): the last moment somebody was known to
+be there, and whether a page was connected then. It is written when the first
+page connects, when the last one goes, and at most once in 45 seconds
+(`ASKED_LATELY`) for pages that ask over HTTP, however many they are; between
+writes the exact time is in memory. An object that left memory therefore counts
+from at most 45 seconds before the last request, and to the second after a
+closed connection. Reading the table still changes no version and no part.
+
+- **The alarm** is also set for the end of the countdown. While a page is
+  connected the object looks again every 5 minutes (`LOOK_AGAIN`): a restart
+  (a deploy, say) can end connections without a close event, and the time they
+  ended is then unknown. The countdown starts when the table notices, so it is
+  never early, and at most 5 minutes late when none of the pages comes back.
+- **Deleting** (`left.ts`) first writes what the table still owes D1: the
+  projection, pending results, a finished game's record if it somehow has none
+  and a recap that only the table holds. While D1 refuses, the table stays.
+  One D1 batch then records the closure and deletes the session with its seats,
+  credentials, parts, snapshots, invitations and rated-game locks, and the
+  object ends its voice rooms, closes what is connected (an admin's page) and
+  deletes its storage.
+- **The closure** (`lib/game/closures.ts`) lets every old credential, the
+  Storyteller's included, and the table's code be told why it is gone:
+  `GET /api/game` and `GET /api/session` answer 401 with
+  `reason: 'everyoneLeft'`, and the preview of an invite link answers 404 with
+  the same sentence. It lasts as long as the last credential would have.
+- **The hourly cleanup** (`lookAtTables` in `lib/runtime/expiry.ts`) asks up to
+  100 tables of D1, chosen at random, to look for themselves (`lookIfLeft`). It
+  finds tables whose object holds no mark yet, or whose alarm was lost. A table
+  without a mark is never deleted at once: nobody can say when it was left, so
+  its countdown starts then.
+- **After 30 days without a change** the alarm reads the seats of the connected
+  pages again and closes those whose credential has lapsed (`retainAt`), so a
+  forgotten page cannot keep a table for good.
+
+`isHere(table, seat)` in `presence.ts` says whether a seat has the table open
+now on any device. An admin's AI games have no visitors and are not deleted this
+way: a run's object holds no table and D1 no session for it.
 
 `npm run check` covers storage size, Unicode snapshot recovery and operation
 serialization. CI's HTTP suites use Miniflare with a SQLite Durable Object
@@ -116,7 +174,7 @@ simultaneous votes and 19 accepted Rite/chat commands.
 Night-choice expiry, optional Rite deadlines and the phase timers of a table
 the server runs use one alarm scheduled to the earliest pending deadline. A
 phase with a human Storyteller waits at 0:00 for them, so its deadline sets no
-alarm. GET does not tick or save.
+alarm. GET does not tick or save the game.
 Alarm processing catches up expired phases and turns, commits and schedules
 the next deadline; a persisted clock watermark prevents repeatedly waking
 for a view-only expiry. Failed D1 synchronization also schedules a retry.

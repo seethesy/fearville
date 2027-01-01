@@ -828,8 +828,10 @@ code; it is never forced and never handed to a human Storyteller.
   `ABANDON_AFTER_MS` (24 hours from when it began; a reopened choice
   window does not extend it) ends the same way through `abandonGame`,
   with its own neutral message. `directorWake` asks for the alarm at that
-  time, so an abandoned table needs nobody to open it. A game that is not
-  stopped is never given up, however long it takes.
+  time, so a stopped game needs nobody to act. A game that is not
+  stopped is never given up, however long it takes. Both hold while somebody
+  has the table open; one that everyone has left is deleted like any other
+  ([realtime.md](realtime.md#a-table-that-everyone-has-left)).
 - **Without the organizer.** If the organizer has left, nobody can retry
   or cancel and no seat is offered either: the stop waits for the missing
   seats, who can still answer or ask for more time, or for the bound.

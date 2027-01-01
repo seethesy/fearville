@@ -19,6 +19,11 @@ export type TableMeta = {
    */
   revised?: number;
   created: number;
+  /**
+   * When the pages still connected are checked against their seats again, if
+   * nothing changes before. How long a table that was left stays is not in
+   * here: see `table-object/presence.ts`.
+   */
   retainAt: number;
   timerThrough?: number;
   receipts?: Record<string, Omit<ActionAck, 'data' | 'serverNow'>[]>;

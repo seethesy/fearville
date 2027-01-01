@@ -40,7 +40,7 @@ import {
   tableNotice,
 } from '@/lib/game/storyteller/table';
 import { SCRIPTS, type RoleScript } from '@/lib/game/types';
-import { auth, read, authenticatedRead } from '@/lib/game/store';
+import { auth, authenticatedRead, closedSeat, read } from '@/lib/game/store';
 import {
   hash,
   cookieName,
@@ -86,7 +86,10 @@ export async function GET(r: Request) {
       phase: game.phase,
     });
   } catch (e) {
-    return errorResponse(e, r);
+    // A home page opened before its table closed still offers the way back.
+    const closed =
+      e instanceof Error && e.message === 'AUTH' && (await closedSeat(r));
+    return closed ? json(closed, 401) : errorResponse(e, r);
   }
 }
 export async function POST(r: Request) {

@@ -1,5 +1,6 @@
 import { database } from '@/db';
 import { accountAuth, requirePlayerRequest } from '@/lib/accounts/service';
+import { TABLE_LEFT, wasLeft } from '@/lib/game/closures';
 import {
   NO_TABLE,
   previewTable,
@@ -25,7 +26,13 @@ export async function GET(r: Request) {
     const code = tableCode(new URL(r.url).searchParams.get('code'));
     const table = code ? await openTable(code) : null;
     const preview = table && previewTable(table, await heldSeats(r, code));
-    if (!preview) throw new UserError(NO_TABLE, 404);
+    if (!preview)
+      throw new UserError(
+        !table && code && (await wasLeft(database(), code, Date.now()))
+          ? TABLE_LEFT.error
+          : NO_TABLE,
+        404,
+      );
     return json(preview satisfies TablePreview);
   } catch (e) {
     return errorResponse(e, r);

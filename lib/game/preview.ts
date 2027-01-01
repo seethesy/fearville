@@ -12,7 +12,10 @@ import {
 import { hostBackdrop, hostPicture } from './avatars.ts';
 import { tableNotice, type TableNotice } from './storyteller/table.ts';
 
-/** One answer for a code nobody uses, a closed table and a finished one. */
+/**
+ * One answer for a code nobody uses, a lobby its Storyteller closed and a
+ * finished game. Only a table that everyone had left says so (`closures.ts`).
+ */
 export const NO_TABLE = 'No open table has that code. Check it and try again.';
 export const STARTED = 'This game has already started.';
 

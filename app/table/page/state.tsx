@@ -5,6 +5,7 @@ import { useAccount } from '@/components/hub/account-context';
 import { useKeepAwake } from '@/hooks/use-keep-awake';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { noteTable } from '@/lib/crash-reports/client';
+import type { Closure } from '@/lib/game/closures';
 import { newestView } from '@/lib/game/live';
 import type { GameView } from '@/lib/game/view';
 import type { Control, SetupStep } from '@/lib/game/types';
@@ -44,8 +45,8 @@ export function useTableState() {
     [error, setError] = useState(''),
     [connectionError, setConnectionError] = useState(''),
     [authError, setAuthError] = useState(false),
-    // The server said this credential's lobby was closed.
-    [lobbyClosed, setLobbyClosed] = useState(false),
+    // Why the server said this credential's table was closed, if it did.
+    [closure, setClosure] = useState<Closure['reason']>(),
     [online, setOnline] = useState(true),
     [now, setNow] = useState(() => Date.now()),
     [offset, setOffset] = useState(0),
@@ -162,20 +163,20 @@ export function useTableState() {
           );
           const d = (await r.json()) as GameView & {
             error?: string;
-            reason?: string;
+            reason?: Closure['reason'];
           };
           if (number !== requestNumber.current) return;
           if (!r.ok) {
             if (r.status === 401) {
               setAuthError(true);
-              setLobbyClosed(d.reason === 'lobbyClosed');
+              setClosure(d.reason);
             }
             throw Error(d.error || 'Cannot connect to the table.');
           }
           applyGame(d);
           setOnline(true);
           setAuthError(false);
-          setLobbyClosed(false);
+          setClosure(undefined);
           setConnectionError('');
         } catch (e) {
           if (number !== requestNumber.current) return;
@@ -231,7 +232,7 @@ export function useTableState() {
       applyGame(incoming);
       setOnline(true);
       setAuthError(false);
-      setLobbyClosed(false);
+      setClosure(undefined);
       setConnectionError('');
     },
     [applyGame],
@@ -452,7 +453,7 @@ export function useTableState() {
   }
   return {
     authError,
-    lobbyClosed,
+    closure,
     connectionError,
     assignSeatRole,
     game,

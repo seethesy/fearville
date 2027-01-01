@@ -56,7 +56,8 @@ export async function openTable(
         .bind(a.credentialHash, code, a.id, Number(a.host), now + 1e12),
     ),
   ]);
-  await table(code).read(code, host);
+  // A table the server runs has no Storyteller.
+  await table(code).read(code, game.automatic ? first : host);
   return {
     code,
     /** The object, addressed afresh each time as every request does: one that
@@ -77,6 +78,15 @@ export async function openTable(
         const stored = new ObjectParts(state.storage).load();
         return stored && structuredClone(stored);
       }),
+    /** What the object keeps of who was there last: see `presence.ts`. */
+    mark: () =>
+      runInDurableObject(
+        table(code),
+        (_, state) =>
+          state.storage.sql
+            .exec<{ at: number; held: number }>('SELECT at,held FROM presence')
+            .toArray()[0],
+      ),
     /** When the object next wakes by itself. */
     wakesAt: () =>
       runInDurableObject(table(code), (_, state) => state.storage.getAlarm()),

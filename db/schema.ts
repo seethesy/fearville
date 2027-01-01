@@ -62,8 +62,9 @@ export const members = sqliteTable(
   },
   (t) => [index('idx_members_code').on(t.code)],
 );
-// Member credentials of lobbies the Storyteller closed, kept until
-// they would have expired so the table can say the lobby closed.
+// Member credentials of lobbies the Storyteller closed and of tables everyone
+// had left, and the codes of the latter, kept until they would have expired so
+// the table can say why it is gone. How a row is keyed: lib/game/closures.ts.
 export const lobbyClosures = sqliteTable(
   'lobby_closures',
   {

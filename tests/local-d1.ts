@@ -65,3 +65,17 @@ export function d1(sql: string): { results: Row[] }[] {
   );
   return JSON.parse(out.slice(out.indexOf('[')));
 }
+
+/**
+ * Runs the Worker's hourly cleanup once, as it would run `later` milliseconds
+ * from now: the clock stands there for it and for the live tables it looks at.
+ */
+export async function runCleanup(later = 0) {
+  const ran = await fetch(
+    new URL('/scheduled?later=' + later, process.env.CT_D1_URL),
+    { method: 'POST' },
+  );
+  const answer = await ran.text();
+  if (!ran.ok || (JSON.parse(answer) as Json).outcome !== 'ok')
+    throw Error('The cleanup failed: ' + answer);
+}

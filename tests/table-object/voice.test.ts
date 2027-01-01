@@ -6,6 +6,7 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { database } from '@/db';
 import { forgetFlags, upsertFlag } from '@/lib/flags/flags';
+import { LEFT_GAME } from '@/lib/game/table-object/presence';
 import type { VoiceDesk } from '@/lib/game/table-object/voice';
 import { newOnline, type Actor, type Command } from '@/lib/game/types';
 import type { VoiceAnswer } from '@/lib/voice/frames';
@@ -410,16 +411,22 @@ test('voice that is switched off for good is silent at once, and play goes on', 
   await first.act({ action: 'enterOwnHouse' });
 });
 
-test('a table that is deleted ends its voice', async () => {
+test('a table that is deleted ends the voice it still owes an end', async () => {
   const { table, notes } = await voiceTable();
   const first = await seat(table, table.first);
   const { speaker } = await first.join('square');
-  // Nobody has used it for the whole retention time.
+  // The last page goes while the voice service cannot be reached.
+  notes.down = true;
+  first.hangUp();
+  await until(async () => !(await table.mark()).held);
+  expect(notes.ended).toEqual([]);
+  notes.down = false;
   vi.useFakeTimers({
     toFake: ['Date'],
-    now: (await table.stored())!.meta.retainAt,
+    now: (await table.mark()).at + LEFT_GAME,
   });
   await runDurableObjectAlarm(table.stub);
+  expect(await table.stored()).toBeNull();
   await until(() => notes.ended.length === 1);
   expect(notes.ended).toEqual([speaker]);
 });

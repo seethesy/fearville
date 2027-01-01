@@ -6,6 +6,7 @@ import { database } from '@/db';
 import { hash, tokenOf } from '@/lib/http';
 import type { Actor, Command, Game } from './types';
 import type { ScopedUpdate } from './scoped-update';
+import { closureOf, type Closure } from './closures';
 import { table } from './table-client';
 import { isRated } from '@/lib/social/progression';
 import {
@@ -74,6 +75,19 @@ export async function auth(
   )
     throw Error('AUTH');
   return { actor, code };
+}
+/**
+ * Why the table of the credential that `auth` refused is gone, or null when
+ * it was not closed. Never throws: the refusal itself is the answer then.
+ */
+export async function closedSeat(r: Request): Promise<Closure | null> {
+  const token = tokenOf(r);
+  if (!token || token.length > 200) return null;
+  try {
+    return await closureOf(database(), await hash(token), Date.now());
+  } catch {
+    return null;
+  }
 }
 export async function authenticatedRead(r: Request) {
   const { actor, code } = await authMember(r);
