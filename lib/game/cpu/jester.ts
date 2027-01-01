@@ -1,6 +1,7 @@
 // The chance that somebody is the Jester, who wins alone if they are
-// executed. It rests on what the whole table saw: a player who asks for the
-// vote, or who is careless with their claims, may want to be caught.
+// executed. It rests on what a player saw and heard of them: whoever asks for
+// the vote, or is careless with their claims, may want to be caught.
+import { known } from './hearing.ts';
 import { nameOfRole, rolesInScript, teamOf } from './lore.ts';
 import { isDead } from './record.ts';
 import { claimContradictions, townIssue } from './truth.ts';
@@ -86,16 +87,17 @@ function signs(
 
 /** How likely each other player is to be the Jester. */
 export function jesterRead(sight: Sight): JesterRead {
-  const { mind, open } = sight;
+  const { mind } = sight;
+  const open = known(sight);
   const others = open.seats.filter((s) => s.id !== mind.seat);
   const read: JesterRead = { chance: {}, why: {} };
   for (const { id } of others) read.chance[id] = 0;
-  const known = Object.keys(mind.glimpsed).find(
+  const seen = Object.keys(mind.glimpsed).find(
     (id) => mind.glimpsed[id] === 'jester',
   );
-  if (known) {
-    read.chance[known] = 1;
-    read.why[known] = 'I saw that they are the Jester';
+  if (seen) {
+    read.chance[seen] = 1;
+    read.why[seen] = 'I saw that they are the Jester';
     return read;
   }
   const inPlay = jesterInPlay(sight);

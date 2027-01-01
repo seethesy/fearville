@@ -58,9 +58,10 @@ const STYLE: Record<StyleId | 'custom', string> = {
     'Your own weights. They are scaled so that they add up to 100%, whatever you set.',
 };
 const ARCHETYPE: Record<Archetype, string> = {
-  Sleuth: 'Asks the most questions, and is slow to believe an accusation.',
+  Sleuth:
+    'Asks the most questions, takes people aside the most, and is slow to believe an accusation.',
   Leader:
-    'Talks the most, says their role from the first day and is the readiest to nominate.',
+    'Talks the most and mostly to everybody, says their role from the first day and is the readiest to nominate.',
   Follower:
     'Believes accusations the most, votes with the others and seldom nominates.',
   Quiet: 'Speaks little, and is slow to nominate or to vote for an execution.',

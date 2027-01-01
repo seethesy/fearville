@@ -62,7 +62,7 @@ function evilClashes(dealt, events) {
   );
   const claims = new Map();
   for (const e of events)
-    if (e.type === 'say' && evil.has(e.seat) && e.claim) {
+    if (e.type === 'say' && evil.has(e.seat) && e.claim && !e.room) {
       if (e.claim.kind === 'role') claims.set(e.seat, e.claim.role);
       else if (e.claim.kind === 'result' && !claims.has(e.seat))
         claims.set(e.seat, e.claim.result.ability);

@@ -7,6 +7,7 @@ import {
   roleToday,
 } from '../game/cpu/day.ts';
 import { bluffScore } from '../game/cpu/bluff.ts';
+import { answerDecision, placeDecision } from '../game/cpu/company.ts';
 import { drawsFor } from '../game/cpu/draw.ts';
 import { remember } from '../game/cpu/hunch.ts';
 import { nameOfRole } from '../game/cpu/lore.ts';
@@ -19,7 +20,7 @@ import { claimKey, sentence } from '../game/cpu/talk-text.ts';
 import { tellOf } from '../game/cpu/tells.ts';
 import { talkDecision, type Moment as Talk } from '../game/cpu/talk.ts';
 import { suspects, think, type Thought } from '../game/cpu/think.ts';
-import type { Claim, Draw, Mind, Sight } from '../game/cpu/types.ts';
+import type { Claim, Draw, Mind, Room, Sight } from '../game/cpu/types.ts';
 import { eligibleVoters } from '../game/engine.ts';
 import { pendingDeath } from '../game/hms.ts';
 import { waitingClaims } from '../game/rules/shared.ts';
@@ -29,16 +30,18 @@ import { view, type GameView } from '../game/view.ts';
 import { winningSide, type WinningSide } from '../game/winner.ts';
 import { UserError } from '../http/response.ts';
 import { attempt } from './breaker.ts';
-import { inspect, leaks } from './checks.ts';
+import { inspect, leaks, overheard } from './checks.ts';
 import {
   weighed,
   type CheckName,
   type EventBody,
   type MatchEvent,
 } from './events.ts';
+import { answers, enter, leave, roomFor, roomOf, whisper } from './rooms.ts';
 import {
   copyOf,
   STARTS_AT,
+  upToDate,
   type Act,
   type Engine,
   type Match,
@@ -79,7 +82,7 @@ export class Moment {
   private m: Match;
   private engine: Engine;
   constructor(m: Match, engine: Engine) {
-    this.m = m;
+    this.m = upToDate(m);
     this.engine = engine;
   }
   private emit(body: EventBody) {
@@ -183,6 +186,9 @@ export class Moment {
     const before = m.game;
     const ballot = ballotEvent(before, game);
     if (ballot) this.emit(ballot);
+    // Every private conversation ends with Discovery.
+    if (before.phase === 'discovery' && game.phase !== 'discovery')
+      for (const room of m.open.rooms) this.parts(room, room.seats, true);
     m.game = game;
     // A match keeps its own account of what happened, so the one a recap is
     // made from need not grow with it.
@@ -484,6 +490,8 @@ export class Moment {
       case 'visit':
         return this.visit(act.seat, sight, thought, draw);
       case 'say':
+        if (this.m.game.phase === 'discovery')
+          return this.turn(act.seat, sight, thought, draw);
         return this.say(act.seat, sight, thought, draw);
       case 'nominate':
         return this.nominate(act.seat, sight, thought, draw);
@@ -542,14 +550,76 @@ export class Moment {
     );
   }
 
-  private say(seat: string, sight: Sight, thought: Thought, draw: Draw) {
+  // -------------------------------------------------- who talks to whom
+
+  /**
+   * A turn to speak in Discovery: where to be first, and then what to say
+   * there. The day begins at the open table, so somebody always speaks to
+   * everybody before anybody is taken aside.
+   */
+  private turn(seat: string, sight: Sight, thought: Thought, draw: Draw) {
+    const { m } = this;
+    const begun = m.open.spoken.some((s) => s.day === m.game.day);
+    if (begun) this.goes(seat, sight, thought, draw);
+    this.say(seat, sight, thought, draw, !begun);
+  }
+  private goes(seat: string, sight: Sight, thought: Thought, draw: Draw) {
+    const { m } = this;
+    const d = placeDecision(sight, thought, (l) => draw('place ' + l));
+    const place = d.value;
+    if (place.to === 'here') return;
+    const mine = roomOf(m, seat);
+    if (place.to === 'aside' && !this.agrees(place.seat, seat)) return;
+    if (mine) this.parts(mine, [seat]);
+    const room = roomFor(m, place);
+    if (!room) return;
+    this.emit({
+      type: 'join',
+      seat,
+      room: room.id,
+      with: [...room.seats],
+      ...(place.to === 'aside' && { begins: true }),
+      choice: weighed(d),
+    });
+    enter(m, room, seat);
+  }
+  /** Whether somebody goes along with the player who wants a word. */
+  private agrees(seat: string, by: string): boolean {
+    const sight = this.sight(seat);
+    const draw = drawsFor(
+      this.m.settings.seed,
+      `${seat}/${this.m.stretch}/asked by ${by}/${this.m.open.together.length}`,
+    );
+    const d = answerDecision(sight, think(sight), draw, by);
+    if (!d.value) this.emit({ type: 'refuse', seat, by, choice: weighed(d) });
+    return d.value;
+  }
+  private parts(room: Room, seats: readonly string[], over = false) {
+    leave(this.m, room, seats);
+    this.emit({
+      type: 'leave',
+      seats: [...seats],
+      room: room.id,
+      left: [...room.seats],
+      ...(over && { over: true }),
+    });
+  }
+
+  private say(
+    seat: string,
+    sight: Sight,
+    thought: Thought,
+    draw: Draw,
+    opens = false,
+  ) {
     const { m } = this;
     const moment: Talk = m.game.phase === 'defense' ? 'defense' : 'day';
     const plan =
       moment === 'defense' && sight.view.active
         ? voteDecision(asVoter(sight), thought, (l) => draw('plan ' + l))
         : null;
-    const d = talkDecision(sight, thought, draw, moment, plan);
+    const d = talkDecision(sight, thought, draw, moment, plan, opens);
+    const room = roomOf(m, seat);
     const claim = d.value;
     const honest = claim ? honestly(claim, sight.mind) : undefined;
     const tell = claim ? tellOf(claim, sight, draw) : undefined;
@@ -558,18 +628,24 @@ export class Moment {
       seat,
       claim,
       text: claim ? sentence(claim, seat, (id) => this.name(id)) : '',
+      ...(room && {
+        room: room.id,
+        to: room.seats.filter((id) => id !== seat),
+      }),
       ...(honest !== undefined && { honest }),
       ...(tell && { tell }),
       choice: weighed(d),
     });
-    if (claim)
-      m.open.spoken.push({
-        n: m.open.spoken.length + 1,
-        day: m.game.day,
-        by: seat,
-        claim,
-        ...(tell && { tell }),
-      });
+    if (!claim) return;
+    const said = { day: m.game.day, by: seat, claim, ...(tell && { tell }) };
+    if (!room) {
+      m.open.spoken.push({ n: m.open.spoken.length + 1, ...said });
+      return;
+    }
+    const line = whisper(m, room, said);
+    this.check('private', overheard(m, line).join(' '));
+    const label = `${seat} ${m.events} `;
+    answers(m, line, (l) => this.table(label + l));
   }
 
   private nominate(seat: string, sight: Sight, thought: Thought, draw: Draw) {

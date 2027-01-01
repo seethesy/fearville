@@ -412,6 +412,36 @@ const pact = (
     'Known to Evil only.',
   ].join(' '),
 });
+/** Who talks to whom in private. Everybody at the table can see that. */
+function together(
+  e: MatchEvent & { type: 'join' | 'refuse' | 'leave' },
+  { name }: Telling,
+): Omit<Entry, 'n' | 'at'> {
+  const entry = (who: string, did: string) =>
+    ({ kind: 'talk', who, did, said: '' }) as const;
+  if (e.type === 'join')
+    return {
+      ...entry(
+        name(e.seat),
+        e.begins
+          ? `takes ${listed(e.with.map(name))} aside.`
+          : `joins ${listed(e.with.map(name))}.`,
+      ),
+      choice: e.choice,
+    };
+  if (e.type === 'refuse')
+    return {
+      ...entry(name(e.seat), `will not talk to ${name(e.by)} in private.`),
+      choice: e.choice,
+    };
+  const who = listed(e.seats.map(name));
+  return e.over
+    ? entry(who, 'end their private talk.')
+    : entry(
+        who,
+        `leaves ${listed(e.left.map(name))}${e.left.length < 2 ? ', which ends their private talk' : ''}.`,
+      );
+}
 function saying(
   e: MatchEvent & { type: 'say' },
   { name, seat }: Telling,
@@ -423,14 +453,16 @@ function saying(
       : e.honest
         ? '(Honest)'
         : `(Lie: ${lie?.name} is the ${roleName(lie?.role ?? '')})`;
+  const to = e.to?.length ? ` to ${listed(e.to.map(name))} in private` : '';
   return {
     kind: 'talk',
     who: name(e.seat),
-    did: e.claim ? 'says:' : 'says nothing.',
+    did: e.claim ? `says${to}:` : `says nothing${to}.`,
     said: [
       e.text,
       honest,
-      e.tell && `Everybody can see that ${name(e.seat)} ${TELL_TEXT[e.tell]}.`,
+      e.tell &&
+        `${to ? 'They' : 'Everybody'} can see that ${name(e.seat)} ${TELL_TEXT[e.tell]}.`,
     ]
       .filter(Boolean)
       .join(' '),
@@ -475,6 +507,10 @@ function one(e: MatchEvent, t: Telling): Omit<Entry, 'n' | 'at'> | null {
         choice: e.choice,
       };
     }
+    case 'join':
+    case 'refuse':
+    case 'leave':
+      return together(e, t);
     case 'say':
       return saying(e, t);
     case 'pact':

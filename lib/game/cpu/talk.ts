@@ -1,8 +1,10 @@
 // What each player says. A turn to speak is one choice among claims, or
-// silence. Claims are data; talk-text.ts turns them into sentences. The AI
-// Storyteller is given none of this.
+// silence, for those who will hear it: the whole table, or the few who stand
+// together in private. Claims are data; talk-text.ts turns them into
+// sentences. The AI Storyteller is given none of this.
 import { inventResults, chooseBluff, lastNight, lies } from './bluff.ts';
 import { jesterFear, knowsTeam } from './day.ts';
+import { company, known, shared } from './hearing.ts';
 import { worthOf } from './night.ts';
 import { decide } from './hunch.ts';
 import { atLeast, goesOut, NIGHT, OPENS, WORTH } from './lore.ts';
@@ -17,6 +19,7 @@ import type {
   Draw,
   Learned,
   Option,
+  PublicRecord,
   Sight,
   Skill,
 } from './types.ts';
@@ -27,6 +30,12 @@ type Ctx = Sight & {
   thought: Thought;
   name: (id: string) => string;
   moment: Moment;
+  /** The others in the conversation, or null at the open table. */
+  others: string[] | null;
+  /** The table with everything this seat heard. */
+  record: PublicRecord;
+  /** The table with what everybody who listens now has heard, too. */
+  common: PublicRecord;
   dead: boolean;
   /** Said that somebody accused them, or asked them, today. */
   accused: boolean;
@@ -52,7 +61,7 @@ function story({ mind }: Pick<Sight, 'mind'>): {
   };
 }
 const saidBefore = (c: Ctx, claim: Claim) =>
-  c.open.spoken.some(
+  c.common.spoken.some(
     (s) => s.by === c.mind.seat && claimKey(s.claim) === claimKey(claim),
   );
 
@@ -133,7 +142,7 @@ function weightOf(c: Ctx, { result: r }: Learned): number {
 }
 function results(c: Ctx): Say[] {
   const { role, learned } = story(c);
-  const claimed = claimedRoles(c.open)[c.mind.seat] === role;
+  const claimed = claimedRoles(c.common)[c.mind.seat] === role;
   return learned.flatMap((l): Say[] => {
     const claim: Claim = { kind: 'result', night: l.night, result: l.result };
     if (saidBefore(c, claim)) return [];
@@ -153,7 +162,7 @@ function results(c: Ctx): Say[] {
         why = 'I made this up, so that nobody asks what I am.';
       // A story grows doubtful with every clash.
       if (atLeast(c.mind.cpu.skill, 'Skilled'))
-        score -= 0.25 * clashesWith(claim, c.mind.seat, c.open);
+        score -= 0.25 * clashesWith(claim, c.mind.seat, c.record);
     } else if (
       !claimed &&
       !c.dead &&
@@ -167,11 +176,13 @@ function results(c: Ctx): Say[] {
 }
 
 function accusing(c: Ctx): Say[] {
-  const { mind, thought, view, open } = c;
-  const today = open.spoken.filter(
+  const { mind, thought, view, common, others } = c;
+  const today = common.spoken.filter(
     (s) => s.day === view.day && s.by === mind.seat,
   );
+  // Nobody is named to their face.
   const fresh = (id: string) =>
+    !others?.includes(id) &&
     !today.some((s) => s.claim.kind === 'accuse' && s.claim.target === id);
   if (knowsTeam(c)) {
     const targets = suspects(thought.seems).filter(
@@ -227,10 +238,10 @@ function accusing(c: Ctx): Say[] {
 }
 
 function defending(c: Ctx): Say[] {
-  const { mind, thought, open, view } = c;
+  const { mind, thought, open, common, view } = c;
   const list: Say[] = [];
   const said = (target: string) =>
-    open.spoken.some(
+    common.spoken.some(
       (s) =>
         s.day === view.day &&
         s.by === mind.seat &&
@@ -255,7 +266,7 @@ function defending(c: Ctx): Say[] {
       ),
     );
   const accusedToday = new Set(
-    open.spoken.flatMap((s) =>
+    common.spoken.flatMap((s) =>
       s.day === view.day && s.claim.kind === 'accuse' && s.by !== mind.seat
         ? [s.claim.target]
         : [],
@@ -298,7 +309,7 @@ const DARES: Record<Skill, number> = {
 function daring(c: Ctx): Say[] {
   const claim: Claim = { kind: 'dare' };
   const { mind } = c;
-  if (c.dead || saidBefore(c, claim)) return [];
+  if (c.dead || c.others || saidBefore(c, claim)) return [];
   if (mind.role === 'jester')
     return [
       say(
@@ -323,9 +334,11 @@ function daring(c: Ctx): Say[] {
 }
 
 function asking(c: Ctx): Say[] {
-  const { mind, thought, open, view } = c;
+  const { mind, thought, record, common, view, others } = c;
   const night = lastNight(c);
-  const list = suspects(knowsTeam(c) ? thought.seems : thought.horror)
+  const list = (
+    others ?? suspects(knowsTeam(c) ? thought.seems : thought.horror)
+  )
     .filter((id) => !mind.mates.includes(id) && id !== mind.boss)
     .slice(0, 5);
   const base = 0.24 + STYLES[mind.cpu.archetype].asks;
@@ -333,7 +346,7 @@ function asking(c: Ctx): Say[] {
     const role = thought.claims[id];
     const about = role ? 'result' : 'role';
     if (role) {
-      const told = open.spoken.some(
+      const told = record.spoken.some(
         (s) =>
           s.by === id && s.claim.kind === 'result' && s.claim.night === night,
       );
@@ -342,7 +355,7 @@ function asking(c: Ctx): Say[] {
         (goesOut(role, night) || (NIGHT[role].once && night === 1));
       if (told || !acts) return [];
     }
-    const asked = open.spoken.some(
+    const asked = common.spoken.some(
       (s) =>
         s.day === view.day &&
         s.claim.kind === 'ask' &&
@@ -369,7 +382,7 @@ function planning(c: Ctx, plan: Decision<boolean | null> | null): Say[] {
   if (!target || !plan || plan.value === null || target === c.mind.seat)
     return [];
   const claim: Claim = { kind: 'vote', target, yes: plan.value };
-  const today = c.open.spoken.some(
+  const today = c.common.spoken.some(
     (s) =>
       s.day === c.view.day &&
       s.by === c.mind.seat &&
@@ -388,8 +401,10 @@ function planning(c: Ctx, plan: Decision<boolean | null> | null): Say[] {
 }
 
 /**
- * What the seat says when its turn to speak comes; null for silence. `plan`
- * is how it would vote on the open nomination as things stand.
+ * What the seat says when its turn to speak comes; null for silence. Whoever
+ * is in a private conversation speaks to those inside it. `plan` is how it
+ * would vote on the open nomination as things stand. `opens` is set for
+ * whoever speaks first on a day: somebody has to begin.
  */
 export function talkDecision(
   sight: Sight,
@@ -397,6 +412,7 @@ export function talkDecision(
   draw: Draw,
   moment: Moment,
   plan: Decision<boolean | null> | null = null,
+  opens = false,
 ): Decision<Claim | null> {
   if (lies(sight)) {
     chooseBluff(sight, draw);
@@ -404,18 +420,27 @@ export function talkDecision(
   }
   // Some days a Breaker says nothing at all.
   const silent = draw('silent') < 0.35;
-  return decide(sight, thought, draw, (s, t) => lines(s, t, moment, plan), {
-    odd: (o) => (o.value || !silent ? 0 : 0.7),
-  });
+  return decide(
+    sight,
+    thought,
+    draw,
+    (s, t) => lines(s, t, moment, plan, opens),
+    { odd: (o) => (o.value || !silent ? 0 : 0.7) },
+  );
 }
+/** Nobody takes somebody aside to say nothing. */
+const ASIDE = 0.2;
 function lines(
   sight: Sight,
   thought: Thought,
   moment: Moment,
   plan: Decision<boolean | null> | null,
+  opens: boolean,
 ): Say[] {
   const { mind, open, view } = sight;
-  const heard = open.spoken.filter(
+  const others = company(sight);
+  const common = { ...open, spoken: [...shared(sight, others)] };
+  const heard = common.spoken.filter(
     (s) => s.day === view.day && s.by !== mind.seat,
   );
   const to = (kind: Claim['kind'], about?: string) =>
@@ -430,6 +455,9 @@ function lines(
     ...sight,
     thought,
     moment,
+    others,
+    record: known(sight),
+    common,
     name: nameIn(open),
     dead: isDead(open, mind.seat),
     accused: to('accuse') || view.active?.target === mind.seat,
@@ -448,13 +476,19 @@ function lines(
   // when it is what they were told: they know then that it was false.
   if (atLeast(mind.cpu.skill, 'Expert'))
     options = options.filter(
-      (o) => !townIssue(o.value!, mind.seat, lastNight(sight), open),
+      (o) => !townIssue(o.value!, mind.seat, lastNight(sight), common),
     );
-  options.push({
+  const silence: Say = {
     value: null,
     label: 'nothing',
-    score: 0.62 - 0.35 * STYLES[mind.cpu.archetype].talk,
+    score: 0.62 - 0.35 * STYLES[mind.cpu.archetype].talk - (others ? ASIDE : 0),
     why: 'I would rather listen.',
-  });
-  return options;
+  };
+  // Whoever begins asks or accuses somebody. It is no reason to give away
+  // more about themselves than they meant to.
+  const begins = (o: Say) =>
+    o.score > silence.score ||
+    (o.value?.kind !== 'role' && o.value?.kind !== 'result');
+  if (opens && options.some(begins)) return options.filter(begins);
+  return [...options, silence];
 }

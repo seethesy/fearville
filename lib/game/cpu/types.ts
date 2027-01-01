@@ -114,7 +114,20 @@ export type Spoken = {
   by: string;
   claim: Claim;
   tell?: TellKind;
+  /**
+   * Everybody who was there, the speaker too, when it was said in private.
+   * Missing for what the whole table heard.
+   */
+  with?: string[];
 };
+/** A line said in private, as each of those inside remembers it. */
+export type Whispered = Spoken & {
+  with: string[];
+  /** How many lines the whole table had heard by then. */
+  after: number;
+};
+/** A private conversation that is going on. */
+export type Room = { id: number; seats: string[] };
 
 /** What everybody at the table knows for certain, kept as it happened. */
 export type PublicRecord = {
@@ -155,7 +168,12 @@ export type PublicRecord = {
     role: string;
     worked: boolean | null;
   }[];
+  /** What was said aloud. Nothing said in private is in here. */
   spoken: Spoken[];
+  /** Who stands together in private now, as everybody can see. */
+  rooms: Room[];
+  /** Who was seen together: everybody inside each time somebody came in. */
+  together: { day: number; seats: string[] }[];
 };
 
 /** What a CPU remembers of its own seat. */
@@ -185,6 +203,8 @@ export type Mind = {
   /** Roles seen in a Nightstalker's glimpse, by seat. */
   glimpsed: Record<string, string>;
   results: Learned[];
+  /** What was said in private while it was there, by itself too. */
+  heard: Whispered[];
   /** Its own night choices. */
   visits: { night: number; seats: string[]; role: string }[];
   /** Its messages are read up to here. */

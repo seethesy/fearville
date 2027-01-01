@@ -300,7 +300,8 @@ void test('a hunch says what kind it is, a tell is told as public and Evil’s p
       assert.equal(log.seats.find((s) => s.id === seat)!.side, 'evil');
     for (const e of only(log.events, 'say')) {
       const { said } = entries.get(e.n)!;
-      assert.equal(said.includes('Everybody can see that'), !!e.tell);
+      const seen = `${e.to ? 'They' : 'Everybody'} can see that`;
+      assert.equal(said.includes(seen), !!e.tell);
       if (e.tell) assert.ok(said.endsWith(`${TELL_TEXT[e.tell]}.`), said);
       if (e.tell) tells++;
     }
@@ -330,6 +331,30 @@ void test('a hunch says what kind it is, a tell is told as public and Evil’s p
     'slip',
   ]);
   assert.ok(tells > 10 && changed > 0, `${tells} tells, ${changed} named`);
+});
+
+void test('a log shows who talked to whom in private, and what was said there to whom', () => {
+  const [log] = logged(aiSettings('horrors', 8, 'aside'));
+  const entries = new Map(
+    entriesOf(log.seats, log.events).map((e) => [e.n, e]),
+  );
+  const name = (id: string) => log.seats.find((s) => s.id === id)!.name;
+  const markdown = markdownOf(log);
+  let lines = 0;
+  for (const e of log.events) {
+    const told = entries.get(e.n)!;
+    if (e.type === 'join')
+      for (const id of e.with) assert.ok(told.did.includes(name(id)), told.did);
+    if (e.type !== 'say' || !e.to || !e.claim) continue;
+    lines++;
+    assert.match(told.did, /^says to .+ in private:$/);
+    for (const id of e.to) assert.ok(told.did.includes(name(id)), told.did);
+    assert.ok(told.said.startsWith(e.text));
+    assert.ok(markdown.includes(`${told.did}** ${e.text}`), told.did);
+  }
+  assert.ok(lines > 10);
+  assert.match(markdown, /takes \w+ aside\./);
+  assert.match(markdown, /end their private talk\./);
 });
 
 void test('a game from before hunches opens, reads and downloads with its Randomness', async () => {

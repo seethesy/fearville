@@ -2,6 +2,7 @@
 // Horror and that it is Evil, with the reasons. Every piece of evidence is a
 // weight for or against a seat. How able a CPU is decides which kinds of
 // evidence it notices and how far it trusts them.
+import { daysTogether, known } from './hearing.ts';
 import { jesterRead } from './jester.ts';
 import { goesOut, isEvilRole, isVillager, nameOfRole, teamOf } from './lore.ts';
 import { apart, claimedRoles, diedOn, isDead, nameIn } from './record.ts';
@@ -473,9 +474,26 @@ const CROWD: Record<string, number> = {
   Sleuth: 0.7,
 };
 
+/**
+ * Who spends their time with whoever looks Evil. Everybody can see it and
+ * nobody knows what was said, so it is a slight hint and counts once.
+ */
+function companions(s: Scales) {
+  if (!s.use.doubt) return;
+  const suspected = Object.keys(s.evil).filter((id) => s.evil[id] > 0.8);
+  for (const id of Object.keys(s.evil)) {
+    const friend = suspected.find(
+      (x) => x !== id && daysTogether(s.record, id, x) > 1,
+    );
+    if (friend)
+      s.add(id, 0.06, 0.15, `often talks to ${s.name(friend)} alone`, true);
+  }
+}
+
 /** What the seat makes of the table as it now stands. */
 export function think(sight: Sight): Thought {
-  const { mind, open } = sight;
+  const { mind } = sight;
+  const open = known(sight);
   const others = open.seats.filter((p) => p.id !== mind.seat);
   const why: Record<string, Reason[]> = {};
   const evilCount = open.counts.haunts + open.counts.horrors;
@@ -512,6 +530,7 @@ export function think(sight: Sight): Thought {
         s.add(id, 0.2, 0.3, 'has not said what their role is', true);
   for (const t of noticed(open.spoken, mind.seat, mind.cpu.skill))
     s.add(t.seat, 0.6 * t.weight, t.weight, t.text, true);
+  companions(s);
   return settled(s, sight, why);
 }
 

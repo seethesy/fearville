@@ -1,6 +1,7 @@
 // The Voodoo Doctor's one curse: on whom, on which night and which curse. An
 // able player weighs the three together. Who can be chosen is on their own
 // card, and what anybody holds is no more than what was claimed or seen.
+import { heardBy } from './hearing.ts';
 import { atLeast, nameOfRole, UNKNOWN_WORTH, WORTH } from './lore.ts';
 import type { Thought } from './think.ts';
 import type { Draw, Sight } from './types.ts';
@@ -71,7 +72,7 @@ function fit(c: Ctx, id: string, curse: string): [number, string] {
     }
     case 'vengeful': {
       const wrong = new Set(
-        c.open.spoken.flatMap(({ by, claim }) =>
+        heardBy(c).flatMap(({ by, claim }) =>
           by === id &&
           claim.kind === 'accuse' &&
           claim.target !== c.mind.seat &&

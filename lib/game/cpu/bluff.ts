@@ -2,6 +2,7 @@
 // hold, and what they say it told them. An Expert tells nothing that
 // everybody at the table can see is untrue; less able players do not check.
 import { settle } from './draw.ts';
+import { known } from './hearing.ts';
 import {
   atLeast,
   goesOut,
@@ -85,7 +86,7 @@ function agreed(
  * teammate only holds in reserve, or a Good player's, beats a teammate's own.
  */
 function rolesLeft(
-  { mind, open }: Sight,
+  { mind, open }: Pick<Sight, 'mind' | 'open'>,
   usable: (role: string) => boolean,
   taken: (role: string) => boolean,
 ): string[] {
@@ -94,7 +95,7 @@ function rolesLeft(
     .filter((id) => isVillager(id) && usable(id));
   if (!mind.pact) return roles;
   const mates = Object.entries(mind.pact).filter(([id]) => id !== mind.seat);
-  const claims = claimedRoles(open);
+  const claims = claimedRoles(known({ mind, open }));
   const told = mates.map(([id]) => claims[id]);
   const first = mates.map(([, planned]) => planned[0]);
   const spare = mates.flatMap(([, planned]) => planned);
@@ -117,13 +118,14 @@ export function chooseBluff(sight: Sight, draw: Draw): void {
   const night = lastNight(sight);
   const usable = (role: string) =>
     !townIssue({ kind: 'role', role }, mind.seat, night, open);
-  const claims = claimedRoles(open);
+  const record = known(sight);
+  const claims = claimedRoles(record);
   const taken = (role: string) =>
     Object.keys(claims).some((id) => id !== mind.seat && claims[id] === role);
   const fits = (role: string) =>
     usable(role) && !(mind.pact && taken(role) && !claims[mind.seat]);
   if (mind.bluff && fits(mind.bluff)) return;
-  const said = open.spoken.some(
+  const said = record.spoken.some(
     (s) => s.by === mind.seat && s.claim.kind === 'role',
   );
   if (said && mind.bluff) return;
@@ -345,7 +347,8 @@ export function inventResults(
       );
     if (atLeast(mind.cpu.skill, 'Skilled'))
       for (const o of options.sort((a, b) => b.score - a.score).slice(0, 12))
-        o.score -= 0.3 * clashesWith(says(night, o.value), mind.seat, open);
+        o.score -=
+          0.3 * clashesWith(says(night, o.value), mind.seat, known(sight));
     if (!options.length) continue;
     mind.made.push({
       night,

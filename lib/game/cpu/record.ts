@@ -20,6 +20,8 @@ export function newRecord(view: OpenView): PublicRecord {
     ballots: [],
     declared: [],
     spoken: [],
+    rooms: [],
+    together: [],
   };
 }
 

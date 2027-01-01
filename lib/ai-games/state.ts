@@ -60,6 +60,17 @@ export type Match = {
   ending?: Ending;
 };
 
+/**
+ * A game that was stored before its players could talk in private goes on
+ * with nobody in a conversation and nothing heard in one.
+ */
+export function upToDate(m: Match): Match {
+  m.open.rooms ??= [];
+  m.open.together ??= [];
+  for (const mind of m.minds) mind.heard ??= [];
+  return m;
+}
+
 /** The game's own rules. A test puts a broken one in to see it caught. */
 export type Engine = {
   execute: typeof execute;
