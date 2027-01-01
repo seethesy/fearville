@@ -150,6 +150,10 @@ export type EventBody =
       /** Whether a claimed role or result is the one they have. False, too,
        * for an accusation whose reason they made up. */
       honest?: boolean;
+      /** Whom a Good player trusts as they share something in private, or keep
+       * it to themselves, and why they keep it. */
+      trusts?: string[];
+      keeps?: string;
       /** What the whole table could notice as they said it. */
       tell?: TellKind;
       choice: Weighed;

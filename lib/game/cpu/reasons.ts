@@ -3,7 +3,7 @@
 // the same reason are one reason.
 import { lastNight } from './bluff.ts';
 import { pickOne } from './draw.ts';
-import { daysTogether, heardBy } from './hearing.ts';
+import { daysTogether, facts, heardBy } from './hearing.ts';
 import { TELL_TEXT } from './tells.ts';
 import type { Scales, Thought } from './think.ts';
 import type {
@@ -68,7 +68,7 @@ export function groundKey(g: Ground): string {
 }
 
 /** Whether a result has nothing to hold against somebody. */
-function clears(r: Result, id: string): boolean {
+export function clears(r: Result, id: string): boolean {
   switch (r.ability) {
     case 'detective':
       return !r.yes || !r.seats.includes(id);
@@ -155,12 +155,12 @@ const HARD = ['watchman', 'tracker', 'judge'];
 export function accusations(s: Scales) {
   const { spoken } = s.record;
   const all = nothing();
-  for (const line of spoken) hear(all, s.me, line);
+  for (const line of s.facts) hear(all, s.me, line);
   const reads = (g: Ground & { kind: 'result' }) =>
     all.results
       .get(`${g.by} ${g.night}`)
       ?.some((r) => s.use.doubt || !HARD.includes(r.ability));
-  const worth = (by: string, g: Ground): number => {
+  const worth = (by: string, target: string, g: Ground): number => {
     switch (g.kind) {
       // The reason is somebody else's. Whoever goes along adds nothing to it.
       case 'voice':
@@ -172,18 +172,31 @@ export function accusations(s: Scales) {
         return reads(g)
           ? 0
           : s.use.results * Math.min(s.trust(g.by), s.trust(by));
+      case 'clash':
+        // Two stories told in private are seen only by whoever heard both.
+        if (!g.with && s.use.doubt && !s.clashing(target))
+          return 0.35 * s.trust(by);
+        return s.use.notice;
       default:
         // The able see all of this for themselves.
         return s.use.notice;
     }
   };
-  type Counted = { target: string; weight: number; text: string; g: Ground };
+  type Counted = { target: string; weight: number; by: string; g: Ground };
   const reasons = new Map<string, Counted>();
-  const seen = new Set<string>();
-  const first = (key: string) => !seen.has(key) && !!seen.add(key);
+  const given = new Set<string>();
+  const first = (key: string) => !given.has(key) && !!given.add(key);
+  /** Whether the seat knows of it by itself. If not, all it has is the word of
+   * whoever gave the reason. */
+  const seen = (target: string, g: Ground) =>
+    g.kind === 'result'
+      ? all.results.has(`${g.by} ${g.night}`)
+      : g.kind === 'clash' && !g.with
+        ? s.clashing(target)
+        : g.kind !== 'hunch';
   const sofar = nothing();
-  for (const line of spoken) {
-    hear(sofar, s.me, line);
+  for (const [i, line] of spoken.entries()) {
+    hear(sofar, s.me, s.facts[i]);
     const { by, claim } = line;
     if (by === s.me || !('target' in claim) || claim.target === by) continue;
     const { target } = claim;
@@ -207,13 +220,13 @@ export function accusations(s: Scales) {
       againstMe(s, by, g);
       continue;
     }
-    const weight = worth(by, g);
+    const weight = worth(by, target, g);
     if (weight > (reasons.get(key)?.weight ?? 0))
-      reasons.set(key, { target, weight, text: heardText(s, by, g), g });
+      reasons.set(key, { target, weight, by, g });
   }
-  for (const { target, weight, text, g } of reasons.values())
-    s.add(target, weight, weight, text, {
-      ground: g,
+  for (const { target, weight, by, g } of reasons.values())
+    s.add(target, weight, weight, heardText(s, by, g), {
+      ground: seen(target, g) ? g : { kind: 'voice', of: by },
       ...(g.kind !== 'result' && { slight: true }),
     });
 }
@@ -291,8 +304,7 @@ export function pretext(
   const real = ownGround(thought, target);
   if (real.kind !== 'hunch') return real;
   const own = mind.made.findLast(
-    ({ result }) =>
-      !VAGUE.includes(result.ability) && !clears(result, target),
+    ({ result }) => !VAGUE.includes(result.ability) && !clears(result, target),
   );
   return own ? { kind: 'result', by: mind.seat, night: own.night } : real;
 }
@@ -306,7 +318,7 @@ export function invented(
   g: Ground,
 ): boolean {
   const heard = nothing();
-  for (const line of heardBy({ mind, open }))
+  for (const line of facts(heardBy({ mind, open })))
     // What they said of their own night may be made up, too.
     if (line.by !== mind.seat || line.claim.kind !== 'result')
       hear(heard, mind.seat, line);

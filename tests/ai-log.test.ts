@@ -302,7 +302,7 @@ void test('a hunch says what kind it is, a tell is told as public and Evil’s p
       const { said } = entries.get(e.n)!;
       const seen = `${e.to ? 'They' : 'Everybody'} can see that`;
       assert.equal(said.includes(seen), !!e.tell);
-      if (e.tell) assert.ok(said.endsWith(`${TELL_TEXT[e.tell]}.`), said);
+      if (e.tell) assert.ok(said.includes(`${TELL_TEXT[e.tell]}.`), said);
       if (e.tell) tells++;
     }
     const markdown = markdownOf(log);

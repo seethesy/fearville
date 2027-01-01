@@ -465,6 +465,7 @@ function saying(
       honest,
       e.tell &&
         `${to ? 'They' : 'Everybody'} can see that ${name(e.seat)} ${TELL_TEXT[e.tell]}.`,
+      e.keeps && `Kept to themselves: ${e.keeps}`,
     ]
       .filter(Boolean)
       .join(' '),

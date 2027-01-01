@@ -171,6 +171,15 @@ export function claimedRoles(record: PublicRecord): Record<string, string> {
   for (const d of record.declared) if (d.role) roles[d.by] = d.role;
   return roles;
 }
+/** The same, with what others say they were told where that is all there is. */
+export function rolesHeard(record: PublicRecord): Record<string, string> {
+  const second: Record<string, string> = {};
+  for (const { claim } of record.spoken)
+    if (claim.kind === 'told')
+      if (claim.fact.kind === 'role') second[claim.by] = claim.fact.role;
+      else second[claim.by] ??= claim.fact.result.ability;
+  return { ...second, ...claimedRoles(record) };
+}
 /** The seats on either side, nearest first. */
 export function neighborsOf(record: PublicRecord, id: string): string[] {
   const s = [...record.seats].sort((a, b) => a.seat - b.seat);

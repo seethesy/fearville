@@ -7,9 +7,10 @@ import {
   rolesInScript,
   teamOf,
 } from './lore.ts';
+import { factKey, facts } from './hearing.ts';
 import { claimedRoles, nameIn, neighborsOf } from './record.ts';
 import { claimKey } from './talk-text.ts';
-import type { Claim, PublicRecord, Result, Spoken } from './types.ts';
+import type { Claim, Heard, PublicRecord, Result, Spoken } from './types.ts';
 
 export type Contradiction = {
   kind: 'same-role' | 'own-words' | 'results';
@@ -18,6 +19,8 @@ export type Contradiction = {
   /** Whoever cannot both be telling the truth. */
   speakers: string[];
   reason: string;
+  /** Who passed either claim on, if they did not all hear it themselves. */
+  via?: string[];
 };
 
 /** Whom a result says its player visited that night. */
@@ -41,8 +44,8 @@ export function visited(r: Result): string[] {
 }
 
 function clash(
-  a: Spoken,
-  b: Spoken,
+  a: Heard,
+  b: Heard,
   name: (id: string) => string,
 ): Omit<Contradiction, 'claims'> | null {
   const [x, y] = [a.claim, b.claim];
@@ -53,7 +56,10 @@ function clash(
         : {
             kind: 'own-words',
             speakers: [a.by],
-            reason: `claimed the ${nameOfRole(x.role)} and then the ${nameOfRole(y.role)}`,
+            reason:
+              a.via || b.via || a.with || b.with
+                ? `told some they are the ${nameOfRole(x.role)} and others the ${nameOfRole(y.role)}`
+                : `claimed the ${nameOfRole(x.role)} and then the ${nameOfRole(y.role)}`,
           };
     return x.role === y.role
       ? {
@@ -106,7 +112,14 @@ function twoResults(
   name: (id: string) => string,
 ): Omit<Contradiction, 'claims'> | null {
   if (a.claim.kind !== 'result' || b.claim.kind !== 'result') return null;
-  if (a.by === b.by || a.claim.night !== b.claim.night) return null;
+  if (a.claim.night !== b.claim.night) return null;
+  // Whoever has two stories of one night made one of them up.
+  if (a.by === b.by)
+    return {
+      kind: 'own-words',
+      speakers: [a.by],
+      reason: `tells night ${a.claim.night} in two ways`,
+    };
   const r = a.claim.result;
   const went = visited(b.claim.result);
   if (!went.length) return null;
@@ -135,8 +148,8 @@ export function clashesWith(
   const said = { n: record.spoken.length + 1, day: 0, by, claim };
   const told = new Set<string>();
   let clashes = 0;
-  for (const s of record.spoken) {
-    const key = s.by + ' ' + claimKey(s.claim);
+  for (const s of facts(record.spoken)) {
+    const key = factKey(s);
     if (told.has(key)) continue;
     told.add(key);
     if (clash(s, said, String)) clashes++;
@@ -148,9 +161,10 @@ const found = new WeakMap<
   readonly Spoken[],
   { heard: number; list: Contradiction[] }
 >();
-/** Every pair of claims that cannot both be true. */
+/** Every pair of claims that cannot both be true. What somebody passed on is
+ * held against whoever is said to have told them (`facts`). */
 export function claimContradictions(
-  spoken: readonly Spoken[],
+  spoken: readonly Heard[],
   record: Pick<PublicRecord, 'seats'>,
 ): Contradiction[] {
   // The list only grows, so what was compared before stands.
@@ -158,17 +172,19 @@ export function claimContradictions(
   if (kept.heard === spoken.length) return kept.list;
   const name = nameIn(record as PublicRecord);
   const seen = new Set<string>();
-  const facts = spoken.filter((s) => {
+  const told = spoken.filter((s) => {
     if (s.claim.kind !== 'role' && s.claim.kind !== 'result') return false;
-    const key = s.by + ' ' + claimKey(s.claim);
+    const key = factKey(s);
     return !seen.has(key) && !!seen.add(key);
   });
   const list = [...kept.list];
-  facts.forEach((b, i) => {
+  told.forEach((b, i) => {
     if (b.n <= kept.heard) return;
-    for (const a of facts.slice(0, i)) {
+    for (const a of told.slice(0, i)) {
       const c = clash(a, b, name);
-      if (c) list.push({ ...c, claims: [a.n, b.n] });
+      const via = [a.via, b.via].filter((id) => id !== undefined);
+      if (c)
+        list.push({ ...c, claims: [a.n, b.n], ...(via.length && { via }) });
     }
   });
   found.set(spoken, { heard: spoken.length, list });

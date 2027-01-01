@@ -61,7 +61,7 @@ const ARCHETYPE: Record<Archetype, string> = {
   Sleuth:
     'Asks the most questions, takes people aside the most, and keeps to whoever they suspected first.',
   Leader:
-    'Talks the most and mostly to everybody, says their role from the first day and is the readiest to nominate.',
+    'Talks the most and mostly to everybody, is the first to say what they are and the readiest to nominate.',
   Follower:
     'Follows the loudest player and the vote of the table more than the others do, and seldom nominates.',
   Quiet: 'Speaks little, and is slow to nominate or to vote for an execution.',
@@ -72,11 +72,11 @@ const ARCHETYPE: Record<Archetype, string> = {
     'Makes odd moves and tries ones the rules refuse. For testing: it is never drawn by itself.',
 };
 const SKILL: Record<Skill, string> = {
-  New: 'Gives some weight to the reason for an accusation, ignores most other evidence and seldom asks who is telling them.',
+  New: 'Gives some weight to the reason for an accusation and ignores most other evidence. Trusts whoever confides in them and tells their role early.',
   Casual:
     'Uses some of what people claim and say they learned, and allows a little for who says it.',
   Skilled:
-    'Uses most of that, and who visited and voted for whom. Allows for answers that may be false.',
+    'Uses most of that, and who visited and voted for whom. Allows for answers that may be false, and keeps a strong role from players they do not trust.',
   Expert:
     'Uses all of it in full and gives a hunch almost no weight. Never says what the table can see is untrue.',
 };

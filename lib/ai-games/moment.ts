@@ -9,6 +9,7 @@ import {
 import { bluffScore } from '../game/cpu/bluff.ts';
 import { answerDecision, placeDecision } from '../game/cpu/company.ts';
 import { drawsFor } from '../game/cpu/draw.ts';
+import { company } from '../game/cpu/hearing.ts';
 import { remember } from '../game/cpu/hunch.ts';
 import { nameOfRole } from '../game/cpu/lore.ts';
 import { nightDecision } from '../game/cpu/night.ts';
@@ -19,7 +20,8 @@ import { STYLES } from '../game/cpu/style.ts';
 import { invented } from '../game/cpu/reasons.ts';
 import { claimKey, sentence } from '../game/cpu/talk-text.ts';
 import { tellOf } from '../game/cpu/tells.ts';
-import { talkDecision, type Moment as Talk } from '../game/cpu/talk.ts';
+import { keeps, trusted, type Moment as Talk } from '../game/cpu/share.ts';
+import { talkDecision } from '../game/cpu/talk.ts';
 import { suspects, think, type Thought } from '../game/cpu/think.ts';
 import type { Claim, Draw, Mind, Room, Sight } from '../game/cpu/types.ts';
 import { eligibleVoters } from '../game/engine.ts';
@@ -635,6 +637,7 @@ export class Moment {
       }),
       ...(honest !== undefined && { honest }),
       ...(tell && { tell }),
+      ...this.shares(sight, thought, claim),
       choice: weighed(d),
     });
     if (!claim) return;
@@ -647,6 +650,27 @@ export class Moment {
     this.check('private', overheard(m, line).join(' '));
     const label = `${seat} ${m.events} `;
     answers(m, line, (l) => this.table(label + l));
+  }
+
+  /**
+   * Whom a player trusts as they say what they are or know, or why they do
+   * not. What they keep to themselves is noted once a day.
+   */
+  private shares(
+    sight: Sight,
+    thought: Thought,
+    claim: Claim | null,
+  ): { trusts?: string[]; keeps?: string } {
+    const { mind } = sight;
+    const others = company(sight);
+    if (mind.side !== 'good') return {};
+    if (claim && ['role', 'result', 'told'].includes(claim.kind))
+      return others ? { trusts: trusted(sight, thought) } : {};
+    const day = this.m.game.day;
+    const why = mind.kept === day ? '' : keeps(sight, thought, others);
+    if (!why) return {};
+    mind.kept = day;
+    return { trusts: trusted(sight, thought), keeps: why };
   }
 
   private nominate(seat: string, sight: Sight, thought: Thought, draw: Draw) {

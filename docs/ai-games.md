@@ -140,6 +140,36 @@ choice that costs a little and has a reason a person would give:
   finishes by it, and no average mixes the two. Opened with Run again or as a
   template, it starts with Hunches at the same figures and the page says so.
 
+### Whom to trust and what to share
+
+A Good player weighs each time what to say of their role and of what they
+learned (`share.ts`):
+
+- **Who would hear it.** At the open table somebody Evil always does. In
+  private it is the chance that one of those inside is Evil, as far as the
+  player can tell from results, claims, votes, tells and talk.
+- **What Evil would gain.** A Detective's role is worth hiding, a Librarian's
+  hardly (`WORTH`). A result tells the role of whoever learned it. So does the
+  reason for an accusation, and a player who hides their role calls it a hunch.
+- **How much it matters now.** Somebody who is accused by several, up for
+  execution or dead has little left to hide. When the next vote can end the
+  game, an able player tells everybody what they know.
+
+Skill decides how much a player minds (`CARE`) and how well they judge. A New
+player trusts whoever seemed honest at first or confides in them. Trust
+(`trusted`) can be wrong, and then Evil knows what that player was told.
+
+- **Passing it on.** A player can repeat what somebody told them in private,
+  and says who it was (`told` in `types.ts`). It counts for less than the
+  person's own words (`HEARSAY`), and not at all to whoever heard those.
+- **Two stories.** Players who compare notes this way find out whoever told
+  them different things, and an able one tells the table.
+- **The log** says whom a player trusted when they shared something in private,
+  and once a day why they keep their role to themselves (`keeps`).
+
+How often a Good player lies about their own role does not depend on any of
+this.
+
 ### Accusations and their reasons
 
 A player who accuses somebody says why (`Ground` in `types.ts`, `reasons.ts`):

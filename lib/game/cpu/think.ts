@@ -2,15 +2,23 @@
 // Horror and that it is Evil, with the reasons. Every piece of evidence is a
 // weight for or against a seat. How able a CPU is decides which kinds of
 // evidence it notices and how far it trusts them.
-import { daysTogether, known } from './hearing.ts';
+import { daysTogether, factKey, facts, known } from './hearing.ts';
 import { jesterRead } from './jester.ts';
 import { goesOut, isEvilRole, isVillager, nameOfRole, teamOf } from './lore.ts';
-import { apart, claimedRoles, diedOn, isDead, nameIn } from './record.ts';
+import {
+  apart,
+  claimedRoles,
+  diedOn,
+  isDead,
+  nameIn,
+  rolesHeard,
+} from './record.ts';
 import { accusations } from './reasons.ts';
 import { noticed } from './tells.ts';
 import { claimContradictions } from './truth.ts';
 import type {
   Ground,
+  Heard,
   Learned,
   PublicRecord,
   Result,
@@ -118,6 +126,17 @@ const TRUSTS: Record<Skill, number> = {
   Expert: 1,
 };
 
+/** What is left of a statement that was passed on by somebody else. */
+export const HEARSAY = 0.6;
+/** How much each skill makes of a first impression, and of somebody who told
+ * it in private what they are. The able know that Evil does so, too. */
+const WARMS: Record<Skill, { looks: number; confides: number }> = {
+  New: { looks: 0.5, confides: 0.6 },
+  Casual: { looks: 0.3, confides: 0.4 },
+  Skilled: { looks: 0.12, confides: 0.15 },
+  Expert: { looks: 0.06, confides: 0.05 },
+};
+
 const chance = (logit: number) => 1 / (1 + Math.exp(-logit));
 type Add = (
   seat: string,
@@ -129,6 +148,10 @@ type Add = (
 export type Scales = {
   me: string;
   record: PublicRecord;
+  /** Everything heard, from whoever it is about. */
+  facts: readonly Heard[];
+  /** What it heard from that player themselves, by `factKey`. */
+  direct: Set<string>;
   use: Use;
   horror: Record<string, number>;
   evil: Record<string, number>;
@@ -137,6 +160,9 @@ export type Scales = {
   name: (id: string) => string;
   /** How far what somebody tells is believed, from 0 to 1. */
   trust: (id: string) => number;
+  /** Whether it has found claims by somebody that cannot all be true. `any`
+   * counts those that only clash with another player's. */
+  clashing: (id: string, any?: boolean) => boolean;
 };
 /** The same scales, for evidence that all rests on one thing. */
 const resting = (s: Scales, ground: Ground): Scales => ({
@@ -148,7 +174,13 @@ const resting = (s: Scales, ground: Ground): Scales => ({
 // ------------------------------------------------------------- what is said
 
 function roleClaims(s: Scales, mine: string[]) {
-  const { claims, add, name, use, record } = s;
+  const { claims, name, use, record } = s;
+  const told = claimedRoles(record);
+  // What is only known from somebody else counts for less.
+  const add: Add = (seat, horror, evil, ...rest) => {
+    const part = told[seat] ? 1 : HEARSAY;
+    s.add(seat, horror * part, evil * part, ...rest);
+  };
   const by = new Map<string, string[]>();
   for (const [seat, role] of Object.entries(claims))
     by.set(role, [...(by.get(role) ?? []), seat]);
@@ -186,21 +218,37 @@ function roleClaims(s: Scales, mine: string[]) {
 // Things one player said that cannot all be true, or that clash with what
 // another said. Two players with one role are weighed above.
 function clashes(s: Scales) {
-  for (const c of claimContradictions(s.record.spoken, s.record))
-    if (c.kind !== 'same-role')
-      for (const seat of c.speakers)
-        s.add(
-          seat,
-          (0.2 + 0.5 * s.use.claims) / c.speakers.length,
-          (0.3 + 0.9 * s.use.claims) / c.speakers.length,
-          c.reason,
-          {
-            ground: {
-              kind: 'clash',
-              with: c.speakers.find((id) => id !== seat),
-            },
-          },
+  for (const c of claimContradictions(s.facts, s.record)) {
+    if (c.kind === 'same-role') continue;
+    // Somebody else's word for either of the two: they may be the one who lies.
+    const second = c.claims
+      .map((n) => s.facts.find((f) => f.n === n)!)
+      .filter((f) => f.via && !s.direct.has(factKey(f)));
+    const part = second.length ? HEARSAY : 1;
+    const weigh = (seat: string, of: number, reason: string, other?: string) =>
+      s.add(
+        seat,
+        (0.2 + 0.5 * s.use.claims) * of,
+        (0.3 + 0.9 * s.use.claims) * of,
+        reason,
+        { ground: { kind: 'clash', with: other } },
+      );
+    for (const seat of c.speakers)
+      weigh(
+        seat,
+        part / c.speakers.length,
+        c.reason,
+        c.speakers.find((id) => id !== seat),
+      );
+    for (const { via, by } of second)
+      if (via !== s.me && via !== by)
+        weigh(
+          via!,
+          0.2,
+          `passed on what ${s.name(by)} may never have said`,
+          by,
         );
+  }
 }
 
 // ----------------------------------------------------------------- results
@@ -370,12 +418,18 @@ const order = (l: Learned) =>
       : 1;
 
 function results(s: Scales, sight: Sight) {
-  const said = s.record.spoken.flatMap(({ by, claim }) =>
-    claim.kind === 'result' && by !== s.me
-      ? [{ by, night: claim.night, result: claim.result }]
-      : [],
-  );
-  const own = sight.mind.results.map((l) => ({ by: s.me, ...l }));
+  type Told = Learned & { by: string; via?: string };
+  const passed = new Set<string>();
+  const said = s.facts.flatMap((f): Told[] => {
+    const { by, claim, via } = f;
+    if (claim.kind !== 'result' || by === s.me) return [];
+    const key = factKey(f);
+    // Who heard it from them, or from two others, heard it once.
+    if (via && (s.direct.has(key) || passed.has(key))) return [];
+    if (via) passed.add(key);
+    return [{ by, night: claim.night, result: claim.result, via }];
+  });
+  const own: Told[] = sight.mind.results.map((l) => ({ by: s.me, ...l }));
   // Nights on which somebody is known to have been given false answers.
   const spoiled = new Set(
     [...said, ...own].flatMap(({ night, result }) =>
@@ -391,6 +445,7 @@ function results(s: Scales, sight: Sight) {
   const half = sight.mind.curse === 'fractured' ? 0.5 : 1;
   for (const l of [...said, ...own].sort((a, b) => order(a) - order(b))) {
     let w = l.by === s.me ? s.use.own : s.use.results * s.trust(l.by);
+    if (l.via) w *= HEARSAY * s.trust(l.via);
     if (s.use.doubt) {
       if (spoiled.has(`${l.by} ${l.night}`)) w *= 0.15;
       w *= l.by === s.me ? sober * half : sober;
@@ -399,7 +454,9 @@ function results(s: Scales, sight: Sight) {
       resting(s, { kind: 'result', by: l.by, night: l.night }),
       l,
       w,
-      l.by === s.me ? 'what I learned' : `${s.name(l.by)}’s result`,
+      l.by === s.me
+        ? 'what I learned'
+        : `${s.name(l.by)}’s result${l.via ? `, as ${s.name(l.via)} tells it` : ''}`,
     );
   }
 }
@@ -501,17 +558,32 @@ function companions(s: Scales) {
   }
 }
 
-/** The most a first impression weighs: it settles what nothing else does. */
+/** The most a first impression weighs against the Horror: it settles what
+ * nothing else does. */
 const IMPRESSION = 0.12;
-function impressions(s: Scales, leans: Record<string, number> = {}) {
+function impressions(s: Scales, { leans = {}, cpu, heard }: Sight['mind']) {
+  const { looks, confides } = WARMS[cpu.skill];
   for (const [id, lean] of Object.entries(leans))
     s.add(
       id,
       IMPRESSION * lean,
-      (IMPRESSION * lean) / 2,
+      looks * lean,
       lean > 0 ? 'struck me as odd from the start' : 'seemed honest to me',
       { slight: true, ground: { kind: 'hunch' } },
     );
+  const open = new Set(
+    heard.flatMap(({ by, claim }) =>
+      by !== s.me && (claim.kind === 'role' || claim.kind === 'result')
+        ? [by]
+        : [],
+    ),
+  );
+  for (const id of open)
+    // Not once what they say has been found not to fit.
+    if (!s.clashing(id, true))
+      s.add(id, -confides / 2, -confides, 'told me in private what they know', {
+        slight: true,
+      });
 }
 
 /** What the seat makes of the table as it now stands. */
@@ -523,18 +595,25 @@ export function think(sight: Sight): Thought {
   const evilCount = open.counts.haunts + open.counts.horrors;
   const share = Math.min(0.9, evilCount / Math.max(1, others.length));
   const prior = Math.log(share / (1 - share));
+  const list = facts(open.spoken);
   const s: Scales = {
     me: mind.seat,
     record: open,
+    facts: list,
+    direct: new Set(list.flatMap((f) => (f.via ? [] : [factKey(f)]))),
     use: USE[mind.cpu.skill],
     horror: Object.fromEntries(others.map((p) => [p.id, 0])),
     evil: Object.fromEntries(others.map((p) => [p.id, prior])),
-    claims: claimedRoles(open),
+    claims: rolesHeard(open),
     name: nameIn(open),
     trust: (id) =>
       id === mind.seat
         ? 1
         : 1 - TRUSTS[mind.cpu.skill] * chance(s.evil[id] ?? 0),
+    clashing: (id, any) =>
+      !!why[id]?.some(
+        ({ ground: g }) => g?.kind === 'clash' && (any || !g.with),
+      ),
     add(seat, horror, evil, text, more) {
       if (!(seat in s.horror)) return;
       s.horror[seat] += horror;
@@ -551,10 +630,13 @@ export function think(sight: Sight): Thought {
   results(s, sight);
   ownFears(s, sight);
   votes(s, sight);
-  // Whoever stays silent about their role looks a little worse each day.
-  if (s.use.doubt && sight.view.day > 1)
-    for (const { id } of others)
-      if (!s.claims[id] && !isDead(open, id))
+  // Whoever stays silent about their role looks a little worse, once most of
+  // the others have said theirs.
+  const living = others.filter(({ id }) => !isDead(open, id));
+  const spoke = living.filter(({ id }) => s.claims[id]).length;
+  if (s.use.doubt && sight.view.day > 1 && spoke > living.length / 2)
+    for (const { id } of living)
+      if (!s.claims[id])
         s.add(id, 0.2, 0.3, 'has not said what their role is', {
           slight: true,
           ground: { kind: 'silent' },
@@ -565,7 +647,7 @@ export function think(sight: Sight): Thought {
       ground: { kind: 'tell', tell: t.tell },
     });
   companions(s);
-  impressions(s, mind.leans);
+  impressions(s, mind);
   return settled(s, sight, why);
 }
 

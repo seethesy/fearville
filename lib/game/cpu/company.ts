@@ -6,6 +6,7 @@ import { knowsTeam } from './day.ts';
 import { decide } from './hunch.ts';
 import { atLeast } from './lore.ts';
 import { isDead, nameIn } from './record.ts';
+import { decisive, list, trusted, untold } from './share.ts';
 import { STYLES } from './style.ts';
 import { topReason, type Thought } from './think.ts';
 import type { Decision, Draw, Option, Room, Sight } from './types.ts';
@@ -23,10 +24,6 @@ type Ctx = Sight & {
 type Wish = { score: number; why: string };
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-const list = (names: string[]) =>
-  names.length > 1
-    ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
-    : names[0];
 
 /** How often two players have talked in private today. */
 const today = ({ open, view, mind }: Sight, id: string) =>
@@ -54,7 +51,11 @@ function wish(c: Ctx, id: string): Wish {
   if (!knowsTeam(c) && mind.side !== 'neutral') {
     const reason = topReason(thought, id, evil > 0.5);
     score += 0.3 * (0.45 - evil);
-    if (evil < 0.25)
+    const left = trusted(c, thought).includes(id) && untold(c, [id]);
+    if (left && (left.role || left.results)) {
+      score += 0.2;
+      why = `I trust ${c.name(id)}${reason ? `: ${reason}` : ''}, and there is something they should know.`;
+    } else if (evil < 0.25)
       why = `I trust ${c.name(id)}${reason ? `: ${reason}` : ''}.`;
     else if (evil > 0.6 && atLeast(mind.cpu.skill, 'Casual')) {
       score -= 0.15;
@@ -70,6 +71,9 @@ function places(c: Ctx): Option<Place>[] {
   const style = STYLES[mind.cpu.archetype];
   const said = (lines: readonly { by: string; day: number }[]) =>
     lines.filter((s) => s.by === mind.seat && s.day === c.view.day).length;
+  const left = untold(c, null);
+  const speaksUp =
+    mind.side === 'good' && decisive(c) && (left.role || left.results);
   const options: Option<Place>[] = [
     {
       value: mine ? { to: 'table' } : { to: 'here' },
@@ -79,8 +83,11 @@ function places(c: Ctx): Option<Place>[] {
         style.aside +
         0.2 * c.draw('table') -
         0.12 * said(open.spoken) -
-        (mine ? 0.06 : 0),
-      why: 'Everybody should hear what I have to say.',
+        (mine ? 0.06 : 0) +
+        (speaksUp ? 0.4 : 0),
+      why: speaksUp
+        ? 'The next vote can end the game, so everybody should hear what I know.'
+        : 'Everybody should hear what I have to say.',
     },
   ];
   if (mine) options.push(staying(c, mine));

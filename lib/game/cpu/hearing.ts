@@ -1,7 +1,8 @@
 // What one player has heard: every line said aloud, and every line said in
 // private while they were there, in the order they came. What was said in a
 // conversation they were not in is nowhere in it.
-import type { PublicRecord, Sight, Spoken } from './types.ts';
+import { claimKey } from './talk-text.ts';
+import type { Heard, PublicRecord, Sight, Spoken } from './types.ts';
 
 type Listener = Pick<Sight, 'open' | 'mind'>;
 type Merged = {
@@ -41,6 +42,26 @@ export const known = (sight: Listener): PublicRecord =>
   sight.mind.heard.length
     ? { ...sight.open, spoken: heardBy(sight) as Spoken[] }
     : sight.open;
+
+const unpacked = new WeakMap<readonly Spoken[], Heard[]>();
+/**
+ * Everything in `spoken`, each line from whoever it is about: what somebody
+ * passed on counts as said by the player who told them, `via` them.
+ */
+export function facts(spoken: readonly Spoken[]): readonly Heard[] {
+  let list = unpacked.get(spoken);
+  if (!list) unpacked.set(spoken, (list = []));
+  while (list.length < spoken.length) {
+    const s = spoken[list.length];
+    list.push(
+      s.claim.kind === 'told'
+        ? { ...s, by: s.claim.by, claim: s.claim.fact, via: s.by }
+        : s,
+    );
+  }
+  return list;
+}
+export const factKey = (s: Heard) => `${s.by} ${claimKey(s.claim)}`;
 
 /** The others in the private conversation a seat is in, or null. */
 export function company({ open, mind }: Listener): string[] | null {

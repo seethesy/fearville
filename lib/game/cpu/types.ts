@@ -110,10 +110,15 @@ export type Ground =
   /** Nothing but another player's accusation. */
   | { kind: 'voice'; of: string };
 
+/** What players say of themselves: their role, and what a night told them. */
+export type Fact =
+  | { kind: 'role'; role: string }
+  | { kind: 'result'; night: number; result: Result };
 /** Everything one player can say to the table. */
 export type Claim =
-  | { kind: 'role'; role: string }
-  | { kind: 'result'; night: number; result: Result }
+  | Fact
+  /** What `by` told them in private, passed on. */
+  | { kind: 'told'; by: string; fact: Fact }
   /** `ground` is missing in games from before a reason was given. */
   | {
       kind: 'accuse';
@@ -148,6 +153,11 @@ export type Whispered = Spoken & {
   with: string[];
   /** How many lines the whole table had heard by then. */
   after: number;
+};
+/** What somebody is said to have claimed. */
+export type Heard = Spoken & {
+  /** Who passed it on, when it did not come from `by` themselves. */
+  via?: string;
 };
 /** A private conversation that is going on. */
 export type Room = { id: number; seats: string[] };
@@ -240,6 +250,8 @@ export type Mind = {
   pact?: Record<string, string[]>;
   /** What it made up for that role. */
   made: Learned[];
+  /** The last day on which it said why it keeps something to itself. */
+  kept?: number;
   /** Whom it suspected first. */
   first?: string;
   /** First impressions, from -1 to 1 for each seat. Missing in games from

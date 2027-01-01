@@ -61,6 +61,8 @@ export function sentence(claim: Claim, by: string, name: Names): string {
       return `I am the ${nameOfRole(claim.role)}.`;
     case 'result':
       return resultText(claim.night, claim.result, name);
+    case 'told':
+      return `${name(claim.by)} told me: “${sentence(claim.fact, claim.by, name)}”`;
     case 'accuse':
       return `I think ${name(claim.target)} is ${claim.of === 'horror' ? 'the Horror' : 'Evil'}${claim.ground ? groundText(claim.ground, by, name) : ''}.`;
     case 'defend':
@@ -85,6 +87,8 @@ export function claimKey(c: Claim): string {
       return 'role ' + c.role;
     case 'result':
       return `result ${c.night} ${JSON.stringify(c.result)}`;
+    case 'told':
+      return `told ${c.by} ${claimKey(c.fact)}`;
     case 'accuse':
       return `accuse ${c.target} ${c.of}${c.ground ? ' ' + groundKey(c.ground) : ''}`;
     case 'defend':

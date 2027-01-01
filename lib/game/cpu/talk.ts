@@ -7,180 +7,33 @@ import { jesterFear, knowsTeam } from './day.ts';
 import { company, known, shared } from './hearing.ts';
 import { worthOf } from './night.ts';
 import { decide, loudest } from './hunch.ts';
-import { atLeast, goesOut, NIGHT, OPENS, WORTH } from './lore.ts';
-import { claimedRoles, isDead, nameIn } from './record.ts';
+import { atLeast, goesOut, NIGHT } from './lore.ts';
+import { isDead, nameIn } from './record.ts';
+import {
+  covered,
+  ownRole,
+  passingOn,
+  results,
+  say,
+  saidBefore,
+  type Ctx,
+  type Moment,
+  type Say,
+} from './share.ts';
 import { STYLES } from './style.ts';
-import { ownGround, pretext } from './reasons.ts';
-import { claimKey, sentence } from './talk-text.ts';
+import { invented, ownGround, pretext } from './reasons.ts';
+import { claimKey } from './talk-text.ts';
 import { suspects, topReason, type Thought } from './think.ts';
-import { clashesWith, townIssue } from './truth.ts';
+import { townIssue } from './truth.ts';
 import type {
   Claim,
   Decision,
   Draw,
   Ground,
   HunchKind,
-  Learned,
-  Option,
-  PublicRecord,
   Sight,
   Skill,
 } from './types.ts';
-
-/** When a turn to speak comes. */
-export type Moment = 'day' | 'defense';
-type Ctx = Sight & {
-  thought: Thought;
-  draw: Draw;
-  name: (id: string) => string;
-  moment: Moment;
-  /** The others in the conversation, or null at the open table. */
-  others: string[] | null;
-  /** The table with everything this seat heard. */
-  record: PublicRecord;
-  /** The table with what everybody who listens now has heard, too. */
-  common: PublicRecord;
-  dead: boolean;
-  /** Said that somebody accused them, or asked them, today. */
-  accused: boolean;
-  asked: { role: boolean; result: boolean };
-};
-type Say = Option<Claim | null>;
-
-/** The role this seat tells the table it has, and what it says it learned. */
-function story({ mind }: Pick<Sight, 'mind'>): {
-  role: string;
-  learned: Learned[];
-} {
-  if (mind.bluff) return { role: mind.bluff, learned: mind.made };
-  // A Fractured player keeps to one of their two roles, the one that has
-  // told them something.
-  const role =
-    mind.curse === 'fractured'
-      ? (mind.results[0]?.result.ability ?? mind.roles[0] ?? '')
-      : mind.role;
-  return {
-    role,
-    learned: mind.results.filter((l) => l.result.ability === role),
-  };
-}
-const saidBefore = (c: Ctx, claim: Claim) =>
-  c.common.spoken.some(
-    (s) => s.by === c.mind.seat && claimKey(s.claim) === claimKey(claim),
-  );
-
-function ownRole(c: Ctx): Say[] {
-  const { role } = story(c);
-  if (!role || saidBefore(c, { kind: 'role', role })) return [];
-  const { mind, view } = c;
-  const style = STYLES[mind.cpu.archetype];
-  const able = atLeast(mind.cpu.skill, 'Skilled');
-  // Whoever knows the game waits for as long as their role is worth hiding.
-  const [wait, reason] = OPENS[role] ?? [
-    0,
-    'The town should know who holds what.',
-  ];
-  let score = 0.4 + 0.12 * (view.day - style.opens - (able ? wait : 0));
-  let why = able ? reason : 'The town should know who holds what.';
-  if (mind.cpu.archetype === 'Bluffer' && !lies(c) && view.day < 3) {
-    score -= 0.2;
-    why = 'I have hidden my role long enough.';
-  }
-  if (c.asked.role) {
-    score += 0.3;
-    why = 'I was asked.';
-  }
-  if (c.accused) {
-    score += 0.35;
-    why = 'I am accused, so I say what I am.';
-  }
-  if (c.dead) {
-    score += 0.4;
-    why = 'I am dead and have nothing left to hide.';
-  }
-  if (lies(c))
-    why += ` That is not my role.${mind.pact ? ` ${mind.strayed ?? 'It is what we agreed on.'}` : ''}`;
-  return [say(c, { kind: 'role', role }, score, why)];
-}
-function say(c: Ctx, claim: Claim, score: number, why: string): Say {
-  return {
-    value: claim,
-    label: sentence(plain(claim), c.mind.seat, c.name),
-    score,
-    why,
-    ...('target' in claim && {
-      on: [claim.target],
-      tone: toneOf(claim),
-    }),
-  };
-}
-/** A claim without the reason given for it. */
-const plain = (claim: Claim): Claim =>
-  claim.kind === 'accuse' ? { ...claim, ground: undefined } : claim;
-const toneOf = (claim: Claim): Say['tone'] =>
-  claim.kind === 'defend' || (claim.kind === 'vote' && !claim.yes)
-    ? 'for'
-    : claim.kind === 'ask'
-      ? 'probe'
-      : 'against';
-
-/** What a result does for the town: whom it speaks against or clears. */
-function weightOf(c: Ctx, { result: r }: Learned): number {
-  switch (r.ability) {
-    case 'detective':
-      return r.yes ? 0.4 : 0.25;
-    case 'judge':
-      return r.same ? 0.15 : 0.25;
-    case 'watchman':
-      return r.visitors.length && isDead(c.open, r.seat) ? 0.45 : 0.12;
-    case 'tracker':
-      return r.visited.some((id) => isDead(c.open, id)) ? 0.45 : 0.1;
-    case 'exorcist':
-      return r.curse ? 0.3 : 0.05;
-    case 'apothecary':
-      return r.yes ? 0.25 : 0.05;
-    case 'doctor':
-    case 'bodydouble':
-    case 'hofmedium':
-      return 0;
-    default:
-      return 0.2;
-  }
-}
-function results(c: Ctx): Say[] {
-  const { role, learned } = story(c);
-  const claimed = claimedRoles(c.common)[c.mind.seat] === role;
-  return learned.flatMap((l): Say[] => {
-    const claim: Claim = { kind: 'result', night: l.night, result: l.result };
-    if (saidBefore(c, claim)) return [];
-    let score = 0.3 + weightOf(c, l) + (claimed ? 0.15 : 0);
-    let why = 'This helps the town to place somebody.';
-    if (c.asked.result) {
-      score += 0.2;
-      why = 'I was asked what I learned.';
-    }
-    if (c.dead) score += 0.25;
-    if (c.accused) score += 0.1;
-    if (lies(c)) {
-      why =
-        'I made this up. ' +
-        (c.asked.result ? 'I was asked.' : 'It leads the town away from us.');
-      if (c.mind.side === 'neutral')
-        why = 'I made this up, so that nobody asks what I am.';
-      // A story grows doubtful with every clash.
-      if (atLeast(c.mind.cpu.skill, 'Skilled'))
-        score -= 0.25 * clashesWith(claim, c.mind.seat, c.record);
-    } else if (
-      !claimed &&
-      !c.dead &&
-      atLeast(c.mind.cpu.skill, 'Skilled') &&
-      c.view.day < 2
-    )
-      // It tells the Horror what I am.
-      score -= 0.2 * (WORTH[role] ?? 0.3);
-    return [say(c, claim, score, why)];
-  });
-}
 
 function accusing(c: Ctx): Say[] {
   const { mind, thought, view, common, others } = c;
@@ -230,7 +83,7 @@ function accusing(c: Ctx): Say[] {
     kind: 'accuse',
     target,
     of: 'horror',
-    ground: ownGround(thought, target),
+    ground: covered(c, target, ownGround(thought, target)),
   });
   return first
     .filter(
@@ -440,18 +293,23 @@ export function talkDecision(
     (s, t) => lines(s, t, moment, plan, opens, draw),
     { odd: (o) => (o.value || !silent ? 0 : 0.7) },
   );
-  return d.value?.kind === 'accuse' && d.hunch
-    ? { ...d, value: { ...d.value, ...felt(sight, d.hunch.kind) } }
-    : d;
+  if (d.value?.kind !== 'accuse' || !d.hunch) return d;
+  const ground = felt(sight, d.value, d.hunch.kind);
+  return { ...d, value: { ...d.value, ground } };
 }
 /** What a player says of an accusation that is a hunch. */
-function felt(sight: Sight, kind: HunchKind): { ground?: Ground } {
-  // One that looked almost as good, or that they misremember, has its reason.
-  if (kind === 'near' || kind === 'slip') return {};
+function felt(
+  sight: Sight,
+  { target, ground }: Extract<Claim, { kind: 'accuse' }>,
+  kind: HunchKind,
+): Ground | undefined {
+  // One that looked almost as good has its reason. So has one that they
+  // misremember, unless nobody else would know what they mean.
+  if (kind === 'near') return ground;
+  if (kind === 'slip' && ground && !invented(sight, target, ground))
+    return ground;
   const call = kind === 'follow' && loudest(sight);
-  return {
-    ground: call ? { kind: 'voice', of: call.by } : { kind: 'hunch' },
-  };
+  return call ? { kind: 'voice', of: call.by } : { kind: 'hunch' };
 }
 /** Nobody takes somebody aside to say nothing. */
 const ASIDE = 0.2;
@@ -488,11 +346,17 @@ function lines(
     name: nameIn(open),
     dead: isDead(open, mind.seat),
     accused: to('accuse') || view.active?.target === mind.seat,
+    accusers: new Set(
+      heard.flatMap(({ by, claim }) =>
+        claim.kind === 'accuse' && claim.target === mind.seat ? [by] : [],
+      ),
+    ).size,
     asked: { role: to('ask', 'role'), result: to('ask', 'result') },
   };
   let options = [
     ...ownRole(c),
     ...results(c),
+    ...passingOn(c),
     ...accusing(c),
     ...defending(c),
     ...daring(c),
