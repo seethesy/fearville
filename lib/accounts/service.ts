@@ -15,6 +15,7 @@ import { profileDefaults } from './profile';
 import { reviewLoginConfig } from './review-login';
 import { appleBundleID } from '@/lib/mobile/apple-app';
 import { runtimeEnvironment, runtimeOrigin } from '@/lib/runtime/config';
+import { pushOn } from '@/lib/push/send';
 export const accountCookie = 'ct_account';
 export const origin = runtimeOrigin(env as unknown as Record<string, unknown>);
 const siteOrigins = [origin, 'https://staging.fearville.app'];
@@ -290,6 +291,8 @@ export async function accountView(r: Request) {
     connections: connections.results.map((c) => c.provider),
     seats: seats.results,
     pending: await pendingCounts(account.id, Date.now()),
+    // Whether the iPhone app may offer notifications.
+    push: await pushOn(),
   };
 }
 /** `client` is the Apple client the secret is for; each has its own. */

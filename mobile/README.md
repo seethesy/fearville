@@ -43,15 +43,16 @@ Choose **Fearville-Staging** for testers, or **Fearville** for production archiv
 Both schemes use the App target, iPhone only, portrait, dark appearance, and a
 light status bar. Debug is a development build of staging.
 
-| Configuration | Site | Bundle ID | Display name / icon |
-|---|---|---|---|
-| Debug / Staging | `https://staging.fearville.app` | `app.fearville.staging` | Fearville β / BETA badge |
-| Release | `https://fearville.app` | `app.fearville` | Fearville / original icon |
+| Configuration   | Site                            | Bundle ID               | Display name / icon       |
+| --------------- | ------------------------------- | ----------------------- | ------------------------- |
+| Debug / Staging | `https://staging.fearville.app` | `app.fearville.staging` | Fearville β / BETA badge  |
+| Release         | `https://fearville.app`         | `app.fearville`         | Fearville / original icon |
 
 Apple Team ID: `TV2PQGFFGU`. Registered identifiers are in
 `ios/App/Config/Identity.xcconfig`, confirmed by Art. Automatic
-signing uses this team. Provisioning profiles must include Associated Domains and
-Sign in with Apple.
+signing uses this team. Provisioning profiles must include Associated Domains,
+Sign in with Apple and Push Notifications. `App.entitlements` names the
+`development` push environment; Xcode puts `production` in an exported build.
 No signing keys, profiles, or credentials belong in Git.
 
 `MARKETING_VERSION` owns the app version. CI supplies
@@ -118,7 +119,7 @@ app version/build, iPhone/iOS version, environment, and pass/fail evidence:
 
 Open the WebView console: `chrome://inspect` on the PC for Android, Safari → Develop for iOS. For iOS console checks, use the Debug configuration, which loads staging and enables the inspector. Staging/TestFlight and Release disable WebView inspection and native bridge logging.
 
-1. **Plugins.** `FearvilleNative.capabilities` lists `haptics`, `share`, `keepAwake`, `lifecycle`, `auth` and `appleSheet`. `FearvilleNative.call('haptics.play', {kind: 'tap'})` buzzes.
+1. **Plugins.** `FearvilleNative.capabilities` lists `haptics`, `share`, `keepAwake`, `lifecycle`, `auth`, `appleSheet` and `push`. `FearvilleNative.call('haptics.play', {kind: 'tap'})` buzzes.
 2. **Google sign-in.** While signed out, tap **Sign in**, then **Continue with Google**.
    - The system's sign-in window opens over the app, not Safari. Finish signing in: the window closes and the app shows your account without a reload. That shows the cookie signed the WebView in.
    - Close the app fully and open it again: you are still signed in.
@@ -127,6 +128,13 @@ Open the WebView console: `chrome://inspect` on the PC for Android, Safari → D
    - Apple's own sheet slides up over the app, with Face ID or the passcode; no web page opens. Finish it: the app shows your account. If you used Apple on the website before, it is the same account.
    - Sign out, tap it again and close the sheet: the buttons are back, with no error.
    - Signed in with Google, open **Settings**, and under **Account & connections** tap **Connect Apple** and finish: the button reads **Connected to Apple**.
-4. **Offline.** Turn on airplane mode and launch the app. "Can't reach Fearville" and Retry appear. Turn the network back on and tap Retry: staging loads.
+4. **Notifications.** On staging, with the two push secrets set and the **Push notifications** switch on ([setup](../docs/mobile.md#push-notifications)). Use an account with a seat at a table that another device runs.
+   - Nothing asks before you tap **Turn on notifications** in the lobby; then iOS asks. Allow it. **Settings** shows **Notifications on this phone** on.
+   - Lock the phone. Start the game, then open a vote: each time one notification arrives within a few seconds. Tap it: your seat at that table opens, both with the app in the background and after you closed it fully.
+   - Invite the account to a second table from a friend's device: one notification arrives, and a tap opens the popup where you take a seat there.
+   - With the table open on the screen, no notification appears.
+   - Turn the switch in **Settings** off and open another vote: nothing arrives.
+   - Do this once with a build run from Xcode and once with a TestFlight build: each uses another of Apple's servers.
+5. **Offline.** Turn on airplane mode and launch the app. "Can't reach Fearville" and Retry appear. Turn the network back on and tap Retry: staging loads.
 
 Record results in the Android or iOS shell's Linear issue.

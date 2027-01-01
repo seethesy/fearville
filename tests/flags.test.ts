@@ -123,6 +123,7 @@ void test('switch values validate; unknown or broken rows never take features do
     'ai.rated',
     'ai.text',
     'ai.text.influence',
+    'push',
   ]);
   assert.equal(publicEnabled(p, 'rite.grid'), false);
   assert.equal(publicEnabled(p, 'guests'), true);
@@ -147,6 +148,7 @@ void test('a switch that starts off is off until a row turns it on', () => {
     'ai.rated': 'on',
     'ai.text': 'on',
     'ai.text.influence': 'on',
+    push: 'on',
   });
   assert.equal(automaticEnabled(on), true);
   assert.deepEqual(publicFlags(on).off, []);
@@ -162,6 +164,7 @@ void test('a switch that starts off is off until a row turns it on', () => {
     'ai.rated',
     'ai.text',
     'ai.text.influence',
+    'push',
   ]);
   // It has no kill: a running game is never ended by it.
   assert.throws(() => parseValue('ai', 'kill'), /no kill/);
@@ -378,6 +381,7 @@ void test('scored choices have a switch of their own and never outlive the pilot
     'ai.rated',
     'ai.text',
     'ai.text.influence',
+    'push',
   ]);
 });
 

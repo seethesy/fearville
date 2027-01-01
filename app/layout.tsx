@@ -50,6 +50,7 @@ import './styles/voice.css';
 import './styles/motion.css';
 import { AccountBoundary } from '@/components/admin/boundary';
 import { AccountProvider } from '@/components/hub/account-context';
+import { PushKeeper } from '@/components/hub/push';
 import { Soundtrack } from '@/components/hub/soundtrack';
 import { TutorialProvider } from '@/components/tutorials/provider';
 import { NativeShell } from '@/components/native-shell';
@@ -105,6 +106,7 @@ export default function RootLayout({
           </div>
         )}
         <AccountProvider>
+          <PushKeeper />
           <OpeningMotion />
           <Soundtrack />
           <AccountBoundary>

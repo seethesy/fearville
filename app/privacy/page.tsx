@@ -46,6 +46,13 @@ export default function Privacy() {
           given random ids, not your name, account, seat or table, and it sees
           your network address while you are connected.
         </p>
+        <p>
+          If you turn on notifications in the iPhone app, it stores the address
+          Apple gives your phone for them. Notifications go through Apple. They
+          say that night has fallen, a vote is open, it is your turn or a friend
+          invited you, with the code of the table, and never a name, character
+          or choice. Turning them off or signing out deletes the address.
+        </p>
         <h2>How data is used</h2>
         <p>
           Player reports store the reason, an optional note and a snapshot of

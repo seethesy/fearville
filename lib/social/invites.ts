@@ -1,3 +1,4 @@
+import { waitUntil } from 'cloudflare:workers';
 import { database } from '@/db';
 import { profileDefaults } from '@/lib/accounts/profile';
 import { joinSession } from '@/lib/game/join';
@@ -7,6 +8,7 @@ import { requireThat } from '@/lib/game/engine';
 import { uuid, tableFull, tableFullText } from '@/lib/game/types';
 import { areFriends, accountByID, type PublicAccount } from './friends';
 import { text } from './derive';
+import { callInvited } from '@/lib/push/send';
 import { shownName, withProfile } from './names';
 import { privacyFor } from './privacy';
 import {
@@ -71,7 +73,13 @@ export async function sendInvite(
     .bind(recipient, code)
     .first();
   requireThat(!seated, 'That friend is already at this table.');
-  await db
+  const waiting = await db
+    .prepare(
+      "SELECT 1 FROM session_invites WHERE code=? AND recipient=? AND status='pending' AND expires>?",
+    )
+    .bind(code, recipient, now)
+    .first();
+  const sent = await db
     .prepare(
       "INSERT INTO session_invites (id,code,sender,recipient,status,created,expires) SELECT ?,?,?,?,'pending',?,? WHERE COALESCE((SELECT game_invites FROM account_settings WHERE account=?),'friends')='friends' AND EXISTS (SELECT 1 FROM friendships WHERE status='accepted' AND ((requester=? AND addressee=?) OR (requester=? AND addressee=?))) AND NOT EXISTS (SELECT 1 FROM friendships WHERE status='blocked' AND ((requester=? AND addressee=?) OR (requester=? AND addressee=?))) ON CONFLICT(code,recipient) DO UPDATE SET sender=excluded.sender,status='pending',created=excluded.created,expires=excluded.expires WHERE session_invites.status<>'accepted'",
     )
@@ -93,6 +101,9 @@ export async function sendInvite(
       me,
     )
     .run();
+  // One notification for an invitation, however often it is sent again.
+  if (sent.meta.changes && !waiting)
+    waitUntil(callInvited(recipient, code, now + inviteLifetime));
 }
 
 type Invite = {

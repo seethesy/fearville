@@ -35,6 +35,8 @@ export type AccountView = {
     players?: number;
   }[];
   pending: { puzzles?: number; requests: number; invites: number };
+  /** Whether this environment sends notifications to the iPhone app. */
+  push?: boolean;
   /** Present while the admin browses the normal UI. */
   adminView?: { viewer: string };
 };

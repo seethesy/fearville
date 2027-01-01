@@ -34,6 +34,7 @@ export function installCapacitorBridge() {
     app = plugin('App'),
     network = plugin('Network'),
     browser = plugin('Browser'),
+    push = plugin('PushNotifications'),
     // iOS only: ASWebAuthenticationSession, and Apple's own sign-in sheet
     // (mobile/native/ios). An older app has the first without the second.
     authSheet = plugin('FearvilleAuth'),
@@ -142,6 +143,10 @@ export function installCapacitorBridge() {
       return !answer?.cancelled && answer;
     };
   }
+  if (push?.addListener) {
+    capabilities.push('push');
+    Object.assign(methods, pushMethods(push, push.addListener.bind(push)));
+  }
 
   w.FearvilleNative = {
     version: SHELL_BRIDGE_VERSION,
@@ -157,4 +162,59 @@ export function installCapacitorBridge() {
   navigation?.addListener?.('pageStopped', (e) =>
     emit({ type: 'stopped', path: e.path }),
   );
+  // The plugin keeps a tap that opened the app until somebody listens.
+  push?.addListener?.('pushNotificationActionPerformed', (e) => {
+    const { data } = (e.notification ?? {}) as {
+      data?: { table?: unknown };
+    };
+    emit({ type: 'push', table: data?.table });
+  });
+}
+
+/** How long iOS may take to hand out a token: offline it waits for a network. */
+const PUSH_TOKEN_LIMIT = 15_000;
+
+function pushMethods(
+  push: Plugin,
+  listen: NonNullable<Plugin['addListener']>,
+): Record<string, () => Promise<unknown>> {
+  // The token arrives as an event of its own, not as the answer to `register`.
+  let waiting: {
+    resolve: (token: unknown) => void;
+    reject: (reason: Error) => void;
+  }[] = [];
+  const settle = (by: (one: (typeof waiting)[number]) => void) => {
+    const all = waiting;
+    waiting = [];
+    all.forEach(by);
+  };
+  listen('registration', (e) => settle(({ resolve }) => resolve(e.value)));
+  listen('registrationError', () =>
+    settle(({ reject }) => reject(new Error('iOS gave no push token.'))),
+  );
+  const permission = async (method: 'check' | 'request') =>
+    ((await push[`${method}Permissions`]()) as { receive?: string } | undefined)
+      ?.receive;
+  return {
+    'push.permission': async () => {
+      const receive = await permission('check');
+      return receive?.startsWith('prompt') ? 'ask' : receive;
+    },
+    'push.register': async () => {
+      if ((await permission('request')) !== 'granted') return false;
+      let limit: ReturnType<typeof setTimeout> | undefined;
+      const token = new Promise((resolve, reject) => {
+        waiting.push({ resolve, reject });
+        limit = setTimeout(
+          () => reject(new Error('iOS gave no push token in time.')),
+          PUSH_TOKEN_LIMIT,
+        );
+      });
+      try {
+        return (await Promise.all([token, push.register()]))[0];
+      } finally {
+        clearTimeout(limit);
+      }
+    },
+  };
 }

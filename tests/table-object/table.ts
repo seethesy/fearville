@@ -29,9 +29,9 @@ let opened = 0;
 export async function openTable(
   fixture: FixtureId,
   prepare?: (game: Game, now: number) => void,
+  code = `TEST${String(++opened).padStart(2, '0')}`,
 ) {
   const now = Date.now();
-  const code = `TEST${String(++opened).padStart(2, '0')}`;
   const game = buildFixture(fixture, now, { code });
   // Fixtures are sandbox tables, whose clocks never run. This is a real one.
   delete game.sandbox;

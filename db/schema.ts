@@ -225,6 +225,27 @@ export const accountSessions = sqliteTable(
     index('idx_account_sessions_expires').on(t.expires),
   ],
 );
+/** The iPhones a notification may be sent to. A row belongs to the sign-in that
+ * registered it, so signing out, a ban or deleting the account removes it.
+ * `environment` is the one of Apple's two push servers that took the token. */
+export const pushDevices = sqliteTable(
+  'push_devices',
+  {
+    token: text('token').primaryKey(),
+    account: text('account')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    session: text('session')
+      .notNull()
+      .references(() => accountSessions.hash, { onDelete: 'cascade' }),
+    environment: text('environment'),
+    updated: integer('updated').notNull(),
+  },
+  (t) => [
+    index('idx_push_devices_account').on(t.account),
+    index('idx_push_devices_session').on(t.session),
+  ],
+);
 export const accountSeats = sqliteTable(
   'account_seats',
   {

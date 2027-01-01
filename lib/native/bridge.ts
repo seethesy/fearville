@@ -326,3 +326,54 @@ export async function openAppleSheet(nonce: string): Promise<AppleSheet> {
     ? { status: 'returned', identityToken, code, name: text('name') }
     : { status: 'failed' };
 }
+
+// ── Notifications ───────────────────────────────────────────────────────────
+
+/** Whether the phone lets the app notify. 'ask': iOS has not asked yet. */
+export type PushPermission = 'ask' | 'granted' | 'denied';
+
+/** Null when the shell sends no notifications or did not answer. */
+export async function pushPermission(): Promise<PushPermission | null> {
+  const { value } = await call('push', 'push.permission');
+  return value === 'ask' || value === 'granted' || value === 'denied'
+    ? value
+    : null;
+}
+
+export type PushRegistration =
+  | { status: 'registered'; token: string }
+  | { status: 'denied' }
+  | { status: 'failed' };
+
+/**
+ * Registers the phone for notifications. The first time iOS asks the player,
+ * so call it only where they chose to turn notifications on.
+ */
+export async function registerPush(): Promise<PushRegistration> {
+  const { ok, value } = await call('push', 'push.register');
+  if (ok && value === false) return { status: 'denied' };
+  return ok && typeof value === 'string' && value
+    ? { status: 'registered', token: value }
+    : { status: 'failed' };
+}
+
+/**
+ * Hear the table code of a notification the player tapped. One tapped while
+ * the app was closed arrives once the page listens. Returns an unsubscribe
+ * function.
+ */
+export function onPushOpened(handler: (table: string) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const opened = (event: Event) => {
+    const detail = (event as CustomEvent<{ type?: string; table?: unknown }>)
+      .detail;
+    if (
+      detail?.type === 'push' &&
+      typeof detail.table === 'string' &&
+      /^(?:[0-9]{6}|[A-Z]{6})$/.test(detail.table)
+    )
+      handler(detail.table);
+  };
+  window.addEventListener(NATIVE_EVENT, opened);
+  return () => window.removeEventListener(NATIVE_EVENT, opened);
+}

@@ -19,6 +19,7 @@ import {
   OtherPlayers,
   type SocialView,
 } from '@/components/social/social-lists';
+import { PushOffer } from '@/components/push-offer';
 import { TakeASeat } from '@/components/take-a-seat';
 import { useSectionTutorial } from '@/components/tutorials/provider';
 import type { IncomingInvite } from '@/lib/social/invites';
@@ -145,6 +146,9 @@ export default function Friends() {
               onOpen={({ id }) => setOpen(id)}
               onAdd={() => setAdding(true)}
             />
+            <PushOffer>
+              Your phone can tell you when a friend invites you to a table.
+            </PushOffer>
             <OtherPlayers
               {...others}
               title="Requests sent"
