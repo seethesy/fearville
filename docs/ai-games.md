@@ -256,8 +256,19 @@ node --experimental-strip-types scripts/compare-balance.mjs \
 ```
 
 The same input gives the same numbers. A difference inside its margin is
-reported as unclear. All 19 sizes with 200 games each take some minutes.
-`balance-report.mjs` holds the figures and the targets they are held to.
+reported as unclear. All 19 sizes with 200 games each take about an hour on four
+cores. `balance-report.mjs` holds the figures and the targets they are held to.
+
+- **Name the versions.** The report gives the commit, the bots' version and the
+  AI Storyteller's policy of both sides. Figures of two versions are never mixed.
+- **Who the town executes.** A right execution is set beside a pick at random
+  among those alive that day. At 8 players the town has to do better than that.
+- **How the town gets there:** the living Good players who told everybody their
+  role by night 2, the accusations that only rest on somebody else's, and the
+  private conversations in a Discovery.
+- **Uneven sizes.** Every size where Good wins less than 45% or more than 55%,
+  Jester wins left out, is listed. Give such a size more games before calling it
+  a problem: 200 leave a margin of about 7 points.
 
 ## Settings and styles
 
