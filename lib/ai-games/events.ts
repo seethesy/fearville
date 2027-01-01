@@ -147,7 +147,8 @@ export type EventBody =
       /** The private conversation it was said in, and who heard it there. */
       room?: number;
       to?: string[];
-      /** Whether a claimed role or result is the one they have. */
+      /** Whether a claimed role or result is the one they have. False, too,
+       * for an accusation whose reason they made up. */
       honest?: boolean;
       /** What the whole table could notice as they said it. */
       tell?: TellKind;

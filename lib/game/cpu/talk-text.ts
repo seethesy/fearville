@@ -2,6 +2,7 @@
 // anything.
 import { curseDef } from '../types.ts';
 import { nameOfRole } from './lore.ts';
+import { groundKey, groundText } from './reasons.ts';
 import type { Claim, Result } from './types.ts';
 
 type Names = (id: string) => string;
@@ -61,7 +62,7 @@ export function sentence(claim: Claim, by: string, name: Names): string {
     case 'result':
       return resultText(claim.night, claim.result, name);
     case 'accuse':
-      return `I think ${name(claim.target)} is ${claim.of === 'horror' ? 'the Horror' : 'Evil'}.`;
+      return `I think ${name(claim.target)} is ${claim.of === 'horror' ? 'the Horror' : 'Evil'}${claim.ground ? groundText(claim.ground, by, name) : ''}.`;
     case 'defend':
       return claim.target === by
         ? 'I am not Evil.'
@@ -85,7 +86,7 @@ export function claimKey(c: Claim): string {
     case 'result':
       return `result ${c.night} ${JSON.stringify(c.result)}`;
     case 'accuse':
-      return `accuse ${c.target} ${c.of}`;
+      return `accuse ${c.target} ${c.of}${c.ground ? ' ' + groundKey(c.ground) : ''}`;
     case 'defend':
       return 'defend ' + c.target;
     case 'dare':

@@ -140,7 +140,7 @@ function first<T>(t: Table<T>): Pick<T> | null {
 }
 
 /** Whom the loudest player of the day is after. */
-function loudest(sight: Sight) {
+export function loudest(sight: Sight) {
   const { mind, view } = sight;
   const today = heardBy(sight).filter(
     (s) => s.day === view.day && s.by !== mind.seat,

@@ -341,21 +341,10 @@ const onlyTies = (c: Ctx, id: string) =>
 function ballot(c: Ctx, id: string): Option<boolean | null>[] {
   const { mind, view, open, thought } = c;
   const { leader } = view;
-  const votes = Object.values(view.active?.votes ?? {});
-  const said = wants(c, id);
-  let yes = said.score + STYLES[mind.cpu.archetype].yes;
-  let { why } = said;
+  const { score, why } = wants(c, id);
+  const yes = score + STYLES[mind.cpu.archetype].yes;
   let no = 0.5;
   let whyNot = reasonToSpare(c, id);
-  if (mind.cpu.archetype === 'Follower') {
-    const heard = votes.filter((v) => v !== null).length;
-    if (heard > 2) {
-      const lean = (counted(c) / heard - 0.5) * 0.4;
-      yes += lean;
-      if (lean > 0.1) why = `Most of the others vote yes. ${why}`;
-      if (lean < -0.1) whyNot = `Most of the others vote no. ${whyNot}`;
-    }
-  }
   if (
     isDead(open, mind.seat) &&
     atLeast(mind.cpu.skill, 'Casual') &&

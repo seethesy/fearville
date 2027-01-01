@@ -367,10 +367,12 @@ void test('a game from before hunches opens, reads and downloads with its Random
   const old = JSON.parse(JSON.stringify(log)) as GameLog;
   for (const s of old.seats) assert.ok(!('hunches' in s));
   for (const s of old.result.seats) delete s.hunches;
+  for (const e of old.events)
+    if (e.type === 'say' && e.claim?.kind === 'accuse') delete e.claim.ground;
   const markdown = markdownOf(old);
   assert.match(markdown, /\| Skill \| Randomness \| End \|/);
   assert.match(markdown, /\| 35% \|/);
-  assert.doesNotMatch(markdown, /[Hh]unch/);
+  assert.doesNotMatch(markdown, /\| Hunches|A hunch \(|Why: Hunch:/);
   const rows = await saved(old);
   assert.ok(rows.every((r) => r.hunches === null && r.hunched === null));
   assert.equal(leaning(rows[0]), '35% random');

@@ -159,25 +159,25 @@ void test('evidence moves nothing but a working Librarian’s or Teacher’s clu
     } else assert.deepEqual(with_, alone);
     return ENGINE.turn(g, d, revision, now, evidence, talk);
   };
-  for (const seed of ['trial-6', 'trial-10']) {
-    const t = play({ seed, seats: 10, refresh: true, influence: true, turn });
+  // Two games or more, up to one with a near tie.
+  for (let i = 1; i <= 30 && (i <= 2 || !moved); i++) {
+    const t = play({
+      seed: `trial-${i}`,
+      seats: 10,
+      refresh: true,
+      influence: true,
+      turn,
+    });
     assert.equal(t.faults, 0);
     assert.ok(t.clues.every((c) => c.sound || !c.moved));
   }
-  assert.ok(moved, 'neither game had a near tie to move');
+  assert.ok(moved, 'no game had a near tie to move');
   assert.ok(kinds.size > 5);
 });
 
 void test('a table where few or none type is played by its mechanics', () => {
   // A game with a near tie: what is said there changes what happens.
-  const found = [
-    'trial-10',
-    'trial-15',
-    'trial-20',
-    'trial-2',
-    'trial-5',
-    'trial-8',
-  ]
+  const found = Array.from({ length: 30 }, (_, i) => `trial-${i + 1}`)
     .values()
     .map((seed) => {
       const o = { seed, seats: 10, refresh: true } as const;

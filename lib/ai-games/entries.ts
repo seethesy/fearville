@@ -450,9 +450,11 @@ function saying(
   const honest =
     e.honest === undefined
       ? ''
-      : e.honest
-        ? '(Honest)'
-        : `(Lie: ${lie?.name} is the ${roleName(lie?.role ?? '')})`;
+      : e.claim?.kind === 'accuse'
+        ? '(The reason is made up)'
+        : e.honest
+          ? '(Honest)'
+          : `(Lie: ${lie?.name} is the ${roleName(lie?.role ?? '')})`;
   const to = e.to?.length ? ` to ${listed(e.to.map(name))} in private` : '';
   return {
     kind: 'talk',

@@ -183,21 +183,25 @@ function watched(seed: string, see: Engine['turn']) {
 }
 
 void test('a failed ability’s answer is weighed for Evil, and the log gives the others', () => {
-  const told = only(
-    watched('failed-1', () => null),
-    'tell',
-  ).filter((e) => e.impaired && e.true !== undefined);
-  assert.ok(told.length);
   let hidden = 0;
-  for (const { choice } of told) {
-    assert.equal(choice!.how, 'scored');
-    assert.match(choice!.why, /^Their ability is not working, .+\.$/);
-    assert.match(choice!.why, /Helps Evil most of|Evil is far ahead|hurts it/);
-    if (/that it may be false/.test(choice!.why)) hidden++;
-    assert.ok(choice!.options.length > 1);
-    assert.equal(choice!.options.filter((o) => o.chosen).length, 1);
-    assert.ok(choice!.options.every((o) => typeof o.score === 'number'));
-  }
+  const told = (seed: string) =>
+    only(
+      watched(seed, () => null),
+      'tell',
+    ).filter((e) => e.impaired && e.true !== undefined);
+  for (let i = 1; i <= 20 && !hidden; i++)
+    for (const { choice } of told(`failed-${i}`)) {
+      assert.equal(choice!.how, 'scored');
+      assert.match(choice!.why, /^Their ability is not working, .+\.$/);
+      assert.match(
+        choice!.why,
+        /Helps Evil most of|Evil is far ahead|hurts it/,
+      );
+      if (/that it may be false/.test(choice!.why)) hidden++;
+      assert.ok(choice!.options.length > 1);
+      assert.equal(choice!.options.filter((o) => o.chosen).length, 1);
+      assert.ok(choice!.options.every((o) => typeof o.score === 'number'));
+    }
   assert.ok(hidden);
 });
 

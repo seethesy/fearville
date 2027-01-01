@@ -6,10 +6,11 @@ import { inventResults, chooseBluff, lastNight, lies } from './bluff.ts';
 import { jesterFear, knowsTeam } from './day.ts';
 import { company, known, shared } from './hearing.ts';
 import { worthOf } from './night.ts';
-import { decide } from './hunch.ts';
+import { decide, loudest } from './hunch.ts';
 import { atLeast, goesOut, NIGHT, OPENS, WORTH } from './lore.ts';
 import { claimedRoles, isDead, nameIn } from './record.ts';
 import { STYLES } from './style.ts';
+import { ownGround, pretext } from './reasons.ts';
 import { claimKey, sentence } from './talk-text.ts';
 import { suspects, topReason, type Thought } from './think.ts';
 import { clashesWith, townIssue } from './truth.ts';
@@ -17,6 +18,8 @@ import type {
   Claim,
   Decision,
   Draw,
+  Ground,
+  HunchKind,
   Learned,
   Option,
   PublicRecord,
@@ -28,6 +31,7 @@ import type {
 export type Moment = 'day' | 'defense';
 type Ctx = Sight & {
   thought: Thought;
+  draw: Draw;
   name: (id: string) => string;
   moment: Moment;
   /** The others in the conversation, or null at the open table. */
@@ -101,7 +105,7 @@ function ownRole(c: Ctx): Say[] {
 function say(c: Ctx, claim: Claim, score: number, why: string): Say {
   return {
     value: claim,
-    label: sentence(claim, c.mind.seat, c.name),
+    label: sentence(plain(claim), c.mind.seat, c.name),
     score,
     why,
     ...('target' in claim && {
@@ -110,6 +114,9 @@ function say(c: Ctx, claim: Claim, score: number, why: string): Say {
     }),
   };
 }
+/** A claim without the reason given for it. */
+const plain = (claim: Claim): Claim =>
+  claim.kind === 'accuse' ? { ...claim, ground: undefined } : claim;
 const toneOf = (claim: Claim): Say['tone'] =>
   claim.kind === 'defend' || (claim.kind === 'vote' && !claim.yes)
     ? 'for'
@@ -194,7 +201,12 @@ function accusing(c: Ctx): Say[] {
       .map((id) =>
         say(
           c,
-          { kind: 'accuse', target: id, of: 'horror' },
+          {
+            kind: 'accuse',
+            target: id,
+            of: 'horror',
+            ground: pretext(c, thought, c.draw, id),
+          },
           0.33 +
             0.7 * (thought.seems[id] ?? 0) +
             0.12 * worthOf(c, id) -
@@ -214,23 +226,24 @@ function accusing(c: Ctx): Say[] {
     mind.first,
   ])
     if (id && list.includes(id) && !first.includes(id)) first.push(id);
+  const accuse = (target: string): Claim => ({
+    kind: 'accuse',
+    target,
+    of: 'horror',
+    ground: ownGround(thought, target),
+  });
   return first
     .filter(
       (id) => fresh(id) && !(mind.role === 'guardian' && id === mind.charge),
     )
     .map((id) => {
       if (id === charge)
-        return say(
-          c,
-          { kind: 'accuse', target: id, of: 'horror' },
-          0.68,
-          `I win if ${c.name(id)} is executed.`,
-        );
+        return say(c, accuse(id), 0.68, `I win if ${c.name(id)} is executed.`);
       const p = thought.horror[id];
       const reason = topReason(thought, id);
       return say(
         c,
-        { kind: 'accuse', target: id, of: 'horror' },
+        accuse(id),
         0.1 + 0.25 * (p / top) + 0.6 * p - jesterFear(c, id).off,
         reason ? `I have a reason: ${reason}.` : 'They look likeliest to me.',
       );
@@ -420,13 +433,25 @@ export function talkDecision(
   }
   // Some days a Breaker says nothing at all.
   const silent = draw('silent') < 0.35;
-  return decide(
+  const d = decide(
     sight,
     thought,
     draw,
-    (s, t) => lines(s, t, moment, plan, opens),
+    (s, t) => lines(s, t, moment, plan, opens, draw),
     { odd: (o) => (o.value || !silent ? 0 : 0.7) },
   );
+  return d.value?.kind === 'accuse' && d.hunch
+    ? { ...d, value: { ...d.value, ...felt(sight, d.hunch.kind) } }
+    : d;
+}
+/** What a player says of an accusation that is a hunch. */
+function felt(sight: Sight, kind: HunchKind): { ground?: Ground } {
+  // One that looked almost as good, or that they misremember, has its reason.
+  if (kind === 'near' || kind === 'slip') return {};
+  const call = kind === 'follow' && loudest(sight);
+  return {
+    ground: call ? { kind: 'voice', of: call.by } : { kind: 'hunch' },
+  };
 }
 /** Nobody takes somebody aside to say nothing. */
 const ASIDE = 0.2;
@@ -436,6 +461,7 @@ function lines(
   moment: Moment,
   plan: Decision<boolean | null> | null,
   opens: boolean,
+  draw: Draw,
 ): Say[] {
   const { mind, open, view } = sight;
   const others = company(sight);
@@ -454,6 +480,7 @@ function lines(
   const c: Ctx = {
     ...sight,
     thought,
+    draw,
     moment,
     others,
     record: known(sight),

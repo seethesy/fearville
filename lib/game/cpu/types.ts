@@ -93,11 +93,34 @@ export type Result =
 /** A result and the night it is of. */
 export type Learned = { night: number; result: Result };
 
+/** What an accusation rests on, as it is said. */
+export type Ground =
+  /** An ability's result: whose, and of which night. */
+  | { kind: 'result'; by: string; night: number }
+  /** Claims that cannot all be true: theirs, or theirs and another's. */
+  | { kind: 'clash'; with?: string }
+  /** What they did when somebody was voted on. */
+  | { kind: 'vote'; on: string }
+  | { kind: 'tell'; tell: TellKind }
+  /** They have not said what their role is. */
+  | { kind: 'silent' }
+  /** They keep talking to somebody alone. */
+  | { kind: 'close'; to: string }
+  | { kind: 'hunch' }
+  /** Nothing but another player's accusation. */
+  | { kind: 'voice'; of: string };
+
 /** Everything one player can say to the table. */
 export type Claim =
   | { kind: 'role'; role: string }
   | { kind: 'result'; night: number; result: Result }
-  | { kind: 'accuse'; target: string; of: 'horror' | 'evil' }
+  /** `ground` is missing in games from before a reason was given. */
+  | {
+      kind: 'accuse';
+      target: string;
+      of: 'horror' | 'evil';
+      ground?: Ground;
+    }
   /** For somebody: themselves, or another player. */
   | { kind: 'defend'; target: string }
   | { kind: 'ask'; target: string; about: 'role' | 'result' }
@@ -219,6 +242,9 @@ export type Mind = {
   made: Learned[];
   /** Whom it suspected first. */
   first?: string;
+  /** First impressions, from -1 to 1 for each seat. Missing in games from
+   * before there were any. */
+  leans?: Record<string, number>;
   /** Somebody it likes or distrusts for no reason, up to a day. */
   gut?: { seat: string; good: boolean; until: number };
 };

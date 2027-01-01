@@ -140,6 +140,28 @@ choice that costs a little and has a reason a person would give:
   finishes by it, and no average mixes the two. Opened with Run again or as a
   template, it starts with Hunches at the same figures and the page says so.
 
+### Accusations and their reasons
+
+A player who accuses somebody says why (`Ground` in `types.ts`, `reasons.ts`):
+a result, claims that do not fit, a vote, a tell, silence, or only a hunch.
+
+- **The reason counts, not how many voices.** Ten players who name the same
+  result are one reason. Somebody who only goes along with another says so, and
+  adds nothing.
+- **A reason is worth what the listener makes of it.** A result counts by how
+  far they trust whoever learned it and whoever says so. A hunch counts a
+  little. An able player gives no weight to a vote, a clash or a tell they can
+  see for themselves, because they have weighed it already.
+- **A false reason falls back on whoever gave it.** A listener who knows that
+  there was no such vote or result doubts that player instead. New and Casual
+  Evil players give such reasons now and then, an Expert never does. The log
+  marks a made-up reason, and its Why has what really moved them.
+- **First impressions settle ties.** Before anybody has spoken, each player
+  likes or doubts each other one a little (`Mind.leans`), from the game's seed.
+  Without them, players with the same evidence would all name the same seat.
+- **A log or game from before reasons were given** still opens and goes on.
+  Such an accusation counts as a hunch.
+
 ### What able players weigh
 
 - **A Jester** (`jester.ts`). Only where the script and size can have one. A

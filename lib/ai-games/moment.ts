@@ -16,6 +16,7 @@ import { agree } from '../game/cpu/pact.ts';
 import { readOwn } from '../game/cpu/read.ts';
 import { readTable } from '../game/cpu/record.ts';
 import { STYLES } from '../game/cpu/style.ts';
+import { invented } from '../game/cpu/reasons.ts';
 import { claimKey, sentence } from '../game/cpu/talk-text.ts';
 import { tellOf } from '../game/cpu/tells.ts';
 import { talkDecision, type Moment as Talk } from '../game/cpu/talk.ts';
@@ -621,7 +622,7 @@ export class Moment {
     const d = talkDecision(sight, thought, draw, moment, plan, opens);
     const room = roomOf(m, seat);
     const claim = d.value;
-    const honest = claim ? honestly(claim, sight.mind) : undefined;
+    const honest = claim ? honestly(claim, sight) : undefined;
     const tell = claim ? tellOf(claim, sight, draw) : undefined;
     this.emit({
       type: 'say',
@@ -785,8 +786,16 @@ function asVoter(sight: Sight): Sight {
     view: { ...sight.view, active: { ...active, myVoteSubmitted: false } },
   };
 }
-/** Whether a player tells what their own card and results say. */
-function honestly(claim: Claim, mind: Mind): boolean | undefined {
+/**
+ * Whether a player tells what their own card and results say. For an
+ * accusation only a reason they made up is marked.
+ */
+function honestly(claim: Claim, sight: Sight): boolean | undefined {
+  const { mind } = sight;
+  if (claim.kind === 'accuse')
+    return claim.ground && invented(sight, claim.target, claim.ground)
+      ? false
+      : undefined;
   if (claim.kind === 'role')
     return [mind.role, ...mind.roles].includes(claim.role);
   if (claim.kind !== 'result') return undefined;
