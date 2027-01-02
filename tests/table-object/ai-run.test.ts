@@ -70,7 +70,12 @@ test('every address refuses a player, a guest and somebody signed out', async ()
 });
 
 test('a run plays by its own alarm, goes on after the server restarts, and is kept in full', async () => {
-  const id = await start({ games: 2, speed: 8 });
+  // The name of the request decides both deals, so these are the same two
+  // games every time. Other deals can take more than three times as many wakes.
+  const { id } = await admin<{ id: string }>('/api/admin/ai-games', '', {
+    ...settings({ games: 2, speed: 8 }),
+    job: '00000000-0000-4000-8000-000000000011',
+  });
   await sleep(id, 30);
   const query = (game = 0, after = 0) =>
     `?id=${id}&game=${game}&after=${after}`;
