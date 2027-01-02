@@ -101,13 +101,14 @@ void test('a new player hardly thinks of it, and an able one tells it from a sli
 });
 
 /** Jesters who win and shots on the first day, over the same deals. */
-void test('over 200 games of ten a Jester seldom wins and a Vigilante mostly waits [slow]', () => {
+void test('over 300 games of ten a Jester seldom wins and a Vigilante mostly waits [slow]', () => {
   const seen = { jester: 0, won: 0, shots: 0, first: 0 };
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 300; i++) {
     const { match, events } = play(aiSettings('horrors', 10, `patient-${i}`));
+    const { ending } = match;
     if (match.game.players.some((p) => p.role === 'jester')) {
       seen.jester++;
-      if (match.game.winner === 'jester') seen.won++;
+      if (ending?.kind === 'won' && ending.winner === 'jester') seen.won++;
     }
     for (const e of only(events, 'declare'))
       if (e.what === 'kill' && e.target) {
@@ -117,5 +118,6 @@ void test('over 200 games of ten a Jester seldom wins and a Vigilante mostly wai
   }
   assert.ok(seen.jester > 40 && seen.shots > 40, JSON.stringify(seen));
   assert.ok(seen.first <= seen.shots / 2, JSON.stringify(seen));
+  assert.ok(seen.won, 'no Jester won at all');
   assert.ok(seen.won / seen.jester < 0.35, JSON.stringify(seen));
 });
