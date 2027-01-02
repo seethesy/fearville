@@ -29,6 +29,16 @@ export type SeatStats = SeatEnd & {
   enjoyment: Enjoyment | null;
 };
 
+/** The events a player chose. */
+const CHOICES: readonly MatchEvent['type'][] = [
+  'visit',
+  'nominate',
+  'vote',
+  'declare',
+  'join',
+  'refuse',
+  'say',
+];
 /** What the game was like for the table and for each seat, seat 1 first. */
 export function statsOf(
   seats: readonly LogSeat[],
@@ -44,9 +54,7 @@ export function statsOf(
   const list = seats.map((s, i) => {
     const mine = events.filter(
       (e): e is Extract<MatchEvent, { choice: Weighed }> =>
-        'seat' in e &&
-        e.seat === s.id &&
-        ['visit', 'nominate', 'vote', 'declare', 'say'].includes(e.type),
+        'seat' in e && e.seat === s.id && CHOICES.includes(e.type),
     );
     const answers = events.filter(
       (e) => e.type === 'tell' && e.seat === s.id && e.true !== undefined,

@@ -58,26 +58,27 @@ const STYLE: Record<StyleId | 'custom', string> = {
     'Your own weights. They are scaled so that they add up to 100%, whatever you set.',
 };
 const ARCHETYPE: Record<Archetype, string> = {
-  Sleuth: 'Asks the most questions, and is slow to believe an accusation.',
+  Sleuth:
+    'Asks the most questions, takes people aside the most, and keeps to whoever they suspected first.',
   Leader:
-    'Talks the most, says their role from the first day and is the readiest to nominate.',
+    'Talks the most and mostly to everybody, is the first to say what they are and the readiest to nominate.',
   Follower:
-    'Believes accusations the most, votes with the others and seldom nominates.',
+    'Follows the loudest player and the vote of the table more than the others do, and seldom nominates.',
   Quiet: 'Speaks little, and is slow to nominate or to vote for an execution.',
   Bluffer:
-    'Talks a lot, but keeps their role to themselves for two days even when they are Good. When they lie, an able one picks a bolder role to hide behind.',
+    'Talks a lot, but keeps their role to themselves for two days even when they are Good. When they lie, an able one picks a bolder role to hide behind, and they tell two people two stories most readily.',
   Chaotic: 'Moved by a mood that changes with every choice.',
   Breaker:
     'Makes odd moves and tries ones the rules refuse. For testing: it is never drawn by itself.',
 };
 const SKILL: Record<Skill, string> = {
-  New: 'Believes accusations and ignores most evidence.',
+  New: 'Gives some weight to the reason for an accusation and ignores most other evidence. Trusts whoever confides in them and tells their role early. When they lie, they forget who heard which story.',
   Casual:
-    'Uses some of what people claim and say they learned. Accusations still weigh a lot.',
+    'Uses some of what people claim and say they learned, and allows a little for who says it.',
   Skilled:
-    'Uses most of that, and who visited and voted for whom. Allows for answers that may be false.',
+    'Uses most of that, and who visited and voted for whom. Allows for answers that may be false, and keeps a strong role from players they do not trust.',
   Expert:
-    'Uses all of it in full and counts accusations the least. Never says what the table can see is untrue.',
+    'Uses all of it in full and gives a hunch almost no weight. Never says what the table can see is untrue.',
 };
 const HUNCH: Record<HunchKind, string> = {
   near: 'Another choice looked almost as good.',

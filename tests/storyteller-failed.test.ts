@@ -1,12 +1,16 @@
 // What the AI Storyteller tells a player whose ability fails: the answer that
-// helps Evil, unless Evil is far ahead or the player would see through it.
+// helps Evil among those that look like a working ability's, unless Evil is far
+// ahead or the player would see through it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FAVOR_SETTINGS,
   tableOf,
+  UNBLENDED,
+  type FavorSettings,
   type Said,
 } from '../lib/game/storyteller/evil.ts';
+import { gapOdds, kindToTell } from '../lib/game/storyteller/blend.ts';
 import { failedChoice } from '../lib/game/storyteller/failed.ts';
 import { propose, type Draws } from '../lib/game/storyteller/director.ts';
 import {
@@ -16,6 +20,8 @@ import {
   POLICIES,
   POLICY_VERSION,
   SECOND_POLICY,
+  seededShare,
+  THIRD_POLICY,
 } from '../lib/game/storyteller/score.ts';
 import { seatId } from '../lib/game/storyteller/fixture.ts';
 import { beginNight, tasks } from '../lib/game/engine.ts';
@@ -64,7 +70,13 @@ function night(ability: string, over: Partial<Record<number, string>> = {}) {
 }
 const SCRIPT = scriptRoles('horrorsPlus');
 /** What is weighed for seat 1 with the players it used its ability on. */
-function weighed(g: Game, on: number[] = [], talk: Said[] = []) {
+function weighed(
+  g: Game,
+  on: number[] = [],
+  talk: Said[] = [],
+  settings: FavorSettings = FAVOR_SETTINGS,
+  roll = 0,
+) {
   const me = g.players[0];
   const task = tasks(g).find(
     (t) => t.player === me.id && t.role === me.role,
@@ -82,7 +94,8 @@ function weighed(g: Game, on: number[] = [], talk: Said[] = []) {
     me,
     { ...(target && { target }), ...(target2 && { target2 }) },
     SCRIPT,
-    FAVOR_SETTINGS,
+    settings,
+    roll,
   )!;
   const best = choice.weighed.filter((o) => choice.from.includes(o.id));
   return { ...choice, best, labels: best.map((o) => o.label).sort() };
@@ -122,8 +135,8 @@ void test('a failed Detective suspects two Good players and clears the Horror', 
 
 void test('a failed Judge divides two Good players and joins a Good one to the Horror', () => {
   const { g } = night('judge');
-  assert.deepEqual(weighed(g, [2, 3]).labels, ['Different alignments']);
-  assert.deepEqual(weighed(g, [2, 8]).labels, ['The same alignment']);
+  assert.deepEqual(weighed(g, [3, 4]).labels, ['Different alignments']);
+  assert.deepEqual(weighed(g, [3, 8]).labels, ['The same alignment']);
   // Two Evil players do look alike, and the truth serves Evil best.
   const evil = weighed(g, [7, 8]);
   assert.deepEqual(evil.labels, ['The same alignment']);
@@ -132,9 +145,10 @@ void test('a failed Judge divides two Good players and joins a Good one to the H
 
 void test('a failed Lamplighter misjudges a Good player and excuses an Evil one', () => {
   const { g } = night('apothecary');
-  assert.deepEqual(weighed(g, [2]).labels, ['Yes']);
   g.players[1].feared = true;
   assert.deepEqual(weighed(g, [2]).labels, ['No']);
+  // A frightened player at the table, so a working one may say Yes.
+  assert.deepEqual(weighed(g, [3]).labels, ['Yes']);
   assert.deepEqual(weighed(g, [8]).labels, ['Yes']);
 });
 
@@ -185,6 +199,114 @@ void test('a failed Librarian or Teacher shields an Evil player or doubts a Good
   assert.ok(
     good.best.every((o) => /the (Monster|Wraith|Revenant)$/.test(o.label)),
   );
+});
+
+// ---- A lie that looks like the truth ---------------------------------------
+
+/** The kinds of answer given over every roll of the seed, out of 1. */
+function told(g: Game, on: number[], kind: (id: string) => string) {
+  const shares: Record<string, number> = {};
+  for (let i = 0; i < 1000; i++) {
+    const { from } = weighed(g, on, [], FAVOR_SETTINGS, i / 1000);
+    const k = [...new Set(from.map(kind))].join(' or ');
+    shares[k] = Math.round(1000 * (shares[k] ?? 0) + 1) / 1000;
+  }
+  return shares;
+}
+
+void test('no kind of answer is told much more often than a working ability tells it', () => {
+  const ranked = ['best', 'next', 'never', 'last'].map((kind, i) => ({
+    id: kind,
+    label: kind,
+    kind,
+    notes: [],
+    score: -i,
+  }));
+  const usual = { best: 0.2, next: 0.3, last: 0.5 };
+  const count: Record<string, number> = {};
+  for (let i = 0; i < 1000; i++) {
+    const kind = kindToTell(ranked, usual, 1.5, (i + 0.5) / 1000)!;
+    count[kind] = (count[kind] ?? 0) + 1;
+  }
+  assert.deepEqual(count, { best: 300, next: 450, last: 250 });
+  // What can be told falls short of a whole: it is shared out the same way.
+  const two = ranked.slice(0, 2);
+  assert.equal(kindToTell(two, { best: 0.1, next: 0.3 }, 1.5, 0.24), 'best');
+  assert.equal(kindToTell(two, { best: 0.1, next: 0.3 }, 1.5, 0.26), 'next');
+  assert.equal(kindToTell(two, {}, 1.5, 0), null);
+});
+
+void test('the Carpenter’s numbers are as likely as seating Evil at random makes them', () => {
+  for (const [at, evil] of [
+    [8, 2],
+    [8, 3],
+    [13, 3],
+    [20, 4],
+  ]) {
+    const counts: Record<string, number> = {};
+    let all = 0;
+    const seat = (from: number, taken: number[]): void => {
+      if (taken.length === evil) {
+        const gaps = taken.map(
+          (x, i) => (taken[(i + 1) % evil] - x + at) % at || at,
+        );
+        const gap = Math.min(...gaps, ...gaps.map((d) => at - d));
+        counts[gap] = (counts[gap] ?? 0) + 1;
+        all++;
+        return;
+      }
+      for (let i = from; i < at; i++) seat(i + 1, [...taken, i]);
+    };
+    seat(0, []);
+    for (const [gap, odds] of Object.entries(gapOdds(at, evil)))
+      assert.ok(Math.abs(odds - (counts[gap] ?? 0) / all) < 1e-9);
+  }
+});
+
+void test('a failed Lamplighter says Yes about as rarely as a working one', () => {
+  const { g } = night('apothecary');
+  const yes = (on: number) => told(g, [on], (id) => id).Yes ?? 0;
+  assert.equal(yes(3), 0);
+  // One of the seven others is frightened.
+  g.players[1].feared = true;
+  assert.ok(Math.abs(yes(3) - 1.75 / 7) < 0.01);
+});
+
+void test('a failed Librarian never names two Evil players', () => {
+  const { g } = night('hoflibrarian');
+  const evil = (id: string) =>
+    `${id.split('/')[0].match(/s[78]/g)?.length ?? 0} Evil`;
+  const shares = told(g, [], evil);
+  // The partner of a Villager is one of the six others.
+  assert.deepEqual(Object.keys(shares).sort(), ['0 Evil', '1 Evil']);
+  assert.ok(Math.abs(shares['1 Evil'] - (1.75 * 2) / 6) < 0.01);
+  // Under the settings before, it always did.
+  const { from } = weighed(g, [], [], UNBLENDED);
+  assert.ok(from.every((id) => evil(id) === '2 Evil'));
+});
+
+void test('a failed Carpenter’s numbers spread over the table', () => {
+  const shares = told(night('carpenter').g, [], (id) => id);
+  const odds = gapOdds(8, 3);
+  assert.ok(Object.keys(shares).length > 1);
+  for (const [gap, share] of Object.entries(shares))
+    assert.ok(share < 1.75 * odds[gap] + 0.01, `${gap}: ${share}`);
+});
+
+void test('a failed Watchman lies both ways where nobody dies', () => {
+  const { g } = night('watchman');
+  visits(g, 3, 2);
+  // Somebody was there: it hides them.
+  const { best, like } = weighed(g, [2]);
+  assert.deepEqual(
+    best.map((o) => [o.label, o.truth]),
+    [['Nobody', undefined]],
+  );
+  assert.match(best[0].notes[0].text, /hides who was there/);
+  assert.ok(like!.of === 1 && like!.usual > 0.5);
+  // Nobody was there, and one of the six others had a visitor.
+  const shares = told(g, [4], (id) => id && 'somebody');
+  assert.ok(Math.abs(shares.somebody - 1.75 / 7) < 0.05);
 });
 
 // ---- Abilities that were always told the truth -----------------------------
@@ -322,6 +444,25 @@ function turn(
   );
   return { step: p.step, draws, key: p.key, fact: p.fact };
 }
+
+void test('a game begun under the policy before keeps its settings', () => {
+  assert.deepEqual(POLICIES[THIRD_POLICY].favor, UNBLENDED);
+  const { g, d } = night('carpenter');
+  const { draws } = turn(g, d, [], THIRD_POLICY);
+  assert.equal(draws[0].like, undefined);
+  const now = turn(g, d, []);
+  assert.ok(now.draws[0].like);
+  // The seed settles the kind, so it is the same each time.
+  const { key } = now;
+  assert.equal(seededShare(d.seed, key), seededShare(d.seed, key));
+  const shares = Array.from({ length: 400 }, (_, i) =>
+    seededShare('s', `${i}`),
+  );
+  const mean = shares.reduce((a, b) => a + b) / shares.length;
+  assert.ok(
+    shares.every((x) => x >= 0 && x < 1) && Math.abs(mean - 0.5) < 0.05,
+  );
+});
 
 void test('Neutral and games begun under earlier versions still draw evenly', () => {
   for (const policy of [NEUTRAL_POLICY, SECOND_POLICY, FIRST_POLICY]) {

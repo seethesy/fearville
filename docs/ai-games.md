@@ -24,14 +24,15 @@ key and costs nothing outside the Worker.
 | `lib/ai-games/role-sets.ts`                               | The role counts for each script and size, and sets drawn or picked within them                             |
 | `lib/ai-games/match.ts`                                   | One game from its deal to its end, moment by moment, and its replay from a seed                            |
 | `lib/ai-games/moment.ts`                                  | One moment: the clock, the Storyteller's turns and what each player does                                   |
+| `lib/ai-games/rooms.ts`                                   | Private conversations: who is in each, who hears a line said there, and who answers it                     |
 | `lib/ai-games/teller.ts`                                  | What the AI Storyteller did in a turn, with the options it weighed                                         |
 | `lib/ai-games/breaker.ts`                                 | The moves a Breaker tries that must be refused                                                             |
 | `lib/ai-games/checks.ts`                                  | The rules a game is held to after every change, and the search of a page for secrets                       |
 | `lib/ai-games/events.ts`                                  | The events a game is made of. The log, the figures and the downloads all start from them                   |
 | `lib/game/storyteller/styles.ts`                          | The AI Storyteller's styles: weights for the parts of a clue's score                                       |
 | `lib/ai-games/keeper.ts`                                  | A run on the server: its clock, its alarm, and what is kept between two wakes                              |
-| `lib/ai-games/pace.ts` | How long games take at each speed, for the estimates the pages show |
-| `lib/ai-games/setups.ts` | The list of sets on the setup page, before they are added together |
+| `lib/ai-games/pace.ts`                                    | How long games take at each speed, for the estimates the pages show                                        |
+| `lib/ai-games/setups.ts`                                  | The list of sets on the setup page, before they are added together                                         |
 | `lib/ai-games/queue.ts`, `queue-service.ts`, `objects.ts` | The queue of runs: which is played next, what an admin changes, and the objects that play them             |
 | `lib/ai-games/entries.ts`                                 | Every event in words: the one account the page, the Markdown and the JSON all give                         |
 | `lib/ai-games/log.ts`, `markdown.ts`                      | A finished game's log, for programs and for reading                                                        |
@@ -55,7 +56,8 @@ key and costs nothing outside the Worker.
 
 A CPU is given a `Sight`: its own page (`view()` in `lib/game/view.ts`, the
 page a person in that seat would be sent), the record of what the whole table
-has seen, and its own memory of both. `lib/game/cpu/` imports nothing that
+has seen, and its own memory of both, with what was said to it in private.
+`lib/game/cpu/` imports nothing that
 holds the game itself, and `tests/cpu-sight.test.ts` fails when it does.
 
 Each choice is a `Decision`: what was chosen, the reason in words, the other
@@ -91,6 +93,30 @@ CPU can weigh them. Two claims that cannot both be true lower the trust in the
 people who made them. A bluff is a role the player has reason to think nobody
 else holds, and an able one keeps to what the town already knows for certain.
 
+### Private talk
+
+During Discovery a player whose turn it is to speak first chooses where to be
+(`company.ts`): at the open table, aside with somebody, in a conversation that
+is going on, or where they are. Then they say something to whoever is there.
+
+- **Whoever is taken aside can say no.** An able player does when they think
+  the one who asks is Evil. There are no locks, knocks or invitations, and
+  anybody can join or leave. Dead players take part.
+- **A private line is known to everybody inside and to nobody else.** It is
+  kept in the memory of each (`Mind.heard`), never in the public record. Who
+  joins later has not heard what came before. `heardBy` (`hearing.ts`) is what
+  one player has heard in all, and `shared` is what they know that those around
+  them have heard too, so nobody says one thing twice to the same people.
+- **Everybody sees who stands together** (`PublicRecord.rooms`, `together`) and
+  never what was said. Two players who talk alone on several days, one of them
+  strongly suspected, are a slight hint to a Skilled or Expert player.
+- **The day begins at the open table**, so every Discovery has public talk.
+  All conversations end when Discovery does.
+- **A private line is answered sooner**: the listener's next turn to speak
+  comes forward. Nobody gets more turns than without private talk.
+- **The AI Storyteller is given public lines only** (`saidAloud`), and no real
+  table has any of this.
+
 ### Hunches
 
 A person seldom plays the best choice every time. A hunch (`hunch.ts`) is a
@@ -114,6 +140,85 @@ choice that costs a little and has a reason a person would give:
   finishes by it, and no average mixes the two. Opened with Run again or as a
   template, it starts with Hunches at the same figures and the page says so.
 
+### Whom to trust and what to share
+
+A Good player weighs each time what to say of their role and of what they
+learned (`share.ts`):
+
+- **Who would hear it.** At the open table somebody Evil always does. In
+  private it is the chance that one of those inside is Evil, as far as the
+  player can tell from results, claims, votes, tells and talk.
+- **What Evil would gain.** A Detective's role is worth hiding, a Librarian's
+  hardly (`WORTH`). A result tells the role of whoever learned it. So does the
+  reason for an accusation, and a player who hides their role calls it a hunch.
+- **How much it matters now.** Somebody who is accused by several, up for
+  execution or dead has little left to hide. When the next vote can end the
+  game, an able player tells everybody what they know.
+
+Skill decides how much a player minds (`CARE`) and how well they judge. A New
+player trusts whoever seemed honest at first or confides in them. Trust
+(`trusted`) can be wrong, and then Evil knows what that player was told.
+
+- **Passing it on.** A player can repeat what somebody told them in private,
+  and says who it was (`told` in `types.ts`). It counts for less than the
+  person's own words (`HEARSAY`), and not at all to whoever heard those.
+- **Two stories.** Players who compare notes this way find out whoever told
+  them different things, and an able one tells the table.
+- **The log** says whom a player trusted when they shared something in private,
+  and once a day why they keep their role to themselves (`keeps`).
+
+How often a Good player lies about their own role does not depend on any of
+this.
+
+### What Evil settles in private, and its stories
+
+Evil players who were told of each other agree at night who claims what
+(`pact.ts`), and meet in private by day to settle the rest (`plot.ts`):
+
+- **The plan.** Each says what others told them in private. Then they agree whom
+  to push for execution, which of them is in danger, who claims what from then
+  on and whom the Horror kills next. The plan is in the memory of those who were
+  there (`Mind.plot`) and weighs on their accusations, votes, claims and kill.
+- **The price.** Everybody sees who stands together. An able Evil player weighs
+  that (`SEEN`), so the same two seldom meet two days in a row. They part once
+  the plan is made, and keep away from whoever is in danger.
+- **No plan without knowledge.** With five or six players nobody is told of
+  anybody, so nobody plans. A check fails when somebody else has the plan.
+
+An Evil player can tell one listener another role than the last, or another
+suspect (`tales.ts`), also where Evil is not told of each other:
+
+- **Skill decides to whom.** An able one does it when the listener has the role
+  they claim, or when the two are unlikely to compare notes, and goes on with the
+  story each of them heard. A New one does not remember who heard what.
+- **Archetype decides how boldly.** A Bluffer does it most, a Quiet player least.
+- **Good players notice only by comparing notes.** See Two stories above.
+
+The log shows each plan with what was said before it, and marks a story that
+differs from one told earlier.
+
+### Accusations and their reasons
+
+A player who accuses somebody says why (`Ground` in `types.ts`, `reasons.ts`):
+a result, claims that do not fit, a vote, a tell, silence, or only a hunch.
+
+- **The reason counts, not how many voices.** Ten players who name the same
+  result are one reason. Somebody who only goes along with another says so, and
+  adds nothing.
+- **A reason is worth what the listener makes of it.** A result counts by how
+  far they trust whoever learned it and whoever says so. A hunch counts a
+  little. An able player gives no weight to a vote, a clash or a tell they can
+  see for themselves, because they have weighed it already.
+- **A false reason falls back on whoever gave it.** A listener who knows that
+  there was no such vote or result doubts that player instead. New and Casual
+  Evil players give such reasons now and then, an Expert never does. The log
+  marks a made-up reason, and its Why has what really moved them.
+- **First impressions settle ties.** Before anybody has spoken, each player
+  likes or doubts each other one a little (`Mind.leans`), from the game's seed.
+  Without them, players with the same evidence would all name the same seat.
+- **A log or game from before reasons were given** still opens and goes on.
+  Such an accusation counts as a hunch.
+
 ### What able players weigh
 
 - **A Jester** (`jester.ts`). Only where the script and size can have one. A
@@ -129,7 +234,8 @@ choice that costs a little and has a reason a person would give:
 - **Evil's agreement** (`pact.ts`). From seven players, where Evil is told of
   each other, they agree who will claim what before anybody speaks. The plan is
   in the memory of Evil players only. Somebody whose role was claimed first by
-  another player picks a free one. With five or six there is no plan.
+  another player picks a free one. With five or six there is no plan. What they
+  settle later is [above](#what-evil-settles-in-private-and-its-stories).
 - **Tells** (`tells.ts`). A CPU sometimes gives something away while it talks,
   such as a long silence. It happens to honest players too, and more often to a
   liar, least of all to an Expert one. Everybody at the table sees it. How much
@@ -150,8 +256,19 @@ node --experimental-strip-types scripts/compare-balance.mjs \
 ```
 
 The same input gives the same numbers. A difference inside its margin is
-reported as unclear. All 19 sizes with 200 games each take some minutes.
-`balance-report.mjs` holds the figures and the targets they are held to.
+reported as unclear. All 19 sizes with 200 games each take about an hour on four
+cores. `balance-report.mjs` holds the figures and the targets they are held to.
+
+- **Name the versions.** The report gives the commit, the bots' version and the
+  AI Storyteller's policy of both sides. Figures of two versions are never mixed.
+- **Who the town executes.** A right execution is set beside a pick at random
+  among those alive that day. At 8 players the town has to do better than that.
+- **How the town gets there:** the living Good players who told everybody their
+  role by night 2, the accusations that only rest on somebody else's, and the
+  private conversations in a Discovery.
+- **Uneven sizes.** Every size where Good wins less than 45% or more than 55%,
+  Jester wins left out, is listed. Give such a size more games before calling it
+  a problem: 200 leave a margin of about 7 points.
 
 ## Settings and styles
 
@@ -193,8 +310,10 @@ and what happened.
 
 After every change `inspect` compares the game with the one before it, and
 `leaks` searches a player's page for anything that is not theirs. The list of
-checks is `CHECKS` in `events.ts`. A failed one is recorded with the step of
-the game it was found at, and `replay(settings, step)` reaches it again. The
+checks is `CHECKS` in `events.ts`. After every private line `overheard` makes
+sure that whoever was there has it and nobody else does, and `outOfPlot` does so
+for a plan Evil makes. A failed one is recorded with the step of the game it was
+found at, and `replay(settings, step)` reaches it again. The
 game goes on if it can. One that stops moving ends as stuck, with its last
 step.
 
@@ -413,6 +532,8 @@ unhappiest quarter, rounded up to at least one player.
   formula, and is called "scored the old way".
 - **How a part is measured** may ask only for what every log holds. Beliefs are
   recorded once a day, with the two players each suspects most.
+- **Private talk counts like public talk.** A claim, an accusation or a word in
+  somebody's favor is one wherever it was said.
 - **The bots have a version** (`BOTS_VERSION` in `lib/game/cpu/version.ts`),
   saved with every game. Raise it with every change to how a CPU plays. A game
   from before it was saved counts as version 1.
@@ -475,7 +596,7 @@ pairs, which are kept with who gave them.
 | Address                              | Does                                                                                         |
 | ------------------------------------ | -------------------------------------------------------------------------------------------- |
 | `GET /api/admin/ai-games`            | The record: the queue, figures and a page of games                                           |
-| `POST /api/admin/ai-games` | Adds one set to the queue, or several with one request |
+| `POST /api/admin/ai-games`           | Adds one set to the queue, or several with one request                                       |
 | `POST /api/admin/ai-games/queue`     | How many are played at once, pause, continue, clear, and moving or removing a run            |
 | `GET /api/admin/ai-games/run`        | A running game, with its events after the ones the page has                                  |
 | `POST /api/admin/ai-games/run`       | Pause, resume, change speed, stop                                                            |
@@ -493,38 +614,42 @@ pairs, which are kept with who gave them.
 
 ## Verification
 
-| Test                                              | Covers                                                                                                |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `tests/cpu-game.test.ts`                          | Whole games to a winner for every script and size, the same game from a seed, skill, hunches          |
-| `tests/cpu-sight.test.ts`                         | A CPU is given its player's own page and nothing else, and what Evil agreed moves no Good player      |
-| `tests/cpu-talk.test.ts`, `cpu-roles.test.ts`     | Claims, bluffs, Evil's agreement, tells, trust, beliefs and what each role does                       |
-| `tests/cpu-jester.test.ts`                        | Who reads like a Jester, and what that does to a vote                                                 |
-| `tests/compare-balance.test.ts`                   | The comparison plays the same deals on both sides, and its margins on fixed results                   |
-| `tests/ai-checks.test.ts`                         | Refused moves, a rule broken on purpose, a stuck game and its replay                                  |
-| `tests/ai-styles.test.ts`, `ai-role-sets.test.ts` | Styles, an admin's weights, and any legal set of roles                                                |
-| `tests/ai-keeper.test.ts`                         | The clock, pauses, speeds, restarts and a database that refuses                                       |
-| `tests/ai-pace.test.ts` | Fast: the same log as at 1x, a restart, stopping, a change of speed between games. The estimates |
-| `tests/ai-queue.test.ts`                          | Order, lanes, pausing, a restart, sets that fail or get lost, and the hourly look                     |
-| `tests/ai-log.test.ts`                            | The two logs tell the same, nothing is missing or told twice, and nothing leaks                       |
-| `tests/ai-library.test.ts`                        | Figures against a count by hand, deleting, the CSV files and a full download                          |
-| `tests/ai-enjoyment.test.ts`                      | Each part of the score on games written by hand, and the table's score                                |
-| `tests/ai-rescore.test.ts`                        | Saved games scored again from logs and from saved parts, and one that cannot be                       |
-| `tests/ai-marks.test.ts`                          | The questions, what a file of marks must have, loading twice, and scores that do not move             |
-| `tests/ai-pairs.test.ts`                          | Weights found again from answers, random answers, the choice of pairs, and answers that outlive a log |
-| `tests/ai-draft.test.ts` | The setup page: what a change of version or size keeps and drops, and the list of several sets |
-| `tests/ai-again.test.ts`                          | Roles at another table size, settings of an older build, and deals played again                       |
-| `tests/ai-key.test.ts`                            | Everything that can be chosen is explained, with the numbers in use                                   |
-| `tests/ai-mix.test.ts`                            | Players drawn from a seed, how often each kind comes, and a table mix that is met in every game       |
-| `tests/table-object/ai-run.test.ts`               | A queue on real alarms, a restart, real tables' data untouched, and who is refused                    |
-| `tests/table-object/ai-queue.test.ts` | Two starts at once, several sets in one request, a restart, a lost signal and a full queue on real objects |
-| `tests/table-object/ai-again.test.ts`             | The same deals give the same winners, new ones do not, and templates two people change at once        |
-| `tests/components/ai-marks.test.tsx`              | Loading a file with some of everything, and marks shown as plain text beside the score                |
-| `tests/components/ai-record.test.tsx`             | The filters, the address that keeps them, sorting from the keyboard and rows with no value            |
-| `tests/components/ai-many.test.tsx`               | Ticking games, selecting all, and a change to many that is cut off                                    |
-| `tests/components/ai-compare.test.tsx`            | Answering, going back, carrying on elsewhere, and the results                                         |
-| `tests/components/ai-setup.test.tsx`              | The table mix: the open seats and a smaller table. What each setting means, opened and closed         |
-| `tests/components/ai-queue.test.tsx`              | The queue: moving a set by keyboard, removing, pausing and clearing                                   |
-| `tests/components/ai-sets.test.tsx` | Several sets on one page: copying, moving, a mistake in one, adding once, and leaving |
-| `tests/components/ai-fast.test.tsx` | A set at Fast: the estimate, the results so far and slowing down |
-| `tests/components/ai-again.test.tsx`              | Run again from a game and a set, and a template used, updated, renamed and deleted                    |
-| `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                        |
+| Test                                              | Covers                                                                                                                |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `tests/cpu-game.test.ts`                          | Whole games to a winner for every script and size, the same game from a seed, skill, hunches                          |
+| `tests/cpu-sight.test.ts`                         | A CPU is given its player's own page and nothing else, and what Evil agreed moves no Good player                      |
+| `tests/cpu-talk.test.ts`, `cpu-roles.test.ts`     | Claims, bluffs, Evil's agreement, tells, trust, beliefs and what each role does                                       |
+| `tests/cpu-private.test.ts`                       | Who hears a private line, who does not, the public record of who stood together, and a game from before there was any |
+| `tests/cpu-share.test.ts`                         | Whom a Good player trusts, what they share or keep, what is passed on, and that Evil gains nothing it did not hear    |
+| `tests/cpu-reasons.test.ts`                       | What an accusation is worth by its reason, reasons given twice, and reasons that somebody knows to be false           |
+| `tests/cpu-plots.test.ts`                         | What Evil settles by day and who knows of it, and two stories that come out once listeners compare them               |
+| `tests/cpu-jester.test.ts`                        | Who reads like a Jester, and what that does to a vote                                                                 |
+| `tests/compare-balance.test.ts`                   | The comparison plays the same deals on both sides, and its margins on fixed results                                   |
+| `tests/ai-checks.test.ts`                         | Refused moves, a rule broken on purpose, a stuck game and its replay                                                  |
+| `tests/ai-styles.test.ts`, `ai-role-sets.test.ts` | Styles, an admin's weights, and any legal set of roles                                                                |
+| `tests/ai-keeper.test.ts`                         | The clock, pauses, speeds, restarts and a database that refuses                                                       |
+| `tests/ai-pace.test.ts`                           | Fast: the same log as at 1x, a restart, stopping, a change of speed between games. The estimates                      |
+| `tests/ai-queue.test.ts`                          | Order, lanes, pausing, a restart, sets that fail or get lost, and the hourly look                                     |
+| `tests/ai-log.test.ts`                            | The two logs tell the same, nothing is missing or told twice, and nothing leaks                                       |
+| `tests/ai-library.test.ts`                        | Figures against a count by hand, deleting, the CSV files and a full download                                          |
+| `tests/ai-enjoyment.test.ts`                      | Each part of the score on games written by hand, and the table's score                                                |
+| `tests/ai-rescore.test.ts`                        | Saved games scored again from logs and from saved parts, and one that cannot be                                       |
+| `tests/ai-marks.test.ts`                          | The questions, what a file of marks must have, loading twice, and scores that do not move                             |
+| `tests/ai-pairs.test.ts`                          | Weights found again from answers, random answers, the choice of pairs, and answers that outlive a log                 |
+| `tests/ai-draft.test.ts`                          | The setup page: what a change of version or size keeps and drops, and the list of several sets                        |
+| `tests/ai-again.test.ts`                          | Roles at another table size, settings of an older build, and deals played again                                       |
+| `tests/ai-key.test.ts`                            | Everything that can be chosen is explained, with the numbers in use                                                   |
+| `tests/ai-mix.test.ts`                            | Players drawn from a seed, how often each kind comes, and a table mix that is met in every game                       |
+| `tests/table-object/ai-run.test.ts`               | A queue on real alarms, a restart, real tables' data untouched, and who is refused                                    |
+| `tests/table-object/ai-queue.test.ts`             | Two starts at once, several sets in one request, a restart, a lost signal and a full queue on real objects            |
+| `tests/table-object/ai-again.test.ts`             | The same deals give the same winners, new ones do not, and templates two people change at once                        |
+| `tests/components/ai-marks.test.tsx`              | Loading a file with some of everything, and marks shown as plain text beside the score                                |
+| `tests/components/ai-record.test.tsx`             | The filters, the address that keeps them, sorting from the keyboard and rows with no value                            |
+| `tests/components/ai-many.test.tsx`               | Ticking games, selecting all, and a change to many that is cut off                                                    |
+| `tests/components/ai-compare.test.tsx`            | Answering, going back, carrying on elsewhere, and the results                                                         |
+| `tests/components/ai-setup.test.tsx`              | The table mix: the open seats and a smaller table. What each setting means, opened and closed                         |
+| `tests/components/ai-queue.test.tsx`              | The queue: moving a set by keyboard, removing, pausing and clearing                                                   |
+| `tests/components/ai-sets.test.tsx`               | Several sets on one page: copying, moving, a mistake in one, adding once, and leaving                                 |
+| `tests/components/ai-fast.test.tsx`               | A set at Fast: the estimate, the results so far and slowing down                                                      |
+| `tests/components/ai-again.test.tsx`              | Run again from a game and a set, and a template used, updated, renamed and deleted                                    |
+| `tests/components/ai-games.test.tsx`              | The pages: setup by keyboard, a growing log, the timer, delete and the figures                                        |

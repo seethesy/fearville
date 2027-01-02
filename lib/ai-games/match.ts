@@ -6,6 +6,7 @@
 // It moves from one moment to the next: the next deadline, the server's next
 // turn or the next thing a player does. All of it follows from the settings,
 // so the same ones play the same game, and any step of it can be repeated.
+import { drawsFor } from '../game/cpu/draw.ts';
 import { newMind } from '../game/cpu/read.ts';
 import { newRecord } from '../game/cpu/record.ts';
 import { nextDeadline } from '../game/engine.ts';
@@ -59,7 +60,10 @@ export function startMatch(settings: GameSettings): Match {
     director,
     revision: 1,
     now: STARTS_AT,
-    minds: settings.seats.map((s, i) => newMind(seatId(i + 1), s.cpu)),
+    minds: settings.seats.map((s, i) => ({
+      ...newMind(seatId(i + 1), s.cpu),
+      leans: impressionsOf(settings, seatId(i + 1)),
+    })),
     open: newRecord(view(game, { id: '', host: false }, 1, STARTS_AT)),
     acts: [],
     stretch: '',
@@ -69,6 +73,16 @@ export function startMatch(settings: GameSettings): Match {
     events: 0,
     checks: { tried: 0, failed: [] },
   };
+}
+
+/** What a player makes of each of the others before anybody has done or said
+ * a thing. It is no more than what settles a tie. */
+function impressionsOf({ seed, seats }: GameSettings, me: string) {
+  const draw = drawsFor(seed, me);
+  const others = seats.map((_, i) => seatId(i + 1)).filter((id) => id !== me);
+  return Object.fromEntries(
+    others.map((id) => [id, 2 * draw(`first impression ${id}`) - 1]),
+  );
 }
 
 /** When something next happens; null once the match is over. */

@@ -18,11 +18,11 @@ staging site alone, for invited accounts that were told of it.
 | ---- | ------ | -------- | ------ |
 | Statements that take a side are read rightly | 95% of each kind | not measured | **no** |
 | They were measured on messages people wrote | an approved set | no: there is no such set | **no** |
-| Added to one clue at most | 0.10 | 0.040 | yes |
-| Clue choices to weigh in a game | 1 or more on average, however often Night Rites are won | 0.03 to 0.19 | **no** |
+| Added to one clue at most | 0.10 | 0.078 | yes |
+| Clue choices to weigh in a game | 1 or more on average, however often Night Rites are won | 0.05 to 0.23 | **no** |
 | Listening alone changes no game | every game | 48 of 48 | yes |
 | The server took every turn | no stop of its own | 0 stops in 2000 games | yes |
-| Good wins as often with it | within 5.0 points, with 95% certainty | 0.0 points (-0.6 to 0.6) in 1000 pairs | yes |
+| Good wins as often with it | within 5.0 points, with 95% certainty | 0.2 points (-0.6 to 1.0) in 1000 pairs | yes |
 | People played with it and it was reviewed | opt-in playtests | none held | **no** |
 
 The two sections that follow, and the gates that rest on them, are a
@@ -50,16 +50,16 @@ night it is open is won with the chance the table gives.
 
 | Games | Chance each night | Played | Night Rite won | Choices | In a game | Impaired | To weigh | In a game | Changed |
 | ----- | ----------------- | ------ | -------------- | ------- | --------- | -------- | -------- | --------- | ------- |
-| Standard | 25% | 200 | 90 | 55 | 0.28 | 11 | 22 | 0.11 | 16 |
-| Standard | 50% | 200 | 135 | 83 | 0.41 | 17 | 32 | 0.16 | 21 |
-| Standard | 75% | 200 | 152 | 103 | 0.52 | 23 | 38 | 0.19 | 26 |
-| Standard | 100% | 200 | 162 | 113 | 0.56 | 23 | 38 | 0.19 | 28 |
-| Plus | 25% | 200 | 99 | 31 | 0.15 | 9 | 5 | 0.03 | 2 |
-| Plus | 50% | 200 | 146 | 58 | 0.29 | 17 | 11 | 0.06 | 7 |
-| Plus | 75% | 200 | 167 | 68 | 0.34 | 19 | 15 | 0.07 | 9 |
-| Plus | 100% | 200 | 179 | 84 | 0.42 | 22 | 16 | 0.08 | 9 |
+| Standard | 25% | 200 | 89 | 51 | 0.26 | 7 | 20 | 0.10 | 11 |
+| Standard | 50% | 200 | 132 | 80 | 0.40 | 12 | 35 | 0.17 | 19 |
+| Standard | 75% | 200 | 156 | 108 | 0.54 | 22 | 40 | 0.20 | 19 |
+| Standard | 100% | 200 | 170 | 124 | 0.62 | 24 | 46 | 0.23 | 19 |
+| Plus | 25% | 200 | 92 | 34 | 0.17 | 11 | 10 | 0.05 | 6 |
+| Plus | 50% | 200 | 137 | 58 | 0.29 | 18 | 19 | 0.10 | 13 |
+| Plus | 75% | 200 | 162 | 68 | 0.34 | 19 | 27 | 0.14 | 16 |
+| Plus | 100% | 200 | 179 | 79 | 0.40 | 20 | 31 | 0.15 | 19 |
 
-No chance gives a game 1 to weigh: 0.19 at the most, and 0.56 choices of any kind.
+No chance gives a game 1 to weigh: 0.23 at the most, and 0.62 choices of any kind.
 A clue that what was said could move hardly ever follows a discussion,
 however well a table plays. That alone keeps it off, and clues are not
 given more often to change that.
@@ -78,8 +78,8 @@ night**, so evidence has far more to move than a real game would give it.
 
 | Games | Pairs | Went another way | Clues changed | Good won alone | Good won with it | Only with it | Only alone | Minutes alone | Minutes with it |
 | ----- | ----- | ---------------- | ------------- | -------------- | ---------------- | ------------ | ---------- | ------------- | --------------- |
-| Standard | 500 | 90 | 118 | 288 | 289 | 2 | 1 | 38.42 | 38.47 |
-| Plus | 500 | 86 | 120 | 287 | 286 | 3 | 4 | 41.46 | 41.37 |
+| Standard | 500 | 152 | 226 | 310 | 311 | 7 | 6 | 47.95 | 47.94 |
+| Plus | 500 | 99 | 151 | 339 | 340 | 3 | 2 | 47.31 | 47.44 |
 
 What it is for is to have clues speak to what the table argues about. Of
 the true clues given after the first day, this share named a disputed
@@ -87,25 +87,25 @@ player:
 
 | Games | Alone | With evidence |
 | ----- | ----- | ------------- |
-| Standard | 0.19 | 0.32 |
-| Plus | 0.18 | 0.36 |
+| Standard | 0.37 | 0.59 |
+| Plus | 0.33 | 0.54 |
 
 ## What was said
 
-48 games between CPU players, 7803 messages to everyone. Their words are
+48 games between CPU players, 7522 messages to everyone. Their words are
 read as Village Square text by the same reader. CPU players write short,
 regular sentences, so this says nothing about how well people are read:
 [the public claims report](storyteller-public-claims.md) measures that.
 
 | Statement | Read | For each game |
 | --------- | ---- | ------------- |
-| Own role | 429 | 8.94 |
-| Accusation | 2326 | 48.46 |
-| Defense | 631 | 13.15 |
-| Ability result | 184 | 3.83 |
-| Vote plan | 592 | 12.33 |
+| Own role | 656 | 13.67 |
+| Accusation | 1887 | 39.31 |
+| Defense | 635 | 13.23 |
+| Ability result | 301 | 6.27 |
+| Vote plan | 402 | 8.38 |
 | Taking back | 0 | 0.00 |
-| Report of others | 0 | 0.00 |
+| Report of others | 221 | 4.60 |
 
 ## Clue choices after the first day
 
@@ -126,10 +126,10 @@ would have done.
 | ----- | ------ | ------- | -------- | ---------- | --------- | ----------- | ----------- | ------- | ------- |
 | Standard | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Plus | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Standard, every night | 12 | 27 | 5 | 0 | 0 | 12 | 4 | 6 | 2 |
-| Plus, every night | 12 | 18 | 4 | 0 | 0 | 7 | 1 | 6 | 2 |
+| Standard, every night | 12 | 34 | 3 | 0 | 0 | 8 | 8 | 15 | 3 |
+| Plus, every night | 12 | 15 | 1 | 0 | 0 | 2 | 6 | 6 | 4 |
 
-The most added to any clue was 0.040, of 0.100 allowed. Every game went exactly as it did with nobody listening.
+The most added to any clue was 0.078, of 0.100 allowed. Every game went exactly as it did with nobody listening.
 
 ### Every change
 
@@ -137,7 +137,10 @@ Clues are named by the seats and the role they name.
 
 | Game | Choice | Mechanical pick | Score | Added | With evidence | Score | Added | For |
 | ---- | ------ | --------------- | ----- | ----- | ------------- | ----- | ----- | --- |
-| Standard, every night, trial-6 | `hoflibrarian:s10` | `s6+s9/pastor` | 0.530 | 0.000 | `s3+s9/pastor` | 0.530 | 0.040 | `controversy:s3` |
-| Standard, every night, trial-8 | `hoflibrarian:s3` | `s6+s9/vigilante` | 0.500 | 0.000 | `s4+s9/vigilante` | 0.500 | 0.040 | `controversy:s4` |
+| Standard, every night, trial-8 | `hoflibrarian:s3` | `s5+s8/teacher` | 0.530 | 0.000 | `s8+s9/teacher` | 0.530 | 0.040 | `controversy:s9` |
+| Standard, every night, trial-10 | `hoflibrarian:s8` | `s4+s7/carpenter` | 0.662 | 0.000 | `s1+s4/carpenter` | 0.662 | 0.078 | `controversy:s1` |
+| Standard, every night, trial-12 | `hoflibrarian:s9` | `s2+s8/carpenter` | 0.492 | 0.000 | `s2+s5/carpenter` | 0.492 | 0.028 | `controversy:s5` |
 | Plus, every night, trial-3 | `hoflibrarian:s4` | `s1+s9/tracker` | 0.505 | 0.000 | `s1+s2/tracker` | 0.505 | 0.040 | `controversy:s2` |
-| Plus, every night, trial-4 | `hoflibrarian:s5` | `s10+s2/tracker` | 0.475 | 0.000 | `s4+s9/magistrate` | 0.475 | 0.040 | `controversy:s4` |
+| Plus, every night, trial-4 | `hoflibrarian:s5` | `s4+s7/exorcist` | 0.530 | 0.000 | `s3+s7/exorcist` | 0.530 | 0.040 | `controversy:s3` |
+| Plus, every night, trial-8 | `hoflibrarian:s5` | `s10+s2/mortician` | 0.530 | 0.000 | `s2+s3/mortician` | 0.530 | 0.040 | `controversy:s3` |
+| Plus, every night, trial-12 | `hoflibrarian:s7` | `s3+s4/watchman` | 0.617 | 0.000 | `s4+s6/watchman` | 0.617 | 0.040 | `controversy:s6` |

@@ -21,10 +21,10 @@ const SEAT = 's1';
 type Game = { match: Match; events: MatchEvent[]; id: string };
 const games = new Map<string, Game[]>();
 /** Ten players with `id` in the first seat. */
-function withRole(id: string): Game[] {
+function withRole(id: string, count = 4): Game[] {
   const known = games.get(id);
   if (known) return known;
-  const list = Array.from({ length: 4 }, (_, i) => ({
+  const list = Array.from({ length: count }, (_, i) => ({
     id,
     ...play(
       aiSettings('horrorsPlus', 10, `role-${id}-${i}`, {
@@ -159,7 +159,8 @@ const PLAYS: Record<string, () => void> = {
   hunter: saysRole('hunter'),
   pastor: saysRole('pastor'),
   vigilante: () => {
-    const made = withRole('vigilante').flatMap((g) =>
+    // One shot a game, and some never find it worth taking.
+    const made = withRole('vigilante', 10).flatMap((g) =>
       mine(only(g.events, 'declare')).filter((e) => e.what === 'kill'),
     );
     assert.ok(

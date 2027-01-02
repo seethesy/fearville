@@ -20,6 +20,7 @@ export const newMind = (seat: string, cpu: CpuSettings): Mind => ({
   woken: 0,
   glimpsed: {},
   results: [],
+  heard: [],
   visits: [],
   read: { at: 0, texts: [] },
   bluff: '',

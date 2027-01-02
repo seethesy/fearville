@@ -72,7 +72,9 @@ void test('a new table takes the roles of its version by hand and at random', ()
 
 void test('Standard tables with a Vigilante, a Pastor and a Succubus play to their end with an AI Storyteller, a declared kill included', () => {
   const seenHere = { kill: 0, visit: 0, swayed: 0, spared: 0 };
-  for (let i = 0; i < 12; i++) {
+  const missing = () => Object.values(seenHere).some((times) => !times);
+  // Twelve games, and more until each of these has happened.
+  for (let i = 0; i < 60 && (i < 12 || missing()); i++) {
     const { match, events } = play(
       aiSettings('horrors', 10, `standard-${i}`, {
         roles: {

@@ -300,8 +300,9 @@ void test('a hunch says what kind it is, a tell is told as public and Evil’s p
       assert.equal(log.seats.find((s) => s.id === seat)!.side, 'evil');
     for (const e of only(log.events, 'say')) {
       const { said } = entries.get(e.n)!;
-      assert.equal(said.includes('Everybody can see that'), !!e.tell);
-      if (e.tell) assert.ok(said.endsWith(`${TELL_TEXT[e.tell]}.`), said);
+      const seen = `${e.to ? 'They' : 'Everybody'} can see that`;
+      assert.equal(said.includes(seen), !!e.tell);
+      if (e.tell) assert.ok(said.includes(`${TELL_TEXT[e.tell]}.`), said);
       if (e.tell) tells++;
     }
     const markdown = markdownOf(log);
@@ -332,6 +333,30 @@ void test('a hunch says what kind it is, a tell is told as public and Evil’s p
   assert.ok(tells > 10 && changed > 0, `${tells} tells, ${changed} named`);
 });
 
+void test('a log shows who talked to whom in private, and what was said there to whom', () => {
+  const [log] = logged(aiSettings('horrors', 8, 'aside'));
+  const entries = new Map(
+    entriesOf(log.seats, log.events).map((e) => [e.n, e]),
+  );
+  const name = (id: string) => log.seats.find((s) => s.id === id)!.name;
+  const markdown = markdownOf(log);
+  let lines = 0;
+  for (const e of log.events) {
+    const told = entries.get(e.n)!;
+    if (e.type === 'join')
+      for (const id of e.with) assert.ok(told.did.includes(name(id)), told.did);
+    if (e.type !== 'say' || !e.to || !e.claim) continue;
+    lines++;
+    assert.match(told.did, /^says to .+ in private:$/);
+    for (const id of e.to) assert.ok(told.did.includes(name(id)), told.did);
+    assert.ok(told.said.startsWith(e.text));
+    assert.ok(markdown.includes(`${told.did}** ${e.text}`), told.did);
+  }
+  assert.ok(lines > 10);
+  assert.match(markdown, /takes \w+ aside\./);
+  assert.match(markdown, /end their private talk\./);
+});
+
 void test('a game from before hunches opens, reads and downloads with its Randomness', async () => {
   const [log] = logged(
     aiSettings('horrors', 7, 'older', {
@@ -342,10 +367,12 @@ void test('a game from before hunches opens, reads and downloads with its Random
   const old = JSON.parse(JSON.stringify(log)) as GameLog;
   for (const s of old.seats) assert.ok(!('hunches' in s));
   for (const s of old.result.seats) delete s.hunches;
+  for (const e of old.events)
+    if (e.type === 'say' && e.claim?.kind === 'accuse') delete e.claim.ground;
   const markdown = markdownOf(old);
   assert.match(markdown, /\| Skill \| Randomness \| End \|/);
   assert.match(markdown, /\| 35% \|/);
-  assert.doesNotMatch(markdown, /[Hh]unch/);
+  assert.doesNotMatch(markdown, /\| Hunches|A hunch \(|Why: Hunch:/);
   const rows = await saved(old);
   assert.ok(rows.every((r) => r.hunches === null && r.hunched === null));
   assert.equal(leaning(rows[0]), '35% random');

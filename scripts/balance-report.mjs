@@ -32,6 +32,7 @@ export function summaryOf(dealt, events, ending, checks) {
     unusedCurse: +(!!seatOf('hexer') && !curses.length),
     wastedCurse: curses.length - landed.length,
     clashes: evilClashes(dealt, events),
+    ...town(dealt, events),
   };
 }
 
@@ -45,16 +46,9 @@ function curseHeld(events, { targets, cycle }) {
   );
 }
 
-const EVIL = [
-  'basilisk',
-  'hexer',
-  'succubus',
-  'banshee',
-  'sphinx',
-  'monster',
-  'wraith',
-  'ghoul',
-];
+const HORRORS = ['monster', 'wraith', 'ghoul'];
+const EVIL = ['basilisk', 'hexer', 'succubus', 'banshee', 'sphinx', ...HORRORS];
+const NEUTRAL = ['jester', 'executioner', 'guardian', 'juror', 'survivor'];
 /** Pairs of Evil players who told the table they hold the same role. */
 function evilClashes(dealt, events) {
   const evil = new Set(
@@ -62,7 +56,7 @@ function evilClashes(dealt, events) {
   );
   const claims = new Map();
   for (const e of events)
-    if (e.type === 'say' && evil.has(e.seat) && e.claim) {
+    if (e.type === 'say' && evil.has(e.seat) && e.claim && !e.room) {
       if (e.claim.kind === 'role') claims.set(e.seat, e.claim.role);
       else if (e.claim.kind === 'result' && !claims.has(e.seat))
         claims.set(e.seat, e.claim.result.ability);
@@ -70,6 +64,61 @@ function evilClashes(dealt, events) {
   const roles = [...claims.values()];
   return roles.length - new Set(roles).size;
 }
+
+/**
+ * How the town comes to its executions: whom they hit, next to a pick at
+ * random among the living, what Good says of itself and by what it accuses,
+ * and how often players talk in private. Logs from before there was private
+ * talk have none, and there an accusation's reason is in its Why alone.
+ */
+function town(dealt, events) {
+  const role = new Map(dealt.map((p) => [p.seat, p.role]));
+  const living = new Set(role.keys());
+  const good = new Set(
+    dealt
+      .filter((p) => ![...EVIL, ...NEUTRAL].includes(p.role))
+      .map((p) => p.seat),
+  );
+  const named = new Set();
+  const n = {
+    hits: 0,
+    luck: 0,
+    goodLiving: 0,
+    goodNamed: 0,
+    accusations: 0,
+    borrowed: 0,
+    talks: 0,
+    discoveries: 0,
+  };
+  for (const e of events) {
+    if (e.type === 'phase' && e.phase === 'discovery') n.discoveries++;
+    if (e.type === 'phase' && e.phase === 'night' && e.cycle === 2)
+      for (const seat of living)
+        if (good.has(seat)) {
+          n.goodLiving++;
+          n.goodNamed += +named.has(seat);
+        }
+    if (e.type === 'join' && e.begins) n.talks++;
+    if (e.type === 'say' && e.claim?.kind === 'role' && !e.room)
+      named.add(e.seat);
+    if (e.type === 'say' && e.claim?.kind === 'accuse' && good.has(e.seat)) {
+      n.accusations++;
+      n.borrowed += +isBorrowed(e);
+    }
+    if (e.type === 'execution' && e.seat) {
+      living.add(e.seat);
+      n.hits += +HORRORS.includes(role.get(e.seat));
+      n.luck += 1 / living.size;
+      living.delete(e.seat);
+    }
+    if (e.type === 'death' && e.died) living.delete(e.seat);
+  }
+  return n;
+}
+const isBorrowed = ({ claim, choice }) =>
+  claim.ground
+    ? claim.ground.kind === 'voice'
+    : /accuses them/.test(choice?.why ?? '');
 
 const all = () => 1;
 /** Every figure: what is counted, out of what. */
@@ -123,6 +172,37 @@ export const FIGURES = {
     name: 'Games where two Evil players claim one role',
     of: all,
     count: (g) => +(g.clashes > 0),
+  },
+  hits: {
+    name: 'Executions that hit the Horror',
+    of: (g) => g.executions,
+    count: (g) => g.hits,
+  },
+  luck: {
+    name: 'A random living player is the Horror',
+    of: (g) => g.executions,
+    count: (g) => g.luck,
+  },
+  aim: {
+    name: 'Executions better than a random pick by',
+    of: (g) => g.executions,
+    count: (g) => g.hits - g.luck,
+  },
+  named: {
+    name: 'Living Good who named their role to all by night 2',
+    of: (g) => g.goodLiving,
+    count: (g) => g.goodNamed,
+  },
+  borrowed: {
+    name: 'Good accusations that rest on somebody else’s',
+    of: (g) => g.accusations,
+    count: (g) => g.borrowed,
+  },
+  talks: {
+    name: 'Private conversations in a Discovery',
+    of: (g) => g.discoveries,
+    count: (g) => g.talks,
+    plain: true,
   },
 };
 
@@ -216,6 +296,21 @@ const atMost = (c, most) =>
   verdict(c.after + c.own <= most, c.after - c.own > most);
 const say = (n, plain) =>
   n === null ? 'none' : plain ? n.toFixed(1) : `${(n * 100).toFixed(1)}%`;
+const signed = (n, plain) => `${n > 0 ? '+' : ''}${say(n, plain)}`;
+
+/** The size whose executions have to beat a random pick. */
+const AIMED = 8;
+/** What Good should win, Jester wins left out. */
+const FAIR = [0.45, 0.55];
+/** Sizes where Good wins less or more than that, and how sure it is. */
+export const uneven = (sizes) =>
+  sizes.flatMap(({ script, players, games, figures }) => {
+    const { before, after, own } = figures.goodShare;
+    const [least, most] = FAIR;
+    if (after === null || (after >= least && after <= most)) return [];
+    const sure = after < least ? after + own < least : after - own > most;
+    return [{ script, players, games, before, after, own, sure }];
+  });
 
 /** Each target for each size it is about: met, missed or unclear. */
 export function targets(sizes) {
@@ -254,6 +349,15 @@ export function targets(sizes) {
         verdict(figures.clashes.after === 0, true),
         { ...figures.clashes, of: [games, games] },
       );
+    const { aim, hits, luck } = figures;
+    if (players === AIMED && aim.after !== null)
+      rows.push({
+        at,
+        target: 'The town’s execution beats a random pick',
+        result: verdict(aim.after - aim.own > 0, aim.after + aim.own <= 0),
+        games,
+        figure: `${say(hits.before)} against ${say(luck.before)} before, ${say(hits.after)} against ${say(luck.after)} after: ${signed(aim.after)} ± ${say(aim.own)}`,
+      });
     if (WEAK.includes(at)) {
       const g = figures.goodShare;
       add(
@@ -281,14 +385,17 @@ export function report(sizes, { before, after }) {
             : c.change === 0 && !c.margin
               ? 'same'
               : 'unclear';
-      return `| ${TITLES[script]} ${players} | ${games} | ${f.name} | ${say(c.before, f.plain)} | ${say(c.after, f.plain)} | ${c.change === null ? '' : `${c.change > 0 ? '+' : ''}${say(c.change, f.plain)} ± ${say(c.margin, f.plain)}`} | ${found} |`;
+      return `| ${TITLES[script]} ${players} | ${games} | ${f.name} | ${say(c.before, f.plain)} | ${say(c.after, f.plain)} | ${c.change === null ? '' : `${signed(c.change, f.plain)} ± ${say(c.margin, f.plain)}`} | ${found} |`;
     }),
   );
   const broken = sizes.flatMap((s) => s.problems);
+  const odd = uneven(sizes);
   return [
     '# Balance of two versions over the same deals',
     '',
-    `Before: ${before}. After: ${after}.`,
+    `Before: ${before}.`,
+    '',
+    `After: ${after}.`,
     '',
     'A change is clear when it is larger than its margin, which holds for 95 of 100 samples of this size.',
     '',
@@ -300,6 +407,21 @@ export function report(sizes, { before, after }) {
       (t) =>
         `| ${t.at.replace(/^\w+/, (s) => TITLES[s])} | ${t.target} | **${t.result}** | ${t.games} | ${t.figure} |`,
     ),
+    '',
+    `## Sizes where Good wins less than ${say(FAIR[0])} or more than ${say(FAIR[1])}`,
+    '',
+    ...(odd.length
+      ? [
+          'Jester wins are left out.',
+          '',
+          '| Table | Games | Before | After | Outside by more than the margin |',
+          '| --- | --- | --- | --- | --- |',
+          ...odd.map(
+            (o) =>
+              `| ${TITLES[o.script]} ${o.players} | ${o.games} | ${say(o.before)} | ${say(o.after)} ± ${say(o.own)} | ${o.sure ? 'yes' : 'no'} |`,
+          ),
+        ]
+      : ['None.']),
     '',
     '## Every figure',
     '',

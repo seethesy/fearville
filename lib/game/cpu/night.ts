@@ -2,6 +2,7 @@
 // own night card offers, never more; the scores come from what the seat
 // knows. A role with a new night choice needs a line in SCORES.
 import { curseScore, curseWait } from './curse.ts';
+import { heardBy } from './hearing.ts';
 import { decide } from './hunch.ts';
 import {
   atLeast,
@@ -128,7 +129,7 @@ const kill: Score = (c, id) => {
   const role = mind.glimpsed[id] || thought.claims[id] || '';
   let score = 0.15 + 0.6 * worthOf(c, id);
   let why = `${c.name(id)} ${roleNote(c, id)}`;
-  const against = c.open.spoken.filter(
+  const against = heardBy(c).filter(
     ({ by, claim }) =>
       by === id &&
       claim.kind === 'accuse' &&
@@ -157,11 +158,25 @@ const kill: Score = (c, id) => {
       why += `, and ${c.name(best)} beside them may be feared`;
     }
   }
-  return { score, why: why + '.' };
+  const { plot } = mind;
+  if (plot?.kill === id && plot.day === c.view.night - 1) {
+    score += 0.2;
+    why += ', and we agreed on them';
+  }
+  // However little they are worth, they come before anybody on my side.
+  return { score: Math.max(0.02, score), why: why + '.' };
 };
+/** How much the Horror would like to kill somebody, for Evil's plans. */
+export const killWish = (
+  sight: Sight,
+  thought: Thought,
+  draw: Draw,
+  id: string,
+): number =>
+  kill({ ...sight, thought, draw, name: nameIn(sight.open) }, id).score;
 const accusers = (c: Ctx, id: string) =>
   new Set(
-    c.open.spoken.flatMap(({ by, claim }) =>
+    heardBy(c).flatMap(({ by, claim }) =>
       claim.kind === 'accuse' && claim.target === id && by !== c.mind.seat
         ? [by]
         : [],

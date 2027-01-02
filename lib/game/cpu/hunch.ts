@@ -3,6 +3,7 @@
 // decides how large a mistake it can be, and the archetype which kinds are
 // likely. No hunch works against the player's own side.
 import { clamp, pickOne, settle } from './draw.ts';
+import { heardBy, known } from './hearing.ts';
 import { nameOfRole } from './lore.ts';
 import { isDead, nameIn } from './record.ts';
 import { tempered } from './style.ts';
@@ -139,8 +140,9 @@ function first<T>(t: Table<T>): Pick<T> | null {
 }
 
 /** Whom the loudest player of the day is after. */
-function loudest({ mind, open, view }: Sight) {
-  const today = open.spoken.filter(
+export function loudest(sight: Sight) {
+  const { mind, view } = sight;
+  const today = heardBy(sight).filter(
     (s) => s.day === view.day && s.by !== mind.seat,
   );
   const said: Record<string, number> = {};
@@ -183,7 +185,8 @@ function follow<T>(t: Table<T>): Pick<T> | null {
 
 /** The same memory with one thing gone from it or turned around. */
 function slipped({ sight, draw, name }: Table<unknown>) {
-  const { mind, open } = sight;
+  const { mind } = sight;
+  const open = known(sight);
   const heard = open.spoken.flatMap((s, i) =>
     s.by !== mind.seat && (s.claim.kind === 'role' || s.claim.kind === 'result')
       ? [i]
@@ -215,6 +218,8 @@ function slipped({ sight, draw, name }: Table<unknown>) {
     sight: {
       ...sight,
       open: { ...open, spoken: open.spoken.filter((_, k) => k !== i) },
+      // What it heard in private is among the rest.
+      mind: { ...mind, heard: [] },
     },
     why:
       claim.kind === 'role'

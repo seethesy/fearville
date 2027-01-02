@@ -85,7 +85,10 @@ const after = (change: (g: Game, before: Game) => void): Partial<Engine> => ({
     return text;
   },
 });
-const BROKEN: Record<Exclude<CheckName, 'views'>, Partial<Engine>> = {
+const BROKEN: Record<
+  Exclude<CheckName, 'views' | 'private'>,
+  Partial<Engine>
+> = {
   deaths: after((g) => {
     const dead = g.players.find((p) => !p.publicAlive);
     if (dead && g.day > 1) dead.alive = true;

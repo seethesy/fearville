@@ -156,7 +156,14 @@ void test('nothing a real table keeps, sends or runs has a tell or a plan in it'
   const m = startMatch(aiSettings('horrors', 8, 'real'));
   while (!m.ending) step(m);
   const kept = JSON.stringify([m.game, m.director ?? null]);
-  for (const word of ['"tell":', '"pact":', '"gut":', '"hunch'])
+  for (const word of [
+    '"tell":',
+    '"pact":',
+    '"plot":',
+    '"tales":',
+    '"gut":',
+    '"hunch',
+  ])
     assert.ok(!kept.includes(word), word);
   // Only the CPU folder and the AI games know of them.
   const files = readdirSync('lib', { recursive: true, encoding: 'utf8' })
@@ -165,7 +172,7 @@ void test('nothing a real table keeps, sends or runs has a tell or a plan in it'
   for (const file of files)
     assert.doesNotMatch(
       readFileSync(`lib/${file}`, 'utf8'),
-      /from '[^']*cpu\/(tells|pact|hunch|jester|curse)/,
+      /from '[^']*cpu\/(tells|pact|plot|tales|hunch|jester|curse)/,
       file,
     );
 });

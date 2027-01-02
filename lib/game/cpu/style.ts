@@ -12,15 +12,52 @@ export type Style = {
   yes: number;
   /** How gladly it asks others what they know. */
   asks: number;
+  /** Added to the wish to talk in private, and taken from the open table. */
+  aside: number;
 };
 export const STYLES: Record<Archetype, Style> = {
-  Sleuth: { talk: 0.6, opens: 2, nominate: 0, yes: 0, asks: 0.35 },
-  Leader: { talk: 0.9, opens: 1, nominate: 0.15, yes: 0.05, asks: 0.2 },
-  Follower: { talk: 0.45, opens: 2, nominate: -0.2, yes: 0.05, asks: 0 },
-  Quiet: { talk: 0.15, opens: 3, nominate: -0.25, yes: -0.05, asks: -0.1 },
-  Bluffer: { talk: 0.7, opens: 2, nominate: 0, yes: 0, asks: 0.05 },
-  Chaotic: { talk: 0.7, opens: 1, nominate: 0.1, yes: 0.1, asks: 0.1 },
-  Breaker: { talk: 0.4, opens: 2, nominate: 0.1, yes: 0.05, asks: 0 },
+  Sleuth: { talk: 0.6, opens: 2, nominate: 0, yes: 0, asks: 0.35, aside: 0.08 },
+  Leader: {
+    talk: 0.9,
+    opens: 1,
+    nominate: 0.15,
+    yes: 0.05,
+    asks: 0.2,
+    aside: -0.12,
+  },
+  Follower: {
+    talk: 0.45,
+    opens: 2,
+    nominate: -0.2,
+    yes: 0.05,
+    asks: 0,
+    aside: 0,
+  },
+  Quiet: {
+    talk: 0.15,
+    opens: 3,
+    nominate: -0.25,
+    yes: -0.05,
+    asks: -0.1,
+    aside: 0.06,
+  },
+  Bluffer: {
+    talk: 0.7,
+    opens: 2,
+    nominate: 0,
+    yes: 0,
+    asks: 0.05,
+    aside: 0.05,
+  },
+  Chaotic: {
+    talk: 0.7,
+    opens: 1,
+    nominate: 0.1,
+    yes: 0.1,
+    asks: 0.1,
+    aside: 0,
+  },
+  Breaker: { talk: 0.4, opens: 2, nominate: 0.1, yes: 0.05, asks: 0, aside: 0 },
 };
 
 /**

@@ -9,7 +9,9 @@ import {
   type Phase,
 } from '../game/types.ts';
 import type { GameView } from '../game/view.ts';
+import type { Plot, Spoken } from '../game/cpu/types.ts';
 import type { CheckName } from './events.ts';
+import type { Match } from './state.ts';
 
 export type Found = { check: CheckName; found: string };
 export type Checked = { tried: number; found: Found[] };
@@ -189,6 +191,57 @@ export function inspect(before: Game, after: Game): Checked {
       wonBy(after) ? [`${wonBy(after)} has won and the game goes on.`] : [],
     );
   return checked;
+}
+
+/**
+ * Who knows of a line said in private and was not there for it. Everybody
+ * who was there has it, last of all they heard.
+ */
+export function overheard(
+  m: Pick<Match, 'game' | 'minds' | 'open'>,
+  line: Omit<Spoken, 'n'> & { with: string[] },
+): string[] {
+  const name = (id: string) => m.game.players.find((p) => p.id === id)?.name;
+  const text = JSON.stringify(line.claim);
+  const found = m.minds.flatMap(({ seat, heard }) => {
+    const last = heard.at(-1);
+    const has =
+      last?.by === line.by &&
+      last.with === line.with &&
+      JSON.stringify(last.claim) === text;
+    if (has === line.with.includes(seat)) return [];
+    return [
+      `${name(seat)} ${has ? 'heard' : 'did not hear'} what ${name(line.by)} said in private.`,
+    ];
+  });
+  if (m.open.spoken.some((s) => s.with))
+    found.push('The whole table heard something said in private.');
+  return found;
+}
+
+/**
+ * Who knows of a plan Evil has just settled and was never let in on it, and who
+ * of `seats` was there and missed it or was never told of the others.
+ */
+export function outOfPlot(
+  m: Pick<Match, 'game' | 'minds' | 'open'>,
+  seats: readonly string[],
+  plan: Plot,
+): string[] {
+  const name = (id: string) => m.game.players.find((p) => p.id === id)?.name;
+  const text = JSON.stringify(plan);
+  return m.minds.flatMap(({ seat, side, mates, plot }) => {
+    const has = JSON.stringify(plot) === text;
+    if (!seats.includes(seat))
+      return has && !plan.seats.includes(seat)
+        ? [`${name(seat)} knows a plan of Evil’s.`]
+        : [];
+    if (!has) return [`${name(seat)} missed a plan of Evil’s.`];
+    return side === 'evil' &&
+      seats.every((id) => id === seat || mates.includes(id))
+      ? []
+      : [`${name(seat)} planned with players they were not told of.`];
+  });
 }
 
 /** What a seat's page may say of another player. */

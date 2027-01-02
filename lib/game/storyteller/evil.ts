@@ -35,11 +35,20 @@ export type FavorSettings = {
   ahead: number;
   /** How far that must be past what the game began with. */
   gain: number;
+  /**
+   * How many times as often as a working ability a failed one may say one kind
+   * of thing (blend.ts). Without it, as often as that helps Evil.
+   */
+  blend?: number;
+  /** What it is worth to Evil in itself that an answer is false, in points. */
+  lie?: number;
 };
+/** The settings of a policy that lets a lie show. */
+export const UNBLENDED: FavorSettings = { close: 0.1, ahead: 0.66, gain: 1.3 };
 export const FAVOR_SETTINGS: FavorSettings = {
-  close: 0.1,
-  ahead: 0.66,
-  gain: 1.3,
+  ...UNBLENDED,
+  blend: 1.75,
+  lie: 1,
 };
 
 // ------------------------------------------------------------- the table

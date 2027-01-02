@@ -110,6 +110,14 @@ const commitOf = (root) =>
     encoding: 'utf8',
   }).trim();
 
+/** A checkout in words: its commit, its bots and its AI Storyteller. */
+async function versionOf(root) {
+  const load = (file) => import(pathToFileURL(path.join(root, file)).href);
+  const { BOTS_VERSION } = await load('lib/game/cpu/version.ts');
+  const { POLICY_VERSION } = await load('lib/game/storyteller/score.ts');
+  return `${commitOf(root)}, bots version ${BOTS_VERSION}, AI Storyteller ${POLICY_VERSION}`;
+}
+
 async function compare() {
   if (!args.before) throw new Error('Name the other checkout with --before.');
   const roots = [args.before, args.after ?? '.'].map((r) => path.resolve(r));
@@ -144,8 +152,8 @@ async function compare() {
     sized(size, ...played[at].map((chunks) => chunks.flat())),
   );
   const text = report(sizes, {
-    before: commitOf(roots[0]),
-    after: commitOf(roots[1]),
+    before: await versionOf(roots[0]),
+    after: await versionOf(roots[1]),
   });
   if (args.out) writeFileSync(args.out, text);
   console.log(text);

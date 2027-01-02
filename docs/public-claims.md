@@ -273,7 +273,7 @@ has to pass first with what was measured. Its test fails when the constant and
 the gates disagree. The main reason is that it would hardly ever be used: after
 the first day a Librarian or Teacher has a clue to give only on the night after
 the table won its Night Rite, which it can do once in a game. Even when every
-table won it on the first night it opens, fewer than one game in five would
+table won it on the first night it opens, fewer than one game in four would
 have a clue that talk could move.
 
 How often real tables win it is unknown, and no record can answer it yet. To

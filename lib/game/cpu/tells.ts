@@ -83,7 +83,12 @@ const WEIGHT: Record<Exclude<Skill, 'New'>, number> = {
   Skilled: 0.55,
   Expert: 0.75,
 };
-export type Noticed = { seat: string; weight: number; text: string };
+export type Noticed = {
+  seat: string;
+  weight: number;
+  tell: TellKind;
+  text: string;
+};
 /** What one player makes of every tell they saw. */
 export function noticed(
   spoken: readonly Spoken[],
@@ -103,7 +108,7 @@ export function noticed(
         : WEIGHT[skill];
     // The second says less than the first, and the fifth nothing new.
     return base && times[by] < 5
-      ? [{ seat: by, weight: base / times[by], text: TELL_TEXT[tell] }]
+      ? [{ seat: by, weight: base / times[by], tell, text: TELL_TEXT[tell] }]
       : [];
   });
 }

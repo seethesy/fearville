@@ -246,7 +246,9 @@ function favoredChoice(draw: Draws[number], lead: string): TellerChoice {
       lead,
       draw.eased
         ? 'Evil is far ahead, so this gives Good a chance.'
-        : favored(best, weighed.length),
+        : favored(best, draw.like?.of ?? weighed.length),
+      draw.like &&
+        `To hide that it may be false, it is of a kind that a working ability tells about ${Math.round(100 * draw.like.usual)}% of the time.`,
       draw.from.length > 1 &&
         `${draw.from.length} were as good and the seed drew one.`,
       !draw.eased &&

@@ -19,7 +19,7 @@ import {
   type DeliveredFact,
   type StoredFact,
 } from './facts.ts';
-import { FAVOR_SETTINGS, type FavorSettings } from './evil.ts';
+import { FAVOR_SETTINGS, UNBLENDED, type FavorSettings } from './evil.ts';
 import { PACING_SETTINGS, type Mode, type PacingSettings } from './pacing.ts';
 import {
   isEvidence,
@@ -50,9 +50,15 @@ export const STORY_BUDGET: StoryBudget = { round: 6, thread: 2 };
  * Names this exact set of weights, features and tie-breaks: connections
  * read from the story threads ([threads.ts](./threads.ts)) and pacing from
  * the table's tension ([pacing.ts](./pacing.ts)), and a failed ability's
- * answer from what helps Evil ([evil.ts](./evil.ts)).
+ * answer from what helps Evil ([evil.ts](./evil.ts)) among those that look
+ * like a working ability's ([blend.ts](./blend.ts)).
  */
-export const POLICY_VERSION = 'clue-utility-3';
+export const POLICY_VERSION = 'clue-utility-4';
+/**
+ * The same, but a failed ability's answer is whatever helps Evil most, even
+ * one that shows it is a lie. A game dealt under it is still played under it.
+ */
+export const THIRD_POLICY = 'clue-utility-3';
 /**
  * Scores clues the same way and draws a failed ability's answer evenly. A
  * game dealt under it is still played under it, like the one before it.
@@ -93,6 +99,7 @@ const STORIES: PolicySpec = {
 export const POLICIES: Record<string, PolicySpec> = {
   [FIRST_POLICY]: { weights: WEIGHTS },
   [SECOND_POLICY]: STORIES,
+  [THIRD_POLICY]: { ...STORIES, favor: UNBLENDED },
   [POLICY_VERSION]: { ...STORIES, favor: FAVOR_SETTINGS },
 };
 /**
@@ -357,6 +364,9 @@ function scoreOne(
 /** The seeded order that breaks ties and makes the neutral pick. */
 const drawOf = (seed: string, task: string, id: string) =>
   digestOf(`${seed}\n${task}\n${id}`);
+/** A number from 0 up to 1 that the seed gives a task. */
+export const seededShare = (seed: string, task: string) =>
+  parseInt(drawOf(seed, task, 'share').slice(0, 12), 16) / 2 ** 48;
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**

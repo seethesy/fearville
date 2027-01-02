@@ -4,6 +4,7 @@ import type {
   Claim,
   Decision,
   HunchKind,
+  Plot,
   TellKind,
 } from '../game/cpu/types.ts';
 import type { Feature } from '../game/storyteller/score.ts';
@@ -70,6 +71,7 @@ export const CHECKS = {
   order: 'Nights and the parts of a day follow each other',
   truth: 'A working ability is told the truth',
   views: 'No view shows what its player may not know',
+  private: 'What is said in private is heard by nobody else',
   legal: 'A legal choice is accepted',
   refused: 'A move the rules forbid is refused',
   errors: 'Nothing breaks',
@@ -111,14 +113,62 @@ export type EventBody =
    * hears: for each, the claim and the ones to fall back on.
    */
   | { type: 'pact'; plans: { seat: string; roles: string[] }[] }
+  /**
+   * Evil players alone in a private conversation settle what to do next. Each
+   * says what they heard first. Only they know of it.
+   */
+  | {
+      type: 'plot';
+      plan: Plot;
+      told: { seat: string; text: string }[];
+      /** One of them had settled it with somebody else before. */
+      again?: true;
+    }
+  /**
+   * A player goes to talk in private: with somebody they take aside, or in a
+   * conversation that is going on. `room` names it, and `with` is who is in
+   * it besides them. Everybody can see it.
+   */
+  | {
+      type: 'join';
+      seat: string;
+      room: number;
+      with: string[];
+      begins?: true;
+      choice: Weighed;
+    }
+  /** Somebody would rather not talk to `by` in private. */
+  | { type: 'refuse'; seat: string; by: string; choice: Weighed }
+  /**
+   * Players leave a private conversation. `left` is who goes on with it: it
+   * ends with fewer than two, and all of them do when Discovery is over.
+   */
+  | {
+      type: 'leave';
+      seats: string[];
+      room: number;
+      left: string[];
+      over?: true;
+    }
   /** `claim` is null for a player who says nothing. */
   | {
       type: 'say';
       seat: string;
       claim: Claim | null;
       text: string;
-      /** Whether a claimed role or result is the one they have. */
+      /** The private conversation it was said in, and who heard it there. */
+      room?: number;
+      to?: string[];
+      /** Whether a claimed role or result is the one they have. False, too,
+       * for an accusation whose reason they made up. */
       honest?: boolean;
+      /** What an Evil player told others before that this is not: another
+       * role, or another suspect that day, and who heard it. */
+      differs?: { to: string[]; text: string };
+      /** Whom a Good player trusts as they share something in private, or keep
+       * it to themselves, and why they keep it. */
+      trusts?: string[];
+      keeps?: string;
       /** What the whole table could notice as they said it. */
       tell?: TellKind;
       choice: Weighed;

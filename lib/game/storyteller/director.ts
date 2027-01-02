@@ -67,7 +67,7 @@ import {
   type Table,
   type Weighed,
 } from './evil.ts';
-import { failedChoice } from './failed.ts';
+import { failedChoice, type FailedChoice } from './failed.ts';
 import {
   fearChoice,
   fracturedChoice,
@@ -88,10 +88,12 @@ import {
   FIRST_POLICY,
   NEUTRAL_POLICY,
   neutralPick,
+  seededShare,
   POLICIES,
   POLICY_VERSION,
   rankClues,
   SECOND_POLICY,
+  THIRD_POLICY,
   type PolicySpec,
   type Ranking,
 } from './score.ts';
@@ -106,6 +108,7 @@ export const DIRECTOR_VERSION = 1;
 /** Policies this build can continue a game under. */
 export const SUPPORTED_POLICIES: readonly string[] = [
   POLICY_VERSION,
+  THIRD_POLICY,
   SECOND_POLICY,
   FIRST_POLICY,
   NEUTRAL_POLICY,
@@ -722,6 +725,7 @@ export type Draws = {
   picked: string | null;
   weighed?: readonly Weighed[];
   eased?: boolean;
+  like?: FailedChoice['like'];
 }[];
 function drawn(
   ids: readonly string[],
@@ -753,7 +757,15 @@ function planFailed(
   const favor = favorOf(d);
   const choice =
     favor &&
-    failedChoice(tableOf(g, talk), task, me, fields, activeRoles(g), favor);
+    failedChoice(
+      tableOf(g, talk),
+      task,
+      me,
+      fields,
+      activeRoles(g),
+      favor,
+      seededShare(d.seed, key),
+    );
   if (!choice?.from.length) return null;
   const picked = neutralPick(choice.from, d.seed, key);
   draws?.push({ ...choice, picked });

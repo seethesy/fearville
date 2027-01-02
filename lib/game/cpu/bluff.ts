@@ -2,6 +2,7 @@
 // hold, and what they say it told them. An Expert tells nothing that
 // everybody at the table can see is untrue; less able players do not check.
 import { settle } from './draw.ts';
+import { known } from './hearing.ts';
 import {
   atLeast,
   goesOut,
@@ -11,10 +12,19 @@ import {
   rolesInScript,
   WORTH,
 } from './lore.ts';
+import { ownTeam } from './pact.ts';
 import { claimedRoles, diedOn, isDead, neighborsOf } from './record.ts';
 import type { Thought } from './think.ts';
 import { clashesWith, townIssue } from './truth.ts';
-import type { Claim, Draw, Option, Result, Sight, Skill } from './types.ts';
+import type {
+  Claim,
+  Draw,
+  Learned,
+  Option,
+  Result,
+  Sight,
+  Skill,
+} from './types.ts';
 
 /** Whether a player hides what they are behind another role. */
 export function lies({ mind }: Pick<Sight, 'mind'>): boolean {
@@ -62,6 +72,7 @@ const FORGETS: Record<Skill, number> = {
   Skilled: 0,
   Expert: 0,
 };
+const FORGOT = 'I forgot which role we agreed on.';
 /** The claim Evil agreed on for this player, or '' when it has none to use. */
 function agreed(
   { mind }: Sight,
@@ -71,13 +82,31 @@ function agreed(
   const mine = mind.pact?.[mind.seat] ?? [];
   if (!mine.length) return '';
   if (!mind.bluff && draw('bluff forgets') < FORGETS[mind.cpu.skill]) {
-    mind.strayed = 'I forgot which role we agreed on.';
+    mind.strayed = FORGOT;
     return '';
   }
   const role = mine.find(free) ?? '';
   if (role !== mine[0])
     mind.strayed = `Somebody else has claimed the ${nameOfRole(mine[0])}, so I left our plan.`;
+  else if (mind.strayed === FORGOT) delete mind.strayed;
   return role;
+}
+/**
+ * Whether a teammate hides behind the same role, by what the whole table heard
+ * or by their plan, while this player has told it to a few at most.
+ */
+function doubled({ mind, open }: Sight): boolean {
+  const aloud = claimedRoles(open);
+  const plan = mind.pact ?? {};
+  return (
+    !!mind.bluff &&
+    !aloud[mind.seat] &&
+    Object.keys(plan).some(
+      (id) =>
+        id !== mind.seat &&
+        (aloud[id] === mind.bluff || plan[id][0] === mind.bluff),
+    )
+  );
 }
 /**
  * The roles a player could still hide behind. Evil players with a plan look
@@ -85,7 +114,7 @@ function agreed(
  * teammate only holds in reserve, or a Good player's, beats a teammate's own.
  */
 function rolesLeft(
-  { mind, open }: Sight,
+  { mind, open }: Pick<Sight, 'mind' | 'open'>,
   usable: (role: string) => boolean,
   taken: (role: string) => boolean,
 ): string[] {
@@ -94,7 +123,7 @@ function rolesLeft(
     .filter((id) => isVillager(id) && usable(id));
   if (!mind.pact) return roles;
   const mates = Object.entries(mind.pact).filter(([id]) => id !== mind.seat);
-  const claims = claimedRoles(open);
+  const claims = claimedRoles(known({ mind, open }));
   const told = mates.map(([id]) => claims[id]);
   const first = mates.map(([, planned]) => planned[0]);
   const spare = mates.flatMap(([, planned]) => planned);
@@ -110,23 +139,28 @@ function rolesLeft(
 /**
  * Picks the role to hide behind, once, and again if somebody proves it
  * theirs. Evil players with a plan keep to it, and pick another while they
- * still can when somebody claims the role first.
+ * still can when somebody claims the role first. One who finds a teammate
+ * behind the same role tells the table another, and goes on with the old one
+ * before those who have heard it.
  */
 export function chooseBluff(sight: Sight, draw: Draw): void {
   const { mind, open } = sight;
   const night = lastNight(sight);
+  const twice = doubled(sight);
   const usable = (role: string) =>
+    !(twice && role === mind.bluff) &&
     !townIssue({ kind: 'role', role }, mind.seat, night, open);
-  const claims = claimedRoles(open);
+  const record = known(sight);
+  const claims = claimedRoles(record);
   const taken = (role: string) =>
     Object.keys(claims).some((id) => id !== mind.seat && claims[id] === role);
   const fits = (role: string) =>
     usable(role) && !(mind.pact && taken(role) && !claims[mind.seat]);
   if (mind.bluff && fits(mind.bluff)) return;
-  const said = open.spoken.some(
+  const said = record.spoken.some(
     (s) => s.by === mind.seat && s.claim.kind === 'role',
   );
-  if (said && mind.bluff) return;
+  if (said && mind.bluff && !twice) return;
   const planned = agreed(sight, draw, (role) => usable(role) && !taken(role));
   const options = rolesLeft(sight, usable, taken).map((id): Option<string> => {
     const score =
@@ -136,6 +170,8 @@ export function chooseBluff(sight: Sight, draw: Draw): void {
   });
   // Every role proven to be another's: the first story stands.
   if (!planned && !options.length) return;
+  if (twice && claims[mind.seat])
+    mind.tales = { ...mind.tales, [mind.bluff]: mind.made };
   mind.bluff =
     planned ||
     settle(options, mind.cpu.randomness, (l) => draw('bluff ' + l)).value;
@@ -151,8 +187,6 @@ const living = (c: Ctx, night: number) =>
         id !== c.mind.seat &&
         !c.open.deaths.some((d) => d.seat === id && d.n < night),
     );
-const ours = (c: Ctx, id: string) =>
-  c.mind.mates.includes(id) || id === c.mind.boss;
 /** Good players first by how much the town doubts them already. */
 const doubted = (c: Ctx, ids: string[]) =>
   [...ids].sort(
@@ -169,9 +203,9 @@ function stories(c: Ctx, role: string): Option<Result>[] {
   const seats = living(c, night);
   const good = doubted(
     c,
-    seats.filter((id) => !ours(c, id)),
+    seats.filter((id) => !ownTeam(c, id)),
   );
-  const mates = seats.filter((id) => ours(c, id));
+  const mates = seats.filter((id) => ownTeam(c, id));
   const danger = (id: string) => thought.seems[id] ?? 0;
   const died = diedOn(open, night);
   const acts = NIGHT[role];
@@ -226,7 +260,7 @@ function stories(c: Ctx, role: string): Option<Result>[] {
         for (const r of rolesInScript(open)) {
           if (!isVillager(r.id) || r.id === role) continue;
           const mate = [a, b].find(
-            (id) => ours(c, id) && thought.claims[id] === r.id,
+            (id) => ownTeam(c, id) && thought.claims[id] === r.id,
           );
           const holder = [a, b].some((id) => thought.claims[id] === r.id);
           const elsewhere =
@@ -267,7 +301,7 @@ function stories(c: Ctx, role: string): Option<Result>[] {
       break;
     case 'tracker':
       for (const seat of seats) {
-        if (ours(c, seat))
+        if (ownTeam(c, seat))
           add(0.45 + 0.6 * danger(seat), { ability: role, seat, visited: [] });
         else {
           add(0.35, { ability: role, seat, visited: [] });
@@ -318,16 +352,30 @@ const says = (night: number, result: Result): Claim => ({
   night,
   result,
 });
-/** Makes up what the bluff's role would have learned on every night so far. */
+/**
+ * Makes up what the roles a player says they have would have learned on every
+ * night so far: the bluff's, and any other they told somebody.
+ */
 export function inventResults(
   sight: Sight,
   thought: Thought,
   draw: Draw,
 ): void {
+  const { mind } = sight;
+  if (mind.bluff) invent(sight, thought, draw, mind.bluff, mind.made);
+  for (const [role, made] of Object.entries(mind.tales ?? {}))
+    invent(sight, thought, (l) => draw(`${role} ${l}`), role, made);
+}
+function invent(
+  sight: Sight,
+  thought: Thought,
+  draw: Draw,
+  role: string,
+  made: Learned[],
+): void {
   const { mind, open } = sight;
   const today = lastNight(sight);
-  if (!mind.bluff) return;
-  const from = Math.max(1, (mind.made.at(-1)?.night ?? 0) + 1);
+  const from = Math.max(1, (made.at(-1)?.night ?? 0) + 1);
   for (let night = from; night <= today; night++) {
     if (
       isDead(open, mind.seat) &&
@@ -335,19 +383,17 @@ export function inventResults(
     )
       return;
     const label = (l: string) => draw(`story ${night} ${l}`);
-    let options = stories(
-      { ...sight, thought, night, draw: label },
-      mind.bluff,
-    );
+    let options = stories({ ...sight, thought, night, draw: label }, role);
     if (atLeast(mind.cpu.skill, 'Expert'))
       options = options.filter(
         (o) => !townIssue(says(night, o.value), mind.seat, today, open),
       );
     if (atLeast(mind.cpu.skill, 'Skilled'))
       for (const o of options.sort((a, b) => b.score - a.score).slice(0, 12))
-        o.score -= 0.3 * clashesWith(says(night, o.value), mind.seat, open);
+        o.score -=
+          0.3 * clashesWith(says(night, o.value), mind.seat, known(sight));
     if (!options.length) continue;
-    mind.made.push({
+    made.push({
       night,
       result: settle(options, mind.cpu.randomness, label).value,
     });

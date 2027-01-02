@@ -3,6 +3,7 @@
 import { countsFor, type AiScript } from '../lib/ai-games/role-sets.ts';
 import { startMatch, step } from '../lib/ai-games/match.ts';
 import { sightOf } from '../lib/ai-games/moment.ts';
+import { whisper } from '../lib/ai-games/rooms.ts';
 import type { Match } from '../lib/ai-games/state.ts';
 import type {
   Claim,
@@ -47,7 +48,10 @@ export function until(m: Match, when: (m: Match) => boolean): Match {
 export function forget(m: Match): Match {
   m.open.spoken = [];
   m.open.ballots = [];
-  for (const mind of m.minds) mind.results = [];
+  for (const mind of m.minds) {
+    mind.results = [];
+    mind.heard = [];
+  }
   return m;
 }
 export const says = (
@@ -63,6 +67,16 @@ export const says = (
     claim,
     ...(tell && { tell }),
   });
+};
+/** Says something in private: `to` hear it, and nobody else. */
+export const whispers = (
+  m: Match,
+  by: string,
+  to: string[],
+  claim: Claim,
+): void => {
+  const room = { id: m.events + 1, seats: [by, ...to] };
+  whisper(m, room, { day: Math.max(1, m.game.day), by, claim });
 };
 /** What `seat` sees as its view, with the vote on `target` open. */
 export function votingOn(m: Match, seat: string, target: string): Sight {

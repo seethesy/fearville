@@ -3,23 +3,30 @@
 import {
   declareDecision,
   nominateDecision,
+  planFor,
   voteDecision,
   roleToday,
 } from '../game/cpu/day.ts';
 import { bluffScore } from '../game/cpu/bluff.ts';
+import { answerDecision, placeDecision } from '../game/cpu/company.ts';
 import { drawsFor } from '../game/cpu/draw.ts';
+import { company } from '../game/cpu/hearing.ts';
 import { remember } from '../game/cpu/hunch.ts';
 import { nameOfRole } from '../game/cpu/lore.ts';
 import { nightDecision } from '../game/cpu/night.ts';
 import { agree } from '../game/cpu/pact.ts';
+import { canPlot, news, plot, settledWith } from '../game/cpu/plot.ts';
 import { readOwn } from '../game/cpu/read.ts';
 import { readTable } from '../game/cpu/record.ts';
 import { STYLES } from '../game/cpu/style.ts';
+import { invented } from '../game/cpu/reasons.ts';
 import { claimKey, sentence } from '../game/cpu/talk-text.ts';
 import { tellOf } from '../game/cpu/tells.ts';
-import { talkDecision, type Moment as Talk } from '../game/cpu/talk.ts';
+import { keeps, trusted, type Moment as Talk } from '../game/cpu/share.ts';
+import { differs } from '../game/cpu/tales.ts';
+import { talkDecision } from '../game/cpu/talk.ts';
 import { suspects, think, type Thought } from '../game/cpu/think.ts';
-import type { Claim, Draw, Mind, Sight } from '../game/cpu/types.ts';
+import type { Claim, Draw, Mind, Room, Sight } from '../game/cpu/types.ts';
 import { eligibleVoters } from '../game/engine.ts';
 import { pendingDeath } from '../game/hms.ts';
 import { waitingClaims } from '../game/rules/shared.ts';
@@ -29,16 +36,18 @@ import { view, type GameView } from '../game/view.ts';
 import { winningSide, type WinningSide } from '../game/winner.ts';
 import { UserError } from '../http/response.ts';
 import { attempt } from './breaker.ts';
-import { inspect, leaks } from './checks.ts';
+import { inspect, leaks, outOfPlot, overheard } from './checks.ts';
 import {
   weighed,
   type CheckName,
   type EventBody,
   type MatchEvent,
 } from './events.ts';
+import { answers, enter, leave, roomFor, roomOf, whisper } from './rooms.ts';
 import {
   copyOf,
   STARTS_AT,
+  upToDate,
   type Act,
   type Engine,
   type Match,
@@ -79,7 +88,7 @@ export class Moment {
   private m: Match;
   private engine: Engine;
   constructor(m: Match, engine: Engine) {
-    this.m = m;
+    this.m = upToDate(m);
     this.engine = engine;
   }
   private emit(body: EventBody) {
@@ -183,6 +192,9 @@ export class Moment {
     const before = m.game;
     const ballot = ballotEvent(before, game);
     if (ballot) this.emit(ballot);
+    // Every private conversation ends with Discovery.
+    if (before.phase === 'discovery' && game.phase !== 'discovery')
+      for (const room of m.open.rooms) this.parts(room, room.seats, true);
     m.game = game;
     // A match keeps its own account of what happened, so the one a recap is
     // made from need not grow with it.
@@ -484,6 +496,8 @@ export class Moment {
       case 'visit':
         return this.visit(act.seat, sight, thought, draw);
       case 'say':
+        if (this.m.game.phase === 'discovery')
+          return this.turn(act.seat, sight, thought, draw);
         return this.say(act.seat, sight, thought, draw);
       case 'nominate':
         return this.nominate(act.seat, sight, thought, draw);
@@ -542,34 +556,158 @@ export class Moment {
     );
   }
 
-  private say(seat: string, sight: Sight, thought: Thought, draw: Draw) {
+  // -------------------------------------------------- who talks to whom
+
+  /**
+   * A turn to speak in Discovery: where to be first, and then what to say
+   * there. The day begins at the open table, so somebody always speaks to
+   * everybody before anybody is taken aside.
+   */
+  private turn(seat: string, sight: Sight, thought: Thought, draw: Draw) {
+    const { m } = this;
+    const begun = m.open.spoken.some((s) => s.day === m.game.day);
+    if (begun) this.goes(seat, sight, thought, draw);
+    const room = roomOf(m, seat);
+    if (room && this.plots(room)) return;
+    this.say(seat, sight, thought, draw, !begun);
+  }
+  /**
+   * Evil players alone with each other settle what to do next, once a day, and
+   * part before anybody wonders. False when these have nothing to settle.
+   */
+  private plots(room: Room): boolean {
+    const { m } = this;
+    const { seats } = room;
+    const sights = seats.map((id) => this.sight(id));
+    if (!canPlot(sights) || sights.every((s) => settledWith(s, seats)))
+      return false;
+    const day = m.game.day;
+    const told = news(sights).map(({ by, claim }) => {
+      const line = whisper(m, room, { day, by, claim });
+      this.check('private', overheard(m, line).join(' '));
+      return { seat: by, text: sentence(claim, by, (id) => this.name(id)) };
+    });
+    const again = sights.some((s) => planFor(s));
+    const plan = plot(sights, sights.map(think), (l) =>
+      this.table(`${day} ${seats.join(' ')} ${l}`),
+    );
+    this.emit({ type: 'plot', plan, told, ...(again && { again }) });
+    this.check('private', outOfPlot(m, seats, plan).join(' '));
+    this.parts(room, seats);
+    return true;
+  }
+  private goes(seat: string, sight: Sight, thought: Thought, draw: Draw) {
+    const { m } = this;
+    const d = placeDecision(sight, thought, (l) => draw('place ' + l));
+    const place = d.value;
+    if (place.to === 'here') return;
+    const mine = roomOf(m, seat);
+    if (place.to === 'aside' && !this.agrees(place.seat, seat)) return;
+    if (mine) this.parts(mine, [seat]);
+    const room = roomFor(m, place);
+    if (!room) return;
+    this.emit({
+      type: 'join',
+      seat,
+      room: room.id,
+      with: [...room.seats],
+      ...(place.to === 'aside' && { begins: true }),
+      choice: weighed(d),
+    });
+    enter(m, room, seat);
+  }
+  /** Whether somebody goes along with the player who wants a word. */
+  private agrees(seat: string, by: string): boolean {
+    const sight = this.sight(seat);
+    const draw = drawsFor(
+      this.m.settings.seed,
+      `${seat}/${this.m.stretch}/asked by ${by}/${this.m.open.together.length}`,
+    );
+    const d = answerDecision(sight, think(sight), draw, by);
+    if (!d.value) this.emit({ type: 'refuse', seat, by, choice: weighed(d) });
+    return d.value;
+  }
+  private parts(room: Room, seats: readonly string[], over = false) {
+    leave(this.m, room, seats);
+    this.emit({
+      type: 'leave',
+      seats: [...seats],
+      room: room.id,
+      left: [...room.seats],
+      ...(over && { over: true }),
+    });
+  }
+
+  private say(
+    seat: string,
+    sight: Sight,
+    thought: Thought,
+    draw: Draw,
+    opens = false,
+  ) {
     const { m } = this;
     const moment: Talk = m.game.phase === 'defense' ? 'defense' : 'day';
     const plan =
       moment === 'defense' && sight.view.active
         ? voteDecision(asVoter(sight), thought, (l) => draw('plan ' + l))
         : null;
-    const d = talkDecision(sight, thought, draw, moment, plan);
+    const d = talkDecision(sight, thought, draw, moment, plan, opens);
+    const room = roomOf(m, seat);
     const claim = d.value;
-    const honest = claim ? honestly(claim, sight.mind) : undefined;
+    const honest = claim ? honestly(claim, sight) : undefined;
+    const other = claim && differs(sight, company(sight), claim);
     const tell = claim ? tellOf(claim, sight, draw) : undefined;
     this.emit({
       type: 'say',
       seat,
       claim,
       text: claim ? sentence(claim, seat, (id) => this.name(id)) : '',
+      ...(room && {
+        room: room.id,
+        to: room.seats.filter((id) => id !== seat),
+      }),
       ...(honest !== undefined && { honest }),
+      ...(other && {
+        differs: {
+          to: other.to,
+          text: sentence(other.claim, seat, (id) => this.name(id)),
+        },
+      }),
       ...(tell && { tell }),
+      ...this.shares(sight, thought, claim),
       choice: weighed(d),
     });
-    if (claim)
-      m.open.spoken.push({
-        n: m.open.spoken.length + 1,
-        day: m.game.day,
-        by: seat,
-        claim,
-        ...(tell && { tell }),
-      });
+    if (!claim) return;
+    const said = { day: m.game.day, by: seat, claim, ...(tell && { tell }) };
+    if (!room) {
+      m.open.spoken.push({ n: m.open.spoken.length + 1, ...said });
+      return;
+    }
+    const line = whisper(m, room, said);
+    this.check('private', overheard(m, line).join(' '));
+    const label = `${seat} ${m.events} `;
+    answers(m, line, (l) => this.table(label + l));
+  }
+
+  /**
+   * Whom a player trusts as they say what they are or know, or why they do
+   * not. What they keep to themselves is noted once a day.
+   */
+  private shares(
+    sight: Sight,
+    thought: Thought,
+    claim: Claim | null,
+  ): { trusts?: string[]; keeps?: string } {
+    const { mind } = sight;
+    const others = company(sight);
+    if (mind.side !== 'good') return {};
+    if (claim && ['role', 'result', 'told'].includes(claim.kind))
+      return others ? { trusts: trusted(sight, thought) } : {};
+    const day = this.m.game.day;
+    const why = mind.kept === day ? '' : keeps(sight, thought, others);
+    if (!why) return {};
+    mind.kept = day;
+    return { trusts: trusted(sight, thought), keeps: why };
   }
 
   private nominate(seat: string, sight: Sight, thought: Thought, draw: Draw) {
@@ -709,8 +847,16 @@ function asVoter(sight: Sight): Sight {
     view: { ...sight.view, active: { ...active, myVoteSubmitted: false } },
   };
 }
-/** Whether a player tells what their own card and results say. */
-function honestly(claim: Claim, mind: Mind): boolean | undefined {
+/**
+ * Whether a player tells what their own card and results say. For an
+ * accusation only a reason they made up is marked.
+ */
+function honestly(claim: Claim, sight: Sight): boolean | undefined {
+  const { mind } = sight;
+  if (claim.kind === 'accuse')
+    return claim.ground && invented(sight, claim.target, claim.ground)
+      ? false
+      : undefined;
   if (claim.kind === 'role')
     return [mind.role, ...mind.roles].includes(claim.role);
   if (claim.kind !== 'result') return undefined;

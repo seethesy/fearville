@@ -12,6 +12,7 @@ import {
   POLICIES,
   POLICY_VERSION,
   SECOND_POLICY,
+  THIRD_POLICY,
 } from '../lib/game/storyteller/score.ts';
 import {
   scaled,
@@ -182,19 +183,26 @@ function watched(seed: string, see: Engine['turn']) {
 }
 
 void test('a failed ability’s answer is weighed for Evil, and the log gives the others', () => {
-  const told = only(
-    watched('failed-1', () => null),
-    'tell',
-  ).filter((e) => e.impaired && e.true !== undefined);
-  assert.ok(told.length);
-  for (const { choice } of told) {
-    assert.equal(choice!.how, 'scored');
-    assert.match(choice!.why, /^Their ability is not working, .+\.$/);
-    assert.match(choice!.why, /Helps Evil most of|Evil is far ahead|hurts it/);
-    assert.ok(choice!.options.length > 1);
-    assert.equal(choice!.options.filter((o) => o.chosen).length, 1);
-    assert.ok(choice!.options.every((o) => typeof o.score === 'number'));
-  }
+  let hidden = 0;
+  const told = (seed: string) =>
+    only(
+      watched(seed, () => null),
+      'tell',
+    ).filter((e) => e.impaired && e.true !== undefined);
+  for (let i = 1; i <= 20 && !hidden; i++)
+    for (const { choice } of told(`failed-${i}`)) {
+      assert.equal(choice!.how, 'scored');
+      assert.match(choice!.why, /^Their ability is not working, .+\.$/);
+      assert.match(
+        choice!.why,
+        /Helps Evil most of|Evil is far ahead|hurts it/,
+      );
+      if (/that it may be false/.test(choice!.why)) hidden++;
+      assert.ok(choice!.options.length > 1);
+      assert.equal(choice!.options.filter((o) => o.chosen).length, 1);
+      assert.ok(choice!.options.every((o) => typeof o.score === 'number'));
+    }
+  assert.ok(hidden);
 });
 
 void test('a working ability is told what it was before failed ones were weighed', () => {
@@ -227,13 +235,20 @@ void test('a working ability is told what it was before failed ones were weighed
   assert.ok(same > 10);
 });
 
-void test('a game begun before failed answers were weighed plays to its end', () => {
-  const m = startMatch(aiSettings('horrors', 10, 'failed-1'));
-  delete m.director!.tuning!.favor;
-  m.director!.policy = m.game.director!.policy = SECOND_POLICY;
-  const told = only(playOut(m), 'tell').filter(
-    (e) => e.impaired && e.true !== undefined,
-  );
-  assert.equal(m.ending?.kind, 'won');
-  assert.ok(told.length && told.every((e) => e.choice?.how !== 'scored'));
+void test('a game begun under an earlier policy plays to its end under it', () => {
+  for (const policy of [SECOND_POLICY, THIRD_POLICY]) {
+    const m = startMatch(aiSettings('horrors', 10, 'failed-1'));
+    m.director!.tuning = structuredClone(POLICIES[policy]);
+    m.director!.policy = m.game.director!.policy = policy;
+    const told = only(playOut(m), 'tell').filter(
+      (e) => e.impaired && e.true !== undefined,
+    );
+    assert.equal(m.ending?.kind, 'won');
+    assert.equal(m.director!.policy, policy);
+    assert.ok(told.length);
+    for (const { choice } of told) {
+      assert.equal(choice?.how === 'scored', policy === THIRD_POLICY);
+      assert.doesNotMatch(choice!.why, /that it may be false/);
+    }
+  }
 });

@@ -71,7 +71,7 @@ function day(events: readonly MatchEvent[], who: Who): string[] {
   const claims = said.flatMap((e) =>
     e.claim?.kind === 'role'
       ? [
-          `${who.name(e.seat)} (${roleName(e.claim.role)}${e.honest === false ? ', a lie' : ''})`,
+          `${who.name(e.seat)} (${roleName(e.claim.role)}${e.honest === false ? ', a lie' : ''}${e.to ? ', in private' : ''})`,
         ]
       : [],
   );
@@ -86,7 +86,8 @@ function day(events: readonly MatchEvent[], who: Who): string[] {
   // Everybody alive votes on every ballot of a day, so one number will do.
   const needed = new Set(ballots.map((e) => e.needed));
   return [
-    ...line('Say who they are', claims),
+    // Somebody who tells several people in turn says it once here.
+    ...line('Say who they are', [...new Set(claims)]),
     ...line(
       'Accused',
       counted(accused).map(([seat, n]) => `${who.name(seat)} (${n})`),

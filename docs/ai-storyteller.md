@@ -22,6 +22,7 @@ made for the server to run ([The table and its organizer](#the-table-and-its-org
 | `lib/game/storyteller/pacing.ts`          | The table's tension, read once a night from public signs, and the mode it puts clue choice in             |
 | `lib/game/storyteller/evil.ts`            | [What helps Evil](#what-helps-evil): the measure, and whether Evil is far ahead                           |
 | `lib/game/storyteller/failed.ts`          | Every answer a failed ability may be given, weighed by it                                                 |
+| `lib/game/storyteller/blend.ts`           | [How often](#a-lie-that-does-not-show) a working ability says each kind of thing, so that a lie does not show|
 | `lib/game/storyteller/harm.ts`            | A Monster's fear, a Hunter's Haunt and a Fractured player's next role, weighed by it                      |
 | `lib/game/storyteller/opportunities.ts`   | Each scored clue choice's record (available, eligible, changed, delivered) and the report built from them |
 | `lib/game/storyteller/lookahead.ts`       | Offline only: recorded clue choices replayed under the live rule and a one-step lookahead, and the report |
@@ -153,11 +154,12 @@ and nothing in a thread says what anyone believes.
 ## Scoring
 
 `rankClues` orders one task's candidates under the policy named by
-`POLICY_VERSION` (`clue-utility-3`), or under a policy a game was dealt
-with (`POLICIES`): `clue-utility-2` scores clues the same way and draws
-everything [below](#what-helps-evil) evenly, and `clue-utility-1` reads
-only the Detective's wrong Yes for connections. A game dealt under either
-stays playable. It only orders them: it cannot add, remove or change a
+`POLICY_VERSION` (`clue-utility-4`), or under a policy a game was dealt
+with (`POLICIES`): `clue-utility-3` scores clues the same way and lets a
+failed ability's answer [show that it is a lie](#a-lie-that-does-not-show),
+`clue-utility-2` also draws everything [below](#what-helps-evil) evenly, and
+`clue-utility-1` reads only the Detective's wrong Yes for connections. A game
+dealt under any of them stays playable. It only orders them: it cannot add, remove or change a
 candidate, so a clue never becomes true or false to fit a story. Each
 feature is a value from 0 to 1 with a reason code.
 
@@ -250,16 +252,49 @@ for Evil, in points with a reason:
   while there is another (`clash`): their own role in somebody else's hands,
   another answer about the same two players than they had before, nobody at
   a death where no Horror can hide, a curse a Good player would deny.
+- **A lie in itself.** A false answer is worth 1 more than the true one: it
+  may lead its player astray, whomever it names.
 
-The best answer is given. Several within 0.10 of it are equal and the seed
-draws one. It is often false and sometimes true, because the truth can serve
-Evil best: two Evil players do have the same alignment.
+The best answer [of the kind drawn](#a-lie-that-does-not-show) is given.
+Several within 0.10 of it are equal and the seed draws one. It is more often
+false than true, and true where the truth serves Evil best: two Evil players
+do have the same alignment.
 
 When Evil is far ahead the answers are the true ones (`evilFarAhead`): at
 least two living Evil players, two for every three living Good ones, and
 that at least 1.3 times what the table was dealt.
 
-`harm.ts` weighs who comes to harm the same way:
+### A lie that does not show
+
+The best answer for Evil is often of one kind: two Evil players for the
+Librarian, a Yes for the Lamplighter, a far-off number for the Carpenter. Told
+every time, that kind would give the failed ability away to a group that plays
+often. So each answer is of a kind, and `blend.ts` works out how often a
+working ability would say each kind at this table now:
+
+| Ability                                              | Kinds                                                                      | How often a working one says each                                                         |
+| ---------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Lamplighter, Tracker, Exorcist, Watchman, Mortician  | Yes or No; nobody, one or several; a visit to somebody who dies; a curse   | What it would say of each other player tonight                                             |
+| Watchman, where the player watched dies              | One visitor or several                                                     | As many as there were: whoever came has to answer for it                                   |
+| Carpenter                                            | The number of seats                                                        | Over every way to seat the players who register as Evil                                    |
+| Librarian                                            | How many of the two are Evil                                               | Anybody may sit beside the Villager it names, who is Good. Never two Evil                   |
+| Teacher                                              | The team of the role it names                                              | The teams of the other players                                                            |
+| Mayor                                                | How many of the three roles a real Good player holds                       | Two, or one in ten times one                                                              |
+
+Kinds are taken in order of their best answer. Each is told at most 1.75 times
+as often as a working ability says it (`blend`), the next best kind gets what
+is left, and the seed draws among them. A kind a working ability never says is
+never told. So a failed ability sometimes gets the truth: most Lamplighters
+hear No, and it is so. The Detective's and the Judge's two answers are each as
+likely to be a lie, so nothing limits them.
+
+When you change this, measure it: over some thousands of games (`playOut`), no
+answer of an ability should be false much more often than all of that ability's
+answers are.
+
+### Who comes to harm
+
+`harm.ts` weighs who comes to harm the same way, with no kinds:
 
 - **Monster's fear.** A Good neighbor before any other, and of two Good ones
   the one whose ability would do more in the night to come. An ability that
@@ -277,8 +312,9 @@ which the game keeps in public. A real table's talk is not read for this. An
 AI game also passes on what its players said aloud (`saidAloud`), and its log
 gives the reason and what else was weighed. A real table keeps none of it.
 
-Only a policy with `favor` in its settings weighs. Under the neutral policy,
-and in games dealt under an earlier one, each of these is the
+Only a policy with `favor` in its settings weighs, and only one whose `favor`
+has `blend` hides its lies. Under the neutral policy, and in games dealt under
+one without `favor`, each of these is the
 [neutral pick](#a-whole-game). A working ability is always told the truth.
 
 ### Opportunities

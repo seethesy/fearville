@@ -93,11 +93,39 @@ export type Result =
 /** A result and the night it is of. */
 export type Learned = { night: number; result: Result };
 
+/** What an accusation rests on, as it is said. */
+export type Ground =
+  /** An ability's result: whose, and of which night. */
+  | { kind: 'result'; by: string; night: number }
+  /** Claims that cannot all be true: theirs, or theirs and another's. */
+  | { kind: 'clash'; with?: string }
+  /** What they did when somebody was voted on. */
+  | { kind: 'vote'; on: string }
+  | { kind: 'tell'; tell: TellKind }
+  /** They have not said what their role is. */
+  | { kind: 'silent' }
+  /** They keep talking to somebody alone. */
+  | { kind: 'close'; to: string }
+  | { kind: 'hunch' }
+  /** Nothing but another player's accusation. */
+  | { kind: 'voice'; of: string };
+
+/** What players say of themselves: their role, and what a night told them. */
+export type Fact =
+  | { kind: 'role'; role: string }
+  | { kind: 'result'; night: number; result: Result };
 /** Everything one player can say to the table. */
 export type Claim =
-  | { kind: 'role'; role: string }
-  | { kind: 'result'; night: number; result: Result }
-  | { kind: 'accuse'; target: string; of: 'horror' | 'evil' }
+  | Fact
+  /** What `by` told them in private, passed on. */
+  | { kind: 'told'; by: string; fact: Fact }
+  /** `ground` is missing in games from before a reason was given. */
+  | {
+      kind: 'accuse';
+      target: string;
+      of: 'horror' | 'evil';
+      ground?: Ground;
+    }
   /** For somebody: themselves, or another player. */
   | { kind: 'defend'; target: string }
   | { kind: 'ask'; target: string; about: 'role' | 'result' }
@@ -114,7 +142,25 @@ export type Spoken = {
   by: string;
   claim: Claim;
   tell?: TellKind;
+  /**
+   * Everybody who was there, the speaker too, when it was said in private.
+   * Missing for what the whole table heard.
+   */
+  with?: string[];
 };
+/** A line said in private, as each of those inside remembers it. */
+export type Whispered = Spoken & {
+  with: string[];
+  /** How many lines the whole table had heard by then. */
+  after: number;
+};
+/** What somebody is said to have claimed. */
+export type Heard = Spoken & {
+  /** Who passed it on, when it did not come from `by` themselves. */
+  via?: string;
+};
+/** A private conversation that is going on. */
+export type Room = { id: number; seats: string[] };
 
 /** What everybody at the table knows for certain, kept as it happened. */
 export type PublicRecord = {
@@ -155,7 +201,27 @@ export type PublicRecord = {
     role: string;
     worked: boolean | null;
   }[];
+  /** What was said aloud. Nothing said in private is in here. */
   spoken: Spoken[];
+  /** Who stands together in private now, as everybody can see. */
+  rooms: Room[];
+  /** Who was seen together: everybody inside each time somebody came in. */
+  together: { day: number; seats: string[] }[];
+};
+
+/** What Evil players settled the last time they met (plot.ts). */
+export type Plot = {
+  day: number;
+  /** Who was there. */
+  seats: string[];
+  /** Whom to push for execution that day, or ''. */
+  push: string;
+  /** Which of them the town suspects most, or '' when it is nobody. */
+  danger: string;
+  /** Whom the Horror should kill the night after, or ''. */
+  kill: string;
+  /** Who claims what from then on. */
+  claims: Record<string, string>;
 };
 
 /** What a CPU remembers of its own seat. */
@@ -185,6 +251,8 @@ export type Mind = {
   /** Roles seen in a Nightstalker's glimpse, by seat. */
   glimpsed: Record<string, string>;
   results: Learned[];
+  /** What was said in private while it was there, by itself too. */
+  heard: Whispered[];
   /** Its own night choices. */
   visits: { night: number; seats: string[]; role: string }[];
   /** Its messages are read up to here. */
@@ -197,8 +265,17 @@ export type Mind = {
   pact?: Record<string, string[]>;
   /** What it made up for that role. */
   made: Learned[];
+  /** The last plan it made with others of its side. */
+  plot?: Plot;
+  /** Other roles it told some players it has, and what it made up for each. */
+  tales?: Record<string, Learned[]>;
+  /** The last day on which it said why it keeps something to itself. */
+  kept?: number;
   /** Whom it suspected first. */
   first?: string;
+  /** First impressions, from -1 to 1 for each seat. Missing in games from
+   * before there were any. */
+  leans?: Record<string, number>;
   /** Somebody it likes or distrusts for no reason, up to a day. */
   gut?: { seat: string; good: boolean; until: number };
 };
