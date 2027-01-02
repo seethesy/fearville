@@ -101,7 +101,7 @@ test('every setting has a button that says what it means and gives the form back
     ['Speed', 'It never changes what happens.'],
     ['Style', 'Connection 30%, Deduction 30%, Pacing 15%'],
     ['Archetype', 'Asks the most questions'],
-    ['Skill', 'Believes accusations and ignores most evidence.'],
+    ['Skill', 'Trusts whoever confides in them'],
     ['Hunches', 'How often, from 0 to 100'],
   ]) {
     const what = button(`What this means: ${name}`);
