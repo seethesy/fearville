@@ -1,6 +1,6 @@
 # Own-account Cloudflare deployment
 
-Deployments run only through CI ([deploy-pipeline.md](deploy-pipeline.md)). The live Sites project remains `appgprj_6aa01c8cdd5481918e87fb99e4d99696`.
+Deployments run only through CI ([deploy-pipeline.md](deploy-pipeline.md)). Production is live: the `fearville-production` Worker serves https://fearville.app. The Sites project `appgprj_6aa01c8cdd5481918e87fb99e4d99696` matters only as a source for the [durable-data transfer](#durable-data-transfer).
 
 `wrangler.jsonc` defines local development plus separate staging/production Workers, DB bindings, custom domains, nodejs_compat and Drizzle migrations. The staging and production IDs were discovered from the target Cloudflare account in CI. The zero UUID is used only for local development.
 
@@ -32,12 +32,12 @@ node scripts/export-d1.mjs --database DB --mode local --file /private/export.jso
 node scripts/import-d1.mjs --database DB --mode local --file /private/export.json --persist-to /private/target
 ```
 
-For remote transfer use `--mode remote`, the source owner's `--config` and credentials, and target `--env production`. Export refuses overwrite. Import requires migrated, empty durable tables and refuses merges. Keep snapshots private and outside Git; remove them after verification. Verify row counts and contents before cutover. A failed import can leave a partial target: restore/recreate the empty target before retrying.
+For remote transfer use `--mode remote`, the source owner's `--config` and credentials, and target `--env production`. Export refuses overwrite. Import requires migrated, empty durable tables and refuses merges. Keep snapshots private and outside Git; remove them after verification. Verify row counts and contents before cutover. A failed import can leave a partial target: restore/recreate the empty target before retrying. That applies only to a target that serves nobody: production is live, so never empty or recreate its database to make an import fit.
 
 Live sessions, session parts, snapshots, members, account-seat links, invites, ranked locks, login sessions, OAuth flows, native codes and rate limits are excluded. Players sign in again and create new lobbies. Reports, admin XP offsets, owned items, audit records and published text versions are included as durable records. Older sources without a reports table and old nine-table exports are supported. `node tests/d1-transfer-integration.ts` verifies all fourteen durable tables through two local D1 copies, exclusions and nonempty-target rejection.
 
 ### Sites source access limit
 
-Sites tools confirm DB and its live schema but only expose paginated viewer rows (25 per page, maximum offset 10000), with possible value truncation. They expose no SQL snapshot, database UUID or source Cloudflare credential. Do not use truncated viewer data as a lossless export. Request a full SQL export from the Sites owner/support, or obtain direct source D1 access. Convert an owner-supplied SQL snapshot with `node scripts/export-d1.mjs --source-sql /private/sites.sql --file /private/export.json`, then use the normal import command. If no export is available, a fresh start requires Art's explicit confirmation. Actual transfer and cutover remain pending.
+Sites tools confirm DB and its live schema but only expose paginated viewer rows (25 per page, maximum offset 10000), with possible value truncation. They expose no SQL snapshot, database UUID or source Cloudflare credential. Do not use truncated viewer data as a lossless export. Request a full SQL export from the Sites owner/support, or obtain direct source D1 access. Convert an owner-supplied SQL snapshot with `node scripts/export-d1.mjs --source-sql /private/sites.sql --file /private/export.json`, then use the normal import command. If no export is available, a fresh start requires Art's explicit confirmation. The repository does not record whether the Sites records were transferred; ask Art before any remote import.
 
 References: [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/), [D1 import/export](https://developers.cloudflare.com/d1/best-practices/import-export-data/).
